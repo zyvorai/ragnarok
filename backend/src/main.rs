@@ -19,6 +19,7 @@ mod services;
 mod middleware;
 mod config;
 mod error;
+mod ai;
 
 use crate::config::Config;
 use crate::error::Result;
@@ -104,6 +105,9 @@ fn api_v1_routes() -> Router {
         // Auth routes
         .route("/auth/login", post(routes::auth::login))
         .route("/auth/refresh", post(routes::auth::refresh_token))
+
+        // AI routes - Revolutionary intelligent features
+        .nest("/ai", routes::ai::ai_routes())
 }
 
 async fn health_check() -> (StatusCode, Json<serde_json::Value>) {

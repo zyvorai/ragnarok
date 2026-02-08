@@ -1,5 +1,5 @@
 import { Outlet, Link, useLocation } from 'react-router-dom'
-import { Server, Network, HardDrive, BarChart3, Plus } from 'lucide-react'
+import { Server, Network, HardDrive, BarChart3, Plus, Brain } from 'lucide-react'
 
 export default function Layout() {
   const location = useLocation()
@@ -7,6 +7,7 @@ export default function Layout() {
   const navigation = [
     { name: 'Dashboard', href: '/', icon: BarChart3 },
     { name: 'Virtual Machines', href: '/vms', icon: Server },
+    { name: 'AI Intelligence', href: '/ai', icon: Brain },
     { name: 'Networks', href: '/networks', icon: Network },
     { name: 'Storage', href: '/storage', icon: HardDrive },
     { name: 'Metrics', href: '/metrics', icon: BarChart3 },
@@ -25,7 +26,7 @@ export default function Layout() {
           <div className="flex h-16 items-center justify-between">
             <div className="flex items-center">
               <h1 className="text-2xl font-bold text-white">KubeVM Studio</h1>
-              <span className="ml-3 text-sm text-slate-400">v0.1.0</span>
+              <span className="ml-3 text-sm text-slate-400">v0.2.0 AI-Enhanced</span>
             </div>
             <div className="flex items-center gap-4">
               <Link

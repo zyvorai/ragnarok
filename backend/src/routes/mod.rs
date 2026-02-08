@@ -4,3 +4,4 @@ pub mod storage;
 pub mod metrics;
 pub mod console;
 pub mod auth;
+pub mod ai;
