@@ -1,0 +1,33 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: kubevm-studio-backend
+  namespace: kubevm-studio
+  labels:
+    app: kubevm-studio
+spec:
+  selector:
+    matchLabels:
+      app: kubevm-backend
+  endpoints:
+  - port: http
+    path: /metrics
+    interval: 30s
+    scrapeTimeout: 10s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: kubevm-studio-frontend
+  namespace: kubevm-studio
+  labels:
+    app: kubevm-studio
+spec:
+  selector:
+    matchLabels:
+      app: kubevm-frontend
+  endpoints:
+  - port: http
+    path: /metrics
+    interval: 30s
+    scrapeTimeout: 10s

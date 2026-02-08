@@ -1,0 +1,89 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ubuntu-vm-disk
+  namespace: default
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: fast-ssd
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: ubuntu-ha-vm
+  namespace: default
+  labels:
+    app: ubuntu
+    tier: production
+spec:
+  running: true
+  template:
+    metadata:
+      labels:
+        kubevirt.io/domain: ubuntu-ha-vm
+    spec:
+      domain:
+        cpu:
+          cores: 4
+        devices:
+          disks:
+          - name: pvcdisk
+            disk:
+              bus: virtio
+          - name: cloudinitdisk
+            disk:
+              bus: virtio
+          interfaces:
+          - name: default
+            masquerade: {}
+        resources:
+          requests:
+            memory: 8Gi
+            cpu: "4"
+          limits:
+            memory: 8Gi
+            cpu: "4"
+      networks:
+      - name: default
+        pod: {}
+      volumes:
+      - name: pvcdisk
+        persistentVolumeClaim:
+          claimName: ubuntu-vm-disk
+      - name: cloudinitdisk
+        cloudInitNoCloud:
+          userData: |
+            #cloud-config
+            hostname: ubuntu-ha-vm
+            users:
+            - name: ubuntu
+              sudo: ALL=(ALL) NOPASSWD:ALL
+              groups: users, admin
+              home: /home/ubuntu
+              shell: /bin/bash
+              ssh_authorized_keys:
+              - ssh-rsa AAAAB3... your-key-here
+            package_update: true
+            packages:
+            - docker.io
+            - kubectl
+            runcmd:
+            - systemctl enable docker
+            - systemctl start docker
+            - usermod -aG docker ubuntu
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: kubevirt.io/domain
+                  operator: In
+                  values:
+                  - ubuntu-ha-vm
+              topologyKey: kubernetes.io/hostname

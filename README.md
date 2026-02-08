@@ -4,9 +4,33 @@
 
 A production-ready web application for managing VMs on Kubernetes via KubeVirt - as intuitive as VMware vCenter, built cloud-native from the ground up.
 
-![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)
-![Rust](https://img.shields.io/badge/rust-1.75+-orange.svg)
-![Kubernetes](https://img.shields.io/badge/kubernetes-1.28+-326CE5.svg)
+[![Build](https://img.shields.io/github/workflow/status/ssahani/kubevm-studio/CI?logo=github)](https://github.com/ssahani/kubevm-studio/actions)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Rust](https://img.shields.io/badge/rust-1.75+-orange.svg)](https://www.rust-lang.org/)
+[![Kubernetes](https://img.shields.io/badge/kubernetes-1.28+-326CE5.svg?logo=kubernetes)](https://kubernetes.io/)
+[![KubeVirt](https://img.shields.io/badge/kubevirt-latest-purple.svg)](https://kubevirt.io/)
+[![GitHub Stars](https://img.shields.io/github/stars/ssahani/kubevm-studio?style=social)](https://github.com/ssahani/kubevm-studio)
+
+<p align="center">
+  <img src="docs/images/dashboard-preview.png" alt="KubeVM Studio Dashboard" width="800"/>
+</p>
+
+---
+
+## 🎯 Why KubeVM Studio?
+
+| Feature | VMware vCenter | Proxmox | **KubeVM Studio** |
+|---------|----------------|---------|-------------------|
+| Cloud-Native | ❌ | ❌ | ✅ |
+| Kubernetes Integration | ❌ | ❌ | ✅ |
+| GitOps Ready | ❌ | ⚠️ | ✅ |
+| Open Source | ❌ | ✅ | ✅ |
+| Modern UI | ⚠️ | ⚠️ | ✅ |
+| WebSocket Console | ✅ | ✅ | ✅ |
+| Auto-Scaling | ❌ | ❌ | ✅ |
+| Multi-Cluster | ✅ | ❌ | ✅ |
+
+---
 
 ## Features
 

@@ -18,11 +18,13 @@ mod models;
 mod services;
 mod middleware;
 mod config;
+mod error;
 
 use crate::config::Config;
+use crate::error::Result;
 
 #[tokio::main]
-async fn main() -> anyhow::Result<()> {
+async fn main() -> Result<()> {
     // Initialize tracing
     tracing_subscriber::registry()
         .with(

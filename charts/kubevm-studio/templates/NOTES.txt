@@ -1,0 +1,42 @@
+****************************************************************************
+***   KubeVM Studio has been successfully installed!                    ***
+****************************************************************************
+
+Your release is named: {{ .Release.Name }}
+
+To access KubeVM Studio:
+
+{{- if .Values.ingress.enabled }}
+1. Access via Ingress:
+{{- range .Values.ingress.hosts }}
+   http{{- if $.Values.ingress.tls }}s{{- end }}://{{ .host }}
+{{- end }}
+{{- else }}
+1. Get the application URL by running:
+   export POD_NAME=$(kubectl get pods --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/name={{ include "kubevm-studio.name" . }},app.kubernetes.io/instance={{ .Release.Name }},app.kubernetes.io/component=frontend" -o jsonpath="{.items[0].metadata.name}")
+   echo "Visit http://127.0.0.1:3000 to use your application"
+   kubectl --namespace {{ .Release.Namespace }} port-forward $POD_NAME 3000:80
+{{- end }}
+
+2. Default admin credentials:
+   Username: admin
+   Password: See your secrets configuration
+
+3. Get backend API URL:
+   kubectl --namespace {{ .Release.Namespace }} get service {{ include "kubevm-studio.fullname" . }}-backend
+
+4. View logs:
+   Backend:  kubectl --namespace {{ .Release.Namespace }} logs -l app.kubernetes.io/component=backend -f
+   Frontend: kubectl --namespace {{ .Release.Namespace }} logs -l app.kubernetes.io/component=frontend -f
+
+IMPORTANT SECURITY NOTES:
+- Change the default JWT secret in production
+- Update admin credentials immediately
+- Configure TLS for production deployments
+- Review RBAC permissions
+
+For more information:
+- Documentation: https://github.com/ssahani/kubevm-studio
+- Issues: https://github.com/ssahani/kubevm-studio/issues
+
+Happy VM managing! 🚀

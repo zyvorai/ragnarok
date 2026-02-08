@@ -1,0 +1,23 @@
+apiVersion: v2
+name: kubevm-studio
+description: Enterprise VM Management for Kubernetes via KubeVirt
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - kubernetes
+  - kubevirt
+  - vm
+  - virtual-machine
+  - management
+maintainers:
+  - name: KubeVM Studio Team
+    email: team@kubevm-studio.io
+home: https://github.com/ssahani/kubevm-studio
+sources:
+  - https://github.com/ssahani/kubevm-studio
+dependencies:
+  - name: postgresql
+    version: "12.x.x"
+    repository: https://charts.bitnami.com/bitnami
+    condition: postgresql.enabled

@@ -1,0 +1,55 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: rhel9-vm
+  namespace: default
+  labels:
+    app: rhel
+    os: rhel9
+spec:
+  running: true
+  template:
+    metadata:
+      labels:
+        kubevirt.io/domain: rhel9-vm
+    spec:
+      domain:
+        cpu:
+          cores: 2
+        devices:
+          disks:
+          - name: containerDisk
+            disk:
+              bus: virtio
+          - name: cloudinitdisk
+            disk:
+              bus: virtio
+          interfaces:
+          - name: default
+            masquerade: {}
+        resources:
+          requests:
+            memory: 4Gi
+      networks:
+      - name: default
+        pod: {}
+      volumes:
+      - name: containerdisk
+        containerDisk:
+          image: quay.io/containerdisks/rhel:9
+      - name: cloudinitdisk
+        cloudInitNoCloud:
+          userData: |
+            #cloud-config
+            hostname: rhel9-vm
+            user: rhel
+            password: rhel123
+            chpasswd: { expire: False }
+            ssh_pwauth: True
+            package_update: true
+            packages:
+            - nginx
+            - git
+            runcmd:
+            - systemctl enable nginx
+            - systemctl start nginx
