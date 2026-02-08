@@ -1,0 +1,200 @@
+use kube::{Client, Api};
+use kube::api::{ListParams, PostParams, DeleteParams};
+use anyhow::Result;
+use serde::{Deserialize, Serialize};
+use k8s_openapi::apimachinery::pkg::apis::meta::v1::ObjectMeta;
+
+/// KubeVirt VirtualMachine CRD representation
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VirtualMachine {
+    pub metadata: ObjectMeta,
+    pub spec: VirtualMachineSpec,
+    pub status: Option<VirtualMachineStatus>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VirtualMachineSpec {
+    pub running: Option<bool>,
+    pub template: VirtualMachineTemplate,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VirtualMachineTemplate {
+    pub metadata: Option<ObjectMeta>,
+    pub spec: VirtualMachineInstanceSpec,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VirtualMachineInstanceSpec {
+    pub domain: DomainSpec,
+    pub volumes: Option<Vec<Volume>>,
+    pub networks: Option<Vec<NetworkSpec>>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DomainSpec {
+    pub resources: ResourceRequirements,
+    pub devices: DevicesSpec,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ResourceRequirements {
+    pub requests: ResourceList,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ResourceList {
+    pub memory: String,
+    pub cpu: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DevicesSpec {
+    pub disks: Option<Vec<Disk>>,
+    pub interfaces: Option<Vec<Interface>>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Disk {
+    pub name: String,
+    pub disk: DiskTarget,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DiskTarget {
+    pub bus: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Interface {
+    pub name: String,
+    pub masquerade: Option<serde_json::Value>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Volume {
+    pub name: String,
+    #[serde(flatten)]
+    pub source: VolumeSource,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum VolumeSource {
+    ContainerDisk(ContainerDisk),
+    PersistentVolumeClaim(PersistentVolumeClaimSource),
+    DataVolume(DataVolumeSource),
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ContainerDisk {
+    pub image: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PersistentVolumeClaimSource {
+    pub claim_name: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DataVolumeSource {
+    pub name: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct NetworkSpec {
+    pub name: String,
+    pub pod: Option<serde_json::Value>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VirtualMachineStatus {
+    pub ready: Option<bool>,
+    pub created: Option<bool>,
+    pub conditions: Option<Vec<Condition>>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Condition {
+    #[serde(rename = "type")]
+    pub type_: String,
+    pub status: String,
+}
+
+impl k8s_openapi::Resource for VirtualMachine {
+    const GROUP: &'static str = "kubevirt.io";
+    const KIND: &'static str = "VirtualMachine";
+    const VERSION: &'static str = "v1";
+    const API_VERSION: &'static str = "kubevirt.io/v1";
+    const URL_PATH_SEGMENT: &'static str = "virtualmachines";
+    type Scope = k8s_openapi::NamespaceResourceScope;
+}
+
+impl k8s_openapi::Metadata for VirtualMachine {
+    type Ty = ObjectMeta;
+
+    fn metadata(&self) -> &Self::Ty {
+        &self.metadata
+    }
+
+    fn metadata_mut(&mut self) -> &mut Self::Ty {
+        &mut self.metadata
+    }
+}
+
+/// List all VirtualMachines in a namespace
+pub async fn list_vms(client: Client, namespace: &str) -> Result<Vec<VirtualMachine>> {
+    let api: Api<VirtualMachine> = Api::namespaced(client, namespace);
+    let lp = ListParams::default();
+    let vms = api.list(&lp).await?;
+    Ok(vms.items)
+}
+
+/// Get a specific VirtualMachine
+pub async fn get_vm(client: Client, namespace: &str, name: &str) -> Result<VirtualMachine> {
+    let api: Api<VirtualMachine> = Api::namespaced(client, namespace);
+    let vm = api.get(name).await?;
+    Ok(vm)
+}
+
+/// Create a VirtualMachine
+pub async fn create_vm(client: Client, namespace: &str, vm: VirtualMachine) -> Result<VirtualMachine> {
+    let api: Api<VirtualMachine> = Api::namespaced(client, namespace);
+    let pp = PostParams::default();
+    let created = api.create(&pp, &vm).await?;
+    Ok(created)
+}
+
+/// Delete a VirtualMachine
+pub async fn delete_vm(client: Client, namespace: &str, name: &str) -> Result<()> {
+    let api: Api<VirtualMachine> = Api::namespaced(client, namespace);
+    let dp = DeleteParams::default();
+    api.delete(name, &dp).await?;
+    Ok(())
+}
+
+/// Start a VirtualMachine
+pub async fn start_vm(client: Client, namespace: &str, name: &str) -> Result<()> {
+    // Update the VM spec to set running: true
+    let api: Api<VirtualMachine> = Api::namespaced(client, namespace);
+    let mut vm = api.get(name).await?;
+    vm.spec.running = Some(true);
+    api.replace(name, &PostParams::default(), &vm).await?;
+    Ok(())
+}
+
+/// Stop a VirtualMachine
+pub async fn stop_vm(client: Client, namespace: &str, name: &str) -> Result<()> {
+    // Update the VM spec to set running: false
+    let api: Api<VirtualMachine> = Api::namespaced(client, namespace);
+    let mut vm = api.get(name).await?;
+    vm.spec.running = Some(false);
+    api.replace(name, &PostParams::default(), &vm).await?;
+    Ok(())
+}

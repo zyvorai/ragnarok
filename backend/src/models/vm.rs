@@ -1,0 +1,85 @@
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+use chrono::{DateTime, Utc};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum VmStatus {
+    Running,
+    Stopped,
+    Paused,
+    Starting,
+    Stopping,
+    Failed,
+    Unknown,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VirtualMachine {
+    pub id: String,
+    pub name: String,
+    pub namespace: String,
+    pub status: VmStatus,
+    pub cpu: u32,
+    pub memory: String,
+    pub disk: String,
+    pub ip_address: Option<String>,
+    pub node: Option<String>,
+    pub image: String,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateVmRequest {
+    pub name: String,
+    pub namespace: Option<String>,
+    pub cpu: u32,
+    pub memory: String,
+    pub disk: String,
+    pub image: String,
+    pub network: Option<String>,
+    pub auto_start: Option<bool>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct VmActionRequest {
+    pub force: Option<bool>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SnapshotRequest {
+    pub name: String,
+    pub description: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CloneVmRequest {
+    pub name: String,
+    pub namespace: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct VmListResponse {
+    pub vms: Vec<VirtualMachine>,
+    pub total: usize,
+}
+
+impl VirtualMachine {
+    pub fn new(name: String, namespace: String) -> Self {
+        Self {
+            id: Uuid::new_v4().to_string(),
+            name,
+            namespace,
+            status: VmStatus::Unknown,
+            cpu: 1,
+            memory: "1Gi".to_string(),
+            disk: "10Gi".to_string(),
+            ip_address: None,
+            node: None,
+            image: "".to_string(),
+            created_at: Utc::now(),
+            updated_at: Utc::now(),
+        }
+    }
+}

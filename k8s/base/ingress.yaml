@@ -1,0 +1,33 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kubevm-studio
+  namespace: kubevm-studio
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/proxy-body-size: "0"
+    nginx.ingress.kubernetes.io/websocket-services: "kubevm-backend"
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - kubevm.example.com
+    secretName: kubevm-tls
+  rules:
+  - host: kubevm.example.com
+    http:
+      paths:
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
+            name: kubevm-backend
+            port:
+              number: 8080
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: kubevm-frontend
+            port:
+              number: 80
