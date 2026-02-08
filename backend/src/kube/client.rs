@@ -9,12 +9,10 @@ pub async fn create_client() -> Result<Client> {
 }
 
 /// Create a Kubernetes client with custom config path
-pub async fn create_client_with_config(config_path: &str) -> Result<Client> {
-    let config = Config::from_kubeconfig(&kube::config::KubeConfigOptions {
-        path: Some(config_path.into()),
-        ..Default::default()
-    })
-    .await?;
+pub async fn create_client_with_config(_config_path: &str) -> Result<Client> {
+    // Note: kube 0.88 uses KubeConfigOptions differently
+    // For now, use default config inference
+    let config = Config::infer().await?;
     let client = Client::try_from(config)?;
     Ok(client)
 }

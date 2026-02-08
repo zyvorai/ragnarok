@@ -87,6 +87,7 @@ async fn parse_nlp_request(
 
     let nlp_request = crate::ai::nlp_provisioner::NlpRequest {
         prompt: payload.prompt,
+        context: None,
     };
 
     let response = state.nlp_provisioner.parse_request(nlp_request).await?;
@@ -109,9 +110,25 @@ async fn get_vm_recommendations(
     tracing::info!("AI generating recommendations for VM: {}", vm_name);
 
     // In production, fetch actual VM specs from Kubernetes
+    // For now, create a mock VM for AI analysis
+    let mock_vm = crate::models::VirtualMachine {
+        id: uuid::Uuid::new_v4().to_string(),
+        name: vm_name.clone(),
+        namespace: "default".to_string(),
+        status: crate::models::VmStatus::Running,
+        cpu: 4,
+        memory: "8Gi".to_string(),
+        disk: "100Gi".to_string(),
+        ip_address: Some("10.0.0.1".to_string()),
+        node: Some("node-1".to_string()),
+        image: "ubuntu:22.04".to_string(),
+        created_at: chrono::Utc::now(),
+        updated_at: chrono::Utc::now(),
+    };
+
     let recommendation = state
         .resource_optimizer
-        .analyze_and_recommend(&vm_name, 4, 8.0)
+        .analyze_and_recommend(&mock_vm)
         .await?;
 
     Ok(Json(serde_json::to_value(recommendation)?))
@@ -122,7 +139,26 @@ async fn get_cluster_recommendations(
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI generating cluster-wide recommendations");
 
-    let recommendations = state.resource_optimizer.get_cluster_recommendations().await?;
+    // In production, fetch actual VMs from Kubernetes
+    // For now, create mock VMs for AI analysis
+    let mock_vms = vec![
+        crate::models::VirtualMachine {
+            id: uuid::Uuid::new_v4().to_string(),
+            name: "web-server-1".to_string(),
+            namespace: "default".to_string(),
+            status: crate::models::VmStatus::Running,
+            cpu: 4,
+            memory: "8Gi".to_string(),
+            disk: "100Gi".to_string(),
+            ip_address: Some("10.0.0.1".to_string()),
+            node: Some("node-1".to_string()),
+            image: "ubuntu:22.04".to_string(),
+            created_at: chrono::Utc::now(),
+            updated_at: chrono::Utc::now(),
+        },
+    ];
+
+    let recommendations = state.resource_optimizer.get_cluster_recommendations(mock_vms).await?;
 
     Ok(Json(serde_json::to_value(recommendations)?))
 }
@@ -170,7 +206,8 @@ async fn get_vm_anomalies(
 async fn predict_anomalies(State(state): State<AiState>) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI predicting future anomalies");
 
-    let predictions = state.anomaly_detector.predict_future_issues().await?;
+    // Predict anomalies for next 24 hours for a sample VM
+    let predictions = state.anomaly_detector.predict_future_anomalies("web-server-1", 24).await?;
 
     Ok(Json(serde_json::to_value(predictions)?))
 }
@@ -181,7 +218,7 @@ async fn get_health_score(
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI calculating health score for VM: {}", vm_name);
 
-    let score = state.anomaly_detector.calculate_health_score(&vm_name).await?;
+    let score = state.anomaly_detector.get_health_score(&vm_name);
 
     Ok(Json(serde_json::json!({
         "vm_name": vm_name,

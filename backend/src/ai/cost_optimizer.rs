@@ -231,8 +231,8 @@ impl CostOptimizer {
 
         // In production, use actual ML models (ARIMA, Prophet, etc.)
         let mut forecasts = Vec::new();
-        let base_cost = 700.0;
-        let growth_rate = 0.05; // 5% monthly growth
+        let base_cost: f64 = 700.0;
+        let growth_rate: f64 = 0.05; // 5% monthly growth
 
         for month in 1..=months_ahead {
             forecasts.push(CostTrend {

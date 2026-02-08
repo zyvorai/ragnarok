@@ -11,7 +11,6 @@ interface VmConsoleProps {
 export default function VmConsole({ vmId }: VmConsoleProps) {
   const terminalRef = useRef<HTMLDivElement>(null)
   const [terminal, setTerminal] = useState<Terminal | null>(null)
-  const [ws, setWs] = useState<WebSocket | null>(null)
   const [connected, setConnected] = useState(false)
 
   useEffect(() => {
@@ -71,7 +70,7 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
       terminal.write(event.data)
     }
 
-    websocket.onerror = (error) => {
+    websocket.onerror = () => {
       terminal.writeln('\r\nWebSocket error occurred')
       setConnected(false)
     }
@@ -87,8 +86,6 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
         websocket.send(data)
       }
     })
-
-    setWs(websocket)
 
     return () => {
       disposable.dispose()

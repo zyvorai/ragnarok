@@ -40,7 +40,7 @@ impl VmService {
 
     /// Create a new VM
     pub async fn create_vm(&self, req: CreateVmRequest) -> Result<VirtualMachine> {
-        let namespace = req.namespace.as_deref().unwrap_or("default");
+        let namespace = req.namespace.clone().unwrap_or_else(|| "default".to_string());
         info!("Creating VM: {}/{}", namespace, req.name);
 
         // Validate request
@@ -50,7 +50,7 @@ impl VmService {
         let kube_vm = self.build_kubevirt_vm(req)?;
 
         // Create in Kubernetes
-        let created = virt::create_vm(self.client.clone(), namespace, kube_vm).await?;
+        let created = virt::create_vm(self.client.clone(), &namespace, kube_vm).await?;
 
         Ok(self.convert_vm(created))
     }

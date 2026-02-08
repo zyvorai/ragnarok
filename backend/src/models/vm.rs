@@ -30,7 +30,7 @@ pub struct VirtualMachine {
     pub updated_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CreateVmRequest {
     pub name: String,
     pub namespace: Option<String>,
