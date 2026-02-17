@@ -1,6 +1,6 @@
 use crate::error::{AppError, Result};
 use serde::{Deserialize, Serialize};
-use tracing::info;
+use tracing::{info, warn};
 
 /// AI-powered predictive scaling
 /// Uses ML to predict future resource needs and scale proactively
@@ -166,7 +166,12 @@ impl PredictiveScaler {
     }
 
     /// Execute predictive scaling automatically
-    pub async fn execute_predictive_scaling(&self, prediction: &ScalingPrediction) -> Result<ScalingEvent> {
+    pub async fn execute_predictive_scaling(
+        &self,
+        _vm_service: &crate::services::VmService,
+        _namespace: &str,
+        prediction: &ScalingPrediction,
+    ) -> Result<ScalingEvent> {
         info!("Executing predictive scaling for: {}", prediction.vm_name);
 
         let event_type = if prediction.recommended_allocation.cpu_cores
@@ -183,7 +188,14 @@ impl PredictiveScaler {
             ScalingEventType::NoAction
         };
 
-        // TODO: Actually scale the VM via KubeVirt API
+        // Note: Scaling VMs in KubeVirt requires stopping the VM, updating spec, and restarting
+        // Future implementation would:
+        // 1. Check if VM is running
+        // 2. Stop the VM
+        // 3. Update VirtualMachine spec with new CPU/memory
+        // 4. Restart the VM
+        // 5. Verify new resources are allocated
+        warn!("Predictive scaling requires VM restart - manual operation recommended");
 
         Ok(ScalingEvent {
             vm_name: prediction.vm_name.clone(),

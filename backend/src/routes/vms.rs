@@ -1,5 +1,5 @@
 use axum::{
-    extract::{Path, Query},
+    extract::{Path, State},
     http::StatusCode,
     response::Json,
 };
@@ -7,146 +7,205 @@ use serde_json::{json, Value};
 
 use crate::models::{
     CreateVmRequest, VmActionRequest, SnapshotRequest, CloneVmRequest,
-    VirtualMachine, VmListResponse, VmStatus,
+    VirtualMachine, VmListResponse,
 };
+use crate::AppState;
+use crate::error::AppError;
 
 /// List all VMs
-pub async fn list_vms() -> Result<Json<VmListResponse>, (StatusCode, Json<Value>)> {
-    // TODO: Implement actual Kubernetes VirtualMachine listing
+pub async fn list_vms(
+    State(state): State<AppState>,
+) -> Result<Json<VmListResponse>, AppError> {
     tracing::info!("Listing all VMs");
 
-    let mock_vms = vec![
-        VirtualMachine {
-            id: "vm-1".to_string(),
-            name: "ubuntu-dev".to_string(),
-            namespace: "default".to_string(),
-            status: VmStatus::Running,
-            cpu: 2,
-            memory: "4Gi".to_string(),
-            disk: "20Gi".to_string(),
-            ip_address: Some("10.244.0.5".to_string()),
-            node: Some("worker-1".to_string()),
-            image: "ubuntu:22.04".to_string(),
-            created_at: chrono::Utc::now(),
-            updated_at: chrono::Utc::now(),
-        },
-    ];
+    // List VMs from default namespace (could be made configurable)
+    let vms = state.vm_service.list_vms(Some("default")).await?;
 
     Ok(Json(VmListResponse {
-        total: mock_vms.len(),
-        vms: mock_vms,
+        total: vms.len(),
+        vms,
     }))
 }
 
 /// Get a specific VM
-pub async fn get_vm(Path(id): Path<String>) -> Result<Json<VirtualMachine>, (StatusCode, Json<Value>)> {
+pub async fn get_vm(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<VirtualMachine>, AppError> {
     tracing::info!("Getting VM: {}", id);
 
-    // TODO: Implement actual Kubernetes VirtualMachine get
-    Err((
-        StatusCode::NOT_IMPLEMENTED,
-        Json(json!({ "error": "Not implemented yet" })),
-    ))
+    // Parse id as namespace/name format or just name
+    let (namespace, name) = parse_vm_id(&id);
+
+    let vm = state.vm_service.get_vm(&namespace, &name).await?;
+
+    Ok(Json(vm))
 }
 
 /// Create a new VM
 pub async fn create_vm(
+    State(state): State<AppState>,
     Json(payload): Json<CreateVmRequest>,
-) -> Result<Json<VirtualMachine>, (StatusCode, Json<Value>)> {
+) -> Result<Json<VirtualMachine>, AppError> {
     tracing::info!("Creating VM: {}", payload.name);
 
-    // TODO: Implement actual Kubernetes VirtualMachine creation
-    // This will use kube-rs to create a VirtualMachine CRD
+    let vm = state.vm_service.create_vm(payload).await?;
 
-    Err((
-        StatusCode::NOT_IMPLEMENTED,
-        Json(json!({ "error": "Not implemented yet" })),
-    ))
+    Ok(Json(vm))
 }
 
 /// Delete a VM
-pub async fn delete_vm(Path(id): Path<String>) -> Result<StatusCode, (StatusCode, Json<Value>)> {
+pub async fn delete_vm(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<StatusCode, AppError> {
     tracing::info!("Deleting VM: {}", id);
 
-    // TODO: Implement actual Kubernetes VirtualMachine deletion
+    let (namespace, name) = parse_vm_id(&id);
 
-    Err((
-        StatusCode::NOT_IMPLEMENTED,
-        Json(json!({ "error": "Not implemented yet" })),
-    ))
+    state.vm_service.delete_vm(&namespace, &name).await?;
+
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// Start a VM
 pub async fn start_vm(
+    State(state): State<AppState>,
     Path(id): Path<String>,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+) -> Result<Json<Value>, AppError> {
     tracing::info!("Starting VM: {}", id);
 
-    // TODO: Implement actual VM start via KubeVirt
+    let (namespace, name) = parse_vm_id(&id);
 
-    Ok(Json(json!({ "status": "starting", "vm_id": id })))
+    state.vm_service.start_vm(&namespace, &name).await?;
+
+    Ok(Json(json!({
+        "status": "starting",
+        "vm_id": id,
+        "namespace": namespace,
+        "name": name
+    })))
 }
 
 /// Stop a VM
 pub async fn stop_vm(
+    State(state): State<AppState>,
     Path(id): Path<String>,
     Json(payload): Json<VmActionRequest>,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+) -> Result<Json<Value>, AppError> {
     tracing::info!("Stopping VM: {} (force: {:?})", id, payload.force);
 
-    // TODO: Implement actual VM stop via KubeVirt
+    let (namespace, name) = parse_vm_id(&id);
+    let force = payload.force.unwrap_or(false);
 
-    Ok(Json(json!({ "status": "stopping", "vm_id": id })))
+    state.vm_service.stop_vm(&namespace, &name, force).await?;
+
+    Ok(Json(json!({
+        "status": "stopping",
+        "vm_id": id,
+        "namespace": namespace,
+        "name": name
+    })))
 }
 
 /// Restart a VM
-pub async fn restart_vm(Path(id): Path<String>) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+pub async fn restart_vm(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<Value>, AppError> {
     tracing::info!("Restarting VM: {}", id);
 
-    Ok(Json(json!({ "status": "restarting", "vm_id": id })))
+    let (namespace, name) = parse_vm_id(&id);
+
+    state.vm_service.restart_vm(&namespace, &name).await?;
+
+    Ok(Json(json!({
+        "status": "restarting",
+        "vm_id": id,
+        "namespace": namespace,
+        "name": name
+    })))
 }
 
 /// Pause a VM
-pub async fn pause_vm(Path(id): Path<String>) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+pub async fn pause_vm(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<Value>, AppError> {
     tracing::info!("Pausing VM: {}", id);
 
-    Ok(Json(json!({ "status": "pausing", "vm_id": id })))
+    let (namespace, name) = parse_vm_id(&id);
+
+    state.vm_service.pause_vm(&namespace, &name).await?;
+
+    Ok(Json(json!({
+        "status": "pausing",
+        "vm_id": id,
+        "namespace": namespace,
+        "name": name
+    })))
 }
 
 /// Resume a VM
-pub async fn resume_vm(Path(id): Path<String>) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+pub async fn resume_vm(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<Value>, AppError> {
     tracing::info!("Resuming VM: {}", id);
 
-    Ok(Json(json!({ "status": "resuming", "vm_id": id })))
+    let (namespace, name) = parse_vm_id(&id);
+
+    state.vm_service.resume_vm(&namespace, &name).await?;
+
+    Ok(Json(json!({
+        "status": "resuming",
+        "vm_id": id,
+        "namespace": namespace,
+        "name": name
+    })))
 }
 
 /// Create a snapshot of a VM
 pub async fn snapshot_vm(
+    State(state): State<AppState>,
     Path(id): Path<String>,
     Json(payload): Json<SnapshotRequest>,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+) -> Result<Json<Value>, AppError> {
     tracing::info!("Creating snapshot of VM: {} with name: {}", id, payload.name);
 
-    // TODO: Implement snapshot creation via KubeVirt
+    let (namespace, name) = parse_vm_id(&id);
+
+    let snapshot_id = state.vm_service.snapshot_vm(&namespace, &name, &payload.name).await?;
 
     Ok(Json(json!({
-        "snapshot_id": "snap-123",
+        "snapshot_id": snapshot_id,
         "vm_id": id,
         "name": payload.name,
+        "namespace": namespace,
     })))
 }
 
 /// Clone a VM
 pub async fn clone_vm(
+    State(state): State<AppState>,
     Path(id): Path<String>,
     Json(payload): Json<CloneVmRequest>,
-) -> Result<Json<VirtualMachine>, (StatusCode, Json<Value>)> {
+) -> Result<Json<VirtualMachine>, AppError> {
     tracing::info!("Cloning VM: {} to {}", id, payload.name);
 
-    // TODO: Implement VM cloning via KubeVirt
+    let (namespace, name) = parse_vm_id(&id);
 
-    Err((
-        StatusCode::NOT_IMPLEMENTED,
-        Json(json!({ "error": "Not implemented yet" })),
-    ))
+    let cloned_vm = state.vm_service.clone_vm(&namespace, &name, &payload.name).await?;
+
+    Ok(Json(cloned_vm))
+}
+
+/// Helper function to parse VM ID
+/// Supports formats: "name" or "namespace/name"
+fn parse_vm_id(id: &str) -> (String, String) {
+    if let Some((ns, name)) = id.split_once('/') {
+        (ns.to_string(), name.to_string())
+    } else {
+        ("default".to_string(), id.to_string())
+    }
 }

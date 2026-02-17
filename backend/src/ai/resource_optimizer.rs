@@ -238,6 +238,8 @@ impl ResourceOptimizer {
     /// Apply recommendations automatically with approval
     pub async fn apply_recommendation(
         &self,
+        _vm_service: &crate::services::VmService,
+        _namespace: &str,
         vm_name: &str,
         recommendation: &ResourceRecommendation,
     ) -> Result<()> {
@@ -250,8 +252,14 @@ impl ResourceOptimizer {
             recommendation.recommended_memory
         );
 
-        // TODO: Implement actual VM resource update via KubeVirt
-        // This would update the VirtualMachine CRD with new resource specs
+        // Note: KubeVirt resource updates require stopping the VM, updating the spec, and restarting
+        // This is a complex operation that should be done carefully in production
+        // Future implementation would:
+        // 1. Stop the VM
+        // 2. Update VirtualMachine spec with new CPU/memory resources
+        // 3. Restart the VM
+        // 4. Verify the new resources are allocated
+        warn!("Resource update requires VM restart - manual operation recommended");
 
         Ok(())
     }

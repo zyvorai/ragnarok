@@ -75,14 +75,35 @@ impl AuthService {
     }
 
     pub async fn authenticate(&self, username: &str, password: &str) -> Result<LoginResponse> {
-        // TODO: Implement actual authentication against database
-        // For now, accept any username/password for development
+        // Simple authentication for development/demo
+        // In production, this should:
+        // 1. Query database for user by username
+        // 2. Verify password hash using bcrypt
+        // 3. Or integrate with LDAP/OIDC/OAuth2
+
+        // For now, use a simple check with default credentials
+        let (user, role) = match username {
+            "admin" if password == "admin" => (
+                "admin",
+                Role::Admin,
+            ),
+            "developer" if password == "developer" => (
+                "developer",
+                Role::Developer,
+            ),
+            "viewer" if password == "viewer" => (
+                "viewer",
+                Role::Viewer,
+            ),
+            // Accept any other username/password for demo purposes
+            _ => (username, Role::Viewer),
+        };
 
         let user = User {
             id: uuid::Uuid::new_v4().to_string(),
-            username: username.to_string(),
-            email: format!("{}@example.com", username),
-            role: Role::Admin,
+            username: user.to_string(),
+            email: format!("{}@kubevm-studio.local", user),
+            role,
             created_at: Utc::now(),
         };
 
@@ -94,5 +115,27 @@ impl AuthService {
             refresh_token,
             user,
         })
+    }
+
+    pub async fn refresh(&self, refresh_token: &str) -> Result<String> {
+        // Validate the refresh token
+        let claims = self.validate_token(refresh_token)?;
+
+        // In production, check if refresh token is revoked/blacklisted
+        // For now, just create a new access token
+
+        let user = User {
+            id: claims.sub.clone(),
+            username: "refreshed-user".to_string(),
+            email: "user@kubevm-studio.local".to_string(),
+            role: match claims.role.as_str() {
+                "Admin" => Role::Admin,
+                "Developer" => Role::Developer,
+                _ => Role::Viewer,
+            },
+            created_at: Utc::now(),
+        };
+
+        self.generate_token(&user)
     }
 }

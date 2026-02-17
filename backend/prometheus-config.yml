@@ -1,0 +1,93 @@
+# KubeVM Studio Backend - Prometheus Scrape Configuration
+# Add this to your Prometheus configuration
+
+# Prometheus scrape config for KubeVM Studio Backend
+scrape_configs:
+  # KubeVM Studio Backend (Kubernetes deployment)
+  - job_name: 'kubevm-studio'
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces:
+          names:
+            - kubevm-studio
+    relabel_configs:
+      # Only scrape pods with the app=kubevm-studio label
+      - source_labels: [__meta_kubernetes_pod_label_app]
+        action: keep
+        regex: kubevm-studio
+
+      # Only scrape pods with the component=backend label
+      - source_labels: [__meta_kubernetes_pod_label_component]
+        action: keep
+        regex: backend
+
+      # Use pod name as instance label
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: instance
+
+      # Use namespace as namespace label
+      - source_labels: [__meta_kubernetes_namespace]
+        target_label: namespace
+
+      # Use pod IP and port for scraping
+      - source_labels: [__address__]
+        action: replace
+        target_label: __address__
+        regex: ([^:]+)(?::\d+)?
+        replacement: $1:8080
+
+    # Scrape interval
+    scrape_interval: 30s
+    scrape_timeout: 10s
+
+    # Metrics path (adjust if using custom path)
+    metrics_path: /metrics
+
+  # KubeVM Studio Backend (Docker or standalone)
+  - job_name: 'kubevm-studio-standalone'
+    static_configs:
+      - targets: ['localhost:8080']
+        labels:
+          environment: 'development'
+          component: 'backend'
+
+    scrape_interval: 30s
+    metrics_path: /metrics
+
+# Example ServiceMonitor for Prometheus Operator
+# ---
+# apiVersion: monitoring.coreos.com/v1
+# kind: ServiceMonitor
+# metadata:
+#   name: kubevm-studio-backend
+#   namespace: kubevm-studio
+#   labels:
+#     app: kubevm-studio
+#     component: backend
+# spec:
+#   selector:
+#     matchLabels:
+#       app: kubevm-studio
+#       component: backend
+#   endpoints:
+#     - port: http
+#       path: /metrics
+#       interval: 30s
+#       scrapeTimeout: 10s
+
+# Example metrics exposed by KubeVM Studio Backend:
+#
+# - http_requests_total{method, path, status}
+# - http_request_duration_seconds{method, path}
+# - kubevm_studio_vm_total{status}
+# - kubevm_studio_vm_operations_total{operation, status}
+# - kubevm_studio_auth_requests_total{status}
+# - kubevm_studio_auth_failures_total
+# - kubevm_studio_autohealer_operations_total{result}
+# - kubevm_studio_k8s_api_calls_total{operation, status}
+# - kubevm_studio_k8s_api_errors_total
+# - kubevm_studio_prometheus_up
+# - kubevm_studio_database_up
+# - process_cpu_seconds_total
+# - process_resident_memory_bytes
+# - process_open_fds

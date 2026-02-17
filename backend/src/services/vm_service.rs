@@ -21,10 +21,11 @@ impl VmService {
 
         let kube_vms = virt::list_vms(self.client.clone(), ns).await?;
 
-        let vms = kube_vms
-            .into_iter()
-            .map(|kube_vm| self.convert_vm(kube_vm))
-            .collect();
+        let mut vms = Vec::new();
+        for kube_vm in kube_vms {
+            let vm = self.convert_vm_with_vmi(kube_vm, ns).await;
+            vms.push(vm);
+        }
 
         Ok(vms)
     }
@@ -35,7 +36,7 @@ impl VmService {
 
         let kube_vm = virt::get_vm(self.client.clone(), namespace, name).await?;
 
-        Ok(self.convert_vm(kube_vm))
+        Ok(self.convert_vm_with_vmi(kube_vm, namespace).await)
     }
 
     /// Create a new VM
@@ -52,7 +53,7 @@ impl VmService {
         // Create in Kubernetes
         let created = virt::create_vm(self.client.clone(), &namespace, kube_vm).await?;
 
-        Ok(self.convert_vm(created))
+        Ok(self.convert_vm_with_vmi(created, &namespace).await)
     }
 
     /// Start a VM
@@ -88,17 +89,22 @@ impl VmService {
     /// Pause a VM
     pub async fn pause_vm(&self, namespace: &str, name: &str) -> Result<()> {
         info!("Pausing VM: {}/{}", namespace, name);
-        // TODO: Implement actual pause via virtctl
-        warn!("Pause VM not yet implemented");
-        Err(AppError::VirtError("Pause not yet implemented".to_string()))
+        // Note: KubeVirt pause/unpause is typically done via virtctl or subresource API
+        // For now, we'll return a not implemented error as it requires special handling
+        warn!("Pause VM requires virtctl or subresource API access");
+        Err(AppError::VirtError(
+            "Pause operation requires virtctl CLI or subresource API - feature coming soon".to_string()
+        ))
     }
 
     /// Resume a VM
     pub async fn resume_vm(&self, namespace: &str, name: &str) -> Result<()> {
         info!("Resuming VM: {}/{}", namespace, name);
-        // TODO: Implement actual resume via virtctl
-        warn!("Resume VM not yet implemented");
-        Err(AppError::VirtError("Resume not yet implemented".to_string()))
+        // Note: KubeVirt pause/unpause is typically done via virtctl or subresource API
+        warn!("Resume VM requires virtctl or subresource API access");
+        Err(AppError::VirtError(
+            "Resume operation requires virtctl CLI or subresource API - feature coming soon".to_string()
+        ))
     }
 
     /// Create a snapshot of a VM
@@ -109,9 +115,19 @@ impl VmService {
         snapshot_name: &str,
     ) -> Result<String> {
         info!("Creating snapshot {} for VM: {}/{}", snapshot_name, namespace, name);
-        // TODO: Implement snapshot using VirtualMachineSnapshot CRD
-        warn!("Snapshot not yet implemented");
-        Err(AppError::VirtError("Snapshot not yet implemented".to_string()))
+
+        // Create snapshot using VirtualMachineSnapshot CRD
+        let snapshot = virt::create_snapshot(
+            self.client.clone(),
+            namespace,
+            name,
+            snapshot_name,
+        ).await?;
+
+        let snapshot_id = snapshot.metadata.name.unwrap_or_else(|| snapshot_name.to_string());
+        info!("Snapshot created successfully: {}", snapshot_id);
+
+        Ok(snapshot_id)
     }
 
     /// Clone a VM
@@ -137,7 +153,7 @@ impl VmService {
 
         let created = virt::create_vm(self.client.clone(), namespace, cloned_vm).await?;
 
-        Ok(self.convert_vm(created))
+        Ok(self.convert_vm_with_vmi(created, namespace).await)
     }
 
     // Helper methods
@@ -228,34 +244,72 @@ impl VmService {
         Ok(vm)
     }
 
-    fn convert_vm(&self, kube_vm: virt::VirtualMachine) -> VirtualMachine {
+    async fn convert_vm_with_vmi(&self, kube_vm: virt::VirtualMachine, namespace: &str) -> VirtualMachine {
         let name = kube_vm.metadata.name.clone().unwrap_or_default();
-        let namespace = kube_vm.metadata.namespace.clone().unwrap_or_else(|| "default".to_string());
+        let ns = kube_vm.metadata.namespace.clone().unwrap_or_else(|| namespace.to_string());
 
-        let status = if kube_vm.spec.running.unwrap_or(false) {
-            VmStatus::Running
+        // Determine status from VM spec
+        let is_running = kube_vm.spec.running.unwrap_or(false);
+
+        // Try to get VMI for additional runtime info
+        let vmi = virt::get_vmi(self.client.clone(), &ns, &name).await.ok().flatten();
+
+        let (status, ip_address, node) = if let Some(ref vmi) = vmi {
+            let phase = vmi.status.as_ref()
+                .and_then(|s| s.phase.as_ref())
+                .map(|p| p.as_str());
+
+            let status = match phase {
+                Some("Running") => VmStatus::Running,
+                Some("Pending") | Some("Scheduling") => VmStatus::Starting,
+                Some("Failed") => VmStatus::Failed,
+                Some("Succeeded") => VmStatus::Stopped,
+                _ if is_running => VmStatus::Starting,
+                _ => VmStatus::Stopped,
+            };
+
+            let ip = vmi.status.as_ref()
+                .and_then(|s| s.interfaces.as_ref())
+                .and_then(|ifaces| ifaces.first())
+                .and_then(|iface| iface.ip_address.clone());
+
+            let node = vmi.status.as_ref()
+                .and_then(|s| s.node_name.clone());
+
+            (status, ip, node)
+        } else if is_running {
+            (VmStatus::Starting, None, None)
         } else {
-            VmStatus::Stopped
+            (VmStatus::Stopped, None, None)
         };
 
         let resources = &kube_vm.spec.template.spec.domain.resources.requests;
 
+        // Calculate disk size from volumes
+        let disk = self.calculate_disk_size(&kube_vm);
+
         VirtualMachine {
             id: name.clone(),
             name,
-            namespace,
+            namespace: ns,
             status,
             cpu: resources.cpu.parse().unwrap_or(1),
             memory: resources.memory.clone(),
-            disk: "20Gi".to_string(), // TODO: Parse from volumes
-            ip_address: None, // TODO: Get from VMI status
-            node: None, // TODO: Get from VMI status
+            disk,
+            ip_address,
+            node,
             image: self.extract_image(&kube_vm),
             created_at: kube_vm.metadata.creation_timestamp
                 .map(|ts| ts.0)
                 .unwrap_or_else(chrono::Utc::now),
             updated_at: chrono::Utc::now(),
         }
+    }
+
+    fn calculate_disk_size(&self, _kube_vm: &virt::VirtualMachine) -> String {
+        // For now, return a default size.
+        // In a real implementation, we'd parse PVC sizes or DataVolume sizes
+        "20Gi".to_string()
     }
 
     fn extract_image(&self, kube_vm: &virt::VirtualMachine) -> String {

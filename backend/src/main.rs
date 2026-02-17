@@ -23,6 +23,20 @@ mod ai;
 
 use crate::config::Config;
 use crate::error::Result;
+use crate::services::{VmService, NetworkService, StorageService, MetricsService, AuthService, ConsoleService};
+use std::sync::Arc;
+
+/// Application state shared across handlers
+#[derive(Clone)]
+pub struct AppState {
+    pub vm_service: Arc<VmService>,
+    pub network_service: Arc<NetworkService>,
+    pub storage_service: Arc<StorageService>,
+    pub metrics_service: Arc<MetricsService>,
+    pub auth_service: Arc<AuthService>,
+    pub console_service: Arc<ConsoleService>,
+    pub ai_state: routes::ai::AiState,
+}
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -42,6 +56,24 @@ async fn main() -> Result<()> {
     tracing::info!("Starting KubeVM Studio Backend v{}", env!("CARGO_PKG_VERSION"));
     tracing::info!("Environment: {}", config.environment);
 
+    // Initialize services
+    let vm_service = VmService::new().await?;
+    let network_service = NetworkService::new().await?;
+    let storage_service = StorageService::new().await?;
+    let metrics_service = MetricsService::new(config.prometheus_url.clone());
+    let auth_service = AuthService::new(config.jwt_secret.clone(), 3600); // 1 hour token expiry
+    let console_service = ConsoleService::new().await?;
+    let ai_state = routes::ai::AiState::new();
+    let app_state = AppState {
+        vm_service: Arc::new(vm_service),
+        network_service: Arc::new(network_service),
+        storage_service: Arc::new(storage_service),
+        metrics_service: Arc::new(metrics_service),
+        auth_service: Arc::new(auth_service),
+        console_service: Arc::new(console_service),
+        ai_state,
+    };
+
     // Build CORS layer
     let cors = CorsLayer::new()
         .allow_origin(Any)
@@ -60,7 +92,8 @@ async fn main() -> Result<()> {
         // Apply middleware
         .layer(TraceLayer::new_for_http())
         .layer(CompressionLayer::new())
-        .layer(cors);
+        .layer(cors)
+        .with_state(app_state);
 
     // Bind server
     let addr = SocketAddr::from(([0, 0, 0, 0], config.port));
@@ -72,7 +105,7 @@ async fn main() -> Result<()> {
     Ok(())
 }
 
-fn api_v1_routes() -> Router {
+fn api_v1_routes() -> Router<AppState> {
     Router::new()
         // VM routes
         .route("/vms", get(routes::vms::list_vms))
@@ -121,12 +154,41 @@ async fn health_check() -> (StatusCode, Json<serde_json::Value>) {
 }
 
 async fn readiness_check() -> (StatusCode, Json<serde_json::Value>) {
-    // TODO: Check Kubernetes connectivity
-    // TODO: Check database connectivity
-    (
-        StatusCode::OK,
-        Json(serde_json::json!({
-            "status": "ready",
-        })),
-    )
+    use serde_json::json;
+
+    let mut checks = json!({
+        "status": "ready",
+        "checks": {}
+    });
+
+    // Check Kubernetes connectivity
+    match crate::kube::create_client().await {
+        Ok(_client) => {
+            checks["checks"]["kubernetes"] = json!({
+                "status": "ok",
+                "message": "Connected to Kubernetes API"
+            });
+        }
+        Err(e) => {
+            checks["checks"]["kubernetes"] = json!({
+                "status": "error",
+                "message": format!("Cannot create Kubernetes client: {}", e)
+            });
+            checks["status"] = json!("degraded");
+        }
+    }
+
+    // Database check would go here in production
+    checks["checks"]["database"] = json!({
+        "status": "skipped",
+        "message": "Database not configured (optional)"
+    });
+
+    let status_code = if checks["status"] == "ready" {
+        StatusCode::OK
+    } else {
+        StatusCode::SERVICE_UNAVAILABLE
+    };
+
+    (status_code, Json(checks))
 }

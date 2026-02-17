@@ -1,31 +1,54 @@
 use axum::{
-    extract::Path,
+    extract::{Path, State},
     http::StatusCode,
     response::Json,
 };
 use serde_json::{json, Value};
 
 use crate::models::{Volume, AttachVolumeRequest};
+use crate::AppState;
+use crate::error::AppError;
 
-pub async fn list_volumes() -> Result<Json<Vec<Volume>>, (StatusCode, Json<Value>)> {
+/// List all storage volumes (PersistentVolumeClaims)
+pub async fn list_volumes(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<Volume>>, AppError> {
     tracing::info!("Listing storage volumes");
 
-    // TODO: Implement actual volume listing from Kubernetes CSI
+    // List volumes from default namespace (could be made configurable)
+    let volumes = state.storage_service.list_volumes(Some("default")).await?;
 
-    Ok(Json(vec![]))
+    Ok(Json(volumes))
 }
 
+/// Attach a volume (PVC) to a VM
 pub async fn attach_volume(
+    State(state): State<AppState>,
     Path(id): Path<String>,
     Json(payload): Json<AttachVolumeRequest>,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+) -> Result<Json<Value>, AppError> {
     tracing::info!("Attaching volume {} to VM {}", payload.volume_name, id);
 
-    // TODO: Implement volume attachment to VM
+    // Parse VM ID (namespace/name or just name)
+    let (namespace, name) = if let Some((ns, vm_name)) = id.split_once('/') {
+        (ns.to_string(), vm_name.to_string())
+    } else {
+        ("default".to_string(), id.clone())
+    };
+
+    state.storage_service.attach_volume(
+        &namespace,
+        &name,
+        &payload.volume_name,
+        payload.mount_path.as_deref(),
+    ).await?;
 
     Ok(Json(json!({
-        "status": "attached",
+        "status": "success",
+        "message": "Volume attachment initiated (requires VM spec update)",
         "vm_id": id,
+        "namespace": namespace,
+        "vm_name": name,
         "volume": payload.volume_name,
     })))
 }

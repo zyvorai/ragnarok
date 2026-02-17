@@ -198,3 +198,139 @@ pub async fn stop_vm(client: Client, namespace: &str, name: &str) -> Result<()> 
     api.replace(name, &PostParams::default(), &vm).await?;
     Ok(())
 }
+
+/// VirtualMachineInstance (VMI) - the actual running instance of a VM
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VirtualMachineInstance {
+    pub metadata: ObjectMeta,
+    pub spec: VirtualMachineInstanceSpec,
+    pub status: Option<VmiStatus>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VmiStatus {
+    pub phase: Option<String>,
+    pub interfaces: Option<Vec<VmiInterface>>,
+    pub node_name: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VmiInterface {
+    pub ip_address: Option<String>,
+    pub name: String,
+}
+
+impl k8s_openapi::Resource for VirtualMachineInstance {
+    const GROUP: &'static str = "kubevirt.io";
+    const KIND: &'static str = "VirtualMachineInstance";
+    const VERSION: &'static str = "v1";
+    const API_VERSION: &'static str = "kubevirt.io/v1";
+    const URL_PATH_SEGMENT: &'static str = "virtualmachineinstances";
+    type Scope = k8s_openapi::NamespaceResourceScope;
+}
+
+impl k8s_openapi::Metadata for VirtualMachineInstance {
+    type Ty = ObjectMeta;
+
+    fn metadata(&self) -> &Self::Ty {
+        &self.metadata
+    }
+
+    fn metadata_mut(&mut self) -> &mut Self::Ty {
+        &mut self.metadata
+    }
+}
+
+/// Get VirtualMachineInstance for a VM
+pub async fn get_vmi(client: Client, namespace: &str, name: &str) -> Result<Option<VirtualMachineInstance>> {
+    let api: Api<VirtualMachineInstance> = Api::namespaced(client, namespace);
+    match api.get(name).await {
+        Ok(vmi) => Ok(Some(vmi)),
+        Err(kube::Error::Api(ae)) if ae.code == 404 => Ok(None),
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// VirtualMachineSnapshot CRD
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VirtualMachineSnapshot {
+    pub metadata: ObjectMeta,
+    pub spec: VmSnapshotSpec,
+    pub status: Option<VmSnapshotStatus>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VmSnapshotSpec {
+    pub source: VmSnapshotSource,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VmSnapshotSource {
+    pub api_group: Option<String>,
+    pub kind: String,
+    pub name: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VmSnapshotStatus {
+    pub ready_to_use: Option<bool>,
+    pub creation_time: Option<String>,
+}
+
+impl k8s_openapi::Resource for VirtualMachineSnapshot {
+    const GROUP: &'static str = "snapshot.kubevirt.io";
+    const KIND: &'static str = "VirtualMachineSnapshot";
+    const VERSION: &'static str = "v1alpha1";
+    const API_VERSION: &'static str = "snapshot.kubevirt.io/v1alpha1";
+    const URL_PATH_SEGMENT: &'static str = "virtualmachinesnapshots";
+    type Scope = k8s_openapi::NamespaceResourceScope;
+}
+
+impl k8s_openapi::Metadata for VirtualMachineSnapshot {
+    type Ty = ObjectMeta;
+
+    fn metadata(&self) -> &Self::Ty {
+        &self.metadata
+    }
+
+    fn metadata_mut(&mut self) -> &mut Self::Ty {
+        &mut self.metadata
+    }
+}
+
+/// Create a snapshot of a VirtualMachine
+pub async fn create_snapshot(
+    client: Client,
+    namespace: &str,
+    vm_name: &str,
+    snapshot_name: &str,
+) -> Result<VirtualMachineSnapshot> {
+    let api: Api<VirtualMachineSnapshot> = Api::namespaced(client, namespace);
+
+    let snapshot = VirtualMachineSnapshot {
+        metadata: ObjectMeta {
+            name: Some(snapshot_name.to_string()),
+            namespace: Some(namespace.to_string()),
+            ..Default::default()
+        },
+        spec: VmSnapshotSpec {
+            source: VmSnapshotSource {
+                api_group: Some("kubevirt.io".to_string()),
+                kind: "VirtualMachine".to_string(),
+                name: vm_name.to_string(),
+            },
+        },
+        status: None,
+    };
+
+    let pp = PostParams::default();
+    let created = api.create(&pp, &snapshot).await?;
+    Ok(created)
+}

@@ -1,47 +1,44 @@
 use axum::{
+    extract::State,
     http::StatusCode,
     response::Json,
 };
 use serde_json::{json, Value};
 
-use crate::models::{LoginRequest, LoginResponse, RefreshTokenRequest, User, Role};
+use crate::models::{LoginRequest, LoginResponse, RefreshTokenRequest};
+use crate::AppState;
+use crate::error::AppError;
 
+/// User login endpoint
 pub async fn login(
+    State(state): State<AppState>,
     Json(payload): Json<LoginRequest>,
-) -> Result<Json<LoginResponse>, (StatusCode, Json<Value>)> {
+) -> Result<Json<LoginResponse>, AppError> {
     tracing::info!("Login attempt for user: {}", payload.username);
 
-    // TODO: Implement actual authentication
-    // This should:
-    // 1. Validate credentials against database or LDAP/OIDC
-    // 2. Generate JWT token
-    // 3. Generate refresh token
-    // 4. Return user info and tokens
+    // Authenticate user and generate tokens
+    let login_response = state.auth_service
+        .authenticate(&payload.username, &payload.password)
+        .await?;
 
-    // Mock response for development
-    let user = User {
-        id: "user-1".to_string(),
-        username: payload.username.clone(),
-        email: format!("{}@example.com", payload.username),
-        role: Role::Admin,
-        created_at: chrono::Utc::now(),
-    };
+    tracing::info!("User {} logged in successfully", payload.username);
 
-    Ok(Json(LoginResponse {
-        token: "mock-jwt-token".to_string(),
-        refresh_token: "mock-refresh-token".to_string(),
-        user,
-    }))
+    Ok(Json(login_response))
 }
 
+/// Token refresh endpoint
 pub async fn refresh_token(
+    State(state): State<AppState>,
     Json(payload): Json<RefreshTokenRequest>,
-) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+) -> Result<Json<Value>, AppError> {
     tracing::info!("Token refresh requested");
 
-    // TODO: Implement token refresh logic
+    // Refresh the access token
+    let new_token = state.auth_service
+        .refresh(&payload.refresh_token)
+        .await?;
 
     Ok(Json(json!({
-        "token": "new-mock-jwt-token",
+        "token": new_token,
     })))
 }

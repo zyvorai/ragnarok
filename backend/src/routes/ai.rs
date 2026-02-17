@@ -44,9 +44,7 @@ impl Default for AiState {
     }
 }
 
-pub fn ai_routes() -> Router {
-    let ai_state = AiState::new();
-
+pub fn ai_routes() -> Router<crate::AppState> {
     Router::new()
         // Natural Language Provisioning
         .route("/nlp/parse", post(parse_nlp_request))
@@ -69,7 +67,6 @@ pub fn ai_routes() -> Router {
         .route("/predict/:vm_name", get(predict_scaling_needs))
         .route("/predict/execute", post(execute_predictive_scaling))
         .route("/predict/cluster-plan", get(get_cluster_scaling_plan))
-        .with_state(ai_state)
 }
 
 // ==================== Natural Language Provisioning ====================
@@ -80,7 +77,7 @@ pub struct NlpParseRequest {
 }
 
 async fn parse_nlp_request(
-    State(state): State<AiState>,
+    State(app_state): State<crate::AppState>,
     Json(payload): Json<NlpParseRequest>,
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI NLP parsing request: {}", payload.prompt);
@@ -90,7 +87,7 @@ async fn parse_nlp_request(
         context: None,
     };
 
-    let response = state.nlp_provisioner.parse_request(nlp_request).await?;
+    let response = app_state.ai_state.nlp_provisioner.parse_request(nlp_request).await?;
 
     Ok(Json(serde_json::json!({
         "understood_intent": response.understood_intent,
@@ -104,7 +101,7 @@ async fn parse_nlp_request(
 // ==================== Resource Optimization ====================
 
 async fn get_vm_recommendations(
-    State(state): State<AiState>,
+    State(app_state): State<crate::AppState>,
     Path(vm_name): Path<String>,
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI generating recommendations for VM: {}", vm_name);
@@ -126,7 +123,7 @@ async fn get_vm_recommendations(
         updated_at: chrono::Utc::now(),
     };
 
-    let recommendation = state
+    let recommendation = app_state.ai_state
         .resource_optimizer
         .analyze_and_recommend(&mock_vm)
         .await?;
@@ -135,7 +132,7 @@ async fn get_vm_recommendations(
 }
 
 async fn get_cluster_recommendations(
-    State(state): State<AiState>,
+    State(app_state): State<crate::AppState>,
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI generating cluster-wide recommendations");
 
@@ -158,7 +155,7 @@ async fn get_cluster_recommendations(
         },
     ];
 
-    let recommendations = state.resource_optimizer.get_cluster_recommendations(mock_vms).await?;
+    let recommendations = app_state.ai_state.resource_optimizer.get_cluster_recommendations(mock_vms).await?;
 
     Ok(Json(serde_json::to_value(recommendations)?))
 }
@@ -171,7 +168,7 @@ pub struct ApplyRecommendationRequest {
 }
 
 async fn apply_recommendation(
-    State(_state): State<AiState>,
+    State(_app_state): State<crate::AppState>,
     Json(payload): Json<ApplyRecommendationRequest>,
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("Applying AI recommendation for VM: {}", payload.vm_name);
@@ -189,12 +186,12 @@ async fn apply_recommendation(
 // ==================== Anomaly Detection ====================
 
 async fn get_vm_anomalies(
-    State(state): State<AiState>,
+    State(app_state): State<crate::AppState>,
     Path(vm_name): Path<String>,
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI detecting anomalies for VM: {}", vm_name);
 
-    let anomalies = state.anomaly_detector.detect_anomalies(&vm_name).await?;
+    let anomalies = app_state.ai_state.anomaly_detector.detect_anomalies(&vm_name).await?;
 
     Ok(Json(serde_json::json!({
         "vm_name": vm_name,
@@ -203,22 +200,22 @@ async fn get_vm_anomalies(
     })))
 }
 
-async fn predict_anomalies(State(state): State<AiState>) -> Result<Json<serde_json::Value>> {
+async fn predict_anomalies(State(app_state): State<crate::AppState>) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI predicting future anomalies");
 
     // Predict anomalies for next 24 hours for a sample VM
-    let predictions = state.anomaly_detector.predict_future_anomalies("web-server-1", 24).await?;
+    let predictions = app_state.ai_state.anomaly_detector.predict_future_anomalies("web-server-1", 24).await?;
 
     Ok(Json(serde_json::to_value(predictions)?))
 }
 
 async fn get_health_score(
-    State(state): State<AiState>,
+    State(app_state): State<crate::AppState>,
     Path(vm_name): Path<String>,
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI calculating health score for VM: {}", vm_name);
 
-    let score = state.anomaly_detector.get_health_score(&vm_name);
+    let score = app_state.ai_state.anomaly_detector.get_health_score(&vm_name);
 
     Ok(Json(serde_json::json!({
         "vm_name": vm_name,
@@ -230,13 +227,13 @@ async fn get_health_score(
 // ==================== Cost Optimization ====================
 
 async fn analyze_vm_cost(
-    State(state): State<AiState>,
+    State(app_state): State<crate::AppState>,
     Path(vm_name): Path<String>,
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI analyzing costs for VM: {}", vm_name);
 
     // In production, fetch actual VM resource allocation
-    let analysis = state
+    let analysis = app_state.ai_state
         .cost_optimizer
         .analyze_vm_cost(&vm_name, 4, 8.0, 100.0)
         .await?;
@@ -245,17 +242,17 @@ async fn analyze_vm_cost(
 }
 
 async fn get_cluster_cost_report(
-    State(state): State<AiState>,
+    State(app_state): State<crate::AppState>,
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI generating cluster cost report");
 
-    let report = state.cost_optimizer.get_cluster_cost_report().await?;
+    let report = app_state.ai_state.cost_optimizer.get_cluster_cost_report().await?;
 
     Ok(Json(serde_json::to_value(report)?))
 }
 
 async fn forecast_costs(
-    State(state): State<AiState>,
+    State(app_state): State<crate::AppState>,
     Path(months): Path<u32>,
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI forecasting costs for {} months", months);
@@ -266,7 +263,7 @@ async fn forecast_costs(
         ));
     }
 
-    let forecast = state.cost_optimizer.forecast_costs(months).await?;
+    let forecast = app_state.ai_state.cost_optimizer.forecast_costs(months).await?;
 
     Ok(Json(serde_json::json!({
         "months_ahead": months,
@@ -277,24 +274,30 @@ async fn forecast_costs(
 // ==================== Auto-Healing ====================
 
 async fn trigger_auto_heal(
-    State(state): State<AiState>,
+    State(app_state): State<crate::AppState>,
     Path(vm_name): Path<String>,
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI auto-healing triggered for VM: {}", vm_name);
 
-    let actions = state.auto_healer.detect_and_heal(&vm_name).await?;
+    // Default to "default" namespace - could be extracted from path param like "namespace/vm-name"
+    let namespace = "default";
+
+    let actions = app_state.ai_state.auto_healer
+        .detect_and_heal(&app_state.vm_service, namespace, &vm_name)
+        .await?;
 
     Ok(Json(serde_json::json!({
         "vm_name": vm_name,
+        "namespace": namespace,
         "healing_actions": actions,
         "actions_count": actions.len(),
     })))
 }
 
-async fn get_healing_stats(State(state): State<AiState>) -> Result<Json<serde_json::Value>> {
+async fn get_healing_stats(State(app_state): State<crate::AppState>) -> Result<Json<serde_json::Value>> {
     tracing::info!("Fetching AI auto-healing statistics");
 
-    let stats = state.auto_healer.get_healing_stats().await?;
+    let stats = app_state.ai_state.auto_healer.get_healing_stats().await?;
 
     Ok(Json(serde_json::to_value(stats)?))
 }
@@ -302,12 +305,12 @@ async fn get_healing_stats(State(state): State<AiState>) -> Result<Json<serde_js
 // ==================== Predictive Scaling ====================
 
 async fn predict_scaling_needs(
-    State(state): State<AiState>,
+    State(app_state): State<crate::AppState>,
     Path(vm_name): Path<String>,
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI predicting scaling needs for VM: {}", vm_name);
 
-    let prediction = state.predictive_scaler.predict_scaling_needs(&vm_name).await?;
+    let prediction = app_state.ai_state.predictive_scaler.predict_scaling_needs(&vm_name).await?;
 
     Ok(Json(serde_json::to_value(prediction)?))
 }
@@ -320,7 +323,7 @@ pub struct ExecuteScalingRequest {
 }
 
 async fn execute_predictive_scaling(
-    State(_state): State<AiState>,
+    State(_app_state): State<crate::AppState>,
     Json(payload): Json<ExecuteScalingRequest>,
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("Executing AI predictive scaling for VM: {}", payload.vm_name);
@@ -339,11 +342,11 @@ async fn execute_predictive_scaling(
 }
 
 async fn get_cluster_scaling_plan(
-    State(state): State<AiState>,
+    State(app_state): State<crate::AppState>,
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI generating cluster-wide scaling plan");
 
-    let plan = state.predictive_scaler.get_cluster_scaling_plan().await?;
+    let plan = app_state.ai_state.predictive_scaler.get_cluster_scaling_plan().await?;
 
     Ok(Json(serde_json::to_value(plan)?))
 }

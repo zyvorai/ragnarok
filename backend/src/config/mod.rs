@@ -9,6 +9,7 @@ pub struct Config {
     pub jwt_secret: String,
     pub kube_config_path: Option<String>,
     pub log_level: String,
+    pub prometheus_url: String,
 }
 
 impl Config {
@@ -24,6 +25,8 @@ impl Config {
                 .unwrap_or_else(|_| "dev-secret-change-in-production".to_string()),
             kube_config_path: env::var("KUBE_CONFIG_PATH").ok(),
             log_level: env::var("RUST_LOG").unwrap_or_else(|_| "info".to_string()),
+            prometheus_url: env::var("PROMETHEUS_URL")
+                .unwrap_or_else(|_| "http://prometheus-operated.monitoring:9090".to_string()),
         })
     }
 }
