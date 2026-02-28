@@ -1,9 +1,17 @@
 use anyhow::Result;
+use kube::config::KubeConfigOptions;
 use kube::{Client, Config};
 
-/// Create a Kubernetes client
+/// Create a Kubernetes client using the configured path or default inference
 pub async fn create_client() -> Result<Client> {
-    let config = Config::infer().await?;
+    let config = match std::env::var("KUBE_CONFIG_PATH") {
+        Ok(path) if !path.is_empty() => {
+            tracing::info!("Using kubeconfig from: {}", path);
+            let kubeconfig = kube::config::Kubeconfig::read_from(&path)?;
+            Config::from_custom_kubeconfig(kubeconfig, &KubeConfigOptions::default()).await?
+        }
+        _ => Config::infer().await?,
+    };
     let client = Client::try_from(config)?;
     Ok(client)
 }

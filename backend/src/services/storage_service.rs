@@ -1,4 +1,5 @@
-use crate::error::Result;
+use crate::error::{AppError, Result};
+use crate::kube::virt;
 use crate::models::Volume;
 use k8s_openapi::api::core::v1::PersistentVolumeClaim;
 use kube::api::{ListParams, PostParams};
@@ -22,7 +23,6 @@ impl StorageService {
 
         let pvcs: Api<PersistentVolumeClaim> = Api::namespaced(self.client.clone(), ns);
         let lp = ListParams::default();
-
         let pvc_list = pvcs.list(&lp).await?;
 
         let volumes: Vec<Volume> = pvc_list
@@ -45,7 +45,6 @@ impl StorageService {
                     .and_then(|spec| spec.storage_class_name.clone())
                     .unwrap_or_else(|| "default".to_string());
 
-                // Check if volume is bound (attached)
                 let attached_to = pvc.status.as_ref().and_then(|status| {
                     if status.phase.as_deref() == Some("Bound") {
                         Some("in-use".to_string())
@@ -67,39 +66,74 @@ impl StorageService {
         Ok(volumes)
     }
 
-    /// Attach a volume (PVC) to a VM
+    /// Attach a volume (PVC) to a VM by updating the VM spec
     pub async fn attach_volume(
         &self,
         namespace: &str,
         vm_name: &str,
         volume_name: &str,
-        mount_path: Option<&str>,
+        _mount_path: Option<&str>,
     ) -> Result<()> {
         info!(
-            "Attaching volume {} to VM {}/{} (mount_path: {:?})",
-            volume_name, namespace, vm_name, mount_path
+            "Attaching volume {} to VM {}/{}",
+            volume_name, namespace, vm_name
         );
 
-        // Verify the PVC exists
+        // Verify PVC exists
         let pvcs: Api<PersistentVolumeClaim> = Api::namespaced(self.client.clone(), namespace);
-        let _pvc = pvcs.get(volume_name).await?;
+        pvcs.get(volume_name).await?;
 
-        // Verify the VM exists
-        let _vm = crate::kube::virt::get_vm(self.client.clone(), namespace, vm_name).await?;
+        // Get current VM spec
+        let mut vm = virt::get_vm(self.client.clone(), namespace, vm_name).await?;
 
-        // In a real implementation, this would:
-        // 1. Get the VirtualMachine CRD
-        // 2. Update spec.template.spec.volumes to add PersistentVolumeClaim reference
-        // 3. Update spec.template.spec.domain.devices.disks to add disk device
-        // 4. Apply the updated VM spec
-        // 5. If VM is running, may require restart
+        // Check if volume is already attached
+        let volumes = vm.spec.template.spec.volumes.get_or_insert_with(Vec::new);
+        if volumes.iter().any(|v| v.name == volume_name) {
+            return Err(AppError::ValidationError(format!(
+                "Volume '{}' is already attached to VM",
+                volume_name
+            )));
+        }
 
-        info!("Volume attachment would require VM spec update and potential restart");
+        // Add PVC volume reference
+        volumes.push(virt::Volume {
+            name: volume_name.to_string(),
+            source: virt::VolumeSource::PersistentVolumeClaim(
+                virt::PersistentVolumeClaimSource {
+                    claim_name: volume_name.to_string(),
+                },
+            ),
+        });
+
+        // Add disk device
+        let disks = vm
+            .spec
+            .template
+            .spec
+            .domain
+            .devices
+            .disks
+            .get_or_insert_with(Vec::new);
+        disks.push(virt::Disk {
+            name: volume_name.to_string(),
+            disk: virt::DiskTarget {
+                bus: "virtio".to_string(),
+            },
+        });
+
+        // Apply updated VM spec
+        let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
+        api.replace(vm_name, &PostParams::default(), &vm).await?;
+
+        info!(
+            "Volume {} attached to VM {}/{} successfully",
+            volume_name, namespace, vm_name
+        );
 
         Ok(())
     }
 
-    /// Detach a volume from a VM
+    /// Detach a volume from a VM by updating the VM spec
     pub async fn detach_volume(
         &self,
         namespace: &str,
@@ -111,10 +145,25 @@ impl StorageService {
             volume_name, namespace, vm_name
         );
 
-        // Similar to attach, this would require VM spec modification
-        let _vm = crate::kube::virt::get_vm(self.client.clone(), namespace, vm_name).await?;
+        let mut vm = virt::get_vm(self.client.clone(), namespace, vm_name).await?;
 
-        info!("Volume detachment would require VM spec update and potential restart");
+        // Remove volume reference
+        if let Some(volumes) = &mut vm.spec.template.spec.volumes {
+            volumes.retain(|v| v.name != volume_name);
+        }
+
+        // Remove disk device
+        if let Some(disks) = &mut vm.spec.template.spec.domain.devices.disks {
+            disks.retain(|d| d.name != volume_name);
+        }
+
+        let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
+        api.replace(vm_name, &PostParams::default(), &vm).await?;
+
+        info!(
+            "Volume {} detached from VM {}/{} successfully",
+            volume_name, namespace, vm_name
+        );
 
         Ok(())
     }

@@ -34,14 +34,79 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Handle 401 responses by redirecting to login
+// Handle 401 responses: try token refresh, then redirect to login
+let isRefreshing = false;
+let failedQueue: Array<{
+  resolve: (token: string) => void;
+  reject: (error: unknown) => void;
+}> = [];
+
+const processQueue = (error: unknown, token: string | null) => {
+  failedQueue.forEach((prom) => {
+    if (token) prom.resolve(token);
+    else prom.reject(error);
+  });
+  failedQueue = [];
+};
+
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem("kubevm-auth");
-      if (window.location.pathname !== "/login") {
-        window.location.href = "/login";
+  async (error) => {
+    const originalRequest = error.config;
+
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      // Try to refresh the token
+      const stored = localStorage.getItem("kubevm-auth");
+      const refreshToken = stored
+        ? JSON.parse(stored).state?.refreshToken
+        : null;
+
+      if (refreshToken && !originalRequest.url?.includes("/auth/")) {
+        if (isRefreshing) {
+          // Queue this request while refresh is in progress
+          return new Promise((resolve, reject) => {
+            failedQueue.push({
+              resolve: (token: string) => {
+                originalRequest.headers.Authorization = `Bearer ${token}`;
+                resolve(api(originalRequest));
+              },
+              reject,
+            });
+          });
+        }
+
+        originalRequest._retry = true;
+        isRefreshing = true;
+
+        try {
+          const res = await api.post("/auth/refresh", {
+            refresh_token: refreshToken,
+          });
+          const newToken = res.data.token;
+
+          // Update stored token
+          const current = JSON.parse(stored!);
+          current.state.token = newToken;
+          localStorage.setItem("kubevm-auth", JSON.stringify(current));
+
+          originalRequest.headers.Authorization = `Bearer ${newToken}`;
+          processQueue(null, newToken);
+          return api(originalRequest);
+        } catch {
+          processQueue(error, null);
+          localStorage.removeItem("kubevm-auth");
+          if (window.location.pathname !== "/login") {
+            window.location.href = "/login";
+          }
+        } finally {
+          isRefreshing = false;
+        }
+      } else {
+        // No refresh token available
+        localStorage.removeItem("kubevm-auth");
+        if (window.location.pathname !== "/login") {
+          window.location.href = "/login";
+        }
       }
     }
     return Promise.reject(error);

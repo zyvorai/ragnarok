@@ -1,6 +1,8 @@
-use crate::error::Result;
+use crate::error::{AppError, Result};
+use crate::kube::virt;
 use crate::models::{Network, NetworkType};
-use kube::Client;
+use kube::api::PostParams;
+use kube::{Api, Client};
 use tracing::info;
 
 pub struct NetworkService {
@@ -14,31 +16,76 @@ impl NetworkService {
     }
 
     /// List available networks in a namespace
+    /// Returns the default pod network plus any detected NetworkAttachmentDefinitions
     pub async fn list_networks(&self, namespace: Option<&str>) -> Result<Vec<Network>> {
         let ns = namespace.unwrap_or("default");
         info!("Listing networks in namespace: {}", ns);
 
-        let networks = vec![
-            Network {
-                name: "pod-network".to_string(),
-                namespace: ns.to_string(),
-                network_type: NetworkType::Default,
-                cidr: Some("10.244.0.0/16".to_string()),
-                vlan_id: None,
-            },
-            Network {
-                name: "cilium-network".to_string(),
-                namespace: ns.to_string(),
-                network_type: NetworkType::Cilium,
-                cidr: Some("10.0.0.0/16".to_string()),
-                vlan_id: None,
-            },
-        ];
+        let mut networks = vec![Network {
+            name: "pod-network".to_string(),
+            namespace: ns.to_string(),
+            network_type: NetworkType::Default,
+            cidr: Some("10.244.0.0/16".to_string()),
+            vlan_id: None,
+        }];
+
+        // Try to list NetworkAttachmentDefinitions from Multus
+        match self.list_net_attach_defs(ns).await {
+            Ok(nad_networks) => networks.extend(nad_networks),
+            Err(_) => {
+                // Multus/NADs not available, add default Cilium network
+                networks.push(Network {
+                    name: "cilium-network".to_string(),
+                    namespace: ns.to_string(),
+                    network_type: NetworkType::Cilium,
+                    cidr: Some("10.0.0.0/16".to_string()),
+                    vlan_id: None,
+                });
+            }
+        }
 
         Ok(networks)
     }
 
-    /// Attach a network to a VM
+    /// Try to list NetworkAttachmentDefinition CRDs (Multus)
+    async fn list_net_attach_defs(&self, namespace: &str) -> anyhow::Result<Vec<Network>> {
+        // NetworkAttachmentDefinition is a CRD from Multus
+        let url = format!(
+            "/apis/k8s.cni.cncf.io/v1/namespaces/{}/network-attachment-definitions",
+            namespace
+        );
+        let request = http::Request::get(&url)
+            .body(vec![])
+            .map_err(|e| anyhow::anyhow!("Failed to build NAD request: {}", e))?;
+
+        let response: serde_json::Value = self
+            .client
+            .request(request)
+            .await
+            .map_err(|e| anyhow::anyhow!("NADs not available: {}", e))?;
+
+        let empty = vec![];
+        let items = response["items"].as_array().unwrap_or(&empty);
+        let mut networks = Vec::new();
+
+        for item in items {
+            let name = item["metadata"]["name"]
+                .as_str()
+                .unwrap_or("unknown")
+                .to_string();
+            networks.push(Network {
+                name,
+                namespace: namespace.to_string(),
+                network_type: NetworkType::Multus,
+                cidr: None,
+                vlan_id: None,
+            });
+        }
+
+        Ok(networks)
+    }
+
+    /// Attach a network to a VM by updating its spec
     pub async fn attach_network(
         &self,
         namespace: &str,
@@ -51,22 +98,51 @@ impl NetworkService {
             network_name, namespace, vm_name, interface_name
         );
 
-        // In a real implementation, this would:
-        // 1. Get the VirtualMachine CRD
-        // 2. Update the spec to add a new network interface
-        // 3. Add corresponding network definition
-        // 4. Apply the updated VM spec
-        // 5. If VM is running, may require restart
+        let iface_name = interface_name.unwrap_or(network_name);
 
-        // For now, we'll just validate that the operation is feasible
-        let _vm = crate::kube::virt::get_vm(self.client.clone(), namespace, vm_name).await?;
+        // Get the current VM spec
+        let mut vm = virt::get_vm(self.client.clone(), namespace, vm_name).await?;
 
-        info!("Network attachment would require VM spec update and potential restart");
+        // Add network to spec
+        let networks = vm.spec.template.spec.networks.get_or_insert_with(Vec::new);
+        if networks.iter().any(|n| n.name == iface_name) {
+            return Err(AppError::ValidationError(format!(
+                "Network interface '{}' already exists on VM",
+                iface_name
+            )));
+        }
+        networks.push(virt::NetworkSpec {
+            name: iface_name.to_string(),
+            pod: None,
+        });
+
+        // Add interface to devices
+        let interfaces = vm
+            .spec
+            .template
+            .spec
+            .domain
+            .devices
+            .interfaces
+            .get_or_insert_with(Vec::new);
+        interfaces.push(virt::Interface {
+            name: iface_name.to_string(),
+            masquerade: None,
+        });
+
+        // Apply updated VM spec
+        let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
+        api.replace(vm_name, &PostParams::default(), &vm).await?;
+
+        info!(
+            "Network {} attached to VM {}/{} successfully",
+            network_name, namespace, vm_name
+        );
 
         Ok(())
     }
 
-    /// Detach a network from a VM
+    /// Detach a network from a VM by updating its spec
     pub async fn detach_network(
         &self,
         namespace: &str,
@@ -78,10 +154,25 @@ impl NetworkService {
             network_name, namespace, vm_name
         );
 
-        // Similar to attach, this would require VM spec modification
-        let _vm = crate::kube::virt::get_vm(self.client.clone(), namespace, vm_name).await?;
+        let mut vm = virt::get_vm(self.client.clone(), namespace, vm_name).await?;
 
-        info!("Network detachment would require VM spec update and potential restart");
+        // Remove network from spec
+        if let Some(networks) = &mut vm.spec.template.spec.networks {
+            networks.retain(|n| n.name != network_name);
+        }
+
+        // Remove interface from devices
+        if let Some(interfaces) = &mut vm.spec.template.spec.domain.devices.interfaces {
+            interfaces.retain(|i| i.name != network_name);
+        }
+
+        let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
+        api.replace(vm_name, &PostParams::default(), &vm).await?;
+
+        info!(
+            "Network {} detached from VM {}/{} successfully",
+            network_name, namespace, vm_name
+        );
 
         Ok(())
     }
