@@ -38,6 +38,7 @@ export default function AiDashboard() {
   const [nlpResponse, setNlpResponse] = useState<NlpResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     loadAiInsights();
@@ -96,7 +97,7 @@ export default function AiDashboard() {
         new_cpu: rec.recommended_cpu,
         new_memory: rec.recommended_memory,
       });
-      alert(`Successfully applied recommendation for ${rec.vm_name}`);
+      setSuccess(`Successfully applied recommendation for ${rec.vm_name}`);
       loadAiInsights();
     } catch {
       setError("Failed to apply recommendation");
@@ -106,7 +107,7 @@ export default function AiDashboard() {
   const handleAutoHeal = async (vmName: string) => {
     try {
       const response = await api.post(`/ai/heal/${vmName}`);
-      alert(
+      setSuccess(
         `Auto-healing initiated for ${vmName}: ${response.data.actions_count} actions taken`,
       );
       loadAiInsights();
@@ -131,6 +132,21 @@ export default function AiDashboard() {
             and auto-healing
           </p>
         </div>
+
+        {success && (
+          <div
+            className="mb-6 p-4 bg-green-50 border border-green-300 rounded-lg text-green-700"
+            role="status"
+          >
+            {success}
+            <button
+              onClick={() => setSuccess(null)}
+              className="ml-2 underline text-sm"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
         {error && (
           <div
