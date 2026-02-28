@@ -1,11 +1,11 @@
 use axum::{
     routing::{get, post, delete},
     Router,
-    http::{StatusCode, Method},
+    http::{StatusCode, Method, HeaderValue},
     response::Json,
 };
 use tower_http::{
-    cors::{CorsLayer, Any},
+    cors::CorsLayer,
     trace::TraceLayer,
     compression::CompressionLayer,
 };
@@ -36,22 +36,23 @@ pub struct AppState {
     pub auth_service: Arc<AuthService>,
     pub console_service: Arc<ConsoleService>,
     pub ai_state: routes::ai::AiState,
+    pub config: Arc<Config>,
 }
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    // Initialize tracing
-    tracing_subscriber::registry()
-        .with(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "kubevm_studio_backend=debug,tower_http=debug".into()),
-        )
-        .with(tracing_subscriber::fmt::layer())
-        .init();
-
-    // Load configuration
+    // Load configuration first (needed for log level)
     dotenv::dotenv().ok();
     let config = Config::from_env()?;
+
+    // Initialize tracing with configured log level
+    let env_filter = tracing_subscriber::EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| format!("kubevm_studio_backend={},tower_http=debug", config.log_level).into());
+
+    tracing_subscriber::registry()
+        .with(env_filter)
+        .with(tracing_subscriber::fmt::layer())
+        .init();
 
     tracing::info!("Starting KubeVM Studio Backend v{}", env!("CARGO_PKG_VERSION"));
     tracing::info!("Environment: {}", config.environment);
@@ -61,9 +62,10 @@ async fn main() -> Result<()> {
     let network_service = NetworkService::new().await?;
     let storage_service = StorageService::new().await?;
     let metrics_service = MetricsService::new(config.prometheus_url.clone());
-    let auth_service = AuthService::new(config.jwt_secret.clone(), 3600); // 1 hour token expiry
+    let auth_service = AuthService::new(config.jwt_secret.clone(), config.token_expiry);
     let console_service = ConsoleService::new().await?;
     let ai_state = routes::ai::AiState::new();
+    let config = Arc::new(config);
     let app_state = AppState {
         vm_service: Arc::new(vm_service),
         network_service: Arc::new(network_service),
@@ -72,13 +74,26 @@ async fn main() -> Result<()> {
         auth_service: Arc::new(auth_service),
         console_service: Arc::new(console_service),
         ai_state,
+        config: config.clone(),
     };
 
-    // Build CORS layer
-    let cors = CorsLayer::new()
-        .allow_origin(Any)
-        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE, Method::PATCH])
-        .allow_headers(Any);
+    // Build CORS layer from configured origins
+    let cors = {
+        let mut cors = CorsLayer::new()
+            .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE, Method::PATCH])
+            .allow_headers(tower_http::cors::Any);
+
+        if config.cors_origins.iter().any(|o| o == "*") {
+            cors = cors.allow_origin(tower_http::cors::Any);
+        } else {
+            let origins: Vec<HeaderValue> = config.cors_origins
+                .iter()
+                .filter_map(|o| o.parse().ok())
+                .collect();
+            cors = cors.allow_origin(origins);
+        }
+        cors
+    };
 
     // Build application routes
     let app = Router::new()
@@ -126,6 +141,7 @@ fn api_v1_routes() -> Router<AppState> {
 
         // Storage routes
         .route("/storage/volumes", get(routes::storage::list_volumes))
+        .route("/storage/volumes", post(routes::storage::create_volume))
         .route("/vms/:id/volumes", post(routes::storage::attach_volume))
 
         // Metrics routes
@@ -139,7 +155,7 @@ fn api_v1_routes() -> Router<AppState> {
         .route("/auth/login", post(routes::auth::login))
         .route("/auth/refresh", post(routes::auth::refresh_token))
 
-        // AI routes - Revolutionary intelligent features
+        // AI routes
         .nest("/ai", routes::ai::ai_routes())
 }
 
@@ -178,7 +194,6 @@ async fn readiness_check() -> (StatusCode, Json<serde_json::Value>) {
         }
     }
 
-    // Database check would go here in production
     checks["checks"]["database"] = json!({
         "status": "skipped",
         "message": "Database not configured (optional)"

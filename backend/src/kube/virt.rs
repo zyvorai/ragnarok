@@ -334,3 +334,31 @@ pub async fn create_snapshot(
     let created = api.create(&pp, &snapshot).await?;
     Ok(created)
 }
+
+/// Pause a running VirtualMachineInstance via KubeVirt subresource API
+pub async fn pause_vm(client: Client, namespace: &str, name: &str) -> Result<()> {
+    let url = format!(
+        "/apis/subresources.kubevirt.io/v1/namespaces/{}/virtualmachineinstances/{}/pause",
+        namespace, name
+    );
+    let request = http::Request::put(&url)
+        .body("{}".as_bytes().to_vec())
+        .map_err(|e| anyhow::anyhow!("Failed to build pause request: {}", e))?;
+    client.request_text(request).await
+        .map_err(|e| anyhow::anyhow!("Failed to pause VM: {}", e))?;
+    Ok(())
+}
+
+/// Unpause a paused VirtualMachineInstance via KubeVirt subresource API
+pub async fn unpause_vm(client: Client, namespace: &str, name: &str) -> Result<()> {
+    let url = format!(
+        "/apis/subresources.kubevirt.io/v1/namespaces/{}/virtualmachineinstances/{}/unpause",
+        namespace, name
+    );
+    let request = http::Request::put(&url)
+        .body("{}".as_bytes().to_vec())
+        .map_err(|e| anyhow::anyhow!("Failed to build unpause request: {}", e))?;
+    client.request_text(request).await
+        .map_err(|e| anyhow::anyhow!("Failed to unpause VM: {}", e))?;
+    Ok(())
+}

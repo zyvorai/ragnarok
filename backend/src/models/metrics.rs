@@ -26,6 +26,7 @@ pub struct ClusterMetrics {
 }
 
 #[derive(Debug, Deserialize)]
+#[allow(dead_code)]
 pub struct MetricsQuery {
     pub start: Option<DateTime<Utc>>,
     pub end: Option<DateTime<Utc>>,

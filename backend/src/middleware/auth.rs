@@ -8,6 +8,7 @@ use crate::error::AppError;
 use crate::services::AuthService;
 use std::sync::Arc;
 
+#[allow(dead_code)]
 pub async fn auth_middleware(
     State(auth_service): State<Arc<AuthService>>,
     mut req: Request,

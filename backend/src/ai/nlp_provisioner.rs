@@ -1,7 +1,7 @@
-use crate::error::{AppError, Result};
+use crate::error::Result;
 use crate::models::CreateVmRequest;
 use serde::{Deserialize, Serialize};
-use tracing::{info, warn};
+use tracing::info;
 
 /// Natural Language Processing for VM provisioning
 /// Allows users to create VMs using plain English commands
@@ -69,7 +69,7 @@ impl NlpProvisioner {
         let mut cpu = 2;
         let mut memory = "4Gi".to_string();
         let mut disk = "20Gi".to_string();
-        let mut image = "quay.io/containerdisks/ubuntu:22.04".to_string();
+        let image;
         let mut name = "ai-generated-vm".to_string();
         let auto_start = true;
 

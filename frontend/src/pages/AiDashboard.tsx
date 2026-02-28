@@ -11,54 +11,8 @@ import {
   MessageSquare,
   Zap,
 } from 'lucide-react';
-import axios from 'axios';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1';
-
-interface CostReport {
-  total_monthly_cost: number;
-  total_potential_savings: number;
-  cost_per_vm: Array<[string, number]>;
-  waste_analysis: {
-    idle_vms: string[];
-    over_provisioned_vms: string[];
-    unused_resources_cost: number;
-    optimization_opportunities: string[];
-  };
-}
-
-interface Anomaly {
-  vm_name: string;
-  anomaly_type: string;
-  severity: string;
-  description: string;
-  recommended_action: string;
-  confidence: number;
-}
-
-interface Recommendation {
-  vm_name: string;
-  current_cpu: number;
-  current_memory: string;
-  recommended_cpu: number;
-  recommended_memory: string;
-  confidence: number;
-  reasoning: string;
-  potential_savings: number;
-}
-
-interface NlpResponse {
-  understood_intent: string;
-  parsed_request: {
-    name?: string;
-    cpu?: number;
-    memory?: string;
-    image?: string;
-  };
-  confidence: number;
-  warnings: string[];
-  suggested_command: string;
-}
+import api from '@/services/api';
+import type { CostReport, Anomaly, Recommendation, NlpResponse } from '@/types';
 
 export default function AiDashboard() {
   const [activeTab, setActiveTab] = useState('overview');
@@ -77,17 +31,17 @@ export default function AiDashboard() {
     setLoading(true);
     try {
       // Load cost report
-      const costRes = await axios.get(`${API_BASE_URL}/ai/cost/cluster-report`);
+      const costRes = await api.get('/ai/cost/cluster-report');
       setCostReport(costRes.data);
 
       // Load cluster recommendations
-      const recRes = await axios.get(`${API_BASE_URL}/ai/recommendations/cluster`);
+      const recRes = await api.get('/ai/recommendations/cluster');
       setRecommendations(recRes.data.recommendations || []);
 
       // For demo, get anomalies for first VM
       // In production, loop through all VMs
       try {
-        const anomalyRes = await axios.get(`${API_BASE_URL}/ai/anomalies/web-server-1`);
+        const anomalyRes = await api.get('/ai/anomalies/web-server-1');
         setAnomalies(anomalyRes.data.anomalies || []);
       } catch (err) {
         console.log('No anomalies found');
@@ -105,7 +59,7 @@ export default function AiDashboard() {
 
     setLoading(true);
     try {
-      const response = await axios.post(`${API_BASE_URL}/ai/nlp/parse`, {
+      const response = await api.post('/ai/nlp/parse', {
         prompt: nlpPrompt,
       });
       setNlpResponse(response.data);
@@ -118,7 +72,7 @@ export default function AiDashboard() {
 
   const handleApplyRecommendation = async (rec: Recommendation) => {
     try {
-      await axios.post(`${API_BASE_URL}/ai/recommendations/apply`, {
+      await api.post('/ai/recommendations/apply', {
         vm_name: rec.vm_name,
         new_cpu: rec.recommended_cpu,
         new_memory: rec.recommended_memory,
@@ -133,7 +87,7 @@ export default function AiDashboard() {
 
   const handleAutoHeal = async (vmName: string) => {
     try {
-      const response = await axios.post(`${API_BASE_URL}/ai/heal/${vmName}`);
+      const response = await api.post(`/ai/heal/${vmName}`);
       alert(`Auto-healing initiated for ${vmName}: ${response.data.actions_count} actions taken`);
       loadAiInsights();
     } catch (error) {
@@ -202,7 +156,7 @@ export default function AiDashboard() {
         {/* Tabs */}
         <div className="bg-white rounded-lg shadow mb-6">
           <div className="border-b border-gray-200">
-            <nav className="flex -mb-px">
+            <nav className="flex -mb-px" role="tablist">
               {[
                 { id: 'overview', name: 'Overview', icon: Activity },
                 { id: 'nlp', name: 'Natural Language', icon: MessageSquare },
@@ -213,6 +167,8 @@ export default function AiDashboard() {
               ].map((tab) => (
                 <button
                   key={tab.id}
+                  role="tab"
+                  aria-selected={activeTab === tab.id}
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex items-center gap-2 px-6 py-4 text-sm font-medium border-b-2 ${
                     activeTab === tab.id

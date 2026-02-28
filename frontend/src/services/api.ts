@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type { VirtualMachine, VmListResponse } from '@/types'
+import type { VirtualMachine, VmListResponse, CreateVmRequest, Network, Volume, VmMetrics, ClusterMetrics } from '@/types'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080'
 
@@ -21,7 +21,7 @@ export const getVm = async (id: string): Promise<VirtualMachine> => {
   return response.data
 }
 
-export const createVm = async (data: any): Promise<VirtualMachine> => {
+export const createVm = async (data: CreateVmRequest): Promise<VirtualMachine> => {
   const response = await api.post('/vms', data)
   return response.data
 }
@@ -31,9 +31,43 @@ export const startVm = async (id: string): Promise<void> => {
 }
 
 export const stopVm = async (id: string): Promise<void> => {
-  await api.post(`/vms/${id}/stop`)
+  await api.post(`/vms/${id}/stop`, { force: false })
 }
 
 export const deleteVm = async (id: string): Promise<void> => {
   await api.delete(`/vms/${id}`)
 }
+
+export const restartVm = async (id: string): Promise<void> => {
+  await api.post(`/vms/${id}/restart`)
+}
+
+// Networks
+export const getNetworks = async (): Promise<Network[]> => {
+  const response = await api.get('/networks')
+  return response.data
+}
+
+// Storage
+export const getVolumes = async (): Promise<Volume[]> => {
+  const response = await api.get('/storage/volumes')
+  return response.data
+}
+
+export const createVolume = async (data: { name: string; size: string; storage_class: string; namespace?: string }): Promise<Volume> => {
+  const response = await api.post('/storage/volumes', data)
+  return response.data
+}
+
+// Metrics
+export const getVmMetrics = async (id: string): Promise<VmMetrics> => {
+  const response = await api.get(`/vms/${id}/metrics`)
+  return response.data
+}
+
+export const getClusterMetrics = async (): Promise<ClusterMetrics> => {
+  const response = await api.get('/metrics/cluster')
+  return response.data
+}
+
+export default api

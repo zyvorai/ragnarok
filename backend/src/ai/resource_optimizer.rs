@@ -1,4 +1,4 @@
-use crate::error::{AppError, Result};
+use crate::error::Result;
 use crate::models::VirtualMachine;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -29,6 +29,7 @@ pub struct UsagePattern {
     pub time_periods: Vec<String>,
 }
 
+#[allow(dead_code)]
 pub struct ResourceOptimizer {
     /// Historical usage data storage
     usage_history: HashMap<String, Vec<UsagePattern>>,
@@ -69,7 +70,7 @@ impl ResourceOptimizer {
             b.potential_savings
                 .unwrap_or(0.0)
                 .partial_cmp(&a.potential_savings.unwrap_or(0.0))
-                .unwrap()
+                .unwrap_or(std::cmp::Ordering::Equal)
         });
 
         Ok(recommendations)
@@ -144,7 +145,7 @@ impl ResourceOptimizer {
         }
     }
 
-    async fn get_usage_pattern(&self, vm_name: &str) -> Result<UsagePattern> {
+    async fn get_usage_pattern(&self, _vm_name: &str) -> Result<UsagePattern> {
         // In production, this would query Prometheus for historical data
         // For now, return simulated data
 
@@ -163,11 +164,15 @@ impl ResourceOptimizer {
     }
 
     fn parse_memory(&self, memory_str: &str) -> f64 {
-        memory_str
-            .trim_end_matches("Gi")
-            .trim_end_matches("G")
-            .parse()
-            .unwrap_or(4.0)
+        if let Some(val) = memory_str.strip_suffix("Gi").or_else(|| memory_str.strip_suffix("G")) {
+            val.parse().unwrap_or(4.0)
+        } else if let Some(val) = memory_str.strip_suffix("Mi").or_else(|| memory_str.strip_suffix("M")) {
+            val.parse::<f64>().unwrap_or(4096.0) / 1024.0
+        } else if let Some(val) = memory_str.strip_suffix("Ki").or_else(|| memory_str.strip_suffix("K")) {
+            val.parse::<f64>().unwrap_or(4194304.0) / 1048576.0
+        } else {
+            memory_str.parse().unwrap_or(4.0)
+        }
     }
 
     fn calculate_confidence(&self, usage: &UsagePattern) -> f64 {

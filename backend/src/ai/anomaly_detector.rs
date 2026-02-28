@@ -1,7 +1,7 @@
-use crate::error::{AppError, Result};
+use crate::error::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
-use tracing::{info, warn};
+use tracing::info;
 
 /// AI-powered anomaly detection for VMs
 /// Detects unusual behavior patterns that might indicate issues
@@ -47,6 +47,7 @@ pub struct AnomalyMetrics {
     pub historical_average: f64,
 }
 
+#[allow(dead_code)]
 pub struct AnomalyDetector {
     /// Time series data for anomaly detection
     cpu_history: VecDeque<f64>,
@@ -240,10 +241,24 @@ impl AnomalyDetector {
     }
 
     /// Get anomaly detection health score for a VM
-    pub fn get_health_score(&self, vm_name: &str) -> f64 {
-        // 0-100 score based on various factors
-        // In production, this would be ML-based
-        85.5
+    pub fn get_health_score(&self, _vm_name: &str) -> f64 {
+        // Calculate score based on history data if available
+        let cpu_score = if self.cpu_history.is_empty() {
+            85.0
+        } else {
+            let avg: f64 = self.cpu_history.iter().sum::<f64>() / self.cpu_history.len() as f64;
+            (100.0 - avg).max(0.0)
+        };
+
+        let mem_score = if self.memory_history.is_empty() {
+            85.0
+        } else {
+            let avg: f64 = self.memory_history.iter().sum::<f64>() / self.memory_history.len() as f64;
+            (100.0 - avg).max(0.0)
+        };
+
+        // Weighted average: CPU 40%, Memory 40%, Base 20%
+        (cpu_score * 0.4 + mem_score * 0.4 + 85.0 * 0.2).min(100.0)
     }
 }
 

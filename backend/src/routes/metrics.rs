@@ -1,9 +1,7 @@
 use axum::{
     extract::{Path, Query, State},
-    http::StatusCode,
     response::Json,
 };
-use serde_json::{json, Value};
 
 use crate::models::{VmMetrics, ClusterMetrics, MetricsQuery};
 use crate::AppState;

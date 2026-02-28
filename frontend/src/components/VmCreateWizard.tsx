@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import axios from 'axios'
 import { createVm } from '@/services/api'
 import { Server, Settings, Network, HardDrive, Check } from 'lucide-react'
 
@@ -80,8 +81,8 @@ export default function VmCreateWizard() {
       })
 
       navigate('/vms')
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Failed to create VM')
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to create VM'; setError(axios.isAxiosError(err) ? err.response?.data?.error || message : message)
     } finally {
       setLoading(false)
     }

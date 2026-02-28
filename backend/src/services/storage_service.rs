@@ -1,7 +1,7 @@
-use crate::error::{AppError, Result};
+use crate::error::Result;
 use crate::models::Volume;
 use kube::{Client, Api};
-use kube::api::ListParams;
+use kube::api::{ListParams, PostParams};
 use k8s_openapi::api::core::v1::PersistentVolumeClaim;
 use tracing::info;
 
@@ -135,8 +135,31 @@ impl StorageService {
             namespace, name, size, storage_class
         );
 
-        // In a real implementation, this would create a PVC
-        // For now, return a placeholder
+        let pvcs: Api<PersistentVolumeClaim> = Api::namespaced(self.client.clone(), namespace);
+
+        let pvc = serde_json::from_value(serde_json::json!({
+            "apiVersion": "v1",
+            "kind": "PersistentVolumeClaim",
+            "metadata": {
+                "name": name,
+                "namespace": namespace,
+                "labels": {
+                    "managed-by": "kubevm-studio"
+                }
+            },
+            "spec": {
+                "accessModes": ["ReadWriteOnce"],
+                "resources": {
+                    "requests": {
+                        "storage": size
+                    }
+                },
+                "storageClassName": storage_class
+            }
+        }))?;
+
+        pvcs.create(&PostParams::default(), &pvc).await?;
+
         Ok(Volume {
             name: name.to_string(),
             namespace: namespace.to_string(),

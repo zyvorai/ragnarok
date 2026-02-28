@@ -1,4 +1,4 @@
-use crate::error::{AppError, Result};
+use crate::error::Result;
 use serde::{Deserialize, Serialize};
 use tracing::{info, warn};
 
@@ -43,6 +43,7 @@ pub enum ScalingEventType {
 
 pub struct PredictiveScaler {
     /// ML model parameters
+    #[allow(dead_code)]
     lookback_hours: u32,
     forecast_hours: u32,
     scale_up_threshold: f64,
@@ -104,7 +105,7 @@ impl PredictiveScaler {
         })
     }
 
-    async fn fetch_historical_metrics(&self, vm_name: &str) -> Result<Vec<f64>> {
+    async fn fetch_historical_metrics(&self, _vm_name: &str) -> Result<Vec<f64>> {
         // In production, fetch from Prometheus
         Ok(vec![45.0, 52.0, 48.0, 60.0, 55.0, 70.0, 65.0])
     }

@@ -1,6 +1,6 @@
 use crate::error::{AppError, Result};
 use kube::Client;
-use tracing::{info, warn};
+use tracing::info;
 
 pub struct ConsoleService {
     client: Client,

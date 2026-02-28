@@ -2,7 +2,7 @@ use crate::error::{AppError, Result};
 use crate::kube::{create_client, virt};
 use crate::models::{CreateVmRequest, VirtualMachine, VmStatus};
 use kube::Client;
-use tracing::{info, warn};
+use tracing::info;
 
 pub struct VmService {
     client: Client,
@@ -86,25 +86,18 @@ impl VmService {
         Ok(())
     }
 
-    /// Pause a VM
+    /// Pause a VM via KubeVirt subresource API
     pub async fn pause_vm(&self, namespace: &str, name: &str) -> Result<()> {
         info!("Pausing VM: {}/{}", namespace, name);
-        // Note: KubeVirt pause/unpause is typically done via virtctl or subresource API
-        // For now, we'll return a not implemented error as it requires special handling
-        warn!("Pause VM requires virtctl or subresource API access");
-        Err(AppError::VirtError(
-            "Pause operation requires virtctl CLI or subresource API - feature coming soon".to_string()
-        ))
+        virt::pause_vm(self.client.clone(), namespace, name).await?;
+        Ok(())
     }
 
-    /// Resume a VM
+    /// Resume a VM via KubeVirt subresource API
     pub async fn resume_vm(&self, namespace: &str, name: &str) -> Result<()> {
         info!("Resuming VM: {}/{}", namespace, name);
-        // Note: KubeVirt pause/unpause is typically done via virtctl or subresource API
-        warn!("Resume VM requires virtctl or subresource API access");
-        Err(AppError::VirtError(
-            "Resume operation requires virtctl CLI or subresource API - feature coming soon".to_string()
-        ))
+        virt::unpause_vm(self.client.clone(), namespace, name).await?;
+        Ok(())
     }
 
     /// Create a snapshot of a VM
@@ -163,12 +156,36 @@ impl VmService {
             return Err(AppError::ValidationError("VM name cannot be empty".to_string()));
         }
 
+        // Kubernetes name validation: lowercase alphanumeric and hyphens, must start/end with alphanumeric
+        let name_re = regex::Regex::new(r"^[a-z0-9][a-z0-9\-]*[a-z0-9]$|^[a-z0-9]$").unwrap();
+        if !name_re.is_match(&req.name) {
+            return Err(AppError::ValidationError(
+                "VM name must be lowercase alphanumeric with hyphens, starting and ending with alphanumeric".to_string()
+            ));
+        }
+
+        if req.name.len() > 63 {
+            return Err(AppError::ValidationError("VM name must be 63 characters or fewer".to_string()));
+        }
+
         if req.cpu == 0 {
             return Err(AppError::ValidationError("CPU must be at least 1".to_string()));
         }
 
+        if req.cpu > 64 {
+            return Err(AppError::ValidationError("CPU must be 64 or fewer".to_string()));
+        }
+
         if req.memory.is_empty() {
             return Err(AppError::ValidationError("Memory cannot be empty".to_string()));
+        }
+
+        // Validate memory format
+        let mem_re = regex::Regex::new(r"^\d+(Mi|Gi|Ki|M|G|K)$").unwrap();
+        if !mem_re.is_match(&req.memory) {
+            return Err(AppError::ValidationError(
+                "Memory must be in format like '4Gi', '512Mi', etc.".to_string()
+            ));
         }
 
         Ok(())
@@ -306,10 +323,19 @@ impl VmService {
         }
     }
 
-    fn calculate_disk_size(&self, _kube_vm: &virt::VirtualMachine) -> String {
-        // For now, return a default size.
-        // In a real implementation, we'd parse PVC sizes or DataVolume sizes
-        "20Gi".to_string()
+    fn calculate_disk_size(&self, kube_vm: &virt::VirtualMachine) -> String {
+        // Try to find PVC volume size from the VM spec
+        kube_vm.spec.template.spec.volumes.as_ref()
+            .and_then(|volumes| {
+                volumes.iter().find_map(|vol| {
+                    match &vol.source {
+                        virt::VolumeSource::PersistentVolumeClaim(_) => Some("PVC".to_string()),
+                        virt::VolumeSource::DataVolume(dv) => Some(format!("DV:{}", dv.name)),
+                        _ => None,
+                    }
+                })
+            })
+            .unwrap_or_else(|| "20Gi".to_string())
     }
 
     fn extract_image(&self, kube_vm: &virt::VirtualMachine) -> String {

@@ -1,4 +1,4 @@
-use crate::error::{AppError, Result};
+use crate::error::Result;
 use crate::services::VmService;
 use serde::{Deserialize, Serialize};
 use tracing::{info, warn};
@@ -79,7 +79,7 @@ impl AutoHealer {
         Ok(actions)
     }
 
-    async fn detect_issues(&self, vm_name: &str) -> Result<Vec<IssueType>> {
+    async fn detect_issues(&self, _vm_name: &str) -> Result<Vec<IssueType>> {
         let mut issues = Vec::new();
 
         // AI-powered issue detection logic

@@ -10,6 +10,7 @@ pub struct Claims {
     pub exp: i64,
     pub iat: i64,
     pub role: String,
+    pub username: String,
 }
 
 pub struct AuthService {
@@ -34,6 +35,7 @@ impl AuthService {
             exp: exp.timestamp(),
             iat: now.timestamp(),
             role: format!("{:?}", user.role),
+            username: user.username.clone(),
         };
 
         encode(
@@ -55,7 +57,6 @@ impl AuthService {
     }
 
     pub fn generate_refresh_token(&self, user: &User) -> Result<String> {
-        // Refresh token lasts longer (e.g., 7 days)
         let now = Utc::now();
         let exp = now + Duration::days(7);
 
@@ -64,6 +65,7 @@ impl AuthService {
             exp: exp.timestamp(),
             iat: now.timestamp(),
             role: format!("{:?}", user.role),
+            username: user.username.clone(),
         };
 
         encode(
@@ -75,34 +77,23 @@ impl AuthService {
     }
 
     pub async fn authenticate(&self, username: &str, password: &str) -> Result<LoginResponse> {
-        // Simple authentication for development/demo
-        // In production, this should:
-        // 1. Query database for user by username
-        // 2. Verify password hash using bcrypt
-        // 3. Or integrate with LDAP/OIDC/OAuth2
-
-        // For now, use a simple check with default credentials
-        let (user, role) = match username {
-            "admin" if password == "admin" => (
-                "admin",
-                Role::Admin,
-            ),
-            "developer" if password == "developer" => (
-                "developer",
-                Role::Developer,
-            ),
-            "viewer" if password == "viewer" => (
-                "viewer",
-                Role::Viewer,
-            ),
-            // Accept any other username/password for demo purposes
-            _ => (username, Role::Viewer),
+        // Validate credentials against known users
+        // In production, replace with database lookup + bcrypt verification
+        let role = match (username, password) {
+            ("admin", "admin") => Role::Admin,
+            ("developer", "developer") => Role::Developer,
+            ("viewer", "viewer") => Role::Viewer,
+            _ => {
+                return Err(AppError::AuthError(
+                    "Invalid username or password".to_string()
+                ));
+            }
         };
 
         let user = User {
             id: uuid::Uuid::new_v4().to_string(),
-            username: user.to_string(),
-            email: format!("{}@kubevm-studio.local", user),
+            username: username.to_string(),
+            email: format!("{}@kubevm-studio.local", username),
             role,
             created_at: Utc::now(),
         };
@@ -118,16 +109,12 @@ impl AuthService {
     }
 
     pub async fn refresh(&self, refresh_token: &str) -> Result<String> {
-        // Validate the refresh token
         let claims = self.validate_token(refresh_token)?;
-
-        // In production, check if refresh token is revoked/blacklisted
-        // For now, just create a new access token
 
         let user = User {
             id: claims.sub.clone(),
-            username: "refreshed-user".to_string(),
-            email: "user@kubevm-studio.local".to_string(),
+            username: claims.username.clone(),
+            email: format!("{}@kubevm-studio.local", claims.username),
             role: match claims.role.as_str() {
                 "Admin" => Role::Admin,
                 "Developer" => Role::Developer,

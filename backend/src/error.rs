@@ -60,7 +60,7 @@ impl IntoResponse for AppError {
                 msg.clone(),
                 "VIRT_ERROR",
             ),
-            AppError::DatabaseError(e) => (
+            AppError::DatabaseError(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "Database operation failed".to_string(),
                 "DB_ERROR",

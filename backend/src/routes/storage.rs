@@ -5,7 +5,7 @@ use axum::{
 };
 use serde_json::{json, Value};
 
-use crate::models::{Volume, AttachVolumeRequest};
+use crate::models::{Volume, AttachVolumeRequest, CreateVolumeRequest};
 use crate::AppState;
 use crate::error::AppError;
 
@@ -19,6 +19,25 @@ pub async fn list_volumes(
     let volumes = state.storage_service.list_volumes(Some("default")).await?;
 
     Ok(Json(volumes))
+}
+
+/// Create a new storage volume (PersistentVolumeClaim)
+pub async fn create_volume(
+    State(state): State<AppState>,
+    Json(payload): Json<CreateVolumeRequest>,
+) -> Result<(StatusCode, Json<Volume>), AppError> {
+    tracing::info!("Creating storage volume: {}", payload.name);
+
+    let namespace = "default";
+
+    let volume = state.storage_service.create_volume(
+        namespace,
+        &payload.name,
+        &payload.size,
+        &payload.storage_class,
+    ).await?;
+
+    Ok((StatusCode::CREATED, Json(volume)))
 }
 
 /// Attach a volume (PVC) to a VM

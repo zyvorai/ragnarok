@@ -1,4 +1,4 @@
-use crate::error::{AppError, Result};
+use crate::error::Result;
 use crate::models::{Network, NetworkType};
 use kube::Client;
 use tracing::info;
