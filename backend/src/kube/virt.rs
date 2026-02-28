@@ -37,22 +37,29 @@ pub struct VirtualMachineInstanceSpec {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct DomainSpec {
+    #[serde(default)]
     pub resources: ResourceRequirements,
+    #[serde(default)]
     pub devices: DevicesSpec,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct ResourceRequirements {
+    #[serde(default)]
     pub requests: ResourceList,
+    #[serde(default)]
+    pub limits: Option<ResourceList>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct ResourceList {
+    #[serde(default)]
     pub memory: String,
+    #[serde(default)]
     pub cpu: String,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct DevicesSpec {
     pub disks: Option<Vec<Disk>>,
     pub interfaces: Option<Vec<Interface>>,
@@ -76,18 +83,50 @@ pub struct Interface {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Volume {
     pub name: String,
-    #[serde(flatten)]
-    pub source: VolumeSource,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub container_disk: Option<ContainerDisk>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub persistent_volume_claim: Option<PersistentVolumeClaimSource>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub data_volume: Option<DataVolumeSource>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cloud_init_no_cloud: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cloud_init_config_drive: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub empty_disk: Option<serde_json::Value>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+/// Helper enum for creating volumes with typed sources
+#[derive(Clone, Debug)]
+#[allow(dead_code)]
 pub enum VolumeSource {
     ContainerDisk(ContainerDisk),
     PersistentVolumeClaim(PersistentVolumeClaimSource),
     DataVolume(DataVolumeSource),
+}
+
+impl Volume {
+    pub fn new(name: String, source: VolumeSource) -> Self {
+        let mut vol = Volume {
+            name,
+            container_disk: None,
+            persistent_volume_claim: None,
+            data_volume: None,
+            cloud_init_no_cloud: None,
+            cloud_init_config_drive: None,
+            empty_disk: None,
+        };
+        match source {
+            VolumeSource::ContainerDisk(cd) => vol.container_disk = Some(cd),
+            VolumeSource::PersistentVolumeClaim(pvc) => vol.persistent_volume_claim = Some(pvc),
+            VolumeSource::DataVolume(dv) => vol.data_volume = Some(dv),
+        }
+        vol
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

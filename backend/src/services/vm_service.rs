@@ -249,6 +249,7 @@ impl VmService {
                                     memory: req.memory.clone(),
                                     cpu: req.cpu.to_string(),
                                 },
+                                limits: None,
                             },
                             devices: virt::DevicesSpec {
                                 disks: Some(vec![virt::Disk {
@@ -263,12 +264,12 @@ impl VmService {
                                 }]),
                             },
                         },
-                        volumes: Some(vec![virt::Volume {
-                            name: "containerdisk".to_string(),
-                            source: virt::VolumeSource::ContainerDisk(virt::ContainerDisk {
+                        volumes: Some(vec![virt::Volume::new(
+                            "containerdisk".to_string(),
+                            virt::VolumeSource::ContainerDisk(virt::ContainerDisk {
                                 image: req.image.clone(),
                             }),
-                        }]),
+                        )]),
                         networks: Some(vec![virt::NetworkSpec {
                             name: "default".to_string(),
                             pod: Some(serde_json::json!({})),
@@ -335,7 +336,21 @@ impl VmService {
             (VmStatus::Stopped, None, None)
         };
 
-        let resources = &kube_vm.spec.template.spec.domain.resources.requests;
+        let resources = &kube_vm.spec.template.spec.domain.resources;
+        let cpu_str = if !resources.requests.cpu.is_empty() {
+            &resources.requests.cpu
+        } else if let Some(limits) = &resources.limits {
+            &limits.cpu
+        } else {
+            "1"
+        };
+        let memory_str = if !resources.requests.memory.is_empty() {
+            resources.requests.memory.clone()
+        } else if let Some(limits) = &resources.limits {
+            limits.memory.clone()
+        } else {
+            "1Gi".to_string()
+        };
 
         // Calculate disk size from volumes
         let disk = self.calculate_disk_size(&kube_vm);
@@ -345,8 +360,8 @@ impl VmService {
             name,
             namespace: ns,
             status,
-            cpu: resources.cpu.parse().unwrap_or(1),
-            memory: resources.memory.clone(),
+            cpu: cpu_str.parse().unwrap_or(1),
+            memory: memory_str,
             disk,
             ip_address,
             node,
@@ -369,10 +384,14 @@ impl VmService {
             .volumes
             .as_ref()
             .and_then(|volumes| {
-                volumes.iter().find_map(|vol| match &vol.source {
-                    virt::VolumeSource::PersistentVolumeClaim(_) => Some("PVC".to_string()),
-                    virt::VolumeSource::DataVolume(dv) => Some(format!("DV:{}", dv.name)),
-                    _ => None,
+                volumes.iter().find_map(|vol| {
+                    if vol.persistent_volume_claim.is_some() {
+                        Some("PVC".to_string())
+                    } else if let Some(dv) = &vol.data_volume {
+                        Some(format!("DV:{}", dv.name))
+                    } else {
+                        None
+                    }
                 })
             })
             .unwrap_or_else(|| "20Gi".to_string())
@@ -385,11 +404,9 @@ impl VmService {
             .spec
             .volumes
             .as_ref()
-            .and_then(|vols| vols.first())
-            .and_then(|vol| match &vol.source {
-                virt::VolumeSource::ContainerDisk(cd) => Some(cd.image.clone()),
-                _ => None,
-            })
+            .and_then(|vols| vols.iter().find_map(|vol| {
+                vol.container_disk.as_ref().map(|cd| cd.image.clone())
+            }))
             .unwrap_or_else(|| "unknown".to_string())
     }
 }

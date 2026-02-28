@@ -138,30 +138,30 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         // VM routes
         .route("/vms", get(routes::vms::list_vms))
         .route("/vms", post(routes::vms::create_vm))
-        .route("/vms/:id", get(routes::vms::get_vm))
-        .route("/vms/:id", delete(routes::vms::delete_vm))
-        .route("/vms/:id/start", post(routes::vms::start_vm))
-        .route("/vms/:id/stop", post(routes::vms::stop_vm))
-        .route("/vms/:id/restart", post(routes::vms::restart_vm))
-        .route("/vms/:id/pause", post(routes::vms::pause_vm))
-        .route("/vms/:id/resume", post(routes::vms::resume_vm))
-        .route("/vms/:id/snapshot", post(routes::vms::snapshot_vm))
-        .route("/vms/:id/clone", post(routes::vms::clone_vm))
+        .route("/vms/{id}", get(routes::vms::get_vm))
+        .route("/vms/{id}", delete(routes::vms::delete_vm))
+        .route("/vms/{id}/start", post(routes::vms::start_vm))
+        .route("/vms/{id}/stop", post(routes::vms::stop_vm))
+        .route("/vms/{id}/restart", post(routes::vms::restart_vm))
+        .route("/vms/{id}/pause", post(routes::vms::pause_vm))
+        .route("/vms/{id}/resume", post(routes::vms::resume_vm))
+        .route("/vms/{id}/snapshot", post(routes::vms::snapshot_vm))
+        .route("/vms/{id}/clone", post(routes::vms::clone_vm))
         // Network routes
         .route("/networks", get(routes::networks::list_networks))
-        .route("/vms/:id/networks", post(routes::networks::attach_network))
+        .route("/vms/{id}/networks", post(routes::networks::attach_network))
         // Storage routes
         .route("/storage/volumes", get(routes::storage::list_volumes))
         .route("/storage/volumes", post(routes::storage::create_volume))
-        .route("/vms/:id/volumes", post(routes::storage::attach_volume))
+        .route("/vms/{id}/volumes", post(routes::storage::attach_volume))
         // Metrics routes
-        .route("/vms/:id/metrics", get(routes::metrics::get_vm_metrics))
+        .route("/vms/{id}/metrics", get(routes::metrics::get_vm_metrics))
         .route(
             "/metrics/cluster",
             get(routes::metrics::get_cluster_metrics),
         )
         // Console routes (WebSocket)
-        .route("/vms/:id/console", get(routes::console::console_handler))
+        .route("/vms/{id}/console", get(routes::console::console_handler))
         // AI routes
         .nest("/ai", routes::ai::ai_routes())
         // Apply auth middleware to all protected routes

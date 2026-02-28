@@ -47,22 +47,22 @@ pub fn ai_routes() -> Router<crate::AppState> {
         // Natural Language Provisioning
         .route("/nlp/parse", post(parse_nlp_request))
         // Resource Optimization
-        .route("/recommendations/:vm_name", get(get_vm_recommendations))
+        .route("/recommendations/{vm_name}", get(get_vm_recommendations))
         .route("/recommendations/cluster", get(get_cluster_recommendations))
         .route("/recommendations/apply", post(apply_recommendation))
         // Anomaly Detection
-        .route("/anomalies/:vm_name", get(get_vm_anomalies))
+        .route("/anomalies/{vm_name}", get(get_vm_anomalies))
         .route("/anomalies/predict", get(predict_anomalies))
-        .route("/health-score/:vm_name", get(get_health_score))
+        .route("/health-score/{vm_name}", get(get_health_score))
         // Cost Optimization
-        .route("/cost/analyze/:vm_name", get(analyze_vm_cost))
+        .route("/cost/analyze/{vm_name}", get(analyze_vm_cost))
         .route("/cost/cluster-report", get(get_cluster_cost_report))
-        .route("/cost/forecast/:months", get(forecast_costs))
+        .route("/cost/forecast/{months}", get(forecast_costs))
         // Auto-Healing
-        .route("/heal/:vm_name", post(trigger_auto_heal))
+        .route("/heal/{vm_name}", post(trigger_auto_heal))
         .route("/heal/stats", get(get_healing_stats))
         // Predictive Scaling
-        .route("/predict/:vm_name", get(predict_scaling_needs))
+        .route("/predict/{vm_name}", get(predict_scaling_needs))
         .route("/predict/execute", post(execute_predictive_scaling))
         .route("/predict/cluster-plan", get(get_cluster_scaling_plan))
 }

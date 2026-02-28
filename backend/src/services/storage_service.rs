@@ -96,14 +96,14 @@ impl StorageService {
         }
 
         // Add PVC volume reference
-        volumes.push(virt::Volume {
-            name: volume_name.to_string(),
-            source: virt::VolumeSource::PersistentVolumeClaim(
+        volumes.push(virt::Volume::new(
+            volume_name.to_string(),
+            virt::VolumeSource::PersistentVolumeClaim(
                 virt::PersistentVolumeClaimSource {
                     claim_name: volume_name.to_string(),
                 },
             ),
-        });
+        ));
 
         // Add disk device
         let disks = vm
