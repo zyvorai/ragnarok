@@ -1,4 +1,4 @@
-use crate::error::{AppError, Result};
+use crate::error::Result;
 use kube::Client;
 use tracing::info;
 
@@ -18,61 +18,29 @@ impl ConsoleService {
         Ok(Self { client })
     }
 
-    /// Check if console access is available for a VM
+    pub fn client(&self) -> &Client {
+        &self.client
+    }
+
+    /// Check if console access is available for a VM (VMI must exist = VM is running)
     pub async fn is_console_available(&self, namespace: &str, vm_name: &str) -> Result<bool> {
-        info!(
-            "Checking console availability for VM {}/{}",
-            namespace, vm_name
-        );
-
-        // Check if VMI exists (VM must be running)
+        info!("Checking console availability for VM {namespace}/{vm_name}");
         let vmi = crate::kube::virt::get_vmi(self.client.clone(), namespace, vm_name).await?;
-
         Ok(vmi.is_some())
     }
 
-    /// Get console connection information
-    /// In a full implementation, this would return WebSocket connection details
-    pub async fn get_console_info(
-        &self,
+    /// Get the KubeVirt subresource WebSocket URL for console access
+    pub fn get_subresource_url(
         namespace: &str,
         vm_name: &str,
-        console_type: ConsoleType,
-    ) -> Result<ConsoleInfo> {
-        info!(
-            "Getting console info for VM {}/{} (type: {:?})",
-            namespace, vm_name, console_type
-        );
-
-        // Verify VM is running
-        if !self.is_console_available(namespace, vm_name).await? {
-            return Err(AppError::NotFound(format!(
-                "VirtualMachineInstance not found for VM {}/{}. VM may not be running.",
-                namespace, vm_name
-            )));
-        }
-
-        // Build the subresource path
-        let subresource_path = match console_type {
-            ConsoleType::Vnc => "vnc",
+        console_type: &ConsoleType,
+    ) -> String {
+        let subresource = match console_type {
             ConsoleType::Serial => "console",
+            ConsoleType::Vnc => "vnc",
         };
-
-        Ok(ConsoleInfo {
-            namespace: namespace.to_string(),
-            vm_name: vm_name.to_string(),
-            console_type,
-            subresource_path: subresource_path.to_string(),
-            available: true,
-        })
+        format!(
+            "/apis/subresources.kubevirt.io/v1/namespaces/{namespace}/virtualmachineinstances/{vm_name}/{subresource}"
+        )
     }
-}
-
-#[derive(Debug, Clone)]
-pub struct ConsoleInfo {
-    pub namespace: String,
-    pub vm_name: String,
-    pub console_type: ConsoleType,
-    pub subresource_path: String,
-    pub available: bool,
 }
