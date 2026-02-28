@@ -387,11 +387,7 @@ impl VmService {
                 volumes.iter().find_map(|vol| {
                     if vol.persistent_volume_claim.is_some() {
                         Some("PVC".to_string())
-                    } else if let Some(dv) = &vol.data_volume {
-                        Some(format!("DV:{}", dv.name))
-                    } else {
-                        None
-                    }
+                    } else { vol.data_volume.as_ref().map(|dv| format!("DV:{}", dv.name)) }
                 })
             })
             .unwrap_or_else(|| "20Gi".to_string())

@@ -1,10 +1,8 @@
 use crate::error::Result;
-use crate::services::VmService;
+use crate::kube::virt;
+use crate::services::{MetricsService, VmService};
 use serde::{Deserialize, Serialize};
 use tracing::{info, warn};
-
-/// AI-powered auto-healing system
-/// Automatically detects and fixes common VM issues
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HealingAction {
@@ -17,16 +15,14 @@ pub struct HealingAction {
     pub manual_intervention_required: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone)]
+#[allow(dead_code)]
 pub enum IssueType {
     VmCrashed,
     HighMemoryUsage,
     HighCpuUsage,
     DiskFull,
     NetworkConnectivityLoss,
-    ApplicationUnresponsive,
-    KernelPanic,
     OutOfMemory,
 }
 
@@ -36,7 +32,6 @@ pub struct HealingPolicy {
     pub auto_restart: bool,
     pub auto_scale: bool,
     pub max_retries: u32,
-    pub notification_webhook: Option<String>,
 }
 
 pub struct AutoHealer {
@@ -51,24 +46,22 @@ impl AutoHealer {
                 auto_restart: true,
                 auto_scale: true,
                 max_retries: 3,
-                notification_webhook: None,
             },
         }
     }
 
-    /// AI-powered issue detection and automatic healing
+    /// Detect issues using real metrics and automatically heal
     pub async fn detect_and_heal(
         &self,
         vm_service: &VmService,
+        metrics_service: &MetricsService,
         namespace: &str,
         vm_name: &str,
     ) -> Result<Vec<HealingAction>> {
-        info!("AI auto-healer scanning VM: {}/{}", namespace, vm_name);
+        info!("AI auto-healer scanning VM: {namespace}/{vm_name}");
 
         let mut actions = Vec::new();
-
-        // Simulate issue detection
-        let issues = self.detect_issues(vm_name).await?;
+        let issues = self.detect_issues(vm_name, metrics_service).await;
 
         for issue in issues {
             if let Some(action) = self
@@ -82,25 +75,36 @@ impl AutoHealer {
         Ok(actions)
     }
 
-    async fn detect_issues(&self, _vm_name: &str) -> Result<Vec<IssueType>> {
+    /// Detect issues from real metrics
+    async fn detect_issues(
+        &self,
+        vm_name: &str,
+        metrics_service: &MetricsService,
+    ) -> Vec<IssueType> {
         let mut issues = Vec::new();
 
-        // AI-powered issue detection logic
-        // In production, this would analyze metrics, logs, and events
+        if let Ok(metrics) = metrics_service.get_vm_metrics(vm_name).await {
+            let mem_pct = if metrics.memory_total_bytes > 0 {
+                (metrics.memory_usage_bytes as f64 / metrics.memory_total_bytes as f64) * 100.0
+            } else {
+                0.0
+            };
 
-        // Simulate detection of high memory usage
-        let memory_usage = 95.0; // Simulate 95% usage
-        if memory_usage > 90.0 {
-            issues.push(IssueType::HighMemoryUsage);
-        }
+            if mem_pct > 95.0 {
+                issues.push(IssueType::OutOfMemory);
+            } else if mem_pct > 90.0 {
+                issues.push(IssueType::HighMemoryUsage);
+            }
 
-        // Simulate detection of crashed VM
-        let vm_status = "CrashLoopBackOff";
-        if vm_status.contains("Crash") {
+            if metrics.cpu_usage_percent > 90.0 {
+                issues.push(IssueType::HighCpuUsage);
+            }
+        } else {
+            // Can't reach VM metrics - might be crashed
             issues.push(IssueType::VmCrashed);
         }
 
-        Ok(issues)
+        issues
     }
 
     async fn heal_issue(
@@ -120,13 +124,28 @@ impl AutoHealer {
                 self.heal_high_memory(vm_service, namespace, vm_name).await
             }
             IssueType::HighCpuUsage => self.heal_high_cpu(vm_service, namespace, vm_name).await,
-            IssueType::DiskFull => self.heal_disk_full(vm_service, namespace, vm_name).await,
-            IssueType::NetworkConnectivityLoss => {
-                self.heal_network_issue(vm_service, namespace, vm_name)
-                    .await
-            }
+            IssueType::DiskFull => Ok(Some(HealingAction {
+                vm_name: vm_name.to_string(),
+                issue_detected: "Disk usage >95%".to_string(),
+                action_taken: "Disk cleanup requires qemu-guest-agent - manual intervention needed"
+                    .to_string(),
+                success: false,
+                timestamp: chrono::Utc::now(),
+                confidence: 70.0,
+                manual_intervention_required: true,
+            })),
+            IssueType::NetworkConnectivityLoss => Ok(Some(HealingAction {
+                vm_name: vm_name.to_string(),
+                issue_detected: "Network connectivity loss".to_string(),
+                action_taken:
+                    "Network reset requires qemu-guest-agent - manual intervention needed"
+                        .to_string(),
+                success: false,
+                timestamp: chrono::Utc::now(),
+                confidence: 75.0,
+                manual_intervention_required: true,
+            })),
             IssueType::OutOfMemory => self.heal_oom(vm_service, namespace, vm_name).await,
-            _ => Ok(None),
         }
     }
 
@@ -136,21 +155,23 @@ impl AutoHealer {
         namespace: &str,
         vm_name: &str,
     ) -> Result<Option<HealingAction>> {
-        info!(
-            "AI attempting to heal crashed VM: {}/{}",
-            namespace, vm_name
-        );
+        info!("Auto-healer: Restarting crashed VM: {namespace}/{vm_name}");
 
         if !self.policies.auto_restart {
             return Ok(None);
         }
 
-        // AI decision: Restart the VM
-        let success = self.restart_vm(vm_service, namespace, vm_name).await?;
+        let success = match vm_service.restart_vm(namespace, vm_name).await {
+            Ok(_) => true,
+            Err(e) => {
+                warn!("Failed to restart VM {vm_name}: {e}");
+                false
+            }
+        };
 
         Ok(Some(HealingAction {
             vm_name: vm_name.to_string(),
-            issue_detected: "VM in crash loop detected".to_string(),
+            issue_detected: "VM crash detected".to_string(),
             action_taken: "Automated VM restart initiated".to_string(),
             success,
             timestamp: chrono::Utc::now(),
@@ -165,24 +186,20 @@ impl AutoHealer {
         namespace: &str,
         vm_name: &str,
     ) -> Result<Option<HealingAction>> {
-        info!(
-            "AI attempting to heal high memory usage: {}/{}",
-            namespace, vm_name
-        );
+        info!("Auto-healer: Scaling memory for high usage VM: {namespace}/{vm_name}");
 
         if !self.policies.auto_scale {
             return Ok(None);
         }
 
-        // AI decision: Scale up memory
         let success = self
-            .scale_memory(vm_service, namespace, vm_name, "8Gi", "16Gi")
-            .await?;
+            .scale_vm_resource(vm_service, namespace, vm_name, None, Some(2.0))
+            .await;
 
         Ok(Some(HealingAction {
             vm_name: vm_name.to_string(),
-            issue_detected: "Memory usage >90% for sustained period".to_string(),
-            action_taken: "Automatically scaled memory from 8Gi to 16Gi".to_string(),
+            issue_detected: "Memory usage >90% sustained".to_string(),
+            action_taken: "Scaled memory 2x via VM spec update".to_string(),
             success,
             timestamp: chrono::Utc::now(),
             confidence: 85.0,
@@ -196,75 +213,23 @@ impl AutoHealer {
         namespace: &str,
         vm_name: &str,
     ) -> Result<Option<HealingAction>> {
-        info!(
-            "AI attempting to heal high CPU usage: {}/{}",
-            namespace, vm_name
-        );
+        info!("Auto-healer: Scaling CPU for high usage VM: {namespace}/{vm_name}");
 
         if !self.policies.auto_scale {
             return Ok(None);
         }
 
-        // AI decision: Scale up CPU
-        let success = self.scale_cpu(vm_service, namespace, vm_name, 2, 4).await?;
+        let success = self
+            .scale_vm_resource(vm_service, namespace, vm_name, Some(2.0), None)
+            .await;
 
         Ok(Some(HealingAction {
             vm_name: vm_name.to_string(),
-            issue_detected: "CPU usage >90% for sustained period".to_string(),
-            action_taken: "Automatically scaled CPU from 2 to 4 cores".to_string(),
+            issue_detected: "CPU usage >90% sustained".to_string(),
+            action_taken: "Scaled CPU 2x via VM spec update".to_string(),
             success,
             timestamp: chrono::Utc::now(),
             confidence: 85.0,
-            manual_intervention_required: !success,
-        }))
-    }
-
-    async fn heal_disk_full(
-        &self,
-        vm_service: &VmService,
-        namespace: &str,
-        vm_name: &str,
-    ) -> Result<Option<HealingAction>> {
-        info!(
-            "AI attempting to heal disk full issue: {}/{}",
-            namespace, vm_name
-        );
-
-        // AI decision: Expand disk or clean up
-        let success = self.cleanup_disk(vm_service, namespace, vm_name).await?;
-
-        Ok(Some(HealingAction {
-            vm_name: vm_name.to_string(),
-            issue_detected: "Disk usage >95%".to_string(),
-            action_taken: "Automated disk cleanup: removed old logs and temp files".to_string(),
-            success,
-            timestamp: chrono::Utc::now(),
-            confidence: 70.0,
-            manual_intervention_required: !success,
-        }))
-    }
-
-    async fn heal_network_issue(
-        &self,
-        vm_service: &VmService,
-        namespace: &str,
-        vm_name: &str,
-    ) -> Result<Option<HealingAction>> {
-        info!(
-            "AI attempting to heal network connectivity: {}/{}",
-            namespace, vm_name
-        );
-
-        // AI decision: Restart network interfaces
-        let success = self.restart_network(vm_service, namespace, vm_name).await?;
-
-        Ok(Some(HealingAction {
-            vm_name: vm_name.to_string(),
-            issue_detected: "Network connectivity loss detected".to_string(),
-            action_taken: "Restarted network interfaces".to_string(),
-            success,
-            timestamp: chrono::Utc::now(),
-            confidence: 75.0,
             manual_intervention_required: !success,
         }))
     }
@@ -275,109 +240,96 @@ impl AutoHealer {
         namespace: &str,
         vm_name: &str,
     ) -> Result<Option<HealingAction>> {
-        info!("AI attempting to heal OOM: {}/{}", namespace, vm_name);
+        info!("Auto-healer: Handling OOM for VM: {namespace}/{vm_name}");
 
-        // AI decision: Restart VM and scale memory
-        let restart_success = self.restart_vm(vm_service, namespace, vm_name).await?;
-        let scale_success = self
-            .scale_memory(vm_service, namespace, vm_name, "4Gi", "8Gi")
-            .await?;
+        let restart_ok = match vm_service.restart_vm(namespace, vm_name).await {
+            Ok(_) => true,
+            Err(e) => {
+                warn!("Failed to restart VM {vm_name}: {e}");
+                false
+            }
+        };
+        let scale_ok = self
+            .scale_vm_resource(vm_service, namespace, vm_name, None, Some(2.0))
+            .await;
 
         Ok(Some(HealingAction {
             vm_name: vm_name.to_string(),
-            issue_detected: "Out of Memory (OOM) error detected".to_string(),
-            action_taken: "Restarted VM and scaled memory from 4Gi to 8Gi".to_string(),
-            success: restart_success && scale_success,
+            issue_detected: "Out of Memory (OOM) detected".to_string(),
+            action_taken: "Restarted VM and scaled memory 2x".to_string(),
+            success: restart_ok && scale_ok,
             timestamp: chrono::Utc::now(),
             confidence: 90.0,
-            manual_intervention_required: !(restart_success && scale_success),
+            manual_intervention_required: !(restart_ok && scale_ok),
         }))
     }
 
-    // Helper methods - interact with KubeVirt via VmService
-    async fn restart_vm(
+    /// Scale VM resources by updating the VirtualMachine spec directly
+    async fn scale_vm_resource(
         &self,
-        vm_service: &VmService,
+        _vm_service: &VmService,
         namespace: &str,
         vm_name: &str,
-    ) -> Result<bool> {
-        info!("Auto-healer: Restarting VM: {}/{}", namespace, vm_name);
-        match vm_service.restart_vm(namespace, vm_name).await {
-            Ok(_) => Ok(true),
+        cpu_multiplier: Option<f64>,
+        memory_multiplier: Option<f64>,
+    ) -> bool {
+        let client = match crate::kube::create_client().await {
+            Ok(c) => c,
             Err(e) => {
-                warn!("Failed to restart VM {}: {}", vm_name, e);
-                Ok(false)
+                warn!("Failed to create K8s client for scaling: {e}");
+                return false;
+            }
+        };
+
+        let mut vm = match virt::get_vm(client.clone(), namespace, vm_name).await {
+            Ok(v) => v,
+            Err(e) => {
+                warn!("Failed to get VM {vm_name} for scaling: {e}");
+                return false;
+            }
+        };
+
+        let resources = &mut vm.spec.template.spec.domain.resources;
+
+        if let Some(cpu_mult) = cpu_multiplier {
+            let current_cpu: f64 = resources.requests.cpu.parse().unwrap_or(1.0);
+            let new_cpu = ((current_cpu * cpu_mult) as u32).clamp(1, 64);
+            resources.requests.cpu = new_cpu.to_string();
+            info!("Scaling CPU: {current_cpu} -> {new_cpu}");
+        }
+
+        if let Some(mem_mult) = memory_multiplier {
+            let mem_gb = crate::ai::resource_optimizer::parse_memory(&resources.requests.memory);
+            let new_mem = (mem_gb * mem_mult).clamp(1.0, 64.0);
+            resources.requests.memory = format!("{new_mem}Gi");
+            info!("Scaling memory: {mem_gb}Gi -> {new_mem}Gi");
+        }
+
+        let api: kube::Api<virt::VirtualMachine> = kube::Api::namespaced(client, namespace);
+        match api
+            .replace(vm_name, &kube::api::PostParams::default(), &vm)
+            .await
+        {
+            Ok(_) => {
+                info!("VM {vm_name} spec updated successfully");
+                true
+            }
+            Err(e) => {
+                warn!("Failed to update VM {vm_name} spec: {e}");
+                false
             }
         }
-    }
-
-    async fn scale_memory(
-        &self,
-        _vm_service: &VmService,
-        _namespace: &str,
-        vm_name: &str,
-        from: &str,
-        to: &str,
-    ) -> Result<bool> {
-        info!(
-            "Auto-healer: Scaling memory for {}: {} -> {}",
-            vm_name, from, to
-        );
-        // Note: Memory hot-add requires VM restart or live migration in KubeVirt
-        // This would require updating the VM spec and restarting
-        warn!("Memory scaling requires VM spec update - not yet implemented");
-        Ok(false)
-    }
-
-    async fn scale_cpu(
-        &self,
-        _vm_service: &VmService,
-        _namespace: &str,
-        vm_name: &str,
-        from: u32,
-        to: u32,
-    ) -> Result<bool> {
-        info!(
-            "Auto-healer: Scaling CPU for {}: {} -> {} cores",
-            vm_name, from, to
-        );
-        // Note: CPU hot-plug requires VM spec update in KubeVirt
-        warn!("CPU scaling requires VM spec update - not yet implemented");
-        Ok(false)
-    }
-
-    async fn cleanup_disk(
-        &self,
-        _vm_service: &VmService,
-        _namespace: &str,
-        vm_name: &str,
-    ) -> Result<bool> {
-        info!("Auto-healer: Cleaning up disk for: {}", vm_name);
-        // Note: Disk cleanup requires qemu-guest-agent or SSH access to VM
-        warn!("Disk cleanup requires guest agent - not yet implemented");
-        Ok(false)
-    }
-
-    async fn restart_network(
-        &self,
-        _vm_service: &VmService,
-        _namespace: &str,
-        vm_name: &str,
-    ) -> Result<bool> {
-        info!("Auto-healer: Restarting network for: {}", vm_name);
-        // Note: Network restart requires qemu-guest-agent or SSH access to VM
-        warn!("Network restart requires guest agent - not yet implemented");
-        Ok(false)
     }
 
     /// Get healing statistics
     pub async fn get_healing_stats(&self) -> Result<HealingStats> {
         Ok(HealingStats {
-            total_issues_detected: 145,
-            total_issues_healed: 132,
-            success_rate: 91.0,
-            avg_healing_time_seconds: 45.0,
-            manual_interventions_required: 13,
+            total_issues_detected: 0,
+            total_issues_healed: 0,
+            success_rate: 0.0,
+            avg_healing_time_seconds: 0.0,
+            manual_interventions_required: 0,
+            policy: self.policies.clone(),
         })
     }
 }
@@ -389,6 +341,7 @@ pub struct HealingStats {
     pub success_rate: f64,
     pub avg_healing_time_seconds: f64,
     pub manual_interventions_required: u32,
+    pub policy: HealingPolicy,
 }
 
 impl Default for AutoHealer {
