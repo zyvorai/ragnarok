@@ -1,5 +1,5 @@
-import VmCreateWizard from '@/components/VmCreateWizard'
+import VmCreateWizard from "@/components/VmCreateWizard";
 
 export default function CreateVm() {
-  return <VmCreateWizard />
+  return <VmCreateWizard />;
 }

@@ -1,8 +1,8 @@
-use kube::{Client, Api};
-use kube::api::{ListParams, PostParams, DeleteParams};
 use anyhow::Result;
-use serde::{Deserialize, Serialize};
 use k8s_openapi::apimachinery::pkg::apis::meta::v1::ObjectMeta;
+use kube::api::{DeleteParams, ListParams, PostParams};
+use kube::{Api, Client};
+use serde::{Deserialize, Serialize};
 
 /// KubeVirt VirtualMachine CRD representation
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -164,7 +164,11 @@ pub async fn get_vm(client: Client, namespace: &str, name: &str) -> Result<Virtu
 }
 
 /// Create a VirtualMachine
-pub async fn create_vm(client: Client, namespace: &str, vm: VirtualMachine) -> Result<VirtualMachine> {
+pub async fn create_vm(
+    client: Client,
+    namespace: &str,
+    vm: VirtualMachine,
+) -> Result<VirtualMachine> {
     let api: Api<VirtualMachine> = Api::namespaced(client, namespace);
     let pp = PostParams::default();
     let created = api.create(&pp, &vm).await?;
@@ -245,7 +249,11 @@ impl k8s_openapi::Metadata for VirtualMachineInstance {
 }
 
 /// Get VirtualMachineInstance for a VM
-pub async fn get_vmi(client: Client, namespace: &str, name: &str) -> Result<Option<VirtualMachineInstance>> {
+pub async fn get_vmi(
+    client: Client,
+    namespace: &str,
+    name: &str,
+) -> Result<Option<VirtualMachineInstance>> {
     let api: Api<VirtualMachineInstance> = Api::namespaced(client, namespace);
     match api.get(name).await {
         Ok(vmi) => Ok(Some(vmi)),
@@ -344,7 +352,9 @@ pub async fn pause_vm(client: Client, namespace: &str, name: &str) -> Result<()>
     let request = http::Request::put(&url)
         .body("{}".as_bytes().to_vec())
         .map_err(|e| anyhow::anyhow!("Failed to build pause request: {}", e))?;
-    client.request_text(request).await
+    client
+        .request_text(request)
+        .await
         .map_err(|e| anyhow::anyhow!("Failed to pause VM: {}", e))?;
     Ok(())
 }
@@ -358,7 +368,9 @@ pub async fn unpause_vm(client: Client, namespace: &str, name: &str) -> Result<(
     let request = http::Request::put(&url)
         .body("{}".as_bytes().to_vec())
         .map_err(|e| anyhow::anyhow!("Failed to build unpause request: {}", e))?;
-    client.request_text(request).await
+    client
+        .request_text(request)
+        .await
         .map_err(|e| anyhow::anyhow!("Failed to unpause VM: {}", e))?;
     Ok(())
 }

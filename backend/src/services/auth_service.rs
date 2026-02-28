@@ -1,8 +1,8 @@
 use crate::error::{AppError, Result};
-use crate::models::{User, Role, LoginResponse};
-use jsonwebtoken::{encode, decode, Header, Validation, EncodingKey, DecodingKey};
+use crate::models::{LoginResponse, Role, User};
+use chrono::{Duration, Utc};
+use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
-use chrono::{Utc, Duration};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Claims {
@@ -85,7 +85,7 @@ impl AuthService {
             ("viewer", "viewer") => Role::Viewer,
             _ => {
                 return Err(AppError::AuthError(
-                    "Invalid username or password".to_string()
+                    "Invalid username or password".to_string(),
                 ));
             }
         };

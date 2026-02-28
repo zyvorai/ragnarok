@@ -50,41 +50,19 @@ impl std::error::Error for AppError {}
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let (status, error_message, error_code) = match &self {
-            AppError::KubeError(e) => (
-                StatusCode::BAD_GATEWAY,
-                e.to_string(),
-                "KUBE_ERROR",
-            ),
-            AppError::VirtError(msg) => (
-                StatusCode::BAD_REQUEST,
-                msg.clone(),
-                "VIRT_ERROR",
-            ),
+            AppError::KubeError(e) => (StatusCode::BAD_GATEWAY, e.to_string(), "KUBE_ERROR"),
+            AppError::VirtError(msg) => (StatusCode::BAD_REQUEST, msg.clone(), "VIRT_ERROR"),
             AppError::DatabaseError(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "Database operation failed".to_string(),
                 "DB_ERROR",
             ),
-            AppError::NotFound(msg) => (
-                StatusCode::NOT_FOUND,
-                msg.clone(),
-                "NOT_FOUND",
-            ),
-            AppError::ValidationError(msg) => (
-                StatusCode::BAD_REQUEST,
-                msg.clone(),
-                "VALIDATION_ERROR",
-            ),
-            AppError::AuthError(msg) => (
-                StatusCode::UNAUTHORIZED,
-                msg.clone(),
-                "AUTH_ERROR",
-            ),
-            AppError::Forbidden(msg) => (
-                StatusCode::FORBIDDEN,
-                msg.clone(),
-                "FORBIDDEN",
-            ),
+            AppError::NotFound(msg) => (StatusCode::NOT_FOUND, msg.clone(), "NOT_FOUND"),
+            AppError::ValidationError(msg) => {
+                (StatusCode::BAD_REQUEST, msg.clone(), "VALIDATION_ERROR")
+            }
+            AppError::AuthError(msg) => (StatusCode::UNAUTHORIZED, msg.clone(), "AUTH_ERROR"),
+            AppError::Forbidden(msg) => (StatusCode::FORBIDDEN, msg.clone(), "FORBIDDEN"),
             AppError::Internal(msg) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 msg.clone(),

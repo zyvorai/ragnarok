@@ -111,7 +111,11 @@ impl AnomalyDetector {
             Some(Anomaly {
                 vm_name: vm_name.to_string(),
                 anomaly_type: AnomalyType::CpuSpike,
-                severity: if current > 90.0 { Severity::Critical } else { Severity::Warning },
+                severity: if current > 90.0 {
+                    Severity::Critical
+                } else {
+                    Severity::Warning
+                },
                 detected_at: chrono::Utc::now(),
                 description: format!(
                     "CPU usage spike detected: {:.1}% (expected ~{:.1}%)",
@@ -178,7 +182,8 @@ impl AnomalyDetector {
                     "Disk I/O bottleneck detected: {:.0} IOPS (normal ~{:.0} IOPS)",
                     current_iops, normal_iops
                 ),
-                recommended_action: "Consider using faster storage class or optimizing I/O patterns".to_string(),
+                recommended_action:
+                    "Consider using faster storage class or optimizing I/O patterns".to_string(),
                 confidence: 80.0,
                 metrics: AnomalyMetrics {
                     current_value: current_iops,
@@ -205,7 +210,9 @@ impl AnomalyDetector {
                     "Unusual network traffic: {:.1} Mbps (normal ~{:.1} Mbps)",
                     current_mbps, normal_mbps
                 ),
-                recommended_action: "Investigate for potential DDoS, data exfiltration, or legitimate traffic spike".to_string(),
+                recommended_action:
+                    "Investigate for potential DDoS, data exfiltration, or legitimate traffic spike"
+                        .to_string(),
                 confidence: 75.0,
                 metrics: AnomalyMetrics {
                     current_value: current_mbps,
@@ -232,8 +239,15 @@ impl AnomalyDetector {
     }
 
     /// Predict future anomalies using time series forecasting
-    pub async fn predict_future_anomalies(&self, vm_name: &str, hours_ahead: u32) -> Result<Vec<Anomaly>> {
-        info!("AI predicting anomalies for next {} hours: {}", hours_ahead, vm_name);
+    pub async fn predict_future_anomalies(
+        &self,
+        vm_name: &str,
+        hours_ahead: u32,
+    ) -> Result<Vec<Anomaly>> {
+        info!(
+            "AI predicting anomalies for next {} hours: {}",
+            hours_ahead, vm_name
+        );
 
         // AI/ML forecasting would go here
         // For now, return empty predictions
@@ -253,7 +267,8 @@ impl AnomalyDetector {
         let mem_score = if self.memory_history.is_empty() {
             85.0
         } else {
-            let avg: f64 = self.memory_history.iter().sum::<f64>() / self.memory_history.len() as f64;
+            let avg: f64 =
+                self.memory_history.iter().sum::<f64>() / self.memory_history.len() as f64;
             (100.0 - avg).max(0.0)
         };
 

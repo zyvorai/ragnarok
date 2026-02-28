@@ -1,30 +1,28 @@
 use axum::{
-    routing::{get, post, delete},
+    http::{HeaderValue, Method, StatusCode},
     middleware as axum_mw,
-    Router,
-    http::{StatusCode, Method, HeaderValue},
     response::Json,
-};
-use tower_http::{
-    cors::CorsLayer,
-    trace::TraceLayer,
-    compression::CompressionLayer,
+    routing::{delete, get, post},
+    Router,
 };
 use std::net::SocketAddr;
+use tower_http::{compression::CompressionLayer, cors::CorsLayer, trace::TraceLayer};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-mod routes;
-mod kube;
-mod models;
-mod services;
-mod middleware;
+mod ai;
 mod config;
 mod error;
-mod ai;
+mod kube;
+mod middleware;
+mod models;
+mod routes;
+mod services;
 
 use crate::config::Config;
 use crate::error::Result;
-use crate::services::{VmService, NetworkService, StorageService, MetricsService, AuthService, ConsoleService};
+use crate::services::{
+    AuthService, ConsoleService, MetricsService, NetworkService, StorageService, VmService,
+};
 use std::sync::Arc;
 
 /// Application state shared across handlers
@@ -47,15 +45,23 @@ async fn main() -> Result<()> {
     let config = Config::from_env()?;
 
     // Initialize tracing with configured log level
-    let env_filter = tracing_subscriber::EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| format!("kubevm_studio_backend={},tower_http=debug", config.log_level).into());
+    let env_filter = tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| {
+        format!(
+            "kubevm_studio_backend={},tower_http=debug",
+            config.log_level
+        )
+        .into()
+    });
 
     tracing_subscriber::registry()
         .with(env_filter)
         .with(tracing_subscriber::fmt::layer())
         .init();
 
-    tracing::info!("Starting KubeVM Studio Backend v{}", env!("CARGO_PKG_VERSION"));
+    tracing::info!(
+        "Starting KubeVM Studio Backend v{}",
+        env!("CARGO_PKG_VERSION")
+    );
     tracing::info!("Environment: {}", config.environment);
 
     // Initialize services
@@ -81,13 +87,20 @@ async fn main() -> Result<()> {
     // Build CORS layer from configured origins
     let cors = {
         let mut cors = CorsLayer::new()
-            .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE, Method::PATCH])
+            .allow_methods([
+                Method::GET,
+                Method::POST,
+                Method::PUT,
+                Method::DELETE,
+                Method::PATCH,
+            ])
             .allow_headers(tower_http::cors::Any);
 
         if config.cors_origins.iter().any(|o| o == "*") {
             cors = cors.allow_origin(tower_http::cors::Any);
         } else {
-            let origins: Vec<HeaderValue> = config.cors_origins
+            let origins: Vec<HeaderValue> = config
+                .cors_origins
                 .iter()
                 .filter_map(|o| o.parse().ok())
                 .collect();
@@ -101,10 +114,8 @@ async fn main() -> Result<()> {
         // Health check
         .route("/health", get(health_check))
         .route("/ready", get(readiness_check))
-
         // API v1 routes
         .nest("/api/v1", api_v1_routes(app_state.clone()))
-
         // Apply middleware
         .layer(TraceLayer::new_for_http())
         .layer(CompressionLayer::new())
@@ -136,37 +147,35 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route("/vms/:id/resume", post(routes::vms::resume_vm))
         .route("/vms/:id/snapshot", post(routes::vms::snapshot_vm))
         .route("/vms/:id/clone", post(routes::vms::clone_vm))
-
         // Network routes
         .route("/networks", get(routes::networks::list_networks))
         .route("/vms/:id/networks", post(routes::networks::attach_network))
-
         // Storage routes
         .route("/storage/volumes", get(routes::storage::list_volumes))
         .route("/storage/volumes", post(routes::storage::create_volume))
         .route("/vms/:id/volumes", post(routes::storage::attach_volume))
-
         // Metrics routes
         .route("/vms/:id/metrics", get(routes::metrics::get_vm_metrics))
-        .route("/metrics/cluster", get(routes::metrics::get_cluster_metrics))
-
+        .route(
+            "/metrics/cluster",
+            get(routes::metrics::get_cluster_metrics),
+        )
         // Console routes (WebSocket)
         .route("/vms/:id/console", get(routes::console::console_handler))
-
         // AI routes
         .nest("/ai", routes::ai::ai_routes())
-
         // Apply auth middleware to all protected routes
-        .route_layer(axum_mw::from_fn_with_state(app_state, middleware::require_auth));
+        .route_layer(axum_mw::from_fn_with_state(
+            app_state,
+            middleware::require_auth,
+        ));
 
     // Public routes - no authentication required
     let public = Router::new()
         .route("/auth/login", post(routes::auth::login))
         .route("/auth/refresh", post(routes::auth::refresh_token));
 
-    Router::new()
-        .merge(protected)
-        .merge(public)
+    Router::new().merge(protected).merge(public)
 }
 
 async fn health_check() -> (StatusCode, Json<serde_json::Value>) {

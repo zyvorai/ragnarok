@@ -5,17 +5,15 @@ use axum::{
 };
 use serde_json::{json, Value};
 
+use crate::error::AppError;
 use crate::models::{
-    CreateVmRequest, VmActionRequest, SnapshotRequest, CloneVmRequest,
-    VirtualMachine, VmListResponse,
+    CloneVmRequest, CreateVmRequest, SnapshotRequest, VirtualMachine, VmActionRequest,
+    VmListResponse,
 };
 use crate::AppState;
-use crate::error::AppError;
 
 /// List all VMs
-pub async fn list_vms(
-    State(state): State<AppState>,
-) -> Result<Json<VmListResponse>, AppError> {
+pub async fn list_vms(State(state): State<AppState>) -> Result<Json<VmListResponse>, AppError> {
     tracing::info!("Listing all VMs");
 
     // List VMs from default namespace (could be made configurable)
@@ -171,11 +169,18 @@ pub async fn snapshot_vm(
     Path(id): Path<String>,
     Json(payload): Json<SnapshotRequest>,
 ) -> Result<Json<Value>, AppError> {
-    tracing::info!("Creating snapshot of VM: {} with name: {}", id, payload.name);
+    tracing::info!(
+        "Creating snapshot of VM: {} with name: {}",
+        id,
+        payload.name
+    );
 
     let (namespace, name) = parse_vm_id(&id);
 
-    let snapshot_id = state.vm_service.snapshot_vm(&namespace, &name, &payload.name).await?;
+    let snapshot_id = state
+        .vm_service
+        .snapshot_vm(&namespace, &name, &payload.name)
+        .await?;
 
     Ok(Json(json!({
         "snapshot_id": snapshot_id,
@@ -195,7 +200,10 @@ pub async fn clone_vm(
 
     let (namespace, name) = parse_vm_id(&id);
 
-    let cloned_vm = state.vm_service.clone_vm(&namespace, &name, &payload.name).await?;
+    let cloned_vm = state
+        .vm_service
+        .clone_vm(&namespace, &name, &payload.name)
+        .await?;
 
     Ok(Json(cloned_vm))
 }

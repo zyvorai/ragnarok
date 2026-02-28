@@ -1,12 +1,21 @@
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+} from "recharts";
 
 interface MetricsChartProps {
   data: Array<{
-    timestamp: string
-    cpu: number
-    memory: number
-  }>
-  title: string
+    timestamp: string;
+    cpu: number;
+    memory: number;
+  }>;
+  title: string;
 }
 
 export default function MetricsChart({ data, title }: MetricsChartProps) {
@@ -19,16 +28,16 @@ export default function MetricsChart({ data, title }: MetricsChartProps) {
           <XAxis
             dataKey="timestamp"
             stroke="#9ca3af"
-            style={{ fontSize: '12px' }}
+            style={{ fontSize: "12px" }}
           />
-          <YAxis stroke="#9ca3af" style={{ fontSize: '12px' }} />
+          <YAxis stroke="#9ca3af" style={{ fontSize: "12px" }} />
           <Tooltip
             contentStyle={{
-              backgroundColor: '#1e293b',
-              border: '1px solid #475569',
-              borderRadius: '0.5rem',
+              backgroundColor: "#1e293b",
+              border: "1px solid #475569",
+              borderRadius: "0.5rem",
             }}
-            labelStyle={{ color: '#e2e8f0' }}
+            labelStyle={{ color: "#e2e8f0" }}
           />
           <Legend />
           <Line
@@ -50,5 +59,5 @@ export default function MetricsChart({ data, title }: MetricsChartProps) {
         </LineChart>
       </ResponsiveContainer>
     </div>
-  )
+  );
 }

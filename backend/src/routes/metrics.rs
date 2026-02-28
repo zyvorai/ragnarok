@@ -3,9 +3,9 @@ use axum::{
     response::Json,
 };
 
-use crate::models::{VmMetrics, ClusterMetrics, MetricsQuery};
-use crate::AppState;
 use crate::error::AppError;
+use crate::models::{ClusterMetrics, MetricsQuery, VmMetrics};
+use crate::AppState;
 
 /// Get metrics for a specific VM
 pub async fn get_vm_metrics(

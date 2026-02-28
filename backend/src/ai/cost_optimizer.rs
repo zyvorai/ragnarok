@@ -73,20 +73,28 @@ pub struct CostOptimizer {
 impl CostOptimizer {
     pub fn new() -> Self {
         Self {
-            cpu_rate_per_hour: 0.04,    // $0.04/hour per CPU core
-            memory_rate_per_gb_hour: 0.005, // $0.005/hour per GB RAM
-            storage_rate_per_gb_month: 0.10,  // $0.10/month per GB storage
+            cpu_rate_per_hour: 0.04,         // $0.04/hour per CPU core
+            memory_rate_per_gb_hour: 0.005,  // $0.005/hour per GB RAM
+            storage_rate_per_gb_month: 0.10, // $0.10/month per GB storage
         }
     }
 
     /// Analyze VM costs and provide optimization recommendations
-    pub async fn analyze_vm_cost(&self, vm_name: &str, cpu: u32, memory_gb: f64, storage_gb: f64) -> Result<CostAnalysis> {
+    pub async fn analyze_vm_cost(
+        &self,
+        vm_name: &str,
+        cpu: u32,
+        memory_gb: f64,
+        storage_gb: f64,
+    ) -> Result<CostAnalysis> {
         info!("AI analyzing costs for VM: {}", vm_name);
 
         let hours_per_month = 730.0;
 
         // Calculate current costs
-        let compute_cost = (cpu as f64 * self.cpu_rate_per_hour + memory_gb * self.memory_rate_per_gb_hour) * hours_per_month;
+        let compute_cost = (cpu as f64 * self.cpu_rate_per_hour
+            + memory_gb * self.memory_rate_per_gb_hour)
+            * hours_per_month;
         let storage_cost = storage_gb * self.storage_rate_per_gb_month;
         let network_cost = 5.0; // Simplified
         let current_monthly_cost = compute_cost + storage_cost + network_cost;
@@ -115,7 +123,12 @@ impl CostOptimizer {
         })
     }
 
-    fn generate_cost_recommendations(&self, cpu: u32, memory_gb: f64, storage_gb: f64) -> Vec<CostRecommendation> {
+    fn generate_cost_recommendations(
+        &self,
+        cpu: u32,
+        memory_gb: f64,
+        storage_gb: f64,
+    ) -> Vec<CostRecommendation> {
         let mut recommendations = Vec::new();
 
         // AI logic for cost optimization
@@ -123,7 +136,11 @@ impl CostOptimizer {
         // Recommendation 1: Right-sizing
         if cpu > 4 {
             recommendations.push(CostRecommendation {
-                action: format!("Reduce CPU from {} to {} cores based on usage patterns", cpu, cpu / 2),
+                action: format!(
+                    "Reduce CPU from {} to {} cores based on usage patterns",
+                    cpu,
+                    cpu / 2
+                ),
                 impact: (cpu as f64 / 2.0) * self.cpu_rate_per_hour * 730.0,
                 effort: "Low".to_string(),
                 priority: Priority::High,
@@ -133,7 +150,11 @@ impl CostOptimizer {
         // Recommendation 2: Memory optimization
         if memory_gb > 16.0 {
             recommendations.push(CostRecommendation {
-                action: format!("Optimize memory from {}GB to {}GB", memory_gb, memory_gb / 2.0),
+                action: format!(
+                    "Optimize memory from {}GB to {}GB",
+                    memory_gb,
+                    memory_gb / 2.0
+                ),
                 impact: (memory_gb / 2.0) * self.memory_rate_per_gb_hour * 730.0,
                 effort: "Low".to_string(),
                 priority: Priority::High,
@@ -161,7 +182,10 @@ impl CostOptimizer {
         // Recommendation 5: Auto-shutdown
         recommendations.push(CostRecommendation {
             action: "Enable auto-shutdown during non-business hours (save ~40%)".to_string(),
-            impact: ((cpu as f64 * self.cpu_rate_per_hour + memory_gb * self.memory_rate_per_gb_hour) * 730.0) * 0.40,
+            impact: ((cpu as f64 * self.cpu_rate_per_hour
+                + memory_gb * self.memory_rate_per_gb_hour)
+                * 730.0)
+                * 0.40,
             effort: "Low".to_string(),
             priority: Priority::High,
         });

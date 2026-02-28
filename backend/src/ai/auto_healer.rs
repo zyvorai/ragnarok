@@ -71,7 +71,10 @@ impl AutoHealer {
         let issues = self.detect_issues(vm_name).await?;
 
         for issue in issues {
-            if let Some(action) = self.heal_issue(vm_service, namespace, vm_name, issue).await? {
+            if let Some(action) = self
+                .heal_issue(vm_service, namespace, vm_name, issue)
+                .await?
+            {
                 actions.push(action);
             }
         }
@@ -113,10 +116,15 @@ impl AutoHealer {
 
         match issue {
             IssueType::VmCrashed => self.heal_crashed_vm(vm_service, namespace, vm_name).await,
-            IssueType::HighMemoryUsage => self.heal_high_memory(vm_service, namespace, vm_name).await,
+            IssueType::HighMemoryUsage => {
+                self.heal_high_memory(vm_service, namespace, vm_name).await
+            }
             IssueType::HighCpuUsage => self.heal_high_cpu(vm_service, namespace, vm_name).await,
             IssueType::DiskFull => self.heal_disk_full(vm_service, namespace, vm_name).await,
-            IssueType::NetworkConnectivityLoss => self.heal_network_issue(vm_service, namespace, vm_name).await,
+            IssueType::NetworkConnectivityLoss => {
+                self.heal_network_issue(vm_service, namespace, vm_name)
+                    .await
+            }
             IssueType::OutOfMemory => self.heal_oom(vm_service, namespace, vm_name).await,
             _ => Ok(None),
         }
@@ -128,7 +136,10 @@ impl AutoHealer {
         namespace: &str,
         vm_name: &str,
     ) -> Result<Option<HealingAction>> {
-        info!("AI attempting to heal crashed VM: {}/{}", namespace, vm_name);
+        info!(
+            "AI attempting to heal crashed VM: {}/{}",
+            namespace, vm_name
+        );
 
         if !self.policies.auto_restart {
             return Ok(None);
@@ -154,14 +165,19 @@ impl AutoHealer {
         namespace: &str,
         vm_name: &str,
     ) -> Result<Option<HealingAction>> {
-        info!("AI attempting to heal high memory usage: {}/{}", namespace, vm_name);
+        info!(
+            "AI attempting to heal high memory usage: {}/{}",
+            namespace, vm_name
+        );
 
         if !self.policies.auto_scale {
             return Ok(None);
         }
 
         // AI decision: Scale up memory
-        let success = self.scale_memory(vm_service, namespace, vm_name, "8Gi", "16Gi").await?;
+        let success = self
+            .scale_memory(vm_service, namespace, vm_name, "8Gi", "16Gi")
+            .await?;
 
         Ok(Some(HealingAction {
             vm_name: vm_name.to_string(),
@@ -180,7 +196,10 @@ impl AutoHealer {
         namespace: &str,
         vm_name: &str,
     ) -> Result<Option<HealingAction>> {
-        info!("AI attempting to heal high CPU usage: {}/{}", namespace, vm_name);
+        info!(
+            "AI attempting to heal high CPU usage: {}/{}",
+            namespace, vm_name
+        );
 
         if !self.policies.auto_scale {
             return Ok(None);
@@ -206,7 +225,10 @@ impl AutoHealer {
         namespace: &str,
         vm_name: &str,
     ) -> Result<Option<HealingAction>> {
-        info!("AI attempting to heal disk full issue: {}/{}", namespace, vm_name);
+        info!(
+            "AI attempting to heal disk full issue: {}/{}",
+            namespace, vm_name
+        );
 
         // AI decision: Expand disk or clean up
         let success = self.cleanup_disk(vm_service, namespace, vm_name).await?;
@@ -228,7 +250,10 @@ impl AutoHealer {
         namespace: &str,
         vm_name: &str,
     ) -> Result<Option<HealingAction>> {
-        info!("AI attempting to heal network connectivity: {}/{}", namespace, vm_name);
+        info!(
+            "AI attempting to heal network connectivity: {}/{}",
+            namespace, vm_name
+        );
 
         // AI decision: Restart network interfaces
         let success = self.restart_network(vm_service, namespace, vm_name).await?;
@@ -254,7 +279,9 @@ impl AutoHealer {
 
         // AI decision: Restart VM and scale memory
         let restart_success = self.restart_vm(vm_service, namespace, vm_name).await?;
-        let scale_success = self.scale_memory(vm_service, namespace, vm_name, "4Gi", "8Gi").await?;
+        let scale_success = self
+            .scale_memory(vm_service, namespace, vm_name, "4Gi", "8Gi")
+            .await?;
 
         Ok(Some(HealingAction {
             vm_name: vm_name.to_string(),
@@ -268,7 +295,12 @@ impl AutoHealer {
     }
 
     // Helper methods - interact with KubeVirt via VmService
-    async fn restart_vm(&self, vm_service: &VmService, namespace: &str, vm_name: &str) -> Result<bool> {
+    async fn restart_vm(
+        &self,
+        vm_service: &VmService,
+        namespace: &str,
+        vm_name: &str,
+    ) -> Result<bool> {
         info!("Auto-healer: Restarting VM: {}/{}", namespace, vm_name);
         match vm_service.restart_vm(namespace, vm_name).await {
             Ok(_) => Ok(true),
@@ -279,29 +311,59 @@ impl AutoHealer {
         }
     }
 
-    async fn scale_memory(&self, _vm_service: &VmService, _namespace: &str, vm_name: &str, from: &str, to: &str) -> Result<bool> {
-        info!("Auto-healer: Scaling memory for {}: {} -> {}", vm_name, from, to);
+    async fn scale_memory(
+        &self,
+        _vm_service: &VmService,
+        _namespace: &str,
+        vm_name: &str,
+        from: &str,
+        to: &str,
+    ) -> Result<bool> {
+        info!(
+            "Auto-healer: Scaling memory for {}: {} -> {}",
+            vm_name, from, to
+        );
         // Note: Memory hot-add requires VM restart or live migration in KubeVirt
         // This would require updating the VM spec and restarting
         warn!("Memory scaling requires VM spec update - not yet implemented");
         Ok(false)
     }
 
-    async fn scale_cpu(&self, _vm_service: &VmService, _namespace: &str, vm_name: &str, from: u32, to: u32) -> Result<bool> {
-        info!("Auto-healer: Scaling CPU for {}: {} -> {} cores", vm_name, from, to);
+    async fn scale_cpu(
+        &self,
+        _vm_service: &VmService,
+        _namespace: &str,
+        vm_name: &str,
+        from: u32,
+        to: u32,
+    ) -> Result<bool> {
+        info!(
+            "Auto-healer: Scaling CPU for {}: {} -> {} cores",
+            vm_name, from, to
+        );
         // Note: CPU hot-plug requires VM spec update in KubeVirt
         warn!("CPU scaling requires VM spec update - not yet implemented");
         Ok(false)
     }
 
-    async fn cleanup_disk(&self, _vm_service: &VmService, _namespace: &str, vm_name: &str) -> Result<bool> {
+    async fn cleanup_disk(
+        &self,
+        _vm_service: &VmService,
+        _namespace: &str,
+        vm_name: &str,
+    ) -> Result<bool> {
         info!("Auto-healer: Cleaning up disk for: {}", vm_name);
         // Note: Disk cleanup requires qemu-guest-agent or SSH access to VM
         warn!("Disk cleanup requires guest agent - not yet implemented");
         Ok(false)
     }
 
-    async fn restart_network(&self, _vm_service: &VmService, _namespace: &str, vm_name: &str) -> Result<bool> {
+    async fn restart_network(
+        &self,
+        _vm_service: &VmService,
+        _namespace: &str,
+        vm_name: &str,
+    ) -> Result<bool> {
         info!("Auto-healer: Restarting network for: {}", vm_name);
         // Note: Network restart requires qemu-guest-agent or SSH access to VM
         warn!("Network restart requires guest agent - not yet implemented");

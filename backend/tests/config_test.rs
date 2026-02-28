@@ -22,7 +22,10 @@ fn test_config_port_parsing() {
 #[test]
 fn test_cors_origins_parsing() {
     let origins_str = "http://localhost:3000,http://localhost:8080";
-    let origins: Vec<String> = origins_str.split(',').map(|o| o.trim().to_string()).collect();
+    let origins: Vec<String> = origins_str
+        .split(',')
+        .map(|o| o.trim().to_string())
+        .collect();
     assert_eq!(origins.len(), 2);
     assert_eq!(origins[0], "http://localhost:3000");
     assert_eq!(origins[1], "http://localhost:8080");

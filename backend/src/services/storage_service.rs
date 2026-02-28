@@ -1,8 +1,8 @@
 use crate::error::Result;
 use crate::models::Volume;
-use kube::{Client, Api};
-use kube::api::{ListParams, PostParams};
 use k8s_openapi::api::core::v1::PersistentVolumeClaim;
+use kube::api::{ListParams, PostParams};
+use kube::{Api, Client};
 use tracing::info;
 
 pub struct StorageService {
@@ -46,16 +46,13 @@ impl StorageService {
                     .unwrap_or_else(|| "default".to_string());
 
                 // Check if volume is bound (attached)
-                let attached_to = pvc
-                    .status
-                    .as_ref()
-                    .and_then(|status| {
-                        if status.phase.as_deref() == Some("Bound") {
-                            Some("in-use".to_string())
-                        } else {
-                            None
-                        }
-                    });
+                let attached_to = pvc.status.as_ref().and_then(|status| {
+                    if status.phase.as_deref() == Some("Bound") {
+                        Some("in-use".to_string())
+                    } else {
+                        None
+                    }
+                });
 
                 Volume {
                     name,

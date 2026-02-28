@@ -53,9 +53,9 @@ pub struct PredictiveScaler {
 impl PredictiveScaler {
     pub fn new() -> Self {
         Self {
-            lookback_hours: 168,  // 1 week
-            forecast_hours: 24,    // 24 hours ahead
-            scale_up_threshold: 75.0,  // Scale up if predicted >75%
+            lookback_hours: 168,        // 1 week
+            forecast_hours: 24,         // 24 hours ahead
+            scale_up_threshold: 75.0,   // Scale up if predicted >75%
             scale_down_threshold: 30.0, // Scale down if predicted <30%
         }
     }
@@ -78,11 +78,8 @@ impl PredictiveScaler {
         };
 
         // AI decision: Should we scale?
-        let recommended = self.calculate_recommended_allocation(
-            &current,
-            predicted_cpu,
-            predicted_memory,
-        );
+        let recommended =
+            self.calculate_recommended_allocation(&current, predicted_cpu, predicted_memory);
 
         // Calculate when to trigger scaling
         let scaling_trigger_time = if recommended.cpu_cores != current.cpu_cores

@@ -1,72 +1,72 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import axios from 'axios'
-import { createVm } from '@/services/api'
-import { Server, Settings, Network, HardDrive, Check } from 'lucide-react'
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import { createVm } from "@/services/api";
+import { Server, Settings, Network, HardDrive, Check } from "lucide-react";
 
 interface VmConfig {
-  name: string
-  cpu: number
-  memory: string
-  disk: string
-  image: string
-  network: string
-  namespace: string
-  autoStart: boolean
+  name: string;
+  cpu: number;
+  memory: string;
+  disk: string;
+  image: string;
+  network: string;
+  namespace: string;
+  autoStart: boolean;
 }
 
 const steps = [
-  { id: 1, name: 'Basic Info', icon: Server },
-  { id: 2, name: 'Resources', icon: Settings },
-  { id: 3, name: 'Storage', icon: HardDrive },
-  { id: 4, name: 'Network', icon: Network },
-  { id: 5, name: 'Review', icon: Check },
-]
+  { id: 1, name: "Basic Info", icon: Server },
+  { id: 2, name: "Resources", icon: Settings },
+  { id: 3, name: "Storage", icon: HardDrive },
+  { id: 4, name: "Network", icon: Network },
+  { id: 5, name: "Review", icon: Check },
+];
 
 const osImages = [
-  { value: 'quay.io/containerdisks/ubuntu:22.04', label: 'Ubuntu 22.04 LTS' },
-  { value: 'quay.io/containerdisks/ubuntu:20.04', label: 'Ubuntu 20.04 LTS' },
-  { value: 'quay.io/containerdisks/fedora:latest', label: 'Fedora Latest' },
-  { value: 'quay.io/containerdisks/centos:stream9', label: 'CentOS Stream 9' },
-  { value: 'quay.io/containerdisks/debian:11', label: 'Debian 11' },
-]
+  { value: "quay.io/containerdisks/ubuntu:22.04", label: "Ubuntu 22.04 LTS" },
+  { value: "quay.io/containerdisks/ubuntu:20.04", label: "Ubuntu 20.04 LTS" },
+  { value: "quay.io/containerdisks/fedora:latest", label: "Fedora Latest" },
+  { value: "quay.io/containerdisks/centos:stream9", label: "CentOS Stream 9" },
+  { value: "quay.io/containerdisks/debian:11", label: "Debian 11" },
+];
 
 export default function VmCreateWizard() {
-  const navigate = useNavigate()
-  const [currentStep, setCurrentStep] = useState(1)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const navigate = useNavigate();
+  const [currentStep, setCurrentStep] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const [config, setConfig] = useState<VmConfig>({
-    name: '',
+    name: "",
     cpu: 2,
-    memory: '4Gi',
-    disk: '20Gi',
+    memory: "4Gi",
+    disk: "20Gi",
     image: osImages[0].value,
-    network: 'default',
-    namespace: 'default',
+    network: "default",
+    namespace: "default",
     autoStart: true,
-  })
+  });
 
   const updateConfig = (updates: Partial<VmConfig>) => {
-    setConfig(prev => ({ ...prev, ...updates }))
-  }
+    setConfig((prev) => ({ ...prev, ...updates }));
+  };
 
   const handleNext = () => {
     if (currentStep < steps.length) {
-      setCurrentStep(currentStep + 1)
+      setCurrentStep(currentStep + 1);
     }
-  }
+  };
 
   const handlePrevious = () => {
     if (currentStep > 1) {
-      setCurrentStep(currentStep - 1)
+      setCurrentStep(currentStep - 1);
     }
-  }
+  };
 
   const handleCreate = async () => {
-    setLoading(true)
-    setError(null)
+    setLoading(true);
+    setError(null);
 
     try {
       await createVm({
@@ -78,27 +78,35 @@ export default function VmCreateWizard() {
         image: config.image,
         network: config.network,
         auto_start: config.autoStart,
-      })
+      });
 
-      navigate('/vms')
+      navigate("/vms");
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to create VM'; setError(axios.isAxiosError(err) ? err.response?.data?.error || message : message)
+      const message =
+        err instanceof Error ? err.message : "Failed to create VM";
+      setError(
+        axios.isAxiosError(err)
+          ? err.response?.data?.error || message
+          : message,
+      );
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
     <div className="max-w-4xl mx-auto">
-      <h2 className="text-3xl font-bold text-white mb-8">Create Virtual Machine</h2>
+      <h2 className="text-3xl font-bold text-white mb-8">
+        Create Virtual Machine
+      </h2>
 
       {/* Steps */}
       <div className="mb-8">
         <div className="flex items-center justify-between">
           {steps.map((step, index) => {
-            const Icon = step.icon
-            const isActive = currentStep === step.id
-            const isCompleted = currentStep > step.id
+            const Icon = step.icon;
+            const isActive = currentStep === step.id;
+            const isCompleted = currentStep > step.id;
 
             return (
               <div key={step.id} className="flex items-center flex-1">
@@ -106,17 +114,17 @@ export default function VmCreateWizard() {
                   <div
                     className={`w-12 h-12 rounded-full flex items-center justify-center ${
                       isActive
-                        ? 'bg-primary-600 text-white'
+                        ? "bg-primary-600 text-white"
                         : isCompleted
-                        ? 'bg-green-600 text-white'
-                        : 'bg-slate-700 text-slate-400'
+                          ? "bg-green-600 text-white"
+                          : "bg-slate-700 text-slate-400"
                     }`}
                   >
                     <Icon className="h-6 w-6" />
                   </div>
                   <span
                     className={`mt-2 text-sm ${
-                      isActive || isCompleted ? 'text-white' : 'text-slate-400'
+                      isActive || isCompleted ? "text-white" : "text-slate-400"
                     }`}
                   >
                     {step.name}
@@ -125,12 +133,12 @@ export default function VmCreateWizard() {
                 {index < steps.length - 1 && (
                   <div
                     className={`h-1 flex-1 mx-4 ${
-                      isCompleted ? 'bg-green-600' : 'bg-slate-700'
+                      isCompleted ? "bg-green-600" : "bg-slate-700"
                     }`}
                   />
                 )}
               </div>
-            )
+            );
           })}
         </div>
       </div>
@@ -202,7 +210,9 @@ export default function VmCreateWizard() {
                 min="1"
                 max="16"
                 value={config.cpu}
-                onChange={(e) => updateConfig({ cpu: parseInt(e.target.value) })}
+                onChange={(e) =>
+                  updateConfig({ cpu: parseInt(e.target.value) })
+                }
                 className="w-full"
               />
               <div className="flex justify-between text-xs text-slate-400 mt-1">
@@ -291,7 +301,9 @@ export default function VmCreateWizard() {
         {/* Step 5: Review */}
         {currentStep === 5 && (
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-white mb-4">Review Configuration</h3>
+            <h3 className="text-lg font-semibold text-white mb-4">
+              Review Configuration
+            </h3>
             <div className="space-y-2 bg-slate-700/50 rounded-lg p-4">
               <div className="flex justify-between">
                 <span className="text-slate-400">Name:</span>
@@ -303,7 +315,9 @@ export default function VmCreateWizard() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">OS:</span>
-                <span className="text-white">{osImages.find(os => os.value === config.image)?.label}</span>
+                <span className="text-white">
+                  {osImages.find((os) => os.value === config.image)?.label}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">CPU:</span>
@@ -323,7 +337,9 @@ export default function VmCreateWizard() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Auto-start:</span>
-                <span className="text-white">{config.autoStart ? 'Yes' : 'No'}</span>
+                <span className="text-white">
+                  {config.autoStart ? "Yes" : "No"}
+                </span>
               </div>
             </div>
           </div>
@@ -353,11 +369,11 @@ export default function VmCreateWizard() {
               disabled={loading}
               className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
-              {loading ? 'Creating...' : 'Create VM'}
+              {loading ? "Creating..." : "Create VM"}
             </button>
           )}
         </div>
       </div>
     </div>
-  )
+  );
 }

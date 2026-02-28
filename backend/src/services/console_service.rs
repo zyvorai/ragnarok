@@ -19,12 +19,11 @@ impl ConsoleService {
     }
 
     /// Check if console access is available for a VM
-    pub async fn is_console_available(
-        &self,
-        namespace: &str,
-        vm_name: &str,
-    ) -> Result<bool> {
-        info!("Checking console availability for VM {}/{}", namespace, vm_name);
+    pub async fn is_console_available(&self, namespace: &str, vm_name: &str) -> Result<bool> {
+        info!(
+            "Checking console availability for VM {}/{}",
+            namespace, vm_name
+        );
 
         // Check if VMI exists (VM must be running)
         let vmi = crate::kube::virt::get_vmi(self.client.clone(), namespace, vm_name).await?;

@@ -1,22 +1,40 @@
-import { Outlet, Link, useLocation } from 'react-router-dom'
-import { Server, Network, HardDrive, BarChart3, Plus, Brain } from 'lucide-react'
+import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  Server,
+  Network,
+  HardDrive,
+  BarChart3,
+  Plus,
+  Brain,
+  LogOut,
+  User,
+} from "lucide-react";
+import { useAuthStore } from "@/stores/auth";
 
 export default function Layout() {
-  const location = useLocation()
+  const location = useLocation();
+  const navigate = useNavigate();
+  const user = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
 
   const navigation = [
-    { name: 'Dashboard', href: '/', icon: BarChart3 },
-    { name: 'Virtual Machines', href: '/vms', icon: Server },
-    { name: 'AI Intelligence', href: '/ai', icon: Brain },
-    { name: 'Networks', href: '/networks', icon: Network },
-    { name: 'Storage', href: '/storage', icon: HardDrive },
-    { name: 'Metrics', href: '/metrics', icon: BarChart3 },
-  ]
+    { name: "Dashboard", href: "/", icon: BarChart3 },
+    { name: "Virtual Machines", href: "/vms", icon: Server },
+    { name: "AI Intelligence", href: "/ai", icon: Brain },
+    { name: "Networks", href: "/networks", icon: Network },
+    { name: "Storage", href: "/storage", icon: HardDrive },
+    { name: "Metrics", href: "/metrics", icon: BarChart3 },
+  ];
 
   const isActive = (href: string) => {
-    if (href === '/') return location.pathname === '/'
-    return location.pathname.startsWith(href)
-  }
+    if (href === "/") return location.pathname === "/";
+    return location.pathname.startsWith(href);
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login");
+  };
 
   return (
     <div className="min-h-screen bg-slate-900">
@@ -26,7 +44,9 @@ export default function Layout() {
           <div className="flex h-16 items-center justify-between">
             <div className="flex items-center">
               <h1 className="text-2xl font-bold text-white">KubeVM Studio</h1>
-              <span className="ml-3 text-sm text-slate-400">v0.2.0 AI-Enhanced</span>
+              <span className="ml-3 text-sm text-slate-400">
+                v0.2.0 AI-Enhanced
+              </span>
             </div>
             <div className="flex items-center gap-4">
               <Link
@@ -36,6 +56,25 @@ export default function Layout() {
                 <Plus className="h-4 w-4" />
                 Create VM
               </Link>
+
+              {user && (
+                <div className="flex items-center gap-3 ml-2 pl-4 border-l border-slate-700">
+                  <div className="flex items-center gap-2 text-slate-300">
+                    <User className="h-4 w-4" />
+                    <span className="text-sm">{user.username}</span>
+                    <span className="text-xs text-slate-500 capitalize">
+                      ({user.role})
+                    </span>
+                  </div>
+                  <button
+                    onClick={handleLogout}
+                    className="p-2 text-slate-400 hover:text-white hover:bg-slate-700 rounded transition-colors"
+                    aria-label="Sign out"
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -46,21 +85,21 @@ export default function Layout() {
         <aside className="w-64 bg-slate-800 border-r border-slate-700 min-h-[calc(100vh-4rem)]">
           <nav className="p-4 space-y-2">
             {navigation.map((item) => {
-              const Icon = item.icon
+              const Icon = item.icon;
               return (
                 <Link
                   key={item.name}
                   to={item.href}
                   className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
                     isActive(item.href)
-                      ? 'bg-primary-600 text-white'
-                      : 'text-slate-300 hover:bg-slate-700 hover:text-white'
+                      ? "bg-primary-600 text-white"
+                      : "text-slate-300 hover:bg-slate-700 hover:text-white"
                   }`}
                 >
                   <Icon className="h-5 w-5" />
                   {item.name}
                 </Link>
-              )
+              );
             })}
           </nav>
         </aside>
@@ -71,5 +110,5 @@ export default function Layout() {
         </main>
       </div>
     </div>
-  )
+  );
 }

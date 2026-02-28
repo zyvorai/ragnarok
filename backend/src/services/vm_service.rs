@@ -17,8 +17,7 @@ fn vm_name_regex() -> &'static regex::Regex {
 
 fn memory_regex() -> &'static regex::Regex {
     MEMORY_RE.get_or_init(|| {
-        regex::Regex::new(r"^\d+(Mi|Gi|Ki|M|G|K)$")
-            .expect("Memory format regex is valid")
+        regex::Regex::new(r"^\d+(Mi|Gi|Ki|M|G|K)$").expect("Memory format regex is valid")
     })
 }
 
@@ -59,7 +58,10 @@ impl VmService {
 
     /// Create a new VM
     pub async fn create_vm(&self, req: CreateVmRequest) -> Result<VirtualMachine> {
-        let namespace = req.namespace.clone().unwrap_or_else(|| "default".to_string());
+        let namespace = req
+            .namespace
+            .clone()
+            .unwrap_or_else(|| "default".to_string());
         info!("Creating VM: {}/{}", namespace, req.name);
 
         // Validate request
@@ -125,17 +127,19 @@ impl VmService {
         name: &str,
         snapshot_name: &str,
     ) -> Result<String> {
-        info!("Creating snapshot {} for VM: {}/{}", snapshot_name, namespace, name);
+        info!(
+            "Creating snapshot {} for VM: {}/{}",
+            snapshot_name, namespace, name
+        );
 
         // Create snapshot using VirtualMachineSnapshot CRD
-        let snapshot = virt::create_snapshot(
-            self.client.clone(),
-            namespace,
-            name,
-            snapshot_name,
-        ).await?;
+        let snapshot =
+            virt::create_snapshot(self.client.clone(), namespace, name, snapshot_name).await?;
 
-        let snapshot_id = snapshot.metadata.name.unwrap_or_else(|| snapshot_name.to_string());
+        let snapshot_id = snapshot
+            .metadata
+            .name
+            .unwrap_or_else(|| snapshot_name.to_string());
         info!("Snapshot created successfully: {}", snapshot_id);
 
         Ok(snapshot_id)
@@ -171,7 +175,9 @@ impl VmService {
 
     fn validate_create_request(&self, req: &CreateVmRequest) -> Result<()> {
         if req.name.is_empty() {
-            return Err(AppError::ValidationError("VM name cannot be empty".to_string()));
+            return Err(AppError::ValidationError(
+                "VM name cannot be empty".to_string(),
+            ));
         }
 
         if !vm_name_regex().is_match(&req.name) {
@@ -181,24 +187,32 @@ impl VmService {
         }
 
         if req.name.len() > 63 {
-            return Err(AppError::ValidationError("VM name must be 63 characters or fewer".to_string()));
+            return Err(AppError::ValidationError(
+                "VM name must be 63 characters or fewer".to_string(),
+            ));
         }
 
         if req.cpu == 0 {
-            return Err(AppError::ValidationError("CPU must be at least 1".to_string()));
+            return Err(AppError::ValidationError(
+                "CPU must be at least 1".to_string(),
+            ));
         }
 
         if req.cpu > 64 {
-            return Err(AppError::ValidationError("CPU must be 64 or fewer".to_string()));
+            return Err(AppError::ValidationError(
+                "CPU must be 64 or fewer".to_string(),
+            ));
         }
 
         if req.memory.is_empty() {
-            return Err(AppError::ValidationError("Memory cannot be empty".to_string()));
+            return Err(AppError::ValidationError(
+                "Memory cannot be empty".to_string(),
+            ));
         }
 
         if !memory_regex().is_match(&req.memory) {
             return Err(AppError::ValidationError(
-                "Memory must be in format like '4Gi', '512Mi', etc.".to_string()
+                "Memory must be in format like '4Gi', '512Mi', etc.".to_string(),
             ));
         }
 
@@ -222,9 +236,10 @@ impl VmService {
                 running: req.auto_start,
                 template: virt::VirtualMachineTemplate {
                     metadata: Some(ObjectMeta {
-                        labels: Some(std::collections::BTreeMap::from([
-                            ("kubevirt.io/domain".to_string(), req.name.clone()),
-                        ])),
+                        labels: Some(std::collections::BTreeMap::from([(
+                            "kubevirt.io/domain".to_string(),
+                            req.name.clone(),
+                        )])),
                         ..Default::default()
                     }),
                     spec: virt::VirtualMachineInstanceSpec {
@@ -236,36 +251,28 @@ impl VmService {
                                 },
                             },
                             devices: virt::DevicesSpec {
-                                disks: Some(vec![
-                                    virt::Disk {
-                                        name: "containerdisk".to_string(),
-                                        disk: virt::DiskTarget {
-                                            bus: "virtio".to_string(),
-                                        },
+                                disks: Some(vec![virt::Disk {
+                                    name: "containerdisk".to_string(),
+                                    disk: virt::DiskTarget {
+                                        bus: "virtio".to_string(),
                                     },
-                                ]),
-                                interfaces: Some(vec![
-                                    virt::Interface {
-                                        name: "default".to_string(),
-                                        masquerade: Some(serde_json::json!({})),
-                                    },
-                                ]),
+                                }]),
+                                interfaces: Some(vec![virt::Interface {
+                                    name: "default".to_string(),
+                                    masquerade: Some(serde_json::json!({})),
+                                }]),
                             },
                         },
-                        volumes: Some(vec![
-                            virt::Volume {
-                                name: "containerdisk".to_string(),
-                                source: virt::VolumeSource::ContainerDisk(virt::ContainerDisk {
-                                    image: req.image.clone(),
-                                }),
-                            },
-                        ]),
-                        networks: Some(vec![
-                            virt::NetworkSpec {
-                                name: "default".to_string(),
-                                pod: Some(serde_json::json!({})),
-                            },
-                        ]),
+                        volumes: Some(vec![virt::Volume {
+                            name: "containerdisk".to_string(),
+                            source: virt::VolumeSource::ContainerDisk(virt::ContainerDisk {
+                                image: req.image.clone(),
+                            }),
+                        }]),
+                        networks: Some(vec![virt::NetworkSpec {
+                            name: "default".to_string(),
+                            pod: Some(serde_json::json!({})),
+                        }]),
                     },
                 },
             },
@@ -275,18 +282,31 @@ impl VmService {
         Ok(vm)
     }
 
-    async fn convert_vm_with_vmi(&self, kube_vm: virt::VirtualMachine, namespace: &str) -> VirtualMachine {
+    async fn convert_vm_with_vmi(
+        &self,
+        kube_vm: virt::VirtualMachine,
+        namespace: &str,
+    ) -> VirtualMachine {
         let name = kube_vm.metadata.name.clone().unwrap_or_default();
-        let ns = kube_vm.metadata.namespace.clone().unwrap_or_else(|| namespace.to_string());
+        let ns = kube_vm
+            .metadata
+            .namespace
+            .clone()
+            .unwrap_or_else(|| namespace.to_string());
 
         // Determine status from VM spec
         let is_running = kube_vm.spec.running.unwrap_or(false);
 
         // Try to get VMI for additional runtime info
-        let vmi = virt::get_vmi(self.client.clone(), &ns, &name).await.ok().flatten();
+        let vmi = virt::get_vmi(self.client.clone(), &ns, &name)
+            .await
+            .ok()
+            .flatten();
 
         let (status, ip_address, node) = if let Some(ref vmi) = vmi {
-            let phase = vmi.status.as_ref()
+            let phase = vmi
+                .status
+                .as_ref()
                 .and_then(|s| s.phase.as_ref())
                 .map(|p| p.as_str());
 
@@ -299,13 +319,14 @@ impl VmService {
                 _ => VmStatus::Stopped,
             };
 
-            let ip = vmi.status.as_ref()
+            let ip = vmi
+                .status
+                .as_ref()
                 .and_then(|s| s.interfaces.as_ref())
                 .and_then(|ifaces| ifaces.first())
                 .and_then(|iface| iface.ip_address.clone());
 
-            let node = vmi.status.as_ref()
-                .and_then(|s| s.node_name.clone());
+            let node = vmi.status.as_ref().and_then(|s| s.node_name.clone());
 
             (status, ip, node)
         } else if is_running {
@@ -330,7 +351,9 @@ impl VmService {
             ip_address,
             node,
             image: self.extract_image(&kube_vm),
-            created_at: kube_vm.metadata.creation_timestamp
+            created_at: kube_vm
+                .metadata
+                .creation_timestamp
                 .map(|ts| ts.0)
                 .unwrap_or_else(chrono::Utc::now),
             updated_at: chrono::Utc::now(),
@@ -339,14 +362,17 @@ impl VmService {
 
     fn calculate_disk_size(&self, kube_vm: &virt::VirtualMachine) -> String {
         // Try to find PVC volume size from the VM spec
-        kube_vm.spec.template.spec.volumes.as_ref()
+        kube_vm
+            .spec
+            .template
+            .spec
+            .volumes
+            .as_ref()
             .and_then(|volumes| {
-                volumes.iter().find_map(|vol| {
-                    match &vol.source {
-                        virt::VolumeSource::PersistentVolumeClaim(_) => Some("PVC".to_string()),
-                        virt::VolumeSource::DataVolume(dv) => Some(format!("DV:{}", dv.name)),
-                        _ => None,
-                    }
+                volumes.iter().find_map(|vol| match &vol.source {
+                    virt::VolumeSource::PersistentVolumeClaim(_) => Some("PVC".to_string()),
+                    virt::VolumeSource::DataVolume(dv) => Some(format!("DV:{}", dv.name)),
+                    _ => None,
                 })
             })
             .unwrap_or_else(|| "20Gi".to_string())

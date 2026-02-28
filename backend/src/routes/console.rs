@@ -1,13 +1,16 @@
 use axum::{
-    extract::{Path, Query, State, ws::{WebSocket, WebSocketUpgrade, Message}},
+    extract::{
+        ws::{Message, WebSocket, WebSocketUpgrade},
+        Path, Query, State,
+    },
     response::Response,
 };
 use futures_util::SinkExt;
 use serde::Deserialize;
-use tracing::{info, warn, error};
+use tracing::{error, info, warn};
 
-use crate::AppState;
 use crate::services::console_service::ConsoleType;
+use crate::AppState;
 
 #[derive(Debug, Deserialize)]
 pub struct ConsoleQuery {

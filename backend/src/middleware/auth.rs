@@ -1,11 +1,11 @@
-use axum::{
-    extract::{Request, State},
-    middleware::Next,
-    response::Response,
-    http::header::AUTHORIZATION,
-};
 use crate::error::AppError;
 use crate::AppState;
+use axum::{
+    extract::{Request, State},
+    http::header::AUTHORIZATION,
+    middleware::Next,
+    response::Response,
+};
 
 /// Authentication middleware for protected routes.
 /// Validates JWT Bearer token and injects claims into request extensions.

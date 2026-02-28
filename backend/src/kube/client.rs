@@ -1,5 +1,5 @@
-use kube::{Client, Config};
 use anyhow::Result;
+use kube::{Client, Config};
 
 /// Create a Kubernetes client
 pub async fn create_client() -> Result<Client> {

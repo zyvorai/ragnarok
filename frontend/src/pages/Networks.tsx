@@ -1,28 +1,28 @@
-import { useState, useEffect } from 'react'
-import { RefreshCw } from 'lucide-react'
-import { getNetworks } from '@/services/api'
-import type { Network } from '@/types'
+import { useState, useEffect } from "react";
+import { RefreshCw } from "lucide-react";
+import { getNetworks } from "@/services/api";
+import type { Network } from "@/types";
 
 export default function Networks() {
-  const [networks, setNetworks] = useState<Network[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [networks, setNetworks] = useState<Network[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchNetworks()
-  }, [])
+    fetchNetworks();
+  }, []);
 
   const fetchNetworks = async () => {
     try {
-      setError(null)
-      const data = await getNetworks()
-      setNetworks(data)
-    } catch (err) {
-      setError('Failed to load networks')
+      setError(null);
+      const data = await getNetworks();
+      setNetworks(data);
+    } catch {
+      setError("Failed to load networks");
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   if (loading) {
     return (
@@ -30,7 +30,7 @@ export default function Networks() {
         <RefreshCw className="h-5 w-5 animate-spin" />
         Loading networks...
       </div>
-    )
+    );
   }
 
   return (
@@ -47,7 +47,10 @@ export default function Networks() {
       </div>
 
       {error && (
-        <div className="mb-4 p-4 bg-red-500/10 border border-red-500 rounded text-red-400" role="alert">
+        <div
+          className="mb-4 p-4 bg-red-500/10 border border-red-500 rounded text-red-400"
+          role="alert"
+        >
           {error}
         </div>
       )}
@@ -59,12 +62,19 @@ export default function Networks() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {networks.map((network) => (
-            <div key={network.name} className="bg-slate-800 rounded-lg p-6 border border-slate-700">
-              <h3 className="text-lg font-semibold text-white mb-2">{network.name}</h3>
+            <div
+              key={network.name}
+              className="bg-slate-800 rounded-lg p-6 border border-slate-700"
+            >
+              <h3 className="text-lg font-semibold text-white mb-2">
+                {network.name}
+              </h3>
               <dl className="space-y-2">
                 <div className="flex justify-between">
                   <dt className="text-slate-400 text-sm">Type</dt>
-                  <dd className="text-white text-sm capitalize">{network.network_type}</dd>
+                  <dd className="text-white text-sm capitalize">
+                    {network.network_type}
+                  </dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-slate-400 text-sm">Namespace</dt>
@@ -88,5 +98,5 @@ export default function Networks() {
         </div>
       )}
     </div>
-  )
+  );
 }

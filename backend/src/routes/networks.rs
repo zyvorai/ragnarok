@@ -4,14 +4,12 @@ use axum::{
 };
 use serde_json::{json, Value};
 
-use crate::models::{Network, AttachNetworkRequest};
-use crate::AppState;
 use crate::error::AppError;
+use crate::models::{AttachNetworkRequest, Network};
+use crate::AppState;
 
 /// List all available networks
-pub async fn list_networks(
-    State(state): State<AppState>,
-) -> Result<Json<Vec<Network>>, AppError> {
+pub async fn list_networks(State(state): State<AppState>) -> Result<Json<Vec<Network>>, AppError> {
     tracing::info!("Listing networks");
 
     // List networks from default namespace (could be made configurable)
@@ -35,12 +33,15 @@ pub async fn attach_network(
         ("default".to_string(), id.clone())
     };
 
-    state.network_service.attach_network(
-        &namespace,
-        &name,
-        &payload.network_name,
-        payload.interface_name.as_deref(),
-    ).await?;
+    state
+        .network_service
+        .attach_network(
+            &namespace,
+            &name,
+            &payload.network_name,
+            payload.interface_name.as_deref(),
+        )
+        .await?;
 
     Ok(Json(json!({
         "status": "success",

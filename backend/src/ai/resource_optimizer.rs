@@ -43,7 +43,10 @@ impl ResourceOptimizer {
     }
 
     /// Analyze VM resource usage and provide AI-powered recommendations
-    pub async fn analyze_and_recommend(&self, vm: &VirtualMachine) -> Result<ResourceRecommendation> {
+    pub async fn analyze_and_recommend(
+        &self,
+        vm: &VirtualMachine,
+    ) -> Result<ResourceRecommendation> {
         info!("AI analyzing resource usage for VM: {}", vm.name);
 
         // Simulate fetching historical usage data
@@ -56,7 +59,10 @@ impl ResourceOptimizer {
     }
 
     /// Get batch recommendations for all VMs
-    pub async fn get_cluster_recommendations(&self, vms: Vec<VirtualMachine>) -> Result<Vec<ResourceRecommendation>> {
+    pub async fn get_cluster_recommendations(
+        &self,
+        vms: Vec<VirtualMachine>,
+    ) -> Result<Vec<ResourceRecommendation>> {
         let mut recommendations = Vec::new();
 
         for vm in vms {
@@ -77,7 +83,11 @@ impl ResourceOptimizer {
     }
 
     /// AI model for resource prediction
-    fn generate_recommendation(&self, vm: &VirtualMachine, usage: &UsagePattern) -> ResourceRecommendation {
+    fn generate_recommendation(
+        &self,
+        vm: &VirtualMachine,
+        usage: &UsagePattern,
+    ) -> ResourceRecommendation {
         // AI logic: Analyze patterns and recommend optimal resources
 
         // CPU Recommendation Logic
@@ -116,12 +126,8 @@ impl ResourceOptimizer {
         );
 
         // Calculate potential cost savings
-        let potential_savings = self.calculate_savings(
-            vm.cpu,
-            recommended_cpu,
-            memory_gb,
-            recommended_memory_gb,
-        );
+        let potential_savings =
+            self.calculate_savings(vm.cpu, recommended_cpu, memory_gb, recommended_memory_gb);
 
         // Determine performance impact
         let performance_impact = if recommended_cpu < vm.cpu || recommended_memory_gb < memory_gb {
@@ -150,8 +156,8 @@ impl ResourceOptimizer {
         // For now, return simulated data
 
         Ok(UsagePattern {
-            avg_cpu_usage: 25.5,  // 25.5% average
-            max_cpu_usage: 65.0,  // 65% max
+            avg_cpu_usage: 25.5, // 25.5% average
+            max_cpu_usage: 65.0, // 65% max
             avg_memory_usage: 40.0,
             max_memory_usage: 75.0,
             cpu_spikes: vec![60.0, 65.0, 58.0],
@@ -164,11 +170,20 @@ impl ResourceOptimizer {
     }
 
     fn parse_memory(&self, memory_str: &str) -> f64 {
-        if let Some(val) = memory_str.strip_suffix("Gi").or_else(|| memory_str.strip_suffix("G")) {
+        if let Some(val) = memory_str
+            .strip_suffix("Gi")
+            .or_else(|| memory_str.strip_suffix("G"))
+        {
             val.parse().unwrap_or(4.0)
-        } else if let Some(val) = memory_str.strip_suffix("Mi").or_else(|| memory_str.strip_suffix("M")) {
+        } else if let Some(val) = memory_str
+            .strip_suffix("Mi")
+            .or_else(|| memory_str.strip_suffix("M"))
+        {
             val.parse::<f64>().unwrap_or(4096.0) / 1024.0
-        } else if let Some(val) = memory_str.strip_suffix("Ki").or_else(|| memory_str.strip_suffix("K")) {
+        } else if let Some(val) = memory_str
+            .strip_suffix("Ki")
+            .or_else(|| memory_str.strip_suffix("K"))
+        {
             val.parse::<f64>().unwrap_or(4194304.0) / 1048576.0
         } else {
             memory_str.parse().unwrap_or(4.0)
@@ -228,12 +243,19 @@ impl ResourceOptimizer {
         }
     }
 
-    fn calculate_savings(&self, current_cpu: u32, rec_cpu: u32, current_mem: f64, rec_mem: f64) -> f64 {
+    fn calculate_savings(
+        &self,
+        current_cpu: u32,
+        rec_cpu: u32,
+        current_mem: f64,
+        rec_mem: f64,
+    ) -> f64 {
         // Simplified cost calculation (in production, use actual cloud pricing)
         let cpu_cost_per_core = 0.04; // $0.04/hour per core
-        let mem_cost_per_gb = 0.005;  // $0.005/hour per GB
+        let mem_cost_per_gb = 0.005; // $0.005/hour per GB
 
-        let current_cost = (current_cpu as f64 * cpu_cost_per_core) + (current_mem * mem_cost_per_gb);
+        let current_cost =
+            (current_cpu as f64 * cpu_cost_per_core) + (current_mem * mem_cost_per_gb);
         let recommended_cost = (rec_cpu as f64 * cpu_cost_per_core) + (rec_mem * mem_cost_per_gb);
 
         let monthly_hours = 730.0;

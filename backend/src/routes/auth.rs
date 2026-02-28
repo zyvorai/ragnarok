@@ -1,12 +1,9 @@
-use axum::{
-    extract::State,
-    response::Json,
-};
+use axum::{extract::State, response::Json};
 use serde_json::{json, Value};
 
+use crate::error::AppError;
 use crate::models::{LoginRequest, LoginResponse, RefreshTokenRequest};
 use crate::AppState;
-use crate::error::AppError;
 
 /// User login endpoint
 pub async fn login(
@@ -16,7 +13,8 @@ pub async fn login(
     tracing::info!("Login attempt for user: {}", payload.username);
 
     // Authenticate user and generate tokens
-    let login_response = state.auth_service
+    let login_response = state
+        .auth_service
         .authenticate(&payload.username, &payload.password)
         .await?;
 
@@ -33,9 +31,7 @@ pub async fn refresh_token(
     tracing::info!("Token refresh requested");
 
     // Refresh the access token
-    let new_token = state.auth_service
-        .refresh(&payload.refresh_token)
-        .await?;
+    let new_token = state.auth_service.refresh(&payload.refresh_token).await?;
 
     Ok(Json(json!({
         "token": new_token,

@@ -60,9 +60,15 @@ fn test_confidence_calculation() {
     let prompt = "create an ubuntu vm with 4 cores and 8gb memory";
     let mut score = 0.0;
 
-    if prompt.contains("ubuntu") { score += 30.0; }
-    if prompt.contains("core") { score += 25.0; }
-    if prompt.contains("memory") || prompt.contains("gb") { score += 25.0; }
+    if prompt.contains("ubuntu") {
+        score += 30.0;
+    }
+    if prompt.contains("core") {
+        score += 25.0;
+    }
+    if prompt.contains("memory") || prompt.contains("gb") {
+        score += 25.0;
+    }
 
     // Should have at least 80% of checks passing
     assert!(score >= 55.0);
@@ -79,12 +85,19 @@ fn test_cost_calculation() {
     let rec_cpu = 2_u32;
     let rec_mem = 4.0_f64;
 
-    let current_cost = (current_cpu as f64 * cpu_cost_per_hour + current_mem * mem_cost_per_gb_hour) * monthly_hours;
-    let rec_cost = (rec_cpu as f64 * cpu_cost_per_hour + rec_mem * mem_cost_per_gb_hour) * monthly_hours;
+    let current_cost = (current_cpu as f64 * cpu_cost_per_hour
+        + current_mem * mem_cost_per_gb_hour)
+        * monthly_hours;
+    let rec_cost =
+        (rec_cpu as f64 * cpu_cost_per_hour + rec_mem * mem_cost_per_gb_hour) * monthly_hours;
     let savings = current_cost - rec_cost;
 
     assert!(savings > 0.0, "Downsizing should produce savings");
-    assert!((savings - 73.0).abs() < 0.1, "Expected ~$73.00 savings, got {}", savings);
+    assert!(
+        (savings - 73.0).abs() < 0.1,
+        "Expected ~$73.00 savings, got {}",
+        savings
+    );
 }
 
 #[test]
@@ -104,5 +117,9 @@ fn test_health_score_range() {
     let mem_score = (100.0_f64 - 60.0).max(0.0);
     let score = (cpu_score * 0.4 + mem_score * 0.4 + 85.0 * 0.2).min(100.0);
 
-    assert!(score >= 0.0 && score <= 100.0, "Score {} out of range", score);
+    assert!(
+        score >= 0.0 && score <= 100.0,
+        "Score {} out of range",
+        score
+    );
 }

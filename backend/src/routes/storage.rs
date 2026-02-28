@@ -5,14 +5,12 @@ use axum::{
 };
 use serde_json::{json, Value};
 
-use crate::models::{Volume, AttachVolumeRequest, CreateVolumeRequest};
-use crate::AppState;
 use crate::error::AppError;
+use crate::models::{AttachVolumeRequest, CreateVolumeRequest, Volume};
+use crate::AppState;
 
 /// List all storage volumes (PersistentVolumeClaims)
-pub async fn list_volumes(
-    State(state): State<AppState>,
-) -> Result<Json<Vec<Volume>>, AppError> {
+pub async fn list_volumes(State(state): State<AppState>) -> Result<Json<Vec<Volume>>, AppError> {
     tracing::info!("Listing storage volumes");
 
     // List volumes from default namespace (could be made configurable)
@@ -30,12 +28,15 @@ pub async fn create_volume(
 
     let namespace = "default";
 
-    let volume = state.storage_service.create_volume(
-        namespace,
-        &payload.name,
-        &payload.size,
-        &payload.storage_class,
-    ).await?;
+    let volume = state
+        .storage_service
+        .create_volume(
+            namespace,
+            &payload.name,
+            &payload.size,
+            &payload.storage_class,
+        )
+        .await?;
 
     Ok((StatusCode::CREATED, Json(volume)))
 }
@@ -55,12 +56,15 @@ pub async fn attach_volume(
         ("default".to_string(), id.clone())
     };
 
-    state.storage_service.attach_volume(
-        &namespace,
-        &name,
-        &payload.volume_name,
-        payload.mount_path.as_deref(),
-    ).await?;
+    state
+        .storage_service
+        .attach_volume(
+            &namespace,
+            &name,
+            &payload.volume_name,
+            payload.mount_path.as_deref(),
+        )
+        .await?;
 
     Ok(Json(json!({
         "status": "success",

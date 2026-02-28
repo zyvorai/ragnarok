@@ -14,11 +14,11 @@ fn test_vm_name_validation_valid() {
 fn test_vm_name_validation_invalid() {
     let re = Regex::new(r"^[a-z0-9][a-z0-9\-]*[a-z0-9]$|^[a-z0-9]$").unwrap();
     assert!(!re.is_match(""));
-    assert!(!re.is_match("My-VM"));        // uppercase
-    assert!(!re.is_match("-invalid"));      // starts with hyphen
-    assert!(!re.is_match("invalid-"));      // ends with hyphen
-    assert!(!re.is_match("has space"));     // spaces
-    assert!(!re.is_match("has_underscore"));// underscores
+    assert!(!re.is_match("My-VM")); // uppercase
+    assert!(!re.is_match("-invalid")); // starts with hyphen
+    assert!(!re.is_match("invalid-")); // ends with hyphen
+    assert!(!re.is_match("has space")); // spaces
+    assert!(!re.is_match("has_underscore")); // underscores
 }
 
 #[test]
@@ -29,10 +29,10 @@ fn test_memory_format_validation() {
     assert!(re.is_match("1G"));
     assert!(re.is_match("256Ki"));
 
-    assert!(!re.is_match("4"));      // no suffix
-    assert!(!re.is_match("4gb"));    // wrong case
-    assert!(!re.is_match(""));       // empty
-    assert!(!re.is_match("abc"));    // no number
+    assert!(!re.is_match("4")); // no suffix
+    assert!(!re.is_match("4gb")); // wrong case
+    assert!(!re.is_match("")); // empty
+    assert!(!re.is_match("abc")); // no number
 }
 
 #[test]

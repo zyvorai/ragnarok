@@ -1,43 +1,47 @@
-import { useState, useEffect } from 'react'
-import { Plus, RefreshCw } from 'lucide-react'
-import { getVolumes, createVolume } from '@/services/api'
-import type { Volume } from '@/types'
+import { useState, useEffect } from "react";
+import { Plus, RefreshCw } from "lucide-react";
+import { getVolumes, createVolume } from "@/services/api";
+import type { Volume } from "@/types";
 
 export default function Storage() {
-  const [volumes, setVolumes] = useState<Volume[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [showCreate, setShowCreate] = useState(false)
-  const [newVolume, setNewVolume] = useState({ name: '', size: '10Gi', storage_class: 'standard' })
+  const [volumes, setVolumes] = useState<Volume[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [newVolume, setNewVolume] = useState({
+    name: "",
+    size: "10Gi",
+    storage_class: "standard",
+  });
 
   useEffect(() => {
-    fetchVolumes()
-  }, [])
+    fetchVolumes();
+  }, []);
 
   const fetchVolumes = async () => {
     try {
-      setError(null)
-      const data = await getVolumes()
-      setVolumes(data)
-    } catch (err) {
-      setError('Failed to load storage volumes')
+      setError(null);
+      const data = await getVolumes();
+      setVolumes(data);
+    } catch {
+      setError("Failed to load storage volumes");
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!newVolume.name.trim()) return
+    e.preventDefault();
+    if (!newVolume.name.trim()) return;
     try {
-      await createVolume(newVolume)
-      setShowCreate(false)
-      setNewVolume({ name: '', size: '10Gi', storage_class: 'standard' })
-      await fetchVolumes()
-    } catch (err) {
-      setError('Failed to create volume')
+      await createVolume(newVolume);
+      setShowCreate(false);
+      setNewVolume({ name: "", size: "10Gi", storage_class: "standard" });
+      await fetchVolumes();
+    } catch {
+      setError("Failed to create volume");
     }
-  }
+  };
 
   if (loading) {
     return (
@@ -45,7 +49,7 @@ export default function Storage() {
         <RefreshCw className="h-5 w-5 animate-spin" />
         Loading storage...
       </div>
-    )
+    );
   }
 
   return (
@@ -71,21 +75,30 @@ export default function Storage() {
       </div>
 
       {error && (
-        <div className="mb-4 p-4 bg-red-500/10 border border-red-500 rounded text-red-400" role="alert">
+        <div
+          className="mb-4 p-4 bg-red-500/10 border border-red-500 rounded text-red-400"
+          role="alert"
+        >
           {error}
         </div>
       )}
 
       {showCreate && (
         <div className="bg-slate-800 rounded-lg p-6 border border-slate-700 mb-6">
-          <h3 className="text-lg font-semibold text-white mb-4">Create Volume</h3>
+          <h3 className="text-lg font-semibold text-white mb-4">
+            Create Volume
+          </h3>
           <form onSubmit={handleCreate} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">Name</label>
+              <label className="block text-sm font-medium text-slate-300 mb-1">
+                Name
+              </label>
               <input
                 type="text"
                 value={newVolume.name}
-                onChange={(e) => setNewVolume({ ...newVolume, name: e.target.value })}
+                onChange={(e) =>
+                  setNewVolume({ ...newVolume, name: e.target.value })
+                }
                 className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
                 placeholder="my-volume"
                 required
@@ -93,10 +106,14 @@ export default function Storage() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-1">Size</label>
+                <label className="block text-sm font-medium text-slate-300 mb-1">
+                  Size
+                </label>
                 <select
                   value={newVolume.size}
-                  onChange={(e) => setNewVolume({ ...newVolume, size: e.target.value })}
+                  onChange={(e) =>
+                    setNewVolume({ ...newVolume, size: e.target.value })
+                  }
                   className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white"
                 >
                   <option value="1Gi">1 GB</option>
@@ -108,10 +125,17 @@ export default function Storage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-1">Storage Class</label>
+                <label className="block text-sm font-medium text-slate-300 mb-1">
+                  Storage Class
+                </label>
                 <select
                   value={newVolume.storage_class}
-                  onChange={(e) => setNewVolume({ ...newVolume, storage_class: e.target.value })}
+                  onChange={(e) =>
+                    setNewVolume({
+                      ...newVolume,
+                      storage_class: e.target.value,
+                    })
+                  }
                   className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white"
                 >
                   <option value="standard">Standard</option>
@@ -141,7 +165,9 @@ export default function Storage() {
 
       {volumes.length === 0 ? (
         <div className="bg-slate-800 rounded-lg p-12 border border-slate-700 text-center">
-          <p className="text-slate-400 text-lg mb-4">No storage volumes found</p>
+          <p className="text-slate-400 text-lg mb-4">
+            No storage volumes found
+          </p>
           <button
             onClick={() => setShowCreate(true)}
             className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
@@ -154,21 +180,40 @@ export default function Storage() {
           <table className="w-full">
             <thead className="bg-slate-700/50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">Name</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">Size</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">Storage Class</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">Namespace</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">Status</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
+                  Name
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
+                  Size
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
+                  Storage Class
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
+                  Namespace
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
+                  Status
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-700">
               {volumes.map((vol) => (
-                <tr key={vol.name} className="hover:bg-slate-700/30 transition-colors">
-                  <td className="px-6 py-4 text-white font-medium">{vol.name}</td>
+                <tr
+                  key={vol.name}
+                  className="hover:bg-slate-700/30 transition-colors"
+                >
+                  <td className="px-6 py-4 text-white font-medium">
+                    {vol.name}
+                  </td>
                   <td className="px-6 py-4 text-slate-300">{vol.size}</td>
-                  <td className="px-6 py-4 text-slate-300">{vol.storage_class}</td>
+                  <td className="px-6 py-4 text-slate-300">
+                    {vol.storage_class}
+                  </td>
                   <td className="px-6 py-4 text-slate-300">{vol.namespace}</td>
-                  <td className="px-6 py-4 text-slate-300">{vol.attached_to || 'Available'}</td>
+                  <td className="px-6 py-4 text-slate-300">
+                    {vol.attached_to || "Available"}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -176,5 +221,5 @@ export default function Storage() {
         </div>
       )}
     </div>
-  )
+  );
 }
