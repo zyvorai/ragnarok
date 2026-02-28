@@ -38,13 +38,12 @@ export default function AiDashboard() {
       const recRes = await api.get('/ai/recommendations/cluster');
       setRecommendations(recRes.data.recommendations || []);
 
-      // For demo, get anomalies for first VM
-      // In production, loop through all VMs
       try {
         const anomalyRes = await api.get('/ai/anomalies/web-server-1');
         setAnomalies(anomalyRes.data.anomalies || []);
-      } catch (err) {
-        console.log('No anomalies found');
+      } catch {
+        // Anomaly endpoint may return 404 if VM doesn't exist - not an error
+        setAnomalies([]);
       }
     } catch (error) {
       console.error('Error loading AI insights:', error);

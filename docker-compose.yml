@@ -13,6 +13,9 @@ services:
       - PORT=8080
       - DATABASE_URL=postgres://postgres:postgres@postgres:5432/kubevm
       - JWT_SECRET=dev-secret-change-in-production
+      - TOKEN_EXPIRY=3600
+      - DEFAULT_NAMESPACE=default
+      - CORS_ORIGINS=http://localhost:3000
     volumes:
       - ~/.kube/config:/root/.kube/config:ro
     depends_on:

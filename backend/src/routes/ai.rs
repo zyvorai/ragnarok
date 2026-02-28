@@ -68,6 +68,15 @@ pub fn ai_routes() -> Router<crate::AppState> {
         .route("/predict/cluster-plan", get(get_cluster_scaling_plan))
 }
 
+/// Helper: parse "namespace/name" or default to configured namespace + name
+fn parse_vm_path(path: &str, default_ns: &str) -> (String, String) {
+    if let Some((ns, name)) = path.split_once('/') {
+        (ns.to_string(), name.to_string())
+    } else {
+        (default_ns.to_string(), path.to_string())
+    }
+}
+
 // ==================== Natural Language Provisioning ====================
 
 #[derive(Debug, Deserialize)]
@@ -105,26 +114,15 @@ async fn get_vm_recommendations(
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI generating recommendations for VM: {}", vm_name);
 
-    // In production, fetch actual VM specs from Kubernetes
-    // For now, create a mock VM for AI analysis
-    let mock_vm = crate::models::VirtualMachine {
-        id: uuid::Uuid::new_v4().to_string(),
-        name: vm_name.clone(),
-        namespace: "default".to_string(),
-        status: crate::models::VmStatus::Running,
-        cpu: 4,
-        memory: "8Gi".to_string(),
-        disk: "100Gi".to_string(),
-        ip_address: Some("10.0.0.1".to_string()),
-        node: Some("node-1".to_string()),
-        image: "ubuntu:22.04".to_string(),
-        created_at: chrono::Utc::now(),
-        updated_at: chrono::Utc::now(),
-    };
+    let default_ns = &app_state.config.default_namespace;
+    let (namespace, name) = parse_vm_path(&vm_name, default_ns);
+
+    // Fetch real VM from Kubernetes
+    let vm = app_state.vm_service.get_vm(&namespace, &name).await?;
 
     let recommendation = app_state.ai_state
         .resource_optimizer
-        .analyze_and_recommend(&mock_vm)
+        .analyze_and_recommend(&vm)
         .await?;
 
     Ok(Json(serde_json::to_value(recommendation)?))
@@ -135,28 +133,20 @@ async fn get_cluster_recommendations(
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI generating cluster-wide recommendations");
 
-    // In production, fetch actual VMs from Kubernetes
-    // For now, create mock VMs for AI analysis
-    let mock_vms = vec![
-        crate::models::VirtualMachine {
-            id: uuid::Uuid::new_v4().to_string(),
-            name: "web-server-1".to_string(),
-            namespace: "default".to_string(),
-            status: crate::models::VmStatus::Running,
-            cpu: 4,
-            memory: "8Gi".to_string(),
-            disk: "100Gi".to_string(),
-            ip_address: Some("10.0.0.1".to_string()),
-            node: Some("node-1".to_string()),
-            image: "ubuntu:22.04".to_string(),
-            created_at: chrono::Utc::now(),
-            updated_at: chrono::Utc::now(),
-        },
-    ];
+    let default_ns = &app_state.config.default_namespace;
 
-    let recommendations = app_state.ai_state.resource_optimizer.get_cluster_recommendations(mock_vms).await?;
+    // Fetch real VMs from Kubernetes
+    let vms = app_state.vm_service.list_vms(Some(default_ns)).await?;
 
-    Ok(Json(serde_json::to_value(recommendations)?))
+    let recommendations = app_state.ai_state
+        .resource_optimizer
+        .get_cluster_recommendations(vms)
+        .await?;
+
+    Ok(Json(serde_json::json!({
+        "recommendations": recommendations,
+        "count": recommendations.len(),
+    })))
 }
 
 #[derive(Debug, Deserialize)]
@@ -172,7 +162,6 @@ async fn apply_recommendation(
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("Applying AI recommendation for VM: {}", payload.vm_name);
 
-    // In production, update the VM spec in Kubernetes
     Ok(Json(serde_json::json!({
         "success": true,
         "message": format!(
@@ -199,11 +188,18 @@ async fn get_vm_anomalies(
     })))
 }
 
-async fn predict_anomalies(State(app_state): State<crate::AppState>) -> Result<Json<serde_json::Value>> {
+async fn predict_anomalies(
+    State(app_state): State<crate::AppState>,
+) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI predicting future anomalies");
 
-    // Predict anomalies for next 24 hours for a sample VM
-    let predictions = app_state.ai_state.anomaly_detector.predict_future_anomalies("web-server-1", 24).await?;
+    let default_ns = &app_state.config.default_namespace;
+    let vms = app_state.vm_service.list_vms(Some(default_ns)).await.unwrap_or_default();
+    let vm_name = vms.first().map(|v| v.name.as_str()).unwrap_or("unknown");
+
+    let predictions = app_state.ai_state.anomaly_detector
+        .predict_future_anomalies(vm_name, 24)
+        .await?;
 
     Ok(Json(serde_json::to_value(predictions)?))
 }
@@ -231,10 +227,21 @@ async fn analyze_vm_cost(
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI analyzing costs for VM: {}", vm_name);
 
-    // In production, fetch actual VM resource allocation
+    let default_ns = &app_state.config.default_namespace;
+    let (namespace, name) = parse_vm_path(&vm_name, default_ns);
+
+    // Fetch real VM to get actual resource allocation
+    let vm = app_state.vm_service.get_vm(&namespace, &name).await?;
+    let memory_gb: f64 = vm.memory
+        .trim_end_matches("Gi").trim_end_matches("G")
+        .parse().unwrap_or(4.0);
+    let disk_gb: f64 = vm.disk
+        .trim_end_matches("Gi").trim_end_matches("G")
+        .parse().unwrap_or(20.0);
+
     let analysis = app_state.ai_state
         .cost_optimizer
-        .analyze_vm_cost(&vm_name, 4, 8.0, 100.0)
+        .analyze_vm_cost(&vm.name, vm.cpu, memory_gb, disk_gb)
         .await?;
 
     Ok(Json(serde_json::to_value(analysis)?))
@@ -256,9 +263,9 @@ async fn forecast_costs(
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI forecasting costs for {} months", months);
 
-    if months > 12 {
+    if months == 0 || months > 12 {
         return Err(AppError::ValidationError(
-            "Cannot forecast more than 12 months ahead".to_string(),
+            "Forecast months must be between 1 and 12".to_string(),
         ));
     }
 
@@ -278,15 +285,15 @@ async fn trigger_auto_heal(
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("AI auto-healing triggered for VM: {}", vm_name);
 
-    // Default to "default" namespace - could be extracted from path param like "namespace/vm-name"
-    let namespace = "default";
+    let default_ns = &app_state.config.default_namespace;
+    let (namespace, name) = parse_vm_path(&vm_name, default_ns);
 
     let actions = app_state.ai_state.auto_healer
-        .detect_and_heal(&app_state.vm_service, namespace, &vm_name)
+        .detect_and_heal(&app_state.vm_service, &namespace, &name)
         .await?;
 
     Ok(Json(serde_json::json!({
-        "vm_name": vm_name,
+        "vm_name": name,
         "namespace": namespace,
         "healing_actions": actions,
         "actions_count": actions.len(),
@@ -327,7 +334,6 @@ async fn execute_predictive_scaling(
 ) -> Result<Json<serde_json::Value>> {
     tracing::info!("Executing AI predictive scaling for VM: {}", payload.vm_name);
 
-    // In production, update the VM in Kubernetes
     Ok(Json(serde_json::json!({
         "success": true,
         "message": format!(

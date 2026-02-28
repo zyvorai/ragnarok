@@ -2,7 +2,25 @@ use crate::error::{AppError, Result};
 use crate::kube::{create_client, virt};
 use crate::models::{CreateVmRequest, VirtualMachine, VmStatus};
 use kube::Client;
+use std::sync::OnceLock;
 use tracing::info;
+
+static VM_NAME_RE: OnceLock<regex::Regex> = OnceLock::new();
+static MEMORY_RE: OnceLock<regex::Regex> = OnceLock::new();
+
+fn vm_name_regex() -> &'static regex::Regex {
+    VM_NAME_RE.get_or_init(|| {
+        regex::Regex::new(r"^[a-z0-9][a-z0-9\-]*[a-z0-9]$|^[a-z0-9]$")
+            .expect("VM name regex is valid")
+    })
+}
+
+fn memory_regex() -> &'static regex::Regex {
+    MEMORY_RE.get_or_init(|| {
+        regex::Regex::new(r"^\d+(Mi|Gi|Ki|M|G|K)$")
+            .expect("Memory format regex is valid")
+    })
+}
 
 pub struct VmService {
     client: Client,
@@ -156,9 +174,7 @@ impl VmService {
             return Err(AppError::ValidationError("VM name cannot be empty".to_string()));
         }
 
-        // Kubernetes name validation: lowercase alphanumeric and hyphens, must start/end with alphanumeric
-        let name_re = regex::Regex::new(r"^[a-z0-9][a-z0-9\-]*[a-z0-9]$|^[a-z0-9]$").unwrap();
-        if !name_re.is_match(&req.name) {
+        if !vm_name_regex().is_match(&req.name) {
             return Err(AppError::ValidationError(
                 "VM name must be lowercase alphanumeric with hyphens, starting and ending with alphanumeric".to_string()
             ));
@@ -180,9 +196,7 @@ impl VmService {
             return Err(AppError::ValidationError("Memory cannot be empty".to_string()));
         }
 
-        // Validate memory format
-        let mem_re = regex::Regex::new(r"^\d+(Mi|Gi|Ki|M|G|K)$").unwrap();
-        if !mem_re.is_match(&req.memory) {
+        if !memory_regex().is_match(&req.memory) {
             return Err(AppError::ValidationError(
                 "Memory must be in format like '4Gi', '512Mi', etc.".to_string()
             ));
