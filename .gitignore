@@ -1,7 +1,7 @@
 # Rust
 backend/target/
 backend/**/*.rs.bk
-backend/Cargo.lock
+# Note: Cargo.lock is tracked for this binary project
 
 # Node
 frontend/node_modules/
