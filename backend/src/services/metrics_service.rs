@@ -37,7 +37,7 @@ impl MetricsService {
 
         // Try to fetch real metrics from Prometheus, fall back to mock data if unavailable
         let cpu_usage = self.query_prometheus_safe(
-            &format!("rate(kubevirt_vmi_vcpu_seconds[5m]) * 100")
+            "rate(kubevirt_vmi_vcpu_seconds[5m]) * 100"
         ).await.unwrap_or(45.2);
 
         let memory_usage = self.query_prometheus_safe(

@@ -22,6 +22,7 @@ export default function AiDashboard() {
   const [nlpPrompt, setNlpPrompt] = useState('');
   const [nlpResponse, setNlpResponse] = useState<NlpResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     loadAiInsights();
@@ -45,8 +46,8 @@ export default function AiDashboard() {
         // Anomaly endpoint may return 404 if VM doesn't exist - not an error
         setAnomalies([]);
       }
-    } catch (error) {
-      console.error('Error loading AI insights:', error);
+    } catch {
+      setError('Failed to load AI insights. Is the backend running?');
     } finally {
       setLoading(false);
     }
@@ -62,8 +63,8 @@ export default function AiDashboard() {
         prompt: nlpPrompt,
       });
       setNlpResponse(response.data);
-    } catch (error) {
-      console.error('Error parsing NLP request:', error);
+    } catch {
+      setError('Failed to parse NLP request');
     } finally {
       setLoading(false);
     }
@@ -78,9 +79,8 @@ export default function AiDashboard() {
       });
       alert(`Successfully applied recommendation for ${rec.vm_name}`);
       loadAiInsights();
-    } catch (error) {
-      console.error('Error applying recommendation:', error);
-      alert('Failed to apply recommendation');
+    } catch {
+      setError('Failed to apply recommendation');
     }
   };
 
@@ -89,9 +89,8 @@ export default function AiDashboard() {
       const response = await api.post(`/ai/heal/${vmName}`);
       alert(`Auto-healing initiated for ${vmName}: ${response.data.actions_count} actions taken`);
       loadAiInsights();
-    } catch (error) {
-      console.error('Error triggering auto-heal:', error);
-      alert('Failed to trigger auto-heal');
+    } catch {
+      setError('Failed to trigger auto-heal');
     }
   };
 
@@ -108,6 +107,13 @@ export default function AiDashboard() {
             Revolutionary AI-powered VM management with natural language, predictive scaling, and auto-healing
           </p>
         </div>
+
+        {error && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-300 rounded-lg text-red-700" role="alert">
+            {error}
+            <button onClick={() => setError(null)} className="ml-2 underline text-sm">Dismiss</button>
+          </div>
+        )}
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">

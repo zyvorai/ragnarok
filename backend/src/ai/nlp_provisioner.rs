@@ -69,7 +69,6 @@ impl NlpProvisioner {
         let mut cpu = 2;
         let mut memory = "4Gi".to_string();
         let mut disk = "20Gi".to_string();
-        let image;
         let mut name = "ai-generated-vm".to_string();
         let auto_start = true;
 
@@ -89,7 +88,7 @@ impl NlpProvisioner {
         }
 
         // OS detection with NLP
-        image = self.detect_os(prompt);
+        let image = self.detect_os(prompt);
 
         // Name extraction
         if let Some(n) = self.extract_name(prompt) {

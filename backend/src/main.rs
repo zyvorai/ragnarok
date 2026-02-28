@@ -1,5 +1,6 @@
 use axum::{
     routing::{get, post, delete},
+    middleware as axum_mw,
     Router,
     http::{StatusCode, Method, HeaderValue},
     response::Json,
@@ -102,7 +103,7 @@ async fn main() -> Result<()> {
         .route("/ready", get(readiness_check))
 
         // API v1 routes
-        .nest("/api/v1", api_v1_routes())
+        .nest("/api/v1", api_v1_routes(app_state.clone()))
 
         // Apply middleware
         .layer(TraceLayer::new_for_http())
@@ -120,8 +121,9 @@ async fn main() -> Result<()> {
     Ok(())
 }
 
-fn api_v1_routes() -> Router<AppState> {
-    Router::new()
+fn api_v1_routes(app_state: AppState) -> Router<AppState> {
+    // Protected routes - require valid JWT Bearer token
+    let protected = Router::new()
         // VM routes
         .route("/vms", get(routes::vms::list_vms))
         .route("/vms", post(routes::vms::create_vm))
@@ -151,12 +153,20 @@ fn api_v1_routes() -> Router<AppState> {
         // Console routes (WebSocket)
         .route("/vms/:id/console", get(routes::console::console_handler))
 
-        // Auth routes
-        .route("/auth/login", post(routes::auth::login))
-        .route("/auth/refresh", post(routes::auth::refresh_token))
-
         // AI routes
         .nest("/ai", routes::ai::ai_routes())
+
+        // Apply auth middleware to all protected routes
+        .route_layer(axum_mw::from_fn_with_state(app_state, middleware::require_auth));
+
+    // Public routes - no authentication required
+    let public = Router::new()
+        .route("/auth/login", post(routes::auth::login))
+        .route("/auth/refresh", post(routes::auth::refresh_token));
+
+    Router::new()
+        .merge(protected)
+        .merge(public)
 }
 
 async fn health_check() -> (StatusCode, Json<serde_json::Value>) {

@@ -1,4 +1,3 @@
-// Middleware for authentication, logging, rate limiting, etc.
-
 pub mod auth;
 
+pub use auth::require_auth;

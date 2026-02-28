@@ -8,6 +8,7 @@ import Networks from './pages/Networks'
 import Storage from './pages/Storage'
 import Metrics from './pages/Metrics'
 import AiDashboard from './pages/AiDashboard'
+import NotFound from './pages/NotFound'
 
 function App() {
   return (
@@ -21,6 +22,7 @@ function App() {
         <Route path="storage" element={<Storage />} />
         <Route path="metrics" element={<Metrics />} />
         <Route path="ai" element={<AiDashboard />} />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   )

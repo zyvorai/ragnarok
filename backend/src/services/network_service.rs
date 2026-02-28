@@ -18,30 +18,22 @@ impl NetworkService {
         let ns = namespace.unwrap_or("default");
         info!("Listing networks in namespace: {}", ns);
 
-        let mut networks = Vec::new();
-
-        // Always include the default pod network
-        networks.push(Network {
-            name: "pod-network".to_string(),
-            namespace: ns.to_string(),
-            network_type: NetworkType::Default,
-            cidr: Some("10.244.0.0/16".to_string()),
-            vlan_id: None,
-        });
-
-        // In a real implementation, we would:
-        // 1. List NetworkAttachmentDefinition CRDs from Multus
-        // 2. List services that expose networks
-        // 3. Parse network configurations from cluster
-
-        // Example additional networks that might be available
-        networks.push(Network {
-            name: "cilium-network".to_string(),
-            namespace: ns.to_string(),
-            network_type: NetworkType::Cilium,
-            cidr: Some("10.0.0.0/16".to_string()),
-            vlan_id: None,
-        });
+        let networks = vec![
+            Network {
+                name: "pod-network".to_string(),
+                namespace: ns.to_string(),
+                network_type: NetworkType::Default,
+                cidr: Some("10.244.0.0/16".to_string()),
+                vlan_id: None,
+            },
+            Network {
+                name: "cilium-network".to_string(),
+                namespace: ns.to_string(),
+                network_type: NetworkType::Cilium,
+                cidr: Some("10.0.0.0/16".to_string()),
+                vlan_id: None,
+            },
+        ];
 
         Ok(networks)
     }

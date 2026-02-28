@@ -131,7 +131,7 @@ impl PredictiveScaler {
         };
 
         // Predict future usage
-        (avg + trend).max(0.0).min(100.0)
+        (avg + trend).clamp(0.0, 100.0)
     }
 
     fn predict_memory_usage(&self, historical_data: &[f64]) -> f64 {
