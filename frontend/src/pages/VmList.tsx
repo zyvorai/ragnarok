@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Play, Square, Trash2, RefreshCw, Search } from "lucide-react";
 import { getVms, startVm, stopVm, deleteVm } from "@/services/api";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import ErrorAlert from "@/components/ui/ErrorAlert";
 import { useToastStore } from "@/stores/toast";
 import { usePolling } from "@/hooks/usePolling";
 import { getStatusDotColor } from "@/utils/vm";
@@ -141,17 +142,7 @@ export default function VmList() {
         </div>
       </div>
 
-      {error && (
-        <div
-          className="mb-4 p-4 bg-red-500/10 border border-red-500 rounded text-red-400"
-          role="alert"
-        >
-          {error}
-          <button onClick={() => setError(null)} className="ml-2 underline">
-            Dismiss
-          </button>
-        </div>
-      )}
+      {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
       {/* Search and Filter Bar */}
       {vms.length > 0 && (
@@ -223,22 +214,22 @@ export default function VmList() {
           <table className="w-full">
             <thead className="bg-slate-700/50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
                   Name
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
                   Status
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
                   CPU
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
                   Memory
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
                   IP Address
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
                   Actions
                 </th>
               </tr>

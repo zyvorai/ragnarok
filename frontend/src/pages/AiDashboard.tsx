@@ -13,6 +13,7 @@ import {
 import api from "@/services/api";
 import { getVms } from "@/services/api";
 import { usePolling } from "@/hooks/usePolling";
+import ErrorAlert from "@/components/ui/ErrorAlert";
 import type { CostReport, Anomaly, Recommendation, NlpResponse } from "@/types";
 import AiOverviewTab from "@/components/ai/AiOverviewTab";
 import NlpTab from "@/components/ai/NlpTab";
@@ -155,20 +156,7 @@ export default function AiDashboard() {
         </div>
       )}
 
-      {error && (
-        <div
-          className="mb-6 p-4 bg-red-500/10 border border-red-500 rounded-lg text-red-400"
-          role="alert"
-        >
-          {error}
-          <button
-            onClick={() => setError(null)}
-            className="ml-2 underline text-sm"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
+      {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">

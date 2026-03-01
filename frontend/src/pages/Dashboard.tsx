@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Server, Activity, HardDrive, Network, RefreshCw } from "lucide-react";
 import EstimatedWarning from "@/components/ui/EstimatedWarning";
 import { getClusterMetrics, getVms } from "@/services/api";
+import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
 import { getStatusDotColor } from "@/utils/vm";
 import type { ClusterMetrics, VirtualMachine } from "@/types";
@@ -78,14 +79,7 @@ export default function Dashboard() {
         </button>
       </div>
 
-      {error && (
-        <div
-          className="mb-4 p-4 bg-red-500/10 border border-red-500 rounded text-red-400"
-          role="alert"
-        >
-          {error}
-        </div>
-      )}
+      {error && <ErrorAlert message={error} />}
 
       {metrics?.is_estimated && <EstimatedWarning />}
 

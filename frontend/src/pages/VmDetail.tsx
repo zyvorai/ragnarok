@@ -9,6 +9,7 @@ import VmNetworkTab from "@/components/vm/VmNetworkTab";
 import VmStorageTab from "@/components/vm/VmStorageTab";
 import VmConsole from "@/components/VmConsole";
 import { useToastStore } from "@/stores/toast";
+import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
 import { getStatusDotColor } from "@/utils/vm";
 import {
@@ -205,11 +206,7 @@ export default function VmDetail() {
         />
       </div>
 
-      {error && (
-        <div className="mb-4 p-4 bg-red-500/10 border border-red-500 rounded text-red-400" role="alert">
-          {error}
-        </div>
-      )}
+      {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
       {/* Snapshot/Clone inline dialog */}
       {(showSnapshot || showClone) && (

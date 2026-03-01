@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { createVm, getNetworks } from "@/services/api";
+import ErrorAlert from "@/components/ui/ErrorAlert";
 import { Server, Settings, Network, HardDrive, Check } from "lucide-react";
 import type { Network as NetworkType } from "@/types";
 
@@ -175,11 +176,7 @@ export default function VmCreateWizard() {
 
       {/* Form */}
       <div className="bg-slate-800 rounded-lg p-8 border border-slate-700">
-        {error && (
-          <div className="mb-4 p-4 bg-red-500/10 border border-red-500 rounded text-red-400" role="alert">
-            {error}
-          </div>
-        )}
+        {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
         {/* Step 1: Basic Info */}
         {currentStep === 1 && (

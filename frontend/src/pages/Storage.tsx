@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Plus, RefreshCw } from "lucide-react";
 import { getVolumes, createVolume } from "@/services/api";
+import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
 import type { Volume } from "@/types";
 
@@ -78,14 +79,7 @@ export default function Storage() {
         </div>
       </div>
 
-      {error && (
-        <div
-          className="mb-4 p-4 bg-red-500/10 border border-red-500 rounded text-red-400"
-          role="alert"
-        >
-          {error}
-        </div>
-      )}
+      {error && <ErrorAlert message={error} />}
 
       {showCreate && (
         <div className="bg-slate-800 rounded-lg p-6 border border-slate-700 mb-6">
@@ -187,19 +181,19 @@ export default function Storage() {
           <table className="w-full">
             <thead className="bg-slate-700/50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
                   Name
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
                   Size
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
                   Storage Class
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
                   Namespace
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
+                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
                   Status
                 </th>
               </tr>

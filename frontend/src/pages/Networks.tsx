@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { RefreshCw } from "lucide-react";
 import { getNetworks } from "@/services/api";
+import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
 import type { Network } from "@/types";
 
@@ -49,14 +50,7 @@ export default function Networks() {
         </button>
       </div>
 
-      {error && (
-        <div
-          className="mb-4 p-4 bg-red-500/10 border border-red-500 rounded text-red-400"
-          role="alert"
-        >
-          {error}
-        </div>
-      )}
+      {error && <ErrorAlert message={error} />}
 
       {networks.length === 0 ? (
         <div className="bg-slate-800 rounded-lg p-12 border border-slate-700 text-center">

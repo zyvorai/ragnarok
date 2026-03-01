@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { RefreshCw } from "lucide-react";
 import { getClusterMetrics, getVms, getVmMetrics } from "@/services/api";
 import MetricsChart from "@/components/MetricsChart";
+import ErrorAlert from "@/components/ui/ErrorAlert";
 import EstimatedWarning from "@/components/ui/EstimatedWarning";
 import { usePolling } from "@/hooks/usePolling";
 import { formatBytes, MAX_CHART_POINTS } from "@/utils/format";
@@ -102,14 +103,7 @@ export default function Metrics() {
         </button>
       </div>
 
-      {error && (
-        <div
-          className="mb-4 p-4 bg-red-500/10 border border-red-500 rounded text-red-400"
-          role="alert"
-        >
-          {error}
-        </div>
-      )}
+      {error && <ErrorAlert message={error} />}
 
       {(metrics?.is_estimated || vmMetrics?.is_estimated) && <EstimatedWarning />}
 
