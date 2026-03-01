@@ -67,8 +67,9 @@ impl VmService {
     pub async fn create_vm(&self, req: CreateVmRequest, default_namespace: &str) -> Result<VirtualMachine> {
         let namespace = req
             .namespace
-            .clone()
-            .unwrap_or_else(|| default_namespace.to_string());
+            .as_deref()
+            .unwrap_or(default_namespace)
+            .to_string();
         info!("Creating VM: {}/{}", namespace, req.name);
 
         // Validate request

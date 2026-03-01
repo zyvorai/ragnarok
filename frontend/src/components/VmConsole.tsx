@@ -59,7 +59,9 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
 
     term.writeln("Connecting to VM console...");
 
-    const wsUrl = `${import.meta.env.VITE_WS_URL || "ws://localhost:8080"}/api/v1/vms/${vmId}/console?type=serial`;
+    const wsBase = import.meta.env.VITE_WS_URL
+      || `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`;
+    const wsUrl = `${wsBase}/api/v1/vms/${vmId}/console?type=serial`;
 
     const stored = localStorage.getItem(AUTH_STORAGE_KEY);
     let token = "";

@@ -36,6 +36,7 @@ export default function Storage() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newVolume.name.trim()) return;
+    setError(null);
     try {
       await createVolume(newVolume);
       setShowCreate(false);
