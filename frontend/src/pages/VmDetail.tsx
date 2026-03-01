@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from "react";
 import {
   Play,
   Square,
+  Pause,
   RotateCcw,
   Trash2,
   RefreshCw,
@@ -17,6 +18,8 @@ import {
   startVm,
   stopVm,
   restartVm,
+  pauseVm,
+  resumeVm,
   deleteVm,
   snapshotVm,
   cloneVm,
@@ -196,6 +199,7 @@ export default function VmDetail() {
   ];
 
   const isRunning = vm.status.toLowerCase() === "running";
+  const isPaused = vm.status.toLowerCase() === "paused";
 
   return (
     <div>
@@ -250,6 +254,38 @@ export default function VmDetail() {
               Stop
             </button>
           )}
+          {isRunning && !isPaused && (
+            <button
+              onClick={() =>
+                handleAction(
+                  () => pauseVm(vm.id),
+                  `${vm.name} paused`,
+                  `Failed to pause ${vm.name}`,
+                )
+              }
+              disabled={actionLoading}
+              className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+            >
+              <Pause className="h-4 w-4" />
+              Pause
+            </button>
+          )}
+          {isPaused && (
+            <button
+              onClick={() =>
+                handleAction(
+                  () => resumeVm(vm.id),
+                  `${vm.name} resumed`,
+                  `Failed to resume ${vm.name}`,
+                )
+              }
+              disabled={actionLoading}
+              className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+            >
+              <Play className="h-4 w-4" />
+              Resume
+            </button>
+          )}
           <button
             onClick={() =>
               handleAction(
@@ -258,7 +294,7 @@ export default function VmDetail() {
                 `Failed to restart ${vm.name}`,
               )
             }
-            disabled={actionLoading || !isRunning}
+            disabled={actionLoading || (!isRunning && !isPaused)}
             className="flex items-center gap-2 px-4 py-2 bg-slate-600 text-white rounded-lg hover:bg-slate-500 disabled:opacity-50 transition-colors"
           >
             <RotateCcw className="h-4 w-4" />

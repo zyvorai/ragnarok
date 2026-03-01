@@ -156,6 +156,14 @@ export const restartVm = async (id: string): Promise<void> => {
   await api.post(`/vms/${id}/restart`);
 };
 
+export const pauseVm = async (id: string): Promise<void> => {
+  await api.post(`/vms/${id}/pause`);
+};
+
+export const resumeVm = async (id: string): Promise<void> => {
+  await api.post(`/vms/${id}/resume`);
+};
+
 export const snapshotVm = async (
   id: string,
   name: string,

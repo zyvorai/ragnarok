@@ -19,6 +19,18 @@ export default function VmList() {
     fetchVms();
   }, []);
 
+  // Auto-refresh every 10 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (!actionLoading) {
+        getVms()
+          .then((data) => setVms(data.vms))
+          .catch(() => {});
+      }
+    }, 10000);
+    return () => clearInterval(interval);
+  }, [actionLoading]);
+
   const fetchVms = async () => {
     try {
       setError(null);
