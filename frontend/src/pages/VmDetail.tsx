@@ -1,56 +1,78 @@
-import { useParams } from "react-router-dom";
-import { useState, useEffect } from "react";
-import { getVm, getVmMetrics, getNetworks, getVolumes } from "@/services/api";
+import { useParams, useNavigate } from "react-router-dom";
+import { useState, useEffect, useCallback } from "react";
+import {
+  Play,
+  Square,
+  RotateCcw,
+  Trash2,
+  RefreshCw,
+} from "lucide-react";
+import {
+  getVm,
+  getVmMetrics,
+  getNetworks,
+  getVolumes,
+  startVm,
+  stopVm,
+  restartVm,
+  deleteVm,
+} from "@/services/api";
 import VmConsole from "@/components/VmConsole";
 import MetricsChart from "@/components/MetricsChart";
 import type { VirtualMachine, Network, Volume } from "@/types";
 
 export default function VmDetail() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [vm, setVm] = useState<VirtualMachine | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("overview");
+  const [actionLoading, setActionLoading] = useState(false);
   const [metricsData, setMetricsData] = useState<
     Array<{ timestamp: string; cpu: number; memory: number }>
   >([]);
   const [networks, setNetworks] = useState<Network[]>([]);
   const [volumes, setVolumes] = useState<Volume[]>([]);
 
+  const fetchVm = useCallback(
+    async (vmId: string) => {
+      try {
+        const data = await getVm(vmId);
+        setVm(data);
+      } catch {
+        setError("Failed to fetch VM details");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
+
   useEffect(() => {
-    if (id) {
-      fetchVm(id);
-    }
+    if (id) fetchVm(id);
+  }, [id, fetchVm]);
+
+  // Auto-refresh VM status every 10 seconds
+  useEffect(() => {
+    if (!id) return;
+    const interval = setInterval(() => {
+      getVm(id).then(setVm).catch(() => {});
+    }, 10000);
+    return () => clearInterval(interval);
   }, [id]);
 
   useEffect(() => {
-    if (activeTab === "metrics" && id) {
-      loadMetrics(id);
-    }
-    if (activeTab === "network") {
-      loadNetworks();
-    }
-    if (activeTab === "storage") {
-      loadVolumes();
-    }
+    if (activeTab === "metrics" && id) loadMetrics(id);
+    if (activeTab === "network") loadNetworks();
+    if (activeTab === "storage") loadVolumes();
   }, [activeTab, id]);
-
-  const fetchVm = async (vmId: string) => {
-    try {
-      const data = await getVm(vmId);
-      setVm(data);
-    } catch {
-      setError("Failed to fetch VM details");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const loadMetrics = async (vmId: string) => {
     try {
       const metrics = await getVmMetrics(vmId);
       const now = new Date();
-      // Build a simple chart point from current metrics
       const points = Array.from({ length: 6 }, (_, i) => {
         const time = new Date(now.getTime() - (5 - i) * 60000);
         return {
@@ -77,8 +99,7 @@ export default function VmDetail() {
 
   const loadNetworks = async () => {
     try {
-      const data = await getNetworks();
-      setNetworks(data);
+      setNetworks(await getNetworks());
     } catch {
       setNetworks([]);
     }
@@ -86,16 +107,48 @@ export default function VmDetail() {
 
   const loadVolumes = async () => {
     try {
-      const data = await getVolumes();
-      setVolumes(data);
+      setVolumes(await getVolumes());
     } catch {
       setVolumes([]);
     }
   };
 
+  const handleAction = async (
+    action: () => Promise<void>,
+    successMsg: string,
+    errorMsg: string,
+  ) => {
+    setActionLoading(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      await action();
+      setSuccess(successMsg);
+      if (id) await fetchVm(id);
+    } catch {
+      setError(errorMsg);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!vm || !id) return;
+    if (!confirm(`Are you sure you want to delete VM "${vm.name}"?`)) return;
+    setActionLoading(true);
+    try {
+      await deleteVm(id);
+      navigate("/vms");
+    } catch {
+      setError("Failed to delete VM");
+      setActionLoading(false);
+    }
+  };
+
   if (loading) {
     return (
-      <div className="text-white" role="status" aria-live="polite">
+      <div className="text-white flex items-center gap-2" role="status" aria-live="polite">
+        <RefreshCw className="h-5 w-5 animate-spin" />
         Loading...
       </div>
     );
@@ -113,9 +166,94 @@ export default function VmDetail() {
     { id: "storage", name: "Storage" },
   ];
 
+  const isRunning = vm.status.toLowerCase() === "running";
+
   return (
     <div>
-      <h2 className="text-3xl font-bold text-white mb-8">{vm.name}</h2>
+      {/* Header with actions */}
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h2 className="text-3xl font-bold text-white">{vm.name}</h2>
+          <div className="flex items-center gap-2 mt-1">
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                isRunning
+                  ? "bg-green-500"
+                  : vm.status === "failed"
+                    ? "bg-red-500"
+                    : "bg-slate-500"
+              }`}
+            />
+            <span className="text-slate-400 capitalize">{vm.status}</span>
+            <span className="text-slate-600">|</span>
+            <span className="text-slate-400">{vm.namespace}</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {!isRunning ? (
+            <button
+              onClick={() =>
+                handleAction(
+                  () => startVm(vm.id),
+                  `${vm.name} is starting`,
+                  `Failed to start ${vm.name}`,
+                )
+              }
+              disabled={actionLoading}
+              className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors"
+            >
+              <Play className="h-4 w-4" />
+              Start
+            </button>
+          ) : (
+            <button
+              onClick={() =>
+                handleAction(
+                  () => stopVm(vm.id),
+                  `${vm.name} is stopping`,
+                  `Failed to stop ${vm.name}`,
+                )
+              }
+              disabled={actionLoading}
+              className="flex items-center gap-2 px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 disabled:opacity-50 transition-colors"
+            >
+              <Square className="h-4 w-4" />
+              Stop
+            </button>
+          )}
+          <button
+            onClick={() =>
+              handleAction(
+                () => restartVm(vm.id),
+                `${vm.name} is restarting`,
+                `Failed to restart ${vm.name}`,
+              )
+            }
+            disabled={actionLoading || !isRunning}
+            className="flex items-center gap-2 px-4 py-2 bg-slate-600 text-white rounded-lg hover:bg-slate-500 disabled:opacity-50 transition-colors"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Restart
+          </button>
+          <button
+            onClick={handleDelete}
+            disabled={actionLoading}
+            className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors"
+          >
+            <Trash2 className="h-4 w-4" />
+            Delete
+          </button>
+        </div>
+      </div>
+
+      {success && (
+        <div
+          className="mb-4 p-4 bg-green-500/10 border border-green-500 rounded text-green-400"
+          role="status"
+        >
+          {success}
+        </div>
+      )}
 
       {error && (
         <div
@@ -151,38 +289,26 @@ export default function VmDetail() {
           <div className="bg-slate-800 rounded-lg p-6 border border-slate-700">
             <h3 className="text-lg font-semibold text-white mb-4">Details</h3>
             <dl className="space-y-3">
-              <div className="flex justify-between">
-                <dt className="text-slate-400">Status</dt>
-                <dd className="text-white capitalize">{vm.status}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-slate-400">Namespace</dt>
-                <dd className="text-white">{vm.namespace}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-slate-400">CPU</dt>
-                <dd className="text-white">{vm.cpu} cores</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-slate-400">Memory</dt>
-                <dd className="text-white">{vm.memory}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-slate-400">Disk</dt>
-                <dd className="text-white">{vm.disk}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-slate-400">Image</dt>
-                <dd className="text-white text-sm">{vm.image}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-slate-400">IP Address</dt>
-                <dd className="text-white">{vm.ip_address || "-"}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-slate-400">Node</dt>
-                <dd className="text-white">{vm.node || "-"}</dd>
-              </div>
+              {[
+                ["Status", vm.status, true],
+                ["Namespace", vm.namespace],
+                ["CPU", `${vm.cpu} cores`],
+                ["Memory", vm.memory],
+                ["Disk", vm.disk],
+                ["Image", vm.image],
+                ["IP Address", vm.ip_address || "-"],
+                ["Node", vm.node || "-"],
+                ["Created", new Date(vm.created_at).toLocaleString()],
+              ].map(([label, value, capitalize]) => (
+                <div key={label as string} className="flex justify-between">
+                  <dt className="text-slate-400">{label as string}</dt>
+                  <dd
+                    className={`text-white ${label === "Image" ? "text-sm" : ""} ${capitalize ? "capitalize" : ""}`}
+                  >
+                    {value as string}
+                  </dd>
+                </div>
+              ))}
             </dl>
           </div>
         </div>
