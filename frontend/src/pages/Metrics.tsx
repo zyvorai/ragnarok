@@ -45,33 +45,37 @@ export default function Metrics() {
   // Auto-refresh every 15 seconds, pausing when tab is hidden
   usePolling(fetchData, 15000);
 
-  // Load per-VM metrics when selection changes, accumulate real data points
+  // Reset chart data when VM selection changes
   useEffect(() => {
-    if (!selectedVm) return;
     setChartData([]);
-
-    const loadVmMetrics = async () => {
-      try {
-        const m = await getVmMetrics(selectedVm);
-        setVmMetrics(m);
-        const now = new Date();
-        const point = {
-          timestamp: now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-          cpu: m.cpu_usage_percent,
-          memory: m.memory_total_bytes > 0
-            ? (m.memory_usage_bytes / m.memory_total_bytes) * 100
-            : 0,
-        };
-        setChartData((prev) => [...prev.slice(-11), point]);
-      } catch {
-        setVmMetrics(null);
-      }
-    };
-
-    loadVmMetrics();
-    const interval = setInterval(loadVmMetrics, 15000);
-    return () => clearInterval(interval);
+    setVmMetrics(null);
   }, [selectedVm]);
+
+  // Load per-VM metrics with tab-aware polling
+  const loadVmMetrics = useCallback(async () => {
+    if (!selectedVm) return;
+    try {
+      const m = await getVmMetrics(selectedVm);
+      setVmMetrics(m);
+      const now = new Date();
+      const point = {
+        timestamp: now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        cpu: m.cpu_usage_percent,
+        memory: m.memory_total_bytes > 0
+          ? (m.memory_usage_bytes / m.memory_total_bytes) * 100
+          : 0,
+      };
+      setChartData((prev) => [...prev.slice(-11), point]);
+    } catch {
+      setVmMetrics(null);
+    }
+  }, [selectedVm]);
+
+  useEffect(() => {
+    loadVmMetrics();
+  }, [loadVmMetrics]);
+
+  usePolling(loadVmMetrics, 15000, !!selectedVm);
 
   const formatBytes = (bytes: number) => {
     if (bytes >= 1_073_741_824) return `${(bytes / 1_073_741_824).toFixed(1)} GB`;
@@ -156,8 +160,9 @@ export default function Metrics() {
           {vms.length > 0 && (
             <div className="bg-slate-800 rounded-lg p-6 border border-slate-700">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-white">VM Metrics</h3>
+                <label htmlFor="vm-metrics-select" className="text-lg font-semibold text-white">VM Metrics</label>
                 <select
+                  id="vm-metrics-select"
                   value={selectedVm}
                   onChange={(e) => setSelectedVm(e.target.value)}
                   className="px-3 py-1.5 bg-slate-700 border border-slate-600 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"

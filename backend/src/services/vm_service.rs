@@ -343,13 +343,27 @@ impl VmService {
                 .and_then(|s| s.phase.as_ref())
                 .map(|p| p.as_str());
 
-            let status = match phase {
-                Some("Running") => VmStatus::Running,
-                Some("Pending") | Some("Scheduling") => VmStatus::Starting,
-                Some("Failed") => VmStatus::Failed,
-                Some("Succeeded") => VmStatus::Stopped,
-                _ if is_running => VmStatus::Starting,
-                _ => VmStatus::Stopped,
+            // Check if VM is paused via conditions
+            let is_paused = vmi
+                .status
+                .as_ref()
+                .and_then(|s| s.conditions.as_ref())
+                .map(|conds| {
+                    conds.iter().any(|c| c.condition_type == "Paused" && c.status == "True")
+                })
+                .unwrap_or(false);
+
+            let status = if is_paused {
+                VmStatus::Paused
+            } else {
+                match phase {
+                    Some("Running") => VmStatus::Running,
+                    Some("Pending") | Some("Scheduling") => VmStatus::Starting,
+                    Some("Failed") => VmStatus::Failed,
+                    Some("Succeeded") => VmStatus::Stopped,
+                    _ if is_running => VmStatus::Starting,
+                    _ => VmStatus::Stopped,
+                }
             };
 
             let ip = vmi

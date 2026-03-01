@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Play, Square, Trash2, RefreshCw, Search } from "lucide-react";
 import { getVms, startVm, stopVm, deleteVm } from "@/services/api";
@@ -21,23 +21,7 @@ export default function VmList() {
   const [deleteTarget, setDeleteTarget] = useState<VirtualMachine | null>(null);
   const addToast = useToastStore((s) => s.addToast);
 
-  useEffect(() => {
-    fetchVms();
-  }, []);
-
-  // Auto-refresh every 10 seconds, pausing when tab is hidden
-  usePolling(
-    () => {
-      if (!actionLoading) {
-        getVms()
-          .then((data) => setVms(data.vms))
-          .catch(() => {});
-      }
-    },
-    10000,
-  );
-
-  const fetchVms = async () => {
+  const fetchVms = useCallback(async () => {
     try {
       setError(null);
       const data = await getVms();
@@ -47,7 +31,14 @@ export default function VmList() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchVms();
+  }, [fetchVms]);
+
+  // Auto-refresh every 10 seconds, pausing when tab is hidden
+  usePolling(fetchVms, 10000);
 
   const filteredVms = useMemo(() => {
     return vms.filter((vm) => {

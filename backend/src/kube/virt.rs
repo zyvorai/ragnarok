@@ -256,6 +256,15 @@ pub struct VmiStatus {
     pub phase: Option<String>,
     pub interfaces: Option<Vec<VmiInterface>>,
     pub node_name: Option<String>,
+    pub conditions: Option<Vec<VmiCondition>>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VmiCondition {
+    #[serde(rename = "type")]
+    pub condition_type: String,
+    pub status: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

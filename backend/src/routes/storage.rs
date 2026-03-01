@@ -87,3 +87,20 @@ pub async fn attach_volume(
         "volume": payload.volume_name,
     })))
 }
+
+/// Detach a volume from a VM
+pub async fn detach_volume(
+    State(state): State<AppState>,
+    Path((id, volume_name)): Path<(String, String)>,
+) -> Result<StatusCode, AppError> {
+    tracing::info!("Detaching volume {} from VM {}", volume_name, id);
+
+    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+
+    state
+        .storage_service
+        .detach_volume(&namespace, &name, &volume_name)
+        .await?;
+
+    Ok(StatusCode::NO_CONTENT)
+}

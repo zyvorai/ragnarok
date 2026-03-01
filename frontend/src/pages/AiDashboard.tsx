@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import api from "@/services/api";
 import { getVms } from "@/services/api";
+import { usePolling } from "@/hooks/usePolling";
 import type { CostReport, Anomaly, Recommendation, NlpResponse } from "@/types";
 import AiOverviewTab from "@/components/ai/AiOverviewTab";
 import NlpTab from "@/components/ai/NlpTab";
@@ -79,6 +80,8 @@ export default function AiDashboard() {
   useEffect(() => {
     loadAiInsights();
   }, [loadAiInsights]);
+
+  usePolling(loadAiInsights, 30000);
 
   const handleNlpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

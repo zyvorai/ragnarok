@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { RefreshCw } from "lucide-react";
 import { getNetworks } from "@/services/api";
+import { usePolling } from "@/hooks/usePolling";
 import type { Network } from "@/types";
 
 export default function Networks() {
@@ -23,6 +24,8 @@ export default function Networks() {
   useEffect(() => {
     fetchNetworks();
   }, [fetchNetworks]);
+
+  usePolling(fetchNetworks, 15000);
 
   if (loading) {
     return (

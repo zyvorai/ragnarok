@@ -134,8 +134,16 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route("/vms/{id}/snapshot", post(routes::vms::snapshot_vm))
         .route("/vms/{id}/clone", post(routes::vms::clone_vm))
         .route("/vms/{id}/networks", post(routes::networks::attach_network))
+        .route(
+            "/vms/{id}/networks/{network_name}",
+            delete(routes::networks::detach_network),
+        )
         .route("/storage/volumes", post(routes::storage::create_volume))
         .route("/vms/{id}/volumes", post(routes::storage::attach_volume))
+        .route(
+            "/vms/{id}/volumes/{volume_name}",
+            delete(routes::storage::detach_volume),
+        )
         .route_layer(axum_mw::from_fn(middleware::require_write_access));
 
     // Read routes - any authenticated user

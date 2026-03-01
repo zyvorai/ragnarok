@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Plus, RefreshCw } from "lucide-react";
 import { getVolumes, createVolume } from "@/services/api";
+import { usePolling } from "@/hooks/usePolling";
 import type { Volume } from "@/types";
 
 export default function Storage() {
@@ -29,6 +30,8 @@ export default function Storage() {
   useEffect(() => {
     fetchVolumes();
   }, [fetchVolumes]);
+
+  usePolling(fetchVolumes, 15000);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();

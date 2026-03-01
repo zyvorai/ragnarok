@@ -3,8 +3,7 @@ import { Terminal } from "xterm";
 import { FitAddon } from "xterm-addon-fit";
 import { WebLinksAddon } from "xterm-addon-web-links";
 import "xterm/css/xterm.css";
-
-const AUTH_STORAGE_KEY = "kubevm-auth";
+import { AUTH_STORAGE_KEY } from "@/stores/auth";
 
 interface VmConsoleProps {
   vmId: string;

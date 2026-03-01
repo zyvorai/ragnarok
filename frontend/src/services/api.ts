@@ -8,7 +8,7 @@ import type {
   VmMetrics,
   ClusterMetrics,
 } from "@/types";
-import { AUTH_STORAGE_KEY } from "@/stores/auth";
+import { AUTH_STORAGE_KEY, useAuthStore } from "@/stores/auth";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
@@ -91,10 +91,11 @@ api.interceptors.response.use(
           });
           const newToken = res.data.token;
 
-          // Update stored token
+          // Update stored token in both localStorage and Zustand store
           const current = JSON.parse(stored ?? "{}");
           current.state.token = newToken;
           localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(current));
+          useAuthStore.getState().setToken(newToken);
 
           originalRequest.headers.Authorization = `Bearer ${newToken}`;
           processQueue(null, newToken);

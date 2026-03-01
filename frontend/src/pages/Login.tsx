@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Server } from "lucide-react";
 import { login } from "@/services/api";
 import { useAuthStore } from "@/stores/auth";
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const authLogin = useAuthStore((s) => s.login);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -21,7 +22,8 @@ export default function Login() {
     try {
       const data = await login(username, password);
       authLogin(data.token, data.refresh_token, data.user);
-      navigate("/");
+      const from = (location.state as { from?: string })?.from || "/";
+      navigate(from, { replace: true });
     } catch {
       setError("Invalid username or password");
     } finally {

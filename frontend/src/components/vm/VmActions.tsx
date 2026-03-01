@@ -41,7 +41,7 @@ export default function VmActions({
 
   return (
     <div className="flex items-center gap-2">
-      {!isRunning ? (
+      {!isRunning && !isPaused && (
         <button
           onClick={() => onAction(onStart, `${vm.name} is starting`, `Failed to start ${vm.name}`)}
           disabled={actionLoading}
@@ -50,7 +50,8 @@ export default function VmActions({
           <Play className="h-4 w-4" />
           Start
         </button>
-      ) : (
+      )}
+      {(isRunning || isPaused) && (
         <button
           onClick={() => onAction(onStop, `${vm.name} is stopping`, `Failed to stop ${vm.name}`)}
           disabled={actionLoading}

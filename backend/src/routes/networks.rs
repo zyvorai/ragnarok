@@ -1,5 +1,6 @@
 use axum::{
     extract::{Path, State},
+    http::StatusCode,
     response::Json,
 };
 use serde_json::{json, Value};
@@ -49,4 +50,21 @@ pub async fn attach_network(
         "vm_name": name,
         "network": payload.network_name,
     })))
+}
+
+/// Detach a network from a VM
+pub async fn detach_network(
+    State(state): State<AppState>,
+    Path((id, network_name)): Path<(String, String)>,
+) -> Result<StatusCode, AppError> {
+    tracing::info!("Detaching network {} from VM {}", network_name, id);
+
+    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+
+    state
+        .network_service
+        .detach_network(&namespace, &name, &network_name)
+        .await?;
+
+    Ok(StatusCode::NO_CONTENT)
 }
