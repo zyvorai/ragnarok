@@ -1,5 +1,7 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useState, useEffect, useCallback } from "react";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import { useToastStore } from "@/stores/toast";
 import {
   Play,
   Square,
@@ -34,12 +36,13 @@ export default function VmDetail() {
   const [vm, setVm] = useState<VirtualMachine | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("overview");
   const [actionLoading, setActionLoading] = useState(false);
   const [showSnapshot, setShowSnapshot] = useState(false);
   const [showClone, setShowClone] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [inputName, setInputName] = useState("");
+  const addToast = useToastStore((s) => s.addToast);
   const [metricsData, setMetricsData] = useState<
     Array<{ timestamp: string; cpu: number; memory: number }>
   >([]);
@@ -129,28 +132,27 @@ export default function VmDetail() {
     errorMsg: string,
   ) => {
     setActionLoading(true);
-    setError(null);
-    setSuccess(null);
     try {
       await action();
-      setSuccess(successMsg);
+      addToast(successMsg, "success");
       if (id) await fetchVm(id);
     } catch {
-      setError(errorMsg);
+      addToast(errorMsg, "error");
     } finally {
       setActionLoading(false);
     }
   };
 
-  const handleDelete = async () => {
+  const confirmDelete = async () => {
     if (!vm || !id) return;
-    if (!confirm(`Are you sure you want to delete VM "${vm.name}"?`)) return;
+    setShowDeleteConfirm(false);
     setActionLoading(true);
     try {
       await deleteVm(id);
+      addToast(`${vm.name} deleted`, "success");
       navigate("/vms");
     } catch {
-      setError("Failed to delete VM");
+      addToast("Failed to delete VM", "error");
       setActionLoading(false);
     }
   };
@@ -325,7 +327,7 @@ export default function VmDetail() {
             Clone
           </button>
           <button
-            onClick={handleDelete}
+            onClick={() => setShowDeleteConfirm(true)}
             disabled={actionLoading}
             className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors"
           >
@@ -334,15 +336,6 @@ export default function VmDetail() {
           </button>
         </div>
       </div>
-
-      {success && (
-        <div
-          className="mb-4 p-4 bg-green-500/10 border border-green-500 rounded text-green-400"
-          role="status"
-        >
-          {success}
-        </div>
-      )}
 
       {error && (
         <div
@@ -512,6 +505,16 @@ export default function VmDetail() {
           )}
         </div>
       )}
+
+      <ConfirmDialog
+        open={showDeleteConfirm}
+        title="Delete Virtual Machine"
+        message={`Are you sure you want to delete "${vm.name}"? This action cannot be undone.`}
+        confirmLabel="Delete"
+        destructive
+        onConfirm={confirmDelete}
+        onCancel={() => setShowDeleteConfirm(false)}
+      />
     </div>
   );
 }

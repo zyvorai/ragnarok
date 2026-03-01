@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Play, Square, Trash2, RefreshCw, Search } from "lucide-react";
 import { getVms, startVm, stopVm, deleteVm } from "@/services/api";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import { useToastStore } from "@/stores/toast";
 import type { VirtualMachine } from "@/types";
 
 const STATUS_FILTERS = ["all", "running", "stopped", "starting", "failed"] as const;
@@ -14,6 +16,8 @@ export default function VmList() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [deleteTarget, setDeleteTarget] = useState<VirtualMachine | null>(null);
+  const addToast = useToastStore((s) => s.addToast);
 
   useEffect(() => {
     fetchVms();
@@ -72,9 +76,10 @@ export default function VmList() {
     setActionLoading(vm.id);
     try {
       await startVm(vm.id);
+      addToast(`${vm.name} is starting`, "success");
       await fetchVms();
     } catch {
-      setError(`Failed to start VM "${vm.name}"`);
+      addToast(`Failed to start "${vm.name}"`, "error");
     } finally {
       setActionLoading(null);
     }
@@ -84,22 +89,25 @@ export default function VmList() {
     setActionLoading(vm.id);
     try {
       await stopVm(vm.id);
+      addToast(`${vm.name} is stopping`, "success");
       await fetchVms();
     } catch {
-      setError(`Failed to stop VM "${vm.name}"`);
+      addToast(`Failed to stop "${vm.name}"`, "error");
     } finally {
       setActionLoading(null);
     }
   };
 
-  const handleDelete = async (vm: VirtualMachine) => {
-    if (!confirm(`Are you sure you want to delete VM "${vm.name}"?`)) return;
-    setActionLoading(vm.id);
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setActionLoading(deleteTarget.id);
+    setDeleteTarget(null);
     try {
-      await deleteVm(vm.id);
+      await deleteVm(deleteTarget.id);
+      addToast(`${deleteTarget.name} deleted`, "success");
       await fetchVms();
     } catch {
-      setError(`Failed to delete VM "${vm.name}"`);
+      addToast(`Failed to delete "${deleteTarget.name}"`, "error");
     } finally {
       setActionLoading(null);
     }
@@ -309,7 +317,7 @@ export default function VmList() {
                         </button>
                       )}
                       <button
-                        onClick={() => handleDelete(vm)}
+                        onClick={() => setDeleteTarget(vm)}
                         disabled={actionLoading === vm.id}
                         className="p-2 text-red-400 hover:text-red-300 hover:bg-slate-600 rounded transition-colors disabled:opacity-50"
                         aria-label={`Delete ${vm.name}`}
@@ -324,6 +332,16 @@ export default function VmList() {
           </table>
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Delete Virtual Machine"
+        message={`Are you sure you want to delete "${deleteTarget?.name}"? This action cannot be undone.`}
+        confirmLabel="Delete"
+        destructive
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }
