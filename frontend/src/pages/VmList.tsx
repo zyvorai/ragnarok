@@ -1,14 +1,19 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { Play, Square, Trash2, RefreshCw } from "lucide-react";
+import { Play, Square, Trash2, RefreshCw, Search } from "lucide-react";
 import { getVms, startVm, stopVm, deleteVm } from "@/services/api";
 import type { VirtualMachine } from "@/types";
+
+const STATUS_FILTERS = ["all", "running", "stopped", "starting", "failed"] as const;
+type StatusFilter = (typeof STATUS_FILTERS)[number];
 
 export default function VmList() {
   const [vms, setVms] = useState<VirtualMachine[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
   useEffect(() => {
     fetchVms();
@@ -25,6 +30,31 @@ export default function VmList() {
       setLoading(false);
     }
   };
+
+  const filteredVms = useMemo(() => {
+    return vms.filter((vm) => {
+      const matchesSearch =
+        !search ||
+        vm.name.toLowerCase().includes(search.toLowerCase()) ||
+        vm.namespace.toLowerCase().includes(search.toLowerCase()) ||
+        vm.ip_address?.includes(search) ||
+        vm.image.toLowerCase().includes(search.toLowerCase());
+
+      const matchesStatus =
+        statusFilter === "all" || vm.status.toLowerCase() === statusFilter;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [vms, search, statusFilter]);
+
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: vms.length };
+    for (const vm of vms) {
+      const s = vm.status.toLowerCase();
+      counts[s] = (counts[s] || 0) + 1;
+    }
+    return counts;
+  }, [vms]);
 
   const handleStart = async (vm: VirtualMachine) => {
     setActionLoading(vm.id);
@@ -93,7 +123,7 @@ export default function VmList() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center justify-between mb-6">
         <h2 className="text-3xl font-bold text-white">Virtual Machines</h2>
         <div className="flex items-center gap-3">
           <button
@@ -124,6 +154,42 @@ export default function VmList() {
         </div>
       )}
 
+      {/* Search and Filter Bar */}
+      {vms.length > 0 && (
+        <div className="flex items-center gap-4 mb-4">
+          <div className="relative flex-1 max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by name, namespace, IP, or image..."
+              className="w-full pl-10 pr-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500"
+            />
+          </div>
+          <div className="flex items-center gap-1">
+            {STATUS_FILTERS.map((s) => (
+              <button
+                key={s}
+                onClick={() => setStatusFilter(s)}
+                className={`px-3 py-1.5 text-xs rounded-full capitalize transition-colors ${
+                  statusFilter === s
+                    ? "bg-primary-600 text-white"
+                    : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+                }`}
+              >
+                {s}
+                {statusCounts[s] !== undefined && (
+                  <span className="ml-1 opacity-70">
+                    ({statusCounts[s] || 0})
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {vms.length === 0 ? (
         <div className="bg-slate-800 rounded-lg p-12 border border-slate-700 text-center">
           <p className="text-slate-400 text-lg mb-4">
@@ -135,6 +201,21 @@ export default function VmList() {
           >
             Create your first VM
           </Link>
+        </div>
+      ) : filteredVms.length === 0 ? (
+        <div className="bg-slate-800 rounded-lg p-12 border border-slate-700 text-center">
+          <p className="text-slate-400 text-lg">
+            No VMs match your search
+          </p>
+          <button
+            onClick={() => {
+              setSearch("");
+              setStatusFilter("all");
+            }}
+            className="mt-3 px-4 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-600 transition-colors"
+          >
+            Clear filters
+          </button>
         </div>
       ) : (
         <div className="bg-slate-800 rounded-lg border border-slate-700 overflow-hidden">
@@ -162,7 +243,7 @@ export default function VmList() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-700">
-              {vms.map((vm) => (
+              {filteredVms.map((vm) => (
                 <tr
                   key={vm.id}
                   className="hover:bg-slate-700/30 transition-colors"

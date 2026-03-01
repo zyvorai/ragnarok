@@ -226,6 +226,8 @@ export default function AiDashboard() {
               nlpResponse={nlpResponse}
               loading={loading}
               onSubmit={handleNlpSubmit}
+              onSuccess={setSuccess}
+              onError={setError}
             />
           )}
           {activeTab === "cost" && costReport && (

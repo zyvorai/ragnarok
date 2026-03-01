@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Sparkles } from "lucide-react";
+import { createVm } from "@/services/api";
 import type { NlpResponse } from "@/types";
 
 interface NlpTabProps {
@@ -6,6 +10,8 @@ interface NlpTabProps {
   nlpResponse: NlpResponse | null;
   loading: boolean;
   onSubmit: (e: React.FormEvent) => void;
+  onSuccess: (msg: string) => void;
+  onError: (msg: string) => void;
 }
 
 export default function NlpTab({
@@ -14,7 +20,36 @@ export default function NlpTab({
   nlpResponse,
   loading,
   onSubmit,
+  onSuccess,
+  onError,
 }: NlpTabProps) {
+  const navigate = useNavigate();
+  const [creating, setCreating] = useState(false);
+
+  const handleCreateVm = async () => {
+    if (!nlpResponse?.parsed_request) return;
+    const req = nlpResponse.parsed_request;
+
+    setCreating(true);
+    try {
+      await createVm({
+        name: req.name || "ai-generated-vm",
+        cpu: req.cpu || 2,
+        memory: req.memory || "4Gi",
+        disk: "20Gi",
+        image: req.image || "quay.io/containerdisks/ubuntu:22.04",
+        namespace: "default",
+        auto_start: true,
+      });
+      onSuccess(`VM "${req.name || "ai-generated-vm"}" created successfully`);
+      navigate("/vms");
+    } catch {
+      onError("Failed to create VM from AI specification");
+    } finally {
+      setCreating(false);
+    }
+  };
+
   return (
     <div>
       <h2 className="text-xl font-bold text-gray-900 mb-4">
@@ -115,6 +150,17 @@ export default function NlpTab({
                 {nlpResponse.suggested_command}
               </code>
             </div>
+
+            {nlpResponse.understood_intent.includes("Create") && (
+              <button
+                onClick={handleCreateVm}
+                disabled={creating}
+                className="flex items-center gap-2 px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 font-medium"
+              >
+                <Sparkles className="h-4 w-4" />
+                {creating ? "Creating VM..." : "Create VM from AI Spec"}
+              </button>
+            )}
           </div>
         </div>
       )}
