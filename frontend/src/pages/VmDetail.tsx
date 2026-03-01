@@ -56,6 +56,7 @@ export default function VmDetail() {
   const [metricsData, setMetricsData] = useState<
     Array<{ timestamp: string; cpu: number; memory: number }>
   >([]);
+  const [metricsEstimated, setMetricsEstimated] = useState(false);
   const [networks, setNetworks] = useState<Network[]>([]);
   const [volumes, setVolumes] = useState<Volume[]>([]);
 
@@ -79,33 +80,32 @@ export default function VmDetail() {
     !!id,
   );
 
+  // Fetch metrics data point and append to chart
+  const fetchMetrics = useCallback(() => {
+    if (!id) return;
+    getVmMetrics(id).then((metrics) => {
+      setMetricsEstimated(!!metrics.is_estimated);
+      const now = new Date();
+      const point = {
+        timestamp: now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        cpu: metrics.cpu_usage_percent,
+        memory: metrics.memory_total_bytes > 0
+          ? (metrics.memory_usage_bytes / metrics.memory_total_bytes) * 100
+          : 0,
+      };
+      setMetricsData((prev) => [...prev.slice(-11), point]);
+    }).catch(() => setError("Failed to load metrics"));
+  }, [id]);
+
   // Load tab-specific data on tab change
   useEffect(() => {
-    if (activeTab === "metrics" && id) {
-      const fetchMetrics = () => {
-        getVmMetrics(id).then((metrics) => {
-          const now = new Date();
-          const point = {
-            timestamp: now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-            cpu: metrics.cpu_usage_percent,
-            memory: metrics.memory_total_bytes > 0
-              ? (metrics.memory_usage_bytes / metrics.memory_total_bytes) * 100
-              : 0,
-          };
-          setMetricsData((prev) => [...prev.slice(-11), point]);
-        }).catch(() => setError("Failed to load metrics"));
-      };
-      fetchMetrics();
-      const interval = setInterval(fetchMetrics, 15000);
-      return () => clearInterval(interval);
-    }
-    if (activeTab === "network") {
-      getNetworks().then(setNetworks).catch(() => setNetworks([]));
-    }
-    if (activeTab === "storage") {
-      getVolumes().then(setVolumes).catch(() => setVolumes([]));
-    }
-  }, [activeTab, id]);
+    if (activeTab === "metrics") fetchMetrics();
+    if (activeTab === "network") getNetworks().then(setNetworks).catch(() => setNetworks([]));
+    if (activeTab === "storage") getVolumes().then(setVolumes).catch(() => setVolumes([]));
+  }, [activeTab, fetchMetrics]);
+
+  // Auto-refresh metrics every 15s, tab-visibility aware
+  usePolling(fetchMetrics, 15000, activeTab === "metrics" && !!id);
 
   const handleAction = async (
     action: () => Promise<void>,
@@ -271,7 +271,7 @@ export default function VmDetail() {
           <VmConsole vmId={id} />
         </div>
       )}
-      {activeTab === "metrics" && <VmMetricsTab data={metricsData} />}
+      {activeTab === "metrics" && <VmMetricsTab data={metricsData} isEstimated={metricsEstimated} />}
       {activeTab === "network" && <VmNetworkTab networks={networks} />}
       {activeTab === "storage" && <VmStorageTab volumes={volumes} />}
 

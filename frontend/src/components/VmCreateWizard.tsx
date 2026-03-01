@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
-import { createVm } from "@/services/api";
+import { createVm, getNetworks } from "@/services/api";
 import { Server, Settings, Network, HardDrive, Check } from "lucide-react";
+import type { Network as NetworkType } from "@/types";
 
 interface VmConfig {
   name: string;
@@ -49,6 +50,12 @@ export default function VmCreateWizard() {
     namespace: "default",
     autoStart: true,
   });
+
+  const [availableNetworks, setAvailableNetworks] = useState<NetworkType[]>([]);
+
+  useEffect(() => {
+    getNetworks().then(setAvailableNetworks).catch(() => {});
+  }, []);
 
   const updateConfig = (updates: Partial<VmConfig>) => {
     setConfig((prev) => ({ ...prev, ...updates }));
@@ -309,8 +316,13 @@ export default function VmCreateWizard() {
                 className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
               >
                 <option value="default">Default (Pod Network)</option>
-                <option value="bridge">Bridge Network</option>
-                <option value="cilium">Cilium Network</option>
+                {availableNetworks
+                  .filter((n) => n.name !== "default")
+                  .map((n) => (
+                    <option key={n.name} value={n.name}>
+                      {n.name} ({n.network_type})
+                    </option>
+                  ))}
               </select>
             </div>
 
