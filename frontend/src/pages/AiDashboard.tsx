@@ -42,8 +42,8 @@ export default function AiDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const loadAiInsights = useCallback(async () => {
-    setInsightsLoading(true);
+  const loadAiInsights = useCallback(async (isBackground = false) => {
+    if (!isBackground) setInsightsLoading(true);
     try {
       // Fetch cost report, recommendations, and VM list in parallel
       const [costRes, recRes, vmList] = await Promise.allSettled([
@@ -81,7 +81,7 @@ export default function AiDashboard() {
     loadAiInsights();
   }, [loadAiInsights]);
 
-  usePolling(loadAiInsights, 30000);
+  usePolling(() => loadAiInsights(true), 30000);
 
   const handleNlpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -206,8 +206,10 @@ export default function AiDashboard() {
             {tabs.map((tab) => (
               <button
                 key={tab.id}
+                id={`ai-tab-${tab.id}`}
                 role="tab"
                 aria-selected={activeTab === tab.id}
+                aria-controls={`ai-panel-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-2 px-6 py-4 text-sm font-medium border-b-2 ${
                   activeTab === tab.id
@@ -224,7 +226,7 @@ export default function AiDashboard() {
       </div>
 
       {/* Tab Content */}
-      <div className="bg-slate-800 rounded-lg border border-slate-700 p-6" role="tabpanel">
+      <div className="bg-slate-800 rounded-lg border border-slate-700 p-6" role="tabpanel" id={`ai-panel-${activeTab}`} aria-labelledby={`ai-tab-${activeTab}`}>
         {insightsLoading && activeTab !== "nlp" ? (
           <p className="text-slate-400 text-center py-8">Loading AI insights...</p>
         ) : (

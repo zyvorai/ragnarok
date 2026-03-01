@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
-import { RefreshCw, AlertTriangle } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { getClusterMetrics, getVms, getVmMetrics } from "@/services/api";
 import MetricsChart from "@/components/MetricsChart";
+import EstimatedWarning from "@/components/ui/EstimatedWarning";
 import { usePolling } from "@/hooks/usePolling";
+import { formatBytes, MAX_CHART_POINTS } from "@/utils/format";
 import type { ClusterMetrics, VirtualMachine, VmMetrics } from "@/types";
 
 export default function Metrics() {
@@ -65,7 +67,7 @@ export default function Metrics() {
           ? (m.memory_usage_bytes / m.memory_total_bytes) * 100
           : 0,
       };
-      setChartData((prev) => [...prev.slice(-11), point]);
+      setChartData((prev) => [...prev.slice(-(MAX_CHART_POINTS - 1)), point]);
     } catch {
       setVmMetrics(null);
     }
@@ -77,11 +79,6 @@ export default function Metrics() {
 
   usePolling(loadVmMetrics, 15000, !!selectedVm);
 
-  const formatBytes = (bytes: number) => {
-    if (bytes >= 1_073_741_824) return `${(bytes / 1_073_741_824).toFixed(1)} GB`;
-    if (bytes >= 1_048_576) return `${(bytes / 1_048_576).toFixed(0)} MB`;
-    return `${(bytes / 1024).toFixed(0)} KB`;
-  };
 
   if (loading) {
     return (
@@ -114,12 +111,7 @@ export default function Metrics() {
         </div>
       )}
 
-      {(metrics?.is_estimated || vmMetrics?.is_estimated) && (
-        <div className="flex items-center gap-2 mb-4 px-4 py-2 bg-yellow-500/10 border border-yellow-500/30 rounded-lg text-yellow-400 text-sm">
-          <AlertTriangle className="h-4 w-4 flex-shrink-0" />
-          Prometheus is unreachable. Showing estimated values.
-        </div>
-      )}
+      {(metrics?.is_estimated || vmMetrics?.is_estimated) && <EstimatedWarning />}
 
       {metrics && (
         <div className="space-y-6">

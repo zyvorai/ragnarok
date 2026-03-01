@@ -25,6 +25,7 @@ import {
   snapshotVm,
   cloneVm,
 } from "@/services/api";
+import { MAX_CHART_POINTS } from "@/utils/format";
 import type { VirtualMachine, Network, Volume } from "@/types";
 
 const TABS = [
@@ -84,6 +85,7 @@ export default function VmDetail() {
   const fetchMetrics = useCallback(() => {
     if (!id) return;
     getVmMetrics(id).then((metrics) => {
+      setError(null);
       setMetricsEstimated(!!metrics.is_estimated);
       const now = new Date();
       const point = {
@@ -93,7 +95,7 @@ export default function VmDetail() {
           ? (metrics.memory_usage_bytes / metrics.memory_total_bytes) * 100
           : 0,
       };
-      setMetricsData((prev) => [...prev.slice(-11), point]);
+      setMetricsData((prev) => [...prev.slice(-(MAX_CHART_POINTS - 1)), point]);
     }).catch(() => setError("Failed to load metrics"));
   }, [id]);
 
@@ -265,15 +267,13 @@ export default function VmDetail() {
       </div>
 
       {/* Tab panels */}
-      {activeTab === "overview" && <VmOverviewTab vm={vm} />}
-      {activeTab === "console" && id && (
-        <div role="tabpanel" id="panel-console" aria-labelledby="tab-console">
-          <VmConsole vmId={id} />
-        </div>
-      )}
-      {activeTab === "metrics" && <VmMetricsTab data={metricsData} isEstimated={metricsEstimated} />}
-      {activeTab === "network" && <VmNetworkTab networks={networks} />}
-      {activeTab === "storage" && <VmStorageTab volumes={volumes} />}
+      <div role="tabpanel" id={`panel-${activeTab}`} aria-labelledby={`tab-${activeTab}`}>
+        {activeTab === "overview" && <VmOverviewTab vm={vm} />}
+        {activeTab === "console" && id && <VmConsole vmId={id} />}
+        {activeTab === "metrics" && <VmMetricsTab data={metricsData} isEstimated={metricsEstimated} />}
+        {activeTab === "network" && <VmNetworkTab networks={networks} />}
+        {activeTab === "storage" && <VmStorageTab volumes={volumes} />}
+      </div>
 
       <ConfirmDialog
         open={showDeleteConfirm}

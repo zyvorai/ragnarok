@@ -1,0 +1,11 @@
+target/
+.git/
+.env
+.env.*
+*.md
+tests/
+scripts/
+docker-compose.yml
+prometheus-config.yml
+prometheus-rules.yml
+kubevm-studio.service

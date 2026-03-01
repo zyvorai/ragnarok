@@ -14,7 +14,7 @@ export default function VmStorageTab({ volumes }: VmStorageTabProps) {
         <div className="space-y-3">
           {volumes.map((vol) => (
             <div
-              key={vol.name}
+              key={`${vol.namespace}/${vol.name}`}
               className="flex items-center justify-between p-3 bg-slate-700/50 rounded"
             >
               <div>

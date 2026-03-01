@@ -16,10 +16,17 @@ spec:
         app: kubevm-backend
     spec:
       serviceAccountName: kubevm-studio
+      securityContext:
+        runAsNonRoot: true
       containers:
       - name: backend
-        image: kubevm-studio-backend:latest
+        image: kubevm-studio-backend:0.2.0
         imagePullPolicy: IfNotPresent
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
         ports:
         - containerPort: 8080
           name: http

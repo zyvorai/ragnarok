@@ -27,10 +27,6 @@ describe("getStatusDotColor utility", () => {
     expect(getStatusDotColor("unknown")).toBe("bg-slate-500");
   });
 
-  it("is case-insensitive", () => {
-    expect(getStatusDotColor("Running")).toBe("bg-green-500");
-    expect(getStatusDotColor("FAILED")).toBe("bg-red-500");
-  });
 });
 
 describe("AUTH_STORAGE_KEY constant", () => {

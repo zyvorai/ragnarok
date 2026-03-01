@@ -17,11 +17,27 @@ spec:
     spec:
       containers:
       - name: frontend
-        image: kubevm-studio-frontend:latest
+        image: kubevm-studio-frontend:0.2.0
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 80
           name: http
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 3
+          periodSeconds: 5
         resources:
           requests:
             cpu: 50m

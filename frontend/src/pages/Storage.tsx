@@ -207,7 +207,7 @@ export default function Storage() {
             <tbody className="divide-y divide-slate-700">
               {volumes.map((vol) => (
                 <tr
-                  key={vol.name}
+                  key={`${vol.namespace}/${vol.name}`}
                   className="hover:bg-slate-700/30 transition-colors"
                 >
                   <td className="px-6 py-4 text-white font-medium">

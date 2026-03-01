@@ -40,9 +40,9 @@ rules:
 - apiGroups: [""]
   resources: ["services"]
   verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
-# ConfigMaps and Secrets
+# ConfigMaps (no cluster-wide Secrets access for security)
 - apiGroups: [""]
-  resources: ["configmaps", "secrets"]
+  resources: ["configmaps"]
   verbs: ["get", "list", "watch"]
 # NetworkAttachmentDefinitions (Multus)
 - apiGroups: ["k8s.cni.cncf.io"]

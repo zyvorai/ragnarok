@@ -21,7 +21,7 @@ use std::sync::Arc;
 #[tokio::main]
 async fn main() -> Result<()> {
     // Load configuration first (needed for log level)
-    dotenv::dotenv().ok();
+    dotenvy::dotenv().ok();
     let config = Config::from_env()?;
 
     // Initialize tracing with configured log level

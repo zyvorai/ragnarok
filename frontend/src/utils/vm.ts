@@ -1,8 +1,8 @@
 import type { VmStatus } from "@/types";
 
 /** Map VM status to a Tailwind background color class for the status dot. */
-export function getStatusDotColor(status: VmStatus | string): string {
-  switch (status.toLowerCase()) {
+export function getStatusDotColor(status: VmStatus): string {
+  switch (status) {
     case "running":
       return "bg-green-500";
     case "stopped":

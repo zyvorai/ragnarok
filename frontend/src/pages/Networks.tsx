@@ -66,7 +66,7 @@ export default function Networks() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {networks.map((network) => (
             <div
-              key={network.name}
+              key={`${network.namespace}/${network.name}`}
               className="bg-slate-800 rounded-lg p-6 border border-slate-700"
             >
               <h3 className="text-lg font-semibold text-white mb-2">

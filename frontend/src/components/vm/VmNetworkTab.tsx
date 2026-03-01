@@ -14,7 +14,7 @@ export default function VmNetworkTab({ networks }: VmNetworkTabProps) {
         <div className="space-y-3">
           {networks.map((net) => (
             <div
-              key={net.name}
+              key={`${net.namespace}/${net.name}`}
               className="flex items-center justify-between p-3 bg-slate-700/50 rounded"
             >
               <div>

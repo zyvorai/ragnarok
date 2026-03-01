@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   backend:
     image: kubevm-studio:latest
@@ -16,10 +14,10 @@ services:
       - RUST_LOG=${RUST_LOG:-info,kubevm_studio_backend=debug}
     volumes:
       # Mount kubeconfig for Kubernetes access
-      - ${HOME}/.kube/config:/root/.kube/config:ro
+      - ${HOME}/.kube/config:/home/kubevm/.kube/config:ro
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
