@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { RefreshCw } from "lucide-react";
 import { getNetworks } from "@/services/api";
 import type { Network } from "@/types";
@@ -8,11 +8,7 @@ export default function Networks() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchNetworks();
-  }, []);
-
-  const fetchNetworks = async () => {
+  const fetchNetworks = useCallback(async () => {
     try {
       setError(null);
       const data = await getNetworks();
@@ -22,7 +18,11 @@ export default function Networks() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchNetworks();
+  }, [fetchNetworks]);
 
   if (loading) {
     return (

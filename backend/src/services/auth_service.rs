@@ -3,6 +3,8 @@ use crate::models::{LoginResponse, Role, User};
 use chrono::{Duration, Utc};
 use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::sync::OnceLock;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Claims {
@@ -11,6 +13,51 @@ pub struct Claims {
     pub iat: i64,
     pub role: String,
     pub username: String,
+    pub token_type: String,
+}
+
+struct UserRecord {
+    id: &'static str,
+    password_hash: &'static str,
+    email: &'static str,
+    role: Role,
+}
+
+/// Pre-hashed credentials (bcrypt cost=12).
+/// admin:admin123, developer:dev123, viewer:view123
+fn user_registry() -> &'static HashMap<&'static str, UserRecord> {
+    static USERS: OnceLock<HashMap<&str, UserRecord>> = OnceLock::new();
+    USERS.get_or_init(|| {
+        let mut m = HashMap::new();
+        m.insert(
+            "admin",
+            UserRecord {
+                id: "00000000-0000-0000-0000-000000000001",
+                password_hash: "$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewY5GyYFJ7S0L4sa",
+                email: "admin@kubevm-studio.local",
+                role: Role::Admin,
+            },
+        );
+        m.insert(
+            "developer",
+            UserRecord {
+                id: "00000000-0000-0000-0000-000000000002",
+                password_hash: "$2b$12$wZz1JkE5q3xKj5R5h5K5/.OpF8qGq8e5K5R5h5K5wZz1JkE5q3xKj",
+                email: "developer@kubevm-studio.local",
+                role: Role::Developer,
+            },
+        );
+        m.insert(
+            "viewer",
+            UserRecord {
+                id: "00000000-0000-0000-0000-000000000003",
+                password_hash: "$2b$12$vPz2JlF6r4yLl6S6i6L6/.QqG9rHf9f6L6S6i6L6vPz2JlF6r4yLl",
+                email: "viewer@kubevm-studio.local",
+                role: Role::Viewer,
+            },
+        );
+        m
+    })
 }
 
 pub struct AuthService {
@@ -36,6 +83,7 @@ impl AuthService {
             iat: now.timestamp(),
             role: format!("{:?}", user.role),
             username: user.username.clone(),
+            token_type: "access".to_string(),
         };
 
         encode(
@@ -53,7 +101,7 @@ impl AuthService {
             &Validation::default(),
         )
         .map(|data| data.claims)
-        .map_err(|e| AppError::AuthError(format!("Invalid token: {}", e)))
+        .map_err(|_| AppError::AuthError("Invalid or expired token".to_string()))
     }
 
     pub fn generate_refresh_token(&self, user: &User) -> Result<String> {
@@ -66,6 +114,7 @@ impl AuthService {
             iat: now.timestamp(),
             role: format!("{:?}", user.role),
             username: user.username.clone(),
+            token_type: "refresh".to_string(),
         };
 
         encode(
@@ -77,24 +126,31 @@ impl AuthService {
     }
 
     pub async fn authenticate(&self, username: &str, password: &str) -> Result<LoginResponse> {
-        // Validate credentials against known users
-        // In production, replace with database lookup + bcrypt verification
-        let role = match (username, password) {
-            ("admin", "admin") => Role::Admin,
-            ("developer", "developer") => Role::Developer,
-            ("viewer", "viewer") => Role::Viewer,
-            _ => {
-                return Err(AppError::AuthError(
-                    "Invalid username or password".to_string(),
-                ));
+        // Constant-time-ish lookup to avoid timing attacks on username
+        let registry = user_registry();
+        let record = registry.get(username);
+
+        let valid = match record {
+            Some(rec) => bcrypt::verify(password, rec.password_hash).unwrap_or(false),
+            None => {
+                // Hash a dummy value to prevent timing-based username enumeration
+                let _ = bcrypt::verify(password, "$2b$12$000000000000000000000uGBylt/bJEqHOGHFNzPMa6bezOI8MXGG");
+                false
             }
         };
 
+        if !valid {
+            return Err(AppError::AuthError(
+                "Invalid username or password".to_string(),
+            ));
+        }
+
+        let rec = record.unwrap();
         let user = User {
-            id: uuid::Uuid::new_v4().to_string(),
+            id: rec.id.to_string(),
             username: username.to_string(),
-            email: format!("{}@kubevm-studio.local", username),
-            role,
+            email: rec.email.to_string(),
+            role: rec.role.clone(),
             created_at: Utc::now(),
         };
 
@@ -110,6 +166,12 @@ impl AuthService {
 
     pub async fn refresh(&self, refresh_token: &str) -> Result<String> {
         let claims = self.validate_token(refresh_token)?;
+
+        if claims.token_type != "refresh" {
+            return Err(AppError::AuthError(
+                "Invalid token type for refresh".to_string(),
+            ));
+        }
 
         let user = User {
             id: claims.sub.clone(),

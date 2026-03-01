@@ -1,38 +1,68 @@
+use kubevm_studio_backend::config::Config;
 use std::env;
+
+// Note: These tests modify env vars and must run sequentially.
+// Use `cargo test --test config_test -- --test-threads=1`
 
 #[test]
 fn test_default_config() {
-    // Clear env vars to test defaults
     env::remove_var("PORT");
-    env::remove_var("ENVIRONMENT");
-    env::remove_var("JWT_SECRET");
+    env::set_var("ENVIRONMENT", "development");
+    env::set_var("JWT_SECRET", "test-secret-for-config-test");
 
-    // Config should load with defaults
-    // Note: This is a compile-time verification that the config module works
+    let config = Config::from_env().expect("Config should load with defaults");
+    assert_eq!(config.port, 8080);
+    assert_eq!(config.environment, "development");
+    assert_eq!(config.jwt_secret, "test-secret-for-config-test");
+    assert!(!config.is_production());
+
+    env::remove_var("JWT_SECRET");
+    env::remove_var("ENVIRONMENT");
 }
 
 #[test]
 fn test_config_port_parsing() {
     env::set_var("PORT", "9090");
-    let port: u16 = env::var("PORT").unwrap().parse().unwrap();
-    assert_eq!(port, 9090);
+    env::set_var("ENVIRONMENT", "development");
+    env::set_var("JWT_SECRET", "test-secret-for-port");
+    let config = Config::from_env().expect("Config should load");
+    assert_eq!(config.port, 9090);
     env::remove_var("PORT");
+    env::remove_var("JWT_SECRET");
+    env::remove_var("ENVIRONMENT");
 }
 
 #[test]
 fn test_cors_origins_parsing() {
-    let origins_str = "http://localhost:3000,http://localhost:8080";
-    let origins: Vec<String> = origins_str
-        .split(',')
-        .map(|o| o.trim().to_string())
-        .collect();
-    assert_eq!(origins.len(), 2);
-    assert_eq!(origins[0], "http://localhost:3000");
-    assert_eq!(origins[1], "http://localhost:8080");
+    env::set_var("CORS_ORIGINS", "http://localhost:3000,http://localhost:8080");
+    env::set_var("ENVIRONMENT", "development");
+    env::set_var("JWT_SECRET", "test-secret-for-cors");
+    let config = Config::from_env().expect("Config should load");
+    assert_eq!(config.cors_origins.len(), 2);
+    assert_eq!(config.cors_origins[0], "http://localhost:3000");
+    assert_eq!(config.cors_origins[1], "http://localhost:8080");
+    env::remove_var("CORS_ORIGINS");
+    env::remove_var("JWT_SECRET");
+    env::remove_var("ENVIRONMENT");
 }
 
 #[test]
 fn test_cors_wildcard() {
-    let origins = vec!["*".to_string()];
-    assert!(origins.iter().any(|o| o == "*"));
+    env::set_var("CORS_ORIGINS", "*");
+    env::set_var("ENVIRONMENT", "development");
+    env::set_var("JWT_SECRET", "test-secret-for-wildcard");
+    let config = Config::from_env().expect("Config should load");
+    assert!(config.cors_origins.iter().any(|o| o == "*"));
+    env::remove_var("CORS_ORIGINS");
+    env::remove_var("JWT_SECRET");
+    env::remove_var("ENVIRONMENT");
+}
+
+#[test]
+fn test_production_rejects_default_jwt_secret() {
+    env::set_var("ENVIRONMENT", "production");
+    env::remove_var("JWT_SECRET");
+    let result = Config::from_env();
+    assert!(result.is_err(), "Production should reject default JWT secret");
+    env::set_var("ENVIRONMENT", "development");
 }

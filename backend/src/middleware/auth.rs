@@ -1,4 +1,5 @@
 use crate::error::AppError;
+use crate::services::auth_service::Claims;
 use crate::AppState;
 use axum::{
     extract::{Request, State},
@@ -26,7 +27,37 @@ pub async fn require_auth(
 
     let claims = state.auth_service.validate_token(token)?;
 
+    if claims.token_type != "access" {
+        return Err(AppError::AuthError(
+            "Invalid token type".to_string(),
+        ));
+    }
+
     req.extensions_mut().insert(claims);
 
     Ok(next.run(req).await)
 }
+
+/// Authorization middleware that restricts access to Admin and Developer roles.
+/// Must be applied after `require_auth`.
+pub async fn require_write_access(
+    req: Request,
+    next: Next,
+) -> Result<Response, AppError> {
+    let claims = req
+        .extensions()
+        .get::<Claims>()
+        .ok_or_else(|| AppError::AuthError("Missing authentication".to_string()))?;
+
+    match claims.role.as_str() {
+        "Admin" | "Developer" => {}
+        _ => {
+            return Err(AppError::Forbidden(
+                "Insufficient permissions: write access required".to_string(),
+            ));
+        }
+    }
+
+    Ok(next.run(req).await)
+}
+

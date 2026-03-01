@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+export const AUTH_STORAGE_KEY = "kubevm-auth";
+
 interface User {
   id: string;
   username: string;
@@ -36,6 +38,14 @@ export const useAuthStore = create<AuthState>()(
         }),
       setToken: (token) => set({ token }),
     }),
-    { name: "kubevm-auth" },
+    {
+      name: AUTH_STORAGE_KEY,
+      partialize: (state) => ({
+        token: state.token,
+        refreshToken: state.refreshToken,
+        user: state.user,
+        isAuthenticated: state.isAuthenticated,
+      }),
+    },
   ),
 );

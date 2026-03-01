@@ -48,16 +48,16 @@ pub struct VmActionRequest {
 }
 
 #[derive(Debug, Deserialize)]
-#[allow(dead_code)]
 pub struct SnapshotRequest {
     pub name: String,
+    #[allow(dead_code)]
     pub description: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
-#[allow(dead_code)]
 pub struct CloneVmRequest {
     pub name: String,
+    #[allow(dead_code)]
     pub namespace: Option<String>,
 }
 

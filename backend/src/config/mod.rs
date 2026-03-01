@@ -1,6 +1,5 @@
 use anyhow::Result;
 use std::env;
-use tracing::warn;
 
 #[derive(Debug, Clone)]
 pub struct Config {
@@ -23,7 +22,11 @@ impl Config {
             .unwrap_or_else(|_| "dev-secret-change-in-production".to_string());
 
         if environment != "development" && jwt_secret == "dev-secret-change-in-production" {
-            warn!("JWT_SECRET is using the default development value in {} environment! Set a strong secret via JWT_SECRET env var.", environment);
+            return Err(anyhow::anyhow!(
+                "JWT_SECRET must be set to a strong secret in {} environment. \
+                 The default development value is not allowed outside of development.",
+                environment
+            ));
         }
 
         let cors_origins = env::var("CORS_ORIGINS")

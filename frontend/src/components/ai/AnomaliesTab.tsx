@@ -12,41 +12,41 @@ export default function AnomaliesTab({
 }: AnomaliesTabProps) {
   return (
     <div>
-      <h2 className="text-xl font-bold text-gray-900 mb-4">
+      <h2 className="text-xl font-bold text-white mb-4">
         AI Anomaly Detection
       </h2>
-      <p className="text-gray-600 mb-6">
+      <p className="text-slate-400 mb-6">
         Proactive detection of issues before they cause problems.
       </p>
 
       {anomalies.length === 0 ? (
         <div className="text-center py-12">
-          <CheckCircle className="h-16 w-16 text-green-600 mx-auto mb-4" />
-          <p className="text-lg font-medium text-gray-900 mb-2">
+          <CheckCircle className="h-16 w-16 text-green-400 mx-auto mb-4" />
+          <p className="text-lg font-medium text-white mb-2">
             All Systems Healthy
           </p>
-          <p className="text-gray-600">
+          <p className="text-slate-400">
             No anomalies detected in your infrastructure
           </p>
         </div>
       ) : (
         <div className="space-y-4">
-          {anomalies.map((anomaly, idx) => (
+          {anomalies.map((anomaly) => (
             <div
-              key={idx}
+              key={`${anomaly.vm_name}-${anomaly.anomaly_type}`}
               className={`border rounded-lg p-6 ${
                 anomaly.severity === "critical"
-                  ? "border-red-300 bg-red-50"
+                  ? "border-red-500/50 bg-red-500/10"
                   : anomaly.severity === "warning"
-                    ? "border-yellow-300 bg-yellow-50"
-                    : "border-blue-300 bg-blue-50"
+                    ? "border-yellow-500/50 bg-yellow-500/10"
+                    : "border-blue-500/50 bg-blue-500/10"
               }`}
             >
               <div className="flex items-start justify-between mb-3">
                 <div>
-                  <h3 className="font-bold text-lg">{anomaly.vm_name}</h3>
-                  <p className="text-sm text-gray-600">
-                    {anomaly.anomaly_type.replace("_", " ")}
+                  <h3 className="font-bold text-lg text-white">{anomaly.vm_name}</h3>
+                  <p className="text-sm text-slate-400">
+                    {anomaly.anomaly_type.replace(/_/g, " ")}
                   </p>
                 </div>
                 <div className="text-right">
@@ -61,19 +61,19 @@ export default function AnomaliesTab({
                   >
                     {anomaly.severity}
                   </span>
-                  <p className="text-xs text-gray-600 mt-1">
+                  <p className="text-xs text-slate-400 mt-1">
                     {anomaly.confidence.toFixed(0)}% confidence
                   </p>
                 </div>
               </div>
 
-              <p className="text-gray-700 mb-3">{anomaly.description}</p>
+              <p className="text-slate-300 mb-3">{anomaly.description}</p>
 
-              <div className="bg-white rounded p-3">
-                <p className="text-sm font-medium text-gray-700 mb-1">
+              <div className="bg-slate-700/50 rounded p-3">
+                <p className="text-sm font-medium text-slate-300 mb-1">
                   Recommended Action:
                 </p>
-                <p className="text-gray-900">{anomaly.recommended_action}</p>
+                <p className="text-white">{anomaly.recommended_action}</p>
               </div>
 
               <div className="mt-4">

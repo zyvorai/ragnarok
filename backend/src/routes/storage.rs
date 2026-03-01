@@ -7,14 +7,17 @@ use serde_json::{json, Value};
 
 use crate::error::AppError;
 use crate::models::{AttachVolumeRequest, CreateVolumeRequest, Volume};
+use crate::routes::{parse_vm_id, validate_k8s_name};
 use crate::AppState;
 
 /// List all storage volumes (PersistentVolumeClaims)
 pub async fn list_volumes(State(state): State<AppState>) -> Result<Json<Vec<Volume>>, AppError> {
     tracing::info!("Listing storage volumes");
 
-    // List volumes from default namespace (could be made configurable)
-    let volumes = state.storage_service.list_volumes(Some("default")).await?;
+    let volumes = state
+        .storage_service
+        .list_volumes(Some(&state.config.default_namespace))
+        .await?;
 
     Ok(Json(volumes))
 }
@@ -26,7 +29,21 @@ pub async fn create_volume(
 ) -> Result<(StatusCode, Json<Volume>), AppError> {
     tracing::info!("Creating storage volume: {}", payload.name);
 
-    let namespace = "default";
+    validate_k8s_name(&payload.name, "Volume name")?;
+    validate_k8s_name(&payload.storage_class, "Storage class")?;
+
+    // Validate size format (e.g., "10Gi", "500Mi")
+    static SIZE_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let size_regex = SIZE_RE.get_or_init(|| {
+        regex::Regex::new(r"^\d+(Mi|Gi|Ki|Ti|M|G|K|T)$").expect("Size regex is valid")
+    });
+    if !size_regex.is_match(&payload.size) {
+        return Err(AppError::ValidationError(
+            "Volume size must be in format like '10Gi', '500Mi', etc.".to_string(),
+        ));
+    }
+
+    let namespace = &state.config.default_namespace;
 
     let volume = state
         .storage_service
@@ -49,12 +66,7 @@ pub async fn attach_volume(
 ) -> Result<Json<Value>, AppError> {
     tracing::info!("Attaching volume {} to VM {}", payload.volume_name, id);
 
-    // Parse VM ID (namespace/name or just name)
-    let (namespace, name) = if let Some((ns, vm_name)) = id.split_once('/') {
-        (ns.to_string(), vm_name.to_string())
-    } else {
-        ("default".to_string(), id.clone())
-    };
+    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
 
     state
         .storage_service

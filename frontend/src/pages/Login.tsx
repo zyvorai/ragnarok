@@ -98,9 +98,11 @@ export default function Login() {
           </button>
         </form>
 
-        <p className="text-slate-500 text-xs text-center mt-6">
-          Default credentials: admin / admin
-        </p>
+        {import.meta.env.DEV && (
+          <p className="text-slate-500 text-xs text-center mt-6">
+            Development mode
+          </p>
+        )}
       </div>
     </div>
   );

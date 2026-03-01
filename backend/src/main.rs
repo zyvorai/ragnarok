@@ -1,5 +1,5 @@
 use axum::{
-    http::{HeaderValue, Method, StatusCode},
+    http::{header, HeaderValue, Method, StatusCode},
     middleware as axum_mw,
     response::Json,
     routing::{delete, get, post},
@@ -9,34 +9,14 @@ use std::net::SocketAddr;
 use tower_http::{compression::CompressionLayer, cors::CorsLayer, trace::TraceLayer};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-mod ai;
-mod config;
-mod error;
-mod kube;
-mod middleware;
-mod models;
-mod routes;
-mod services;
+use kubevm_studio_backend::{config, error, kube, middleware, routes, services, AppState};
 
-use crate::config::Config;
-use crate::error::Result;
-use crate::services::{
+use config::Config;
+use error::Result;
+use services::{
     AuthService, ConsoleService, MetricsService, NetworkService, StorageService, VmService,
 };
 use std::sync::Arc;
-
-/// Application state shared across handlers
-#[derive(Clone)]
-pub struct AppState {
-    pub vm_service: Arc<VmService>,
-    pub network_service: Arc<NetworkService>,
-    pub storage_service: Arc<StorageService>,
-    pub metrics_service: Arc<MetricsService>,
-    pub auth_service: Arc<AuthService>,
-    pub console_service: Arc<ConsoleService>,
-    pub ai_state: routes::ai::AiState,
-    pub config: Arc<Config>,
-}
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -82,6 +62,7 @@ async fn main() -> Result<()> {
         console_service: Arc::new(console_service),
         ai_state,
         config: config.clone(),
+        login_rate_limiter: routes::auth::LoginRateLimiter::default(),
     };
 
     // Build CORS layer from configured origins
@@ -94,7 +75,11 @@ async fn main() -> Result<()> {
                 Method::DELETE,
                 Method::PATCH,
             ])
-            .allow_headers(tower_http::cors::Any);
+            .allow_headers([
+                header::AUTHORIZATION,
+                header::CONTENT_TYPE,
+                header::ACCEPT,
+            ]);
 
         if config.cors_origins.iter().any(|o| o == "*") {
             cors = cors.allow_origin(tower_http::cors::Any);
@@ -127,18 +112,19 @@ async fn main() -> Result<()> {
     tracing::info!("Listening on {}", addr);
 
     let listener = tokio::net::TcpListener::bind(addr).await?;
-    axum::serve(listener, app).await?;
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .await?;
 
     Ok(())
 }
 
 fn api_v1_routes(app_state: AppState) -> Router<AppState> {
-    // Protected routes - require valid JWT Bearer token
-    let protected = Router::new()
-        // VM routes
-        .route("/vms", get(routes::vms::list_vms))
+    // Write routes - require Admin or Developer role
+    let write_routes = Router::new()
         .route("/vms", post(routes::vms::create_vm))
-        .route("/vms/{id}", get(routes::vms::get_vm))
         .route("/vms/{id}", delete(routes::vms::delete_vm))
         .route("/vms/{id}/start", post(routes::vms::start_vm))
         .route("/vms/{id}/stop", post(routes::vms::stop_vm))
@@ -147,24 +133,32 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route("/vms/{id}/resume", post(routes::vms::resume_vm))
         .route("/vms/{id}/snapshot", post(routes::vms::snapshot_vm))
         .route("/vms/{id}/clone", post(routes::vms::clone_vm))
-        // Network routes
-        .route("/networks", get(routes::networks::list_networks))
         .route("/vms/{id}/networks", post(routes::networks::attach_network))
-        // Storage routes
-        .route("/storage/volumes", get(routes::storage::list_volumes))
         .route("/storage/volumes", post(routes::storage::create_volume))
         .route("/vms/{id}/volumes", post(routes::storage::attach_volume))
-        // Metrics routes
+        .route_layer(axum_mw::from_fn(middleware::require_write_access));
+
+    // Read routes - any authenticated user
+    let read_routes = Router::new()
+        .route("/vms", get(routes::vms::list_vms))
+        .route("/vms/{id}", get(routes::vms::get_vm))
+        .route("/networks", get(routes::networks::list_networks))
+        .route("/storage/volumes", get(routes::storage::list_volumes))
         .route("/vms/{id}/metrics", get(routes::metrics::get_vm_metrics))
         .route(
             "/metrics/cluster",
             get(routes::metrics::get_cluster_metrics),
         )
-        // Console routes (WebSocket)
-        .route("/vms/{id}/console", get(routes::console::console_handler))
-        // AI routes
-        .nest("/ai", routes::ai::ai_routes())
-        // Apply auth middleware to all protected routes
+        .route("/vms/{id}/console", get(routes::console::console_handler));
+
+    // AI routes - nested with their own auth
+    let ai_routes = routes::ai::ai_routes();
+
+    // All protected routes require authentication
+    let protected = Router::new()
+        .merge(write_routes)
+        .merge(read_routes)
+        .nest("/ai", ai_routes)
         .route_layer(axum_mw::from_fn_with_state(
             app_state,
             middleware::require_auth,
@@ -204,10 +198,11 @@ async fn readiness_check() -> (StatusCode, Json<serde_json::Value>) {
                 "message": "Connected to Kubernetes API"
             });
         }
-        Err(e) => {
+        Err(_e) => {
+            tracing::warn!("Readiness check: Kubernetes client unavailable: {}", _e);
             checks["checks"]["kubernetes"] = json!({
                 "status": "error",
-                "message": format!("Cannot create Kubernetes client: {}", e)
+                "message": "Kubernetes connectivity check failed"
             });
             checks["status"] = json!("degraded");
         }

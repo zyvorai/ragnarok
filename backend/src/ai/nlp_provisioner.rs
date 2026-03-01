@@ -97,12 +97,12 @@ impl NlpProvisioner {
 
         Ok(CreateVmRequest {
             name,
-            namespace: Some("default".to_string()),
+            namespace: None,
             cpu,
             memory,
             disk,
             image,
-            network: Some("default".to_string()),
+            network: None,
             auto_start: Some(auto_start),
         })
     }
@@ -122,15 +122,19 @@ impl NlpProvisioner {
     }
 
     fn extract_memory(&self, text: &str) -> Option<String> {
+        use std::sync::OnceLock;
         // Look for patterns like "8GB", "16 GB", "4Gi"
-        let patterns = [
-            (r"(\d+)\s*gb", "Gi"),
-            (r"(\d+)\s*gi", "Gi"),
-            (r"(\d+)gb", "Gi"),
-        ];
+        static MEM_PATTERNS: OnceLock<Vec<(regex::Regex, &str)>> = OnceLock::new();
+        let patterns = MEM_PATTERNS.get_or_init(|| {
+            vec![
+                (regex::Regex::new(r"(\d+)\s*gb").unwrap(), "Gi"),
+                (regex::Regex::new(r"(\d+)\s*gi").unwrap(), "Gi"),
+                (regex::Regex::new(r"(\d+)gb").unwrap(), "Gi"),
+            ]
+        });
 
-        for &(pattern, suffix) in &patterns {
-            if let Some(caps) = regex::Regex::new(pattern).ok()?.captures(text) {
+        for (re, suffix) in patterns {
+            if let Some(caps) = re.captures(text) {
                 if let Some(num) = caps.get(1) {
                     return Some(format!("{}{}", num.as_str(), suffix));
                 }

@@ -1,8 +1,17 @@
+export type VmStatus =
+  | "running"
+  | "stopped"
+  | "paused"
+  | "starting"
+  | "stopping"
+  | "failed"
+  | "unknown";
+
 export interface VirtualMachine {
   id: string;
   name: string;
   namespace: string;
-  status: string;
+  status: VmStatus;
   cpu: number;
   memory: string;
   disk: string;
@@ -55,6 +64,7 @@ export interface VmMetrics {
   network_rx_bytes: number;
   network_tx_bytes: number;
   timestamp: string;
+  is_estimated?: boolean;
 }
 
 export interface ClusterMetrics {
@@ -65,6 +75,7 @@ export interface ClusterMetrics {
   cpu_usage_percent: number;
   memory_usage_percent: number;
   timestamp: string;
+  is_estimated?: boolean;
 }
 
 export interface CostReport {
@@ -80,10 +91,12 @@ export interface CostReport {
   };
 }
 
+export type AnomalySeverity = "critical" | "warning" | "info";
+
 export interface Anomaly {
   vm_name: string;
   anomaly_type: string;
-  severity: string;
+  severity: AnomalySeverity;
   description: string;
   recommended_action: string;
   confidence: number;

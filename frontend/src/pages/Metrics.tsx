@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { RefreshCw } from "lucide-react";
 import { getClusterMetrics, getVms, getVmMetrics } from "@/services/api";
 import MetricsChart from "@/components/MetricsChart";
+import { usePolling } from "@/hooks/usePolling";
 import type { ClusterMetrics, VirtualMachine, VmMetrics } from "@/types";
 
 export default function Metrics() {
@@ -25,57 +26,51 @@ export default function Metrics() {
       if (clusterRes.status === "fulfilled") setMetrics(clusterRes.value);
       if (vmRes.status === "fulfilled") {
         setVms(vmRes.value.vms);
-        if (!selectedVm && vmRes.value.vms.length > 0) {
-          setSelectedVm(vmRes.value.vms[0].id);
-        }
+        // Only auto-select first VM if none selected yet
+        setSelectedVm((prev) =>
+          !prev && vmRes.value.vms.length > 0 ? vmRes.value.vms[0].id : prev,
+        );
       }
     } catch {
       setError("Failed to load metrics");
     } finally {
       setLoading(false);
     }
-  }, [selectedVm]);
+  }, []);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
 
-  // Auto-refresh every 15 seconds
-  useEffect(() => {
-    const interval = setInterval(fetchData, 15000);
-    return () => clearInterval(interval);
-  }, [fetchData]);
+  // Auto-refresh every 15 seconds, pausing when tab is hidden
+  usePolling(fetchData, 15000);
 
-  // Load per-VM metrics when selection changes
+  // Load per-VM metrics when selection changes, accumulate real data points
   useEffect(() => {
     if (!selectedVm) return;
+    setChartData([]);
+
     const loadVmMetrics = async () => {
       try {
         const m = await getVmMetrics(selectedVm);
         setVmMetrics(m);
         const now = new Date();
-        const points = Array.from({ length: 8 }, (_, i) => {
-          const time = new Date(now.getTime() - (7 - i) * 60000);
-          return {
-            timestamp: time.toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
-            cpu: Math.max(0, m.cpu_usage_percent + (Math.random() - 0.5) * 8),
-            memory: Math.max(
-              0,
-              (m.memory_usage_bytes / m.memory_total_bytes) * 100 +
-                (Math.random() - 0.5) * 5,
-            ),
-          };
-        });
-        setChartData(points);
+        const point = {
+          timestamp: now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          cpu: m.cpu_usage_percent,
+          memory: m.memory_total_bytes > 0
+            ? (m.memory_usage_bytes / m.memory_total_bytes) * 100
+            : 0,
+        };
+        setChartData((prev) => [...prev.slice(-11), point]);
       } catch {
         setVmMetrics(null);
-        setChartData([]);
       }
     };
+
     loadVmMetrics();
+    const interval = setInterval(loadVmMetrics, 15000);
+    return () => clearInterval(interval);
   }, [selectedVm]);
 
   const formatBytes = (bytes: number) => {

@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Server, Activity, HardDrive, Network, RefreshCw } from "lucide-react";
 import { getClusterMetrics, getVms } from "@/services/api";
+import { usePolling } from "@/hooks/usePolling";
+import { getStatusDotColor } from "@/utils/vm";
 import type { ClusterMetrics, VirtualMachine } from "@/types";
 
 export default function Dashboard() {
@@ -10,18 +12,21 @@ export default function Dashboard() {
   const [error, setError] = useState<string | null>(null);
 
   const loadDashboard = useCallback(async () => {
-    try {
-      const [clusterMetrics, vmList] = await Promise.allSettled([
-        getClusterMetrics(),
-        getVms(),
-      ]);
-      if (clusterMetrics.status === "fulfilled")
-        setMetrics(clusterMetrics.value);
-      if (vmList.status === "fulfilled")
-        setRecentVms(vmList.value.vms.slice(0, 8));
-      setError(null);
-    } catch {
+    const [clusterMetrics, vmList] = await Promise.allSettled([
+      getClusterMetrics(),
+      getVms(),
+    ]);
+    if (clusterMetrics.status === "fulfilled") {
+      setMetrics(clusterMetrics.value);
+    }
+    if (vmList.status === "fulfilled") {
+      setRecentVms(vmList.value.vms.slice(0, 8));
+    }
+    // Show error only if both calls failed
+    if (clusterMetrics.status === "rejected" && vmList.status === "rejected") {
       setError("Failed to load dashboard data");
+    } else {
+      setError(null);
     }
   }, []);
 
@@ -29,11 +34,8 @@ export default function Dashboard() {
     loadDashboard();
   }, [loadDashboard]);
 
-  // Auto-refresh every 15 seconds
-  useEffect(() => {
-    const interval = setInterval(loadDashboard, 15000);
-    return () => clearInterval(interval);
-  }, [loadDashboard]);
+  // Auto-refresh every 15 seconds, pausing when tab is hidden
+  usePolling(loadDashboard, 15000);
 
   const stats = [
     {
@@ -133,15 +135,7 @@ export default function Dashboard() {
                 className="flex items-center gap-3 p-3 bg-slate-700/50 rounded hover:bg-slate-700 transition-colors"
               >
                 <div
-                  className={`h-2 w-2 rounded-full ${
-                    vm.status === "running"
-                      ? "bg-green-500"
-                      : vm.status === "stopped"
-                        ? "bg-slate-500"
-                        : vm.status === "failed"
-                          ? "bg-red-500"
-                          : "bg-blue-500"
-                  }`}
+                  className={`h-2 w-2 rounded-full ${getStatusDotColor(vm.status)}`}
                 />
                 <span className="text-slate-300 font-medium">{vm.name}</span>
                 <span className="text-slate-500 text-sm capitalize">

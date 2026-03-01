@@ -12,6 +12,9 @@ pub struct VmMetrics {
     pub network_rx_bytes: u64,
     pub network_tx_bytes: u64,
     pub timestamp: DateTime<Utc>,
+    /// True when real metrics are unavailable and estimated values are returned
+    #[serde(default)]
+    pub is_estimated: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -23,12 +26,8 @@ pub struct ClusterMetrics {
     pub cpu_usage_percent: f64,
     pub memory_usage_percent: f64,
     pub timestamp: DateTime<Utc>,
+    /// True when real metrics are unavailable and estimated values are returned
+    #[serde(default)]
+    pub is_estimated: bool,
 }
 
-#[derive(Debug, Deserialize)]
-#[allow(dead_code)]
-pub struct MetricsQuery {
-    pub start: Option<DateTime<Utc>>,
-    pub end: Option<DateTime<Utc>>,
-    pub step: Option<String>,
-}

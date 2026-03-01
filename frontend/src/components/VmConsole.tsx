@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { Terminal } from "xterm";
 import { FitAddon } from "xterm-addon-fit";
 import { WebLinksAddon } from "xterm-addon-web-links";
 import "xterm/css/xterm.css";
+
+const AUTH_STORAGE_KEY = "kubevm-auth";
 
 interface VmConsoleProps {
   vmId: string;
@@ -12,9 +14,13 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
   const terminalRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  const disposableRef = useRef<{ dispose: () => void } | null>(null);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Incrementing key to trigger reconnect via useEffect
+  const [connectKey, setConnectKey] = useState(0);
 
+  // Initialize terminal once
   useEffect(() => {
     if (!terminalRef.current) return;
 
@@ -47,6 +53,7 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
     };
   }, []);
 
+  // Connect/reconnect WebSocket whenever vmId or connectKey changes
   useEffect(() => {
     const term = termRef.current;
     if (!term) return;
@@ -55,8 +62,7 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
 
     const wsUrl = `${import.meta.env.VITE_WS_URL || "ws://localhost:8080"}/api/v1/vms/${vmId}/console?type=serial`;
 
-    // Add auth token to WebSocket URL via protocol header
-    const stored = localStorage.getItem("kubevm-auth");
+    const stored = localStorage.getItem(AUTH_STORAGE_KEY);
     let token = "";
     if (stored) {
       try {
@@ -66,7 +72,10 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
       }
     }
 
-    const ws = new WebSocket(wsUrl, token ? [`base64url.bearer.authorization.k8s.io.${btoa(token)}`] : []);
+    const ws = new WebSocket(
+      wsUrl,
+      token ? [`base64url.bearer.authorization.k8s.io.${btoa(token)}`] : [],
+    );
     ws.binaryType = "arraybuffer";
     wsRef.current = ws;
 
@@ -76,7 +85,6 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
 
     ws.onmessage = (event) => {
       if (typeof event.data === "string") {
-        // JSON status messages from our proxy
         try {
           const msg = JSON.parse(event.data);
           if (msg.status === "connected") {
@@ -89,11 +97,9 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
             term.writeln(`\x1b[31mError: ${msg.message}\x1b[0m`);
           }
         } catch {
-          // Plain text from console
           term.write(event.data);
         }
       } else if (event.data instanceof ArrayBuffer) {
-        // Binary data from KubeVirt console
         const bytes = new Uint8Array(event.data);
         const text = new TextDecoder().decode(bytes);
         term.write(text);
@@ -113,78 +119,29 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
       setConnected(false);
     };
 
-    // Send terminal input to WebSocket
+    // Clean up previous listener before adding a new one
+    disposableRef.current?.dispose();
     const disposable = term.onData((data) => {
       if (ws.readyState === WebSocket.OPEN) {
         ws.send(data);
       }
     });
+    disposableRef.current = disposable;
 
     return () => {
       disposable.dispose();
+      disposableRef.current = null;
       ws.close();
       wsRef.current = null;
     };
-  }, [vmId]);
+  }, [vmId, connectKey]);
 
-  const handleReconnect = () => {
+  const handleReconnect = useCallback(() => {
     setError(null);
-    // Force re-mount by toggling a key - just close and reopen
     wsRef.current?.close();
     termRef.current?.clear();
-    // Trigger the effect again
-    const term = termRef.current;
-    if (!term) return;
-
-    term.writeln("Reconnecting...");
-    const wsUrl = `${import.meta.env.VITE_WS_URL || "ws://localhost:8080"}/api/v1/vms/${vmId}/console?type=serial`;
-    const stored = localStorage.getItem("kubevm-auth");
-    let token = "";
-    if (stored) {
-      try {
-        token = JSON.parse(stored).state?.token || "";
-      } catch {
-        // ignore
-      }
-    }
-
-    const ws = new WebSocket(wsUrl, token ? [`base64url.bearer.authorization.k8s.io.${btoa(token)}`] : []);
-    ws.binaryType = "arraybuffer";
-    wsRef.current = ws;
-
-    ws.onopen = () => term.writeln("\x1b[32mReconnected\x1b[0m");
-    ws.onmessage = (event) => {
-      if (typeof event.data === "string") {
-        try {
-          const msg = JSON.parse(event.data);
-          if (msg.status === "connected") {
-            setConnected(true);
-            setError(null);
-            term.writeln(`\x1b[32mConsole ready: ${msg.vm}\x1b[0m\r\n`);
-          } else if (msg.status === "error") {
-            setError(msg.message);
-            term.writeln(`\x1b[31mError: ${msg.message}\x1b[0m`);
-          }
-        } catch {
-          term.write(event.data);
-        }
-      } else if (event.data instanceof ArrayBuffer) {
-        term.write(new TextDecoder().decode(new Uint8Array(event.data)));
-      }
-    };
-    ws.onerror = () => {
-      setConnected(false);
-      setError("Connection error");
-    };
-    ws.onclose = () => setConnected(false);
-
-    const disposable = term.onData((data) => {
-      if (ws.readyState === WebSocket.OPEN) ws.send(data);
-    });
-
-    // Store disposable for cleanup
-    return () => disposable.dispose();
-  };
+    setConnectKey((k) => k + 1);
+  }, []);
 
   return (
     <div className="bg-slate-800 rounded-lg border border-slate-700 overflow-hidden">
@@ -193,6 +150,7 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
           <span className="text-white font-medium">Console</span>
           <span
             className={`h-2 w-2 rounded-full ${connected ? "bg-green-500" : "bg-red-500"}`}
+            aria-label={connected ? "Connected" : "Disconnected"}
           />
           <span className="text-xs text-slate-400">
             {connected ? "Connected" : "Disconnected"}
@@ -200,7 +158,9 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
         </div>
         <div className="flex items-center gap-2">
           {error && (
-            <span className="text-xs text-red-400">{error}</span>
+            <span className="text-xs text-red-400" role="alert">
+              {error}
+            </span>
           )}
           {!connected && (
             <button

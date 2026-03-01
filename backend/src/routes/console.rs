@@ -28,13 +28,13 @@ pub async fn console_handler(
 ) -> Response {
     info!("WebSocket console connection requested for VM: {id}");
 
-    let (namespace, name) = if let Some((ns, vm_name)) = id.split_once('/') {
-        (ns.to_string(), vm_name.to_string())
-    } else {
-        (
-            state.config.default_namespace.clone(),
-            id.clone(),
-        )
+    let (namespace, name) = match crate::routes::parse_vm_id(&id, &state.config.default_namespace) {
+        Ok(parsed) => parsed,
+        Err(_) => {
+            return ws.on_upgrade(|socket| async {
+                send_error_and_close(socket, "Invalid VM identifier").await;
+            });
+        }
     };
 
     let console_type = match query.console_type.as_deref() {

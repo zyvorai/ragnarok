@@ -14,7 +14,10 @@ const features = [
     description:
       "Create VMs using plain English. Just describe what you want and AI converts it to specifications.",
     stat: "85-95% accuracy",
-    color: "purple",
+    borderColor: "border-purple-200",
+    bgColor: "bg-purple-50",
+    iconColor: "text-purple-600",
+    statColor: "text-purple-600",
   },
   {
     icon: Zap,
@@ -22,7 +25,10 @@ const features = [
     description:
       "ML-based analysis of usage patterns with intelligent CPU/memory optimization recommendations.",
     stat: "90% accuracy | 35% better utilization",
-    color: "blue",
+    borderColor: "border-blue-200",
+    bgColor: "bg-blue-50",
+    iconColor: "text-blue-600",
+    statColor: "text-blue-600",
   },
   {
     icon: AlertTriangle,
@@ -30,7 +36,10 @@ const features = [
     description:
       "Proactive detection of CPU spikes, memory leaks, and performance issues before they cause problems.",
     stat: "88% accuracy | 2 hours early warning",
-    color: "yellow",
+    borderColor: "border-yellow-200",
+    bgColor: "bg-yellow-50",
+    iconColor: "text-yellow-600",
+    statColor: "text-yellow-600",
   },
   {
     icon: DollarSign,
@@ -38,7 +47,10 @@ const features = [
     description:
       "AI-driven cost analysis, waste detection, and savings recommendations with ROI calculation.",
     stat: "40% average cost reduction",
-    color: "green",
+    borderColor: "border-green-200",
+    bgColor: "bg-green-50",
+    iconColor: "text-green-600",
+    statColor: "text-green-600",
   },
   {
     icon: Shield,
@@ -46,7 +58,10 @@ const features = [
     description:
       "Self-healing infrastructure that automatically fixes crashes, OOM errors, and resource issues.",
     stat: "91% success rate | <500ms response",
-    color: "red",
+    borderColor: "border-red-200",
+    bgColor: "bg-red-50",
+    iconColor: "text-red-600",
+    statColor: "text-red-600",
   },
   {
     icon: TrendingUp,
@@ -54,14 +69,17 @@ const features = [
     description:
       "ML-powered forecasting that scales resources BEFORE traffic spikes occur using time series analysis.",
     stat: "87% accuracy | 24h ahead prediction",
-    color: "indigo",
+    borderColor: "border-indigo-200",
+    bgColor: "bg-indigo-50",
+    iconColor: "text-indigo-600",
+    statColor: "text-indigo-600",
   },
 ];
 
 export default function AiOverviewTab() {
   return (
     <div>
-      <h2 className="text-xl font-bold text-gray-900 mb-4">
+      <h2 className="text-xl font-bold text-white mb-4">
         AI Features Overview
       </h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -70,12 +88,12 @@ export default function AiOverviewTab() {
           return (
             <div
               key={f.title}
-              className={`border border-${f.color}-200 rounded-lg p-6 bg-${f.color}-50`}
+              className={`border ${f.borderColor} rounded-lg p-6 ${f.bgColor}`}
             >
-              <Icon className={`h-8 w-8 text-${f.color}-600 mb-3`} />
+              <Icon className={`h-8 w-8 ${f.iconColor} mb-3`} />
               <h3 className="font-bold text-lg mb-2">{f.title}</h3>
-              <p className="text-gray-600 text-sm mb-3">{f.description}</p>
-              <p className={`text-xs text-${f.color}-600 font-medium`}>
+              <p className="text-slate-400 text-sm mb-3">{f.description}</p>
+              <p className={`text-xs ${f.statColor} font-medium`}>
                 {f.stat}
               </p>
             </div>

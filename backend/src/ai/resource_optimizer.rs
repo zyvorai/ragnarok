@@ -48,19 +48,19 @@ impl ResourceOptimizer {
         Ok(recommendation)
     }
 
-    /// Get batch recommendations for all VMs
+    /// Get batch recommendations for all VMs (parallelized)
     pub async fn get_cluster_recommendations(
         &self,
         vms: Vec<VirtualMachine>,
         metrics_service: &MetricsService,
     ) -> Result<Vec<ResourceRecommendation>> {
-        let mut recommendations = Vec::new();
+        let futures: Vec<_> = vms
+            .iter()
+            .map(|vm| self.analyze_and_recommend(vm, metrics_service))
+            .collect();
 
-        for vm in vms {
-            if let Ok(rec) = self.analyze_and_recommend(&vm, metrics_service).await {
-                recommendations.push(rec);
-            }
-        }
+        let results = futures_util::future::join_all(futures).await;
+        let mut recommendations: Vec<_> = results.into_iter().filter_map(|r| r.ok()).collect();
 
         recommendations.sort_by(|a, b| {
             b.potential_savings

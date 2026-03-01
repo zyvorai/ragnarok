@@ -49,8 +49,15 @@ impl std::error::Error for AppError {}
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
+        // Log the full error details server-side
+        tracing::error!("Request error: {}", self);
+
         let (status, error_message, error_code) = match &self {
-            AppError::KubeError(e) => (StatusCode::BAD_GATEWAY, e.to_string(), "KUBE_ERROR"),
+            AppError::KubeError(_) => (
+                StatusCode::BAD_GATEWAY,
+                "Kubernetes operation failed".to_string(),
+                "KUBE_ERROR",
+            ),
             AppError::VirtError(msg) => (StatusCode::BAD_REQUEST, msg.clone(), "VIRT_ERROR"),
             AppError::DatabaseError(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
@@ -63,14 +70,14 @@ impl IntoResponse for AppError {
             }
             AppError::AuthError(msg) => (StatusCode::UNAUTHORIZED, msg.clone(), "AUTH_ERROR"),
             AppError::Forbidden(msg) => (StatusCode::FORBIDDEN, msg.clone(), "FORBIDDEN"),
-            AppError::Internal(msg) => (
+            AppError::Internal(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
-                msg.clone(),
+                "An internal error occurred".to_string(),
                 "INTERNAL_ERROR",
             ),
-            AppError::ConfigError(msg) => (
+            AppError::ConfigError(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
-                msg.clone(),
+                "Service configuration error".to_string(),
                 "CONFIG_ERROR",
             ),
         };

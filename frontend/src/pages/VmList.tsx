@@ -4,6 +4,8 @@ import { Play, Square, Trash2, RefreshCw, Search } from "lucide-react";
 import { getVms, startVm, stopVm, deleteVm } from "@/services/api";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { useToastStore } from "@/stores/toast";
+import { usePolling } from "@/hooks/usePolling";
+import { getStatusDotColor } from "@/utils/vm";
 import type { VirtualMachine } from "@/types";
 
 const STATUS_FILTERS = ["all", "running", "stopped", "starting", "failed"] as const;
@@ -23,17 +25,17 @@ export default function VmList() {
     fetchVms();
   }, []);
 
-  // Auto-refresh every 10 seconds
-  useEffect(() => {
-    const interval = setInterval(() => {
+  // Auto-refresh every 10 seconds, pausing when tab is hidden
+  usePolling(
+    () => {
       if (!actionLoading) {
         getVms()
           .then((data) => setVms(data.vms))
           .catch(() => {});
       }
-    }, 10000);
-    return () => clearInterval(interval);
-  }, [actionLoading]);
+    },
+    10000,
+  );
 
   const fetchVms = async () => {
     try {
@@ -113,20 +115,6 @@ export default function VmList() {
     }
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status.toLowerCase()) {
-      case "running":
-        return "bg-green-500";
-      case "stopped":
-        return "bg-slate-500";
-      case "starting":
-        return "bg-blue-500";
-      case "failed":
-        return "bg-red-500";
-      default:
-        return "bg-slate-500";
-    }
-  };
 
   if (loading) {
     return (
@@ -279,7 +267,7 @@ export default function VmList() {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className="flex items-center gap-2">
                       <span
-                        className={`h-2 w-2 rounded-full ${getStatusColor(vm.status)}`}
+                        className={`h-2 w-2 rounded-full ${getStatusDotColor(vm.status)}`}
                       />
                       <span className="text-slate-300 capitalize">
                         {vm.status}

@@ -7,12 +7,13 @@ services:
       dockerfile: Dockerfile
     ports:
       - "8080:8080"
+    env_file:
+      - .env
     environment:
       - RUST_LOG=info,kubevm_studio_backend=debug
       - ENVIRONMENT=development
       - PORT=8080
-      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/kubevm
-      - JWT_SECRET=dev-secret-change-in-production
+      - DATABASE_URL=postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-kubevm}
       - TOKEN_EXPIRY=3600
       - DEFAULT_NAMESPACE=default
       - CORS_ORIGINS=http://localhost:3000
@@ -35,9 +36,9 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
-      - POSTGRES_DB=kubevm
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - POSTGRES_DB=${POSTGRES_DB:-kubevm}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:

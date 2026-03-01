@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Plus, RefreshCw } from "lucide-react";
 import { getVolumes, createVolume } from "@/services/api";
 import type { Volume } from "@/types";
@@ -14,11 +14,7 @@ export default function Storage() {
     storage_class: "standard",
   });
 
-  useEffect(() => {
-    fetchVolumes();
-  }, []);
-
-  const fetchVolumes = async () => {
+  const fetchVolumes = useCallback(async () => {
     try {
       setError(null);
       const data = await getVolumes();
@@ -28,7 +24,11 @@ export default function Storage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchVolumes();
+  }, [fetchVolumes]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,10 +90,11 @@ export default function Storage() {
           </h3>
           <form onSubmit={handleCreate} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-1">
+              <label htmlFor="vol-name" className="block text-sm font-medium text-slate-300 mb-1">
                 Name
               </label>
               <input
+                id="vol-name"
                 type="text"
                 value={newVolume.name}
                 onChange={(e) =>
@@ -106,10 +107,11 @@ export default function Storage() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-1">
+                <label htmlFor="vol-size" className="block text-sm font-medium text-slate-300 mb-1">
                   Size
                 </label>
                 <select
+                  id="vol-size"
                   value={newVolume.size}
                   onChange={(e) =>
                     setNewVolume({ ...newVolume, size: e.target.value })
@@ -125,10 +127,11 @@ export default function Storage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-1">
+                <label htmlFor="vol-class" className="block text-sm font-medium text-slate-300 mb-1">
                   Storage Class
                 </label>
                 <select
+                  id="vol-class"
                   value={newVolume.storage_class}
                   onChange={(e) =>
                     setNewVolume({

@@ -61,12 +61,8 @@ pub fn ai_routes() -> Router<crate::AppState> {
         .route("/predict/cluster-plan", get(get_cluster_scaling_plan))
 }
 
-fn parse_vm_path(path: &str, default_ns: &str) -> (String, String) {
-    if let Some((ns, name)) = path.split_once('/') {
-        (ns.to_string(), name.to_string())
-    } else {
-        (default_ns.to_string(), path.to_string())
-    }
+fn parse_vm_path(path: &str, default_ns: &str) -> crate::error::Result<(String, String)> {
+    crate::routes::parse_vm_id(path, default_ns)
 }
 
 // ==================== NLP ====================
@@ -106,7 +102,7 @@ async fn get_vm_recommendations(
     State(s): State<crate::AppState>,
     Path(vm_name): Path<String>,
 ) -> Result<Json<serde_json::Value>> {
-    let (namespace, name) = parse_vm_path(&vm_name, &s.config.default_namespace);
+    let (namespace, name) = parse_vm_path(&vm_name, &s.config.default_namespace)?;
     let vm = s.vm_service.get_vm(&namespace, &name).await?;
     let rec = s
         .ai_state
@@ -142,15 +138,48 @@ pub struct ApplyRecommendationRequest {
 }
 
 async fn apply_recommendation(
-    State(_s): State<crate::AppState>,
+    State(s): State<crate::AppState>,
     Json(payload): Json<ApplyRecommendationRequest>,
 ) -> Result<Json<serde_json::Value>> {
+    let (namespace, name) = parse_vm_path(&payload.vm_name, &s.config.default_namespace)?;
+
+    // Validate inputs
+    if payload.new_cpu == 0 || payload.new_cpu > 64 {
+        return Err(AppError::ValidationError(
+            "CPU must be between 1 and 64".to_string(),
+        ));
+    }
+
+    // Update the VM spec with new resource allocation
+    let client = s.vm_service.client().clone();
+    let api: kube::Api<crate::kube::virt::VirtualMachine> =
+        kube::Api::namespaced(client, &namespace);
+    let mut vm = api.get(&name).await.map_err(|e| {
+        AppError::NotFound(format!("VM {}/{} not found: {}", namespace, name, e))
+    })?;
+
+    vm.spec.template.spec.domain.resources.requests.cpu = payload.new_cpu.to_string();
+    vm.spec.template.spec.domain.resources.requests.memory = payload.new_memory.clone();
+
+    api.replace(&name, &kube::api::PostParams::default(), &vm)
+        .await?;
+
+    tracing::info!(
+        "Applied recommendation: {}/{} scaled to {} CPU, {} memory",
+        namespace,
+        name,
+        payload.new_cpu,
+        payload.new_memory
+    );
+
     Ok(Json(serde_json::json!({
         "success": true,
         "message": format!(
             "VM {} scaled to {} cores and {} memory",
             payload.vm_name, payload.new_cpu, payload.new_memory
         ),
+        "namespace": namespace,
+        "name": name,
     })))
 }
 
@@ -211,7 +240,7 @@ async fn analyze_vm_cost(
     State(s): State<crate::AppState>,
     Path(vm_name): Path<String>,
 ) -> Result<Json<serde_json::Value>> {
-    let (namespace, name) = parse_vm_path(&vm_name, &s.config.default_namespace);
+    let (namespace, name) = parse_vm_path(&vm_name, &s.config.default_namespace)?;
     let vm = s.vm_service.get_vm(&namespace, &name).await?;
     let memory_gb = crate::ai::resource_optimizer::parse_memory(&vm.memory);
     let disk_gb = crate::ai::resource_optimizer::parse_memory(&vm.disk);
@@ -260,7 +289,7 @@ async fn trigger_auto_heal(
     State(s): State<crate::AppState>,
     Path(vm_name): Path<String>,
 ) -> Result<Json<serde_json::Value>> {
-    let (namespace, name) = parse_vm_path(&vm_name, &s.config.default_namespace);
+    let (namespace, name) = parse_vm_path(&vm_name, &s.config.default_namespace)?;
     let actions = s
         .ai_state
         .auto_healer
@@ -303,16 +332,52 @@ pub struct ExecuteScalingRequest {
 }
 
 async fn execute_predictive_scaling(
-    State(_s): State<crate::AppState>,
+    State(s): State<crate::AppState>,
     Json(payload): Json<ExecuteScalingRequest>,
 ) -> Result<Json<serde_json::Value>> {
+    let (namespace, name) = parse_vm_path(&payload.vm_name, &s.config.default_namespace)?;
+
+    if payload.new_cpu == 0 || payload.new_cpu > 64 {
+        return Err(AppError::ValidationError(
+            "CPU must be between 1 and 64".to_string(),
+        ));
+    }
+    if payload.new_memory_gi <= 0.0 || payload.new_memory_gi > 64.0 {
+        return Err(AppError::ValidationError(
+            "Memory must be between 0 and 64 Gi".to_string(),
+        ));
+    }
+
+    let client = s.vm_service.client().clone();
+    let api: kube::Api<crate::kube::virt::VirtualMachine> =
+        kube::Api::namespaced(client, &namespace);
+    let mut vm = api.get(&name).await.map_err(|e| {
+        AppError::NotFound(format!("VM {}/{} not found: {}", namespace, name, e))
+    })?;
+
+    vm.spec.template.spec.domain.resources.requests.cpu = payload.new_cpu.to_string();
+    vm.spec.template.spec.domain.resources.requests.memory =
+        format!("{}Gi", payload.new_memory_gi);
+
+    api.replace(&name, &kube::api::PostParams::default(), &vm)
+        .await?;
+
+    tracing::info!(
+        "Predictive scaling applied: {}/{} scaled to {} CPU, {}Gi memory",
+        namespace,
+        name,
+        payload.new_cpu,
+        payload.new_memory_gi
+    );
+
     Ok(Json(serde_json::json!({
         "success": true,
         "message": format!(
             "VM {} scaled to {} cores and {}Gi memory",
             payload.vm_name, payload.new_cpu, payload.new_memory_gi
         ),
-        "vm_name": payload.vm_name,
+        "namespace": namespace,
+        "name": name,
         "new_cpu": payload.new_cpu,
         "new_memory_gi": payload.new_memory_gi,
     })))

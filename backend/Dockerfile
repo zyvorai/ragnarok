@@ -1,5 +1,5 @@
 # Multi-stage build for optimal image size
-FROM rust:latest as builder
+FROM rust:1.83-bookworm as builder
 
 WORKDIR /app
 

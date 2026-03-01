@@ -8,11 +8,13 @@ import type {
   VmMetrics,
   ClusterMetrics,
 } from "@/types";
+import { AUTH_STORAGE_KEY } from "@/stores/auth";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 
 const api = axios.create({
   baseURL: `${API_URL}/api/v1`,
+  timeout: 30000,
   headers: {
     "Content-Type": "application/json",
   },
@@ -20,7 +22,7 @@ const api = axios.create({
 
 // Inject auth token into every request
 api.interceptors.request.use((config) => {
-  const stored = localStorage.getItem("kubevm-auth");
+  const stored = localStorage.getItem(AUTH_STORAGE_KEY);
   if (stored) {
     try {
       const { state } = JSON.parse(stored);
@@ -56,10 +58,15 @@ api.interceptors.response.use(
 
     if (error.response?.status === 401 && !originalRequest._retry) {
       // Try to refresh the token
-      const stored = localStorage.getItem("kubevm-auth");
-      const refreshToken = stored
-        ? JSON.parse(stored).state?.refreshToken
-        : null;
+      const stored = localStorage.getItem(AUTH_STORAGE_KEY);
+      let refreshToken: string | null = null;
+      if (stored) {
+        try {
+          refreshToken = JSON.parse(stored).state?.refreshToken ?? null;
+        } catch {
+          // Corrupted storage
+        }
+      }
 
       if (refreshToken && !originalRequest.url?.includes("/auth/")) {
         if (isRefreshing) {
@@ -85,16 +92,16 @@ api.interceptors.response.use(
           const newToken = res.data.token;
 
           // Update stored token
-          const current = JSON.parse(stored!);
+          const current = JSON.parse(stored ?? "{}");
           current.state.token = newToken;
-          localStorage.setItem("kubevm-auth", JSON.stringify(current));
+          localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(current));
 
           originalRequest.headers.Authorization = `Bearer ${newToken}`;
           processQueue(null, newToken);
           return api(originalRequest);
         } catch {
           processQueue(error, null);
-          localStorage.removeItem("kubevm-auth");
+          localStorage.removeItem(AUTH_STORAGE_KEY);
           if (window.location.pathname !== "/login") {
             window.location.href = "/login";
           }
@@ -103,7 +110,7 @@ api.interceptors.response.use(
         }
       } else {
         // No refresh token available
-        localStorage.removeItem("kubevm-auth");
+        localStorage.removeItem(AUTH_STORAGE_KEY);
         if (window.location.pathname !== "/login") {
           window.location.href = "/login";
         }

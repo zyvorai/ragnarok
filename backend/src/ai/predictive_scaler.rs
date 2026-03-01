@@ -21,25 +21,6 @@ pub struct ResourceAllocation {
     pub memory_gi: f64,
 }
 
-#[allow(dead_code)]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ScalingEvent {
-    pub vm_name: String,
-    pub event_type: ScalingEventType,
-    pub from_resources: ResourceAllocation,
-    pub to_resources: ResourceAllocation,
-    pub reason: String,
-    pub executed_at: chrono::DateTime<chrono::Utc>,
-}
-
-#[allow(dead_code)]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ScalingEventType {
-    ScaleUp,
-    ScaleDown,
-    NoAction,
-}
 
 pub struct PredictiveScaler {
     forecast_hours: u32,
@@ -147,7 +128,7 @@ impl PredictiveScaler {
         recommended
     }
 
-    /// Get scaling plan for all VMs in the cluster
+    /// Get scaling plan for all VMs in the cluster (parallelized)
     pub async fn get_cluster_scaling_plan(
         &self,
         vm_names: &[String],
@@ -155,12 +136,13 @@ impl PredictiveScaler {
     ) -> Result<Vec<ScalingPrediction>> {
         info!("Generating cluster-wide scaling plan for {} VMs", vm_names.len());
 
-        let mut predictions = Vec::new();
-        for name in vm_names {
-            if let Ok(prediction) = self.predict_scaling_needs(name, metrics_service).await {
-                predictions.push(prediction);
-            }
-        }
+        let futures: Vec<_> = vm_names
+            .iter()
+            .map(|name| self.predict_scaling_needs(name, metrics_service))
+            .collect();
+
+        let results = futures_util::future::join_all(futures).await;
+        let predictions: Vec<_> = results.into_iter().filter_map(|r| r.ok()).collect();
 
         Ok(predictions)
     }

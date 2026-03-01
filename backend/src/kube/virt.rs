@@ -102,7 +102,6 @@ pub struct Volume {
 
 /// Helper enum for creating volumes with typed sources
 #[derive(Clone, Debug)]
-#[allow(dead_code)]
 pub enum VolumeSource {
     ContainerDisk(ContainerDisk),
     PersistentVolumeClaim(PersistentVolumeClaimSource),

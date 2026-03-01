@@ -31,6 +31,11 @@ impl VmService {
         Ok(Self { client })
     }
 
+    /// Access the underlying Kubernetes client for reuse.
+    pub fn client(&self) -> &Client {
+        &self.client
+    }
+
     /// List all VMs across all namespaces (or specific namespace)
     pub async fn list_vms(&self, namespace: Option<&str>) -> Result<Vec<VirtualMachine>> {
         let ns = namespace.unwrap_or("default");
@@ -38,11 +43,13 @@ impl VmService {
 
         let kube_vms = virt::list_vms(self.client.clone(), ns).await?;
 
-        let mut vms = Vec::new();
-        for kube_vm in kube_vms {
-            let vm = self.convert_vm_with_vmi(kube_vm, ns).await;
-            vms.push(vm);
-        }
+        // Fetch VMI details in parallel instead of sequentially (avoids N+1)
+        let futures: Vec<_> = kube_vms
+            .into_iter()
+            .map(|kube_vm| self.convert_vm_with_vmi(kube_vm, ns))
+            .collect();
+
+        let vms = futures_util::future::join_all(futures).await;
 
         Ok(vms)
     }
@@ -56,12 +63,12 @@ impl VmService {
         Ok(self.convert_vm_with_vmi(kube_vm, namespace).await)
     }
 
-    /// Create a new VM
-    pub async fn create_vm(&self, req: CreateVmRequest) -> Result<VirtualMachine> {
+    /// Create a new VM. Namespace must be provided (routes fill in config default).
+    pub async fn create_vm(&self, req: CreateVmRequest, default_namespace: &str) -> Result<VirtualMachine> {
         let namespace = req
             .namespace
             .clone()
-            .unwrap_or_else(|| "default".to_string());
+            .unwrap_or_else(|| default_namespace.to_string());
         info!("Creating VM: {}/{}", namespace, req.name);
 
         // Validate request
@@ -90,12 +97,13 @@ impl VmService {
         Ok(())
     }
 
-    /// Restart a VM
+    /// Restart a VM by setting running to false then true in a single update cycle.
     pub async fn restart_vm(&self, namespace: &str, name: &str) -> Result<()> {
         info!("Restarting VM: {}/{}", namespace, name);
-        self.stop_vm(namespace, name, false).await?;
-        tokio::time::sleep(tokio::time::Duration::from_secs(2)).await;
-        self.start_vm(namespace, name).await?;
+        // Stop and immediately start - KubeVirt handles the sequencing internally
+        // when the spec.running transitions from true -> false -> true
+        virt::stop_vm(self.client.clone(), namespace, name).await?;
+        virt::start_vm(self.client.clone(), namespace, name).await?;
         Ok(())
     }
 
@@ -213,6 +221,30 @@ impl VmService {
         if !memory_regex().is_match(&req.memory) {
             return Err(AppError::ValidationError(
                 "Memory must be in format like '4Gi', '512Mi', etc.".to_string(),
+            ));
+        }
+
+        if req.disk.is_empty() {
+            return Err(AppError::ValidationError(
+                "Disk size cannot be empty".to_string(),
+            ));
+        }
+
+        if !memory_regex().is_match(&req.disk) {
+            return Err(AppError::ValidationError(
+                "Disk size must be in format like '20Gi', '100Gi', etc.".to_string(),
+            ));
+        }
+
+        if req.image.is_empty() {
+            return Err(AppError::ValidationError(
+                "Image cannot be empty".to_string(),
+            ));
+        }
+
+        if req.image.len() > 255 {
+            return Err(AppError::ValidationError(
+                "Image reference must be 255 characters or fewer".to_string(),
             ));
         }
 

@@ -1,0 +1,32 @@
+import type { Network } from "@/types";
+
+interface VmNetworkTabProps {
+  networks: Network[];
+}
+
+export default function VmNetworkTab({ networks }: VmNetworkTabProps) {
+  return (
+    <div className="bg-slate-800 rounded-lg p-6 border border-slate-700">
+      <h3 className="text-lg font-semibold text-white mb-4">Networks</h3>
+      {networks.length === 0 ? (
+        <p className="text-slate-400">No networks available</p>
+      ) : (
+        <div className="space-y-3">
+          {networks.map((net) => (
+            <div
+              key={net.name}
+              className="flex items-center justify-between p-3 bg-slate-700/50 rounded"
+            >
+              <div>
+                <p className="text-white font-medium">{net.name}</p>
+                <p className="text-slate-400 text-sm">
+                  {net.network_type} {net.cidr && `- ${net.cidr}`}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -6,14 +6,17 @@ use serde_json::{json, Value};
 
 use crate::error::AppError;
 use crate::models::{AttachNetworkRequest, Network};
+use crate::routes::parse_vm_id;
 use crate::AppState;
 
 /// List all available networks
 pub async fn list_networks(State(state): State<AppState>) -> Result<Json<Vec<Network>>, AppError> {
     tracing::info!("Listing networks");
 
-    // List networks from default namespace (could be made configurable)
-    let networks = state.network_service.list_networks(Some("default")).await?;
+    let networks = state
+        .network_service
+        .list_networks(Some(&state.config.default_namespace))
+        .await?;
 
     Ok(Json(networks))
 }
@@ -26,12 +29,7 @@ pub async fn attach_network(
 ) -> Result<Json<Value>, AppError> {
     tracing::info!("Attaching network {} to VM {}", payload.network_name, id);
 
-    // Parse VM ID (namespace/name or just name)
-    let (namespace, name) = if let Some((ns, vm_name)) = id.split_once('/') {
-        (ns.to_string(), vm_name.to_string())
-    } else {
-        ("default".to_string(), id.clone())
-    };
+    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
 
     state
         .network_service

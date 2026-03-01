@@ -11,20 +11,20 @@ import {
 } from "lucide-react";
 import { useAuthStore } from "@/stores/auth";
 
+const navigation = [
+  { name: "Dashboard", href: "/", icon: BarChart3 },
+  { name: "Virtual Machines", href: "/vms", icon: Server },
+  { name: "AI Intelligence", href: "/ai", icon: Brain },
+  { name: "Networks", href: "/networks", icon: Network },
+  { name: "Storage", href: "/storage", icon: HardDrive },
+  { name: "Metrics", href: "/metrics", icon: BarChart3 },
+] as const;
+
 export default function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
-
-  const navigation = [
-    { name: "Dashboard", href: "/", icon: BarChart3 },
-    { name: "Virtual Machines", href: "/vms", icon: Server },
-    { name: "AI Intelligence", href: "/ai", icon: Brain },
-    { name: "Networks", href: "/networks", icon: Network },
-    { name: "Storage", href: "/storage", icon: HardDrive },
-    { name: "Metrics", href: "/metrics", icon: BarChart3 },
-  ];
 
   const isActive = (href: string) => {
     if (href === "/") return location.pathname === "/";

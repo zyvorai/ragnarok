@@ -1,74 +1,138 @@
-import { describe, it, expect } from "vitest";
-import type {
-  VirtualMachine,
-  CreateVmRequest,
-  CostReport,
-  Anomaly,
-} from "@/types";
+import { describe, it, expect, beforeEach } from "vitest";
+import { useAuthStore, AUTH_STORAGE_KEY } from "@/stores/auth";
+import { useToastStore } from "@/stores/toast";
 
-describe("Type definitions", () => {
-  it("should create a valid VirtualMachine object", () => {
-    const vm: VirtualMachine = {
-      id: "test-1",
-      name: "test-vm",
-      namespace: "default",
-      status: "running",
-      cpu: 4,
-      memory: "8Gi",
-      disk: "100Gi",
-      image: "ubuntu:22.04",
-      created_at: "2024-01-01T00:00:00Z",
-      updated_at: "2024-01-01T00:00:00Z",
-    };
-    expect(vm.name).toBe("test-vm");
-    expect(vm.cpu).toBe(4);
-    expect(vm.ip_address).toBeUndefined();
+describe("Auth store", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    // Reset store to initial state
+    useAuthStore.setState({
+      token: null,
+      refreshToken: null,
+      user: null,
+      isAuthenticated: false,
+    });
   });
 
-  it("should create a valid CreateVmRequest", () => {
-    const req: CreateVmRequest = {
-      name: "new-vm",
-      cpu: 2,
-      memory: "4Gi",
-      disk: "20Gi",
-      image: "ubuntu:22.04",
-    };
-    expect(req.name).toBe("new-vm");
-    expect(req.namespace).toBeUndefined();
-    expect(req.auto_start).toBeUndefined();
+  it("starts unauthenticated", () => {
+    const state = useAuthStore.getState();
+    expect(state.isAuthenticated).toBe(false);
+    expect(state.token).toBeNull();
+    expect(state.user).toBeNull();
   });
 
-  it("should create a valid CostReport", () => {
-    const report: CostReport = {
-      total_monthly_cost: 500.0,
-      total_potential_savings: 100.0,
-      cost_per_vm: [
-        ["vm-1", 250.0],
-        ["vm-2", 250.0],
-      ],
-      cost_trends: [{ date: "2024-01", cost: 500, predicted_cost: 520 }],
-      waste_analysis: {
-        idle_vms: ["old-vm"],
-        over_provisioned_vms: ["big-vm"],
-        unused_resources_cost: 50.0,
-        optimization_opportunities: ["Downsize big-vm"],
-      },
-    };
-    expect(report.total_monthly_cost).toBe(500.0);
-    expect(report.cost_per_vm).toHaveLength(2);
-    expect(report.waste_analysis.idle_vms).toContain("old-vm");
+  it("login sets token, user, and isAuthenticated", () => {
+    const user = { id: "1", username: "admin", email: "admin@test.com", role: "Admin" };
+    useAuthStore.getState().login("jwt-token", "refresh-token", user);
+
+    const state = useAuthStore.getState();
+    expect(state.isAuthenticated).toBe(true);
+    expect(state.token).toBe("jwt-token");
+    expect(state.refreshToken).toBe("refresh-token");
+    expect(state.user?.username).toBe("admin");
   });
 
-  it("should create a valid Anomaly", () => {
-    const anomaly: Anomaly = {
-      vm_name: "web-server",
-      anomaly_type: "cpu_spike",
-      severity: "critical",
-      description: "CPU usage spike detected",
-      recommended_action: "Scale up",
-      confidence: 95.0,
-    };
-    expect(anomaly.severity).toBe("critical");
-    expect(anomaly.confidence).toBeGreaterThan(90);
+  it("logout clears all auth state", () => {
+    const user = { id: "1", username: "admin", email: "admin@test.com", role: "Admin" };
+    useAuthStore.getState().login("jwt-token", "refresh-token", user);
+    useAuthStore.getState().logout();
+
+    const state = useAuthStore.getState();
+    expect(state.isAuthenticated).toBe(false);
+    expect(state.token).toBeNull();
+    expect(state.refreshToken).toBeNull();
+    expect(state.user).toBeNull();
+  });
+
+  it("setToken updates only the access token", () => {
+    const user = { id: "1", username: "admin", email: "admin@test.com", role: "Admin" };
+    useAuthStore.getState().login("old-token", "refresh-token", user);
+    useAuthStore.getState().setToken("new-token");
+
+    const state = useAuthStore.getState();
+    expect(state.token).toBe("new-token");
+    expect(state.refreshToken).toBe("refresh-token");
+    expect(state.user?.username).toBe("admin");
+  });
+
+  it("persists to localStorage with correct key", () => {
+    const user = { id: "1", username: "admin", email: "admin@test.com", role: "Admin" };
+    useAuthStore.getState().login("jwt-token", "refresh-token", user);
+
+    const stored = localStorage.getItem(AUTH_STORAGE_KEY);
+    expect(stored).not.toBeNull();
+    const parsed = JSON.parse(stored!);
+    expect(parsed.state.token).toBe("jwt-token");
+  });
+
+  it("does not persist functions to localStorage", () => {
+    const user = { id: "1", username: "admin", email: "admin@test.com", role: "Admin" };
+    useAuthStore.getState().login("jwt-token", "refresh-token", user);
+
+    const stored = localStorage.getItem(AUTH_STORAGE_KEY);
+    const parsed = JSON.parse(stored!);
+    expect(parsed.state.login).toBeUndefined();
+    expect(parsed.state.logout).toBeUndefined();
+    expect(parsed.state.setToken).toBeUndefined();
+  });
+});
+
+describe("Toast store", () => {
+  beforeEach(() => {
+    useToastStore.setState({ toasts: [] });
+  });
+
+  it("starts with empty toasts", () => {
+    expect(useToastStore.getState().toasts).toHaveLength(0);
+  });
+
+  it("addToast adds a toast with correct properties", () => {
+    useToastStore.getState().addToast("Test message", "success");
+
+    const toasts = useToastStore.getState().toasts;
+    expect(toasts).toHaveLength(1);
+    expect(toasts[0].message).toBe("Test message");
+    expect(toasts[0].type).toBe("success");
+    expect(toasts[0].id).toBeTruthy();
+  });
+
+  it("addToast defaults to info type", () => {
+    useToastStore.getState().addToast("Info message");
+
+    const toasts = useToastStore.getState().toasts;
+    expect(toasts[0].type).toBe("info");
+  });
+
+  it("generates unique IDs for each toast", () => {
+    useToastStore.getState().addToast("Message 1");
+    useToastStore.getState().addToast("Message 2");
+
+    const toasts = useToastStore.getState().toasts;
+    expect(toasts).toHaveLength(2);
+    expect(toasts[0].id).not.toBe(toasts[1].id);
+  });
+
+  it("removeToast removes the correct toast", () => {
+    useToastStore.getState().addToast("Keep me", "info");
+    useToastStore.getState().addToast("Remove me", "error");
+
+    const toasts = useToastStore.getState().toasts;
+    const removeId = toasts[1].id;
+
+    useToastStore.getState().removeToast(removeId);
+
+    const remaining = useToastStore.getState().toasts;
+    expect(remaining).toHaveLength(1);
+    expect(remaining[0].message).toBe("Keep me");
+  });
+
+  it("supports multiple toast types", () => {
+    useToastStore.getState().addToast("Success", "success");
+    useToastStore.getState().addToast("Error", "error");
+    useToastStore.getState().addToast("Info", "info");
+
+    const toasts = useToastStore.getState().toasts;
+    expect(toasts).toHaveLength(3);
+    expect(toasts.map((t) => t.type)).toEqual(["success", "error", "info"]);
   });
 });

@@ -1,17 +1,16 @@
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Path, State},
     response::Json,
 };
 
 use crate::error::AppError;
-use crate::models::{ClusterMetrics, MetricsQuery, VmMetrics};
+use crate::models::{ClusterMetrics, VmMetrics};
 use crate::AppState;
 
 /// Get metrics for a specific VM
 pub async fn get_vm_metrics(
     State(state): State<AppState>,
     Path(id): Path<String>,
-    Query(_query): Query<MetricsQuery>,
 ) -> Result<Json<VmMetrics>, AppError> {
     tracing::info!("Getting metrics for VM: {}", id);
 

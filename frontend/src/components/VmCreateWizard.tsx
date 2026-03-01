@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import { isAxiosError } from "axios";
 import { createVm } from "@/services/api";
 import { Server, Settings, Network, HardDrive, Check } from "lucide-react";
 
@@ -31,6 +31,8 @@ const osImages = [
   { value: "quay.io/containerdisks/debian:11", label: "Debian 11" },
 ];
 
+const NAME_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+
 export default function VmCreateWizard() {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
@@ -52,13 +54,34 @@ export default function VmCreateWizard() {
     setConfig((prev) => ({ ...prev, ...updates }));
   };
 
+  const validateStep = (step: number): string | null => {
+    switch (step) {
+      case 1:
+        if (!config.name.trim()) return "VM name is required";
+        if (!NAME_REGEX.test(config.name))
+          return "Name must be lowercase alphanumeric with hyphens, 1-63 chars";
+        if (config.namespace && !NAME_REGEX.test(config.namespace))
+          return "Namespace must be lowercase alphanumeric with hyphens";
+        return null;
+      default:
+        return null;
+    }
+  };
+
   const handleNext = () => {
+    const validationError = validateStep(currentStep);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+    setError(null);
     if (currentStep < steps.length) {
       setCurrentStep(currentStep + 1);
     }
   };
 
   const handlePrevious = () => {
+    setError(null);
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1);
     }
@@ -85,7 +108,7 @@ export default function VmCreateWizard() {
       const message =
         err instanceof Error ? err.message : "Failed to create VM";
       setError(
-        axios.isAxiosError(err)
+        isAxiosError(err)
           ? err.response?.data?.error || message
           : message,
       );
@@ -146,7 +169,7 @@ export default function VmCreateWizard() {
       {/* Form */}
       <div className="bg-slate-800 rounded-lg p-8 border border-slate-700">
         {error && (
-          <div className="mb-4 p-4 bg-red-500/10 border border-red-500 rounded text-red-400">
+          <div className="mb-4 p-4 bg-red-500/10 border border-red-500 rounded text-red-400" role="alert">
             {error}
           </div>
         )}
@@ -155,23 +178,26 @@ export default function VmCreateWizard() {
         {currentStep === 1 && (
           <div className="space-y-6">
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
+              <label htmlFor="vm-name" className="block text-sm font-medium text-slate-300 mb-2">
                 VM Name *
               </label>
               <input
+                id="vm-name"
                 type="text"
                 value={config.name}
                 onChange={(e) => updateConfig({ name: e.target.value })}
                 className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
                 placeholder="my-vm"
+                required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
+              <label htmlFor="vm-namespace" className="block text-sm font-medium text-slate-300 mb-2">
                 Namespace
               </label>
               <input
+                id="vm-namespace"
                 type="text"
                 value={config.namespace}
                 onChange={(e) => updateConfig({ namespace: e.target.value })}
@@ -180,10 +206,11 @@ export default function VmCreateWizard() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
+              <label htmlFor="vm-os" className="block text-sm font-medium text-slate-300 mb-2">
                 Operating System *
               </label>
               <select
+                id="vm-os"
                 value={config.image}
                 onChange={(e) => updateConfig({ image: e.target.value })}
                 className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -202,10 +229,11 @@ export default function VmCreateWizard() {
         {currentStep === 2 && (
           <div className="space-y-6">
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
+              <label htmlFor="vm-cpu" className="block text-sm font-medium text-slate-300 mb-2">
                 CPU Cores: {config.cpu}
               </label>
               <input
+                id="vm-cpu"
                 type="range"
                 min="1"
                 max="16"
@@ -222,10 +250,11 @@ export default function VmCreateWizard() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
+              <label htmlFor="vm-memory" className="block text-sm font-medium text-slate-300 mb-2">
                 Memory
               </label>
               <select
+                id="vm-memory"
                 value={config.memory}
                 onChange={(e) => updateConfig({ memory: e.target.value })}
                 className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -246,10 +275,11 @@ export default function VmCreateWizard() {
         {currentStep === 3 && (
           <div className="space-y-6">
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
+              <label htmlFor="vm-disk" className="block text-sm font-medium text-slate-300 mb-2">
                 Disk Size
               </label>
               <select
+                id="vm-disk"
                 value={config.disk}
                 onChange={(e) => updateConfig({ disk: e.target.value })}
                 className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -269,10 +299,11 @@ export default function VmCreateWizard() {
         {currentStep === 4 && (
           <div className="space-y-6">
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
+              <label htmlFor="vm-network" className="block text-sm font-medium text-slate-300 mb-2">
                 Network
               </label>
               <select
+                id="vm-network"
                 value={config.network}
                 onChange={(e) => updateConfig({ network: e.target.value })}
                 className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -305,42 +336,21 @@ export default function VmCreateWizard() {
               Review Configuration
             </h3>
             <div className="space-y-2 bg-slate-700/50 rounded-lg p-4">
-              <div className="flex justify-between">
-                <span className="text-slate-400">Name:</span>
-                <span className="text-white font-medium">{config.name}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Namespace:</span>
-                <span className="text-white">{config.namespace}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">OS:</span>
-                <span className="text-white">
-                  {osImages.find((os) => os.value === config.image)?.label}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">CPU:</span>
-                <span className="text-white">{config.cpu} cores</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Memory:</span>
-                <span className="text-white">{config.memory}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Disk:</span>
-                <span className="text-white">{config.disk}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Network:</span>
-                <span className="text-white">{config.network}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Auto-start:</span>
-                <span className="text-white">
-                  {config.autoStart ? "Yes" : "No"}
-                </span>
-              </div>
+              {[
+                ["Name", config.name],
+                ["Namespace", config.namespace],
+                ["OS", osImages.find((os) => os.value === config.image)?.label],
+                ["CPU", `${config.cpu} cores`],
+                ["Memory", config.memory],
+                ["Disk", config.disk],
+                ["Network", config.network],
+                ["Auto-start", config.autoStart ? "Yes" : "No"],
+              ].map(([label, value]) => (
+                <div key={label as string} className="flex justify-between">
+                  <span className="text-slate-400">{label as string}:</span>
+                  <span className="text-white font-medium">{value as string}</span>
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -358,7 +368,6 @@ export default function VmCreateWizard() {
           {currentStep < steps.length ? (
             <button
               onClick={handleNext}
-              disabled={currentStep === 1 && !config.name}
               className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               Next

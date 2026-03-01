@@ -16,7 +16,6 @@ pub struct HealingAction {
 }
 
 #[derive(Debug, Clone)]
-#[allow(dead_code)]
 pub enum IssueType {
     VmCrashed,
     HighMemoryUsage,
@@ -267,19 +266,13 @@ impl AutoHealer {
     /// Scale VM resources by updating the VirtualMachine spec directly
     async fn scale_vm_resource(
         &self,
-        _vm_service: &VmService,
+        vm_service: &VmService,
         namespace: &str,
         vm_name: &str,
         cpu_multiplier: Option<f64>,
         memory_multiplier: Option<f64>,
     ) -> bool {
-        let client = match crate::kube::create_client().await {
-            Ok(c) => c,
-            Err(e) => {
-                warn!("Failed to create K8s client for scaling: {e}");
-                return false;
-            }
-        };
+        let client = vm_service.client().clone();
 
         let mut vm = match virt::get_vm(client.clone(), namespace, vm_name).await {
             Ok(v) => v,

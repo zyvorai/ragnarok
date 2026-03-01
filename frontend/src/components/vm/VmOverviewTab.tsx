@@ -1,0 +1,37 @@
+import type { VirtualMachine } from "@/types";
+
+interface VmOverviewTabProps {
+  vm: VirtualMachine;
+}
+
+export default function VmOverviewTab({ vm }: VmOverviewTabProps) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="bg-slate-800 rounded-lg p-6 border border-slate-700">
+        <h3 className="text-lg font-semibold text-white mb-4">Details</h3>
+        <dl className="space-y-3">
+          {[
+            { label: "Status", value: vm.status, capitalize: true },
+            { label: "Namespace", value: vm.namespace },
+            { label: "CPU", value: `${vm.cpu} cores` },
+            { label: "Memory", value: vm.memory },
+            { label: "Disk", value: vm.disk },
+            { label: "Image", value: vm.image, small: true },
+            { label: "IP Address", value: vm.ip_address || "-" },
+            { label: "Node", value: vm.node || "-" },
+            { label: "Created", value: new Date(vm.created_at).toLocaleString() },
+          ].map((item) => (
+            <div key={item.label} className="flex justify-between">
+              <dt className="text-slate-400">{item.label}</dt>
+              <dd
+                className={`text-white ${item.small ? "text-sm" : ""} ${item.capitalize ? "capitalize" : ""}`}
+              >
+                {item.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  );
+}

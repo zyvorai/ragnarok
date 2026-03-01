@@ -255,12 +255,14 @@ impl CostOptimizer {
 
         let base_cost: f64 = 700.0;
         let growth_rate: f64 = 0.05;
+        let now = chrono::Utc::now();
 
         let forecasts = (1..=months_ahead)
             .map(|month| {
                 let projected = base_cost * (1.0 + growth_rate).powi(month as i32);
+                let future_date = now + chrono::Duration::days(30 * month as i64);
                 CostTrend {
-                    date: format!("2024-{month:02}"),
+                    date: future_date.format("%Y-%m").to_string(),
                     cost: projected,
                     predicted_cost: projected,
                 }
