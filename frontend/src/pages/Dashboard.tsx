@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
-import { Server, Activity, HardDrive, Network } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { Link } from "react-router-dom";
+import { Server, Activity, HardDrive, Network, RefreshCw } from "lucide-react";
 import { getClusterMetrics, getVms } from "@/services/api";
 import type { ClusterMetrics, VirtualMachine } from "@/types";
 
@@ -8,11 +9,7 @@ export default function Dashboard() {
   const [recentVms, setRecentVms] = useState<VirtualMachine[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadDashboard();
-  }, []);
-
-  const loadDashboard = async () => {
+  const loadDashboard = useCallback(async () => {
     try {
       const [clusterMetrics, vmList] = await Promise.allSettled([
         getClusterMetrics(),
@@ -21,11 +18,22 @@ export default function Dashboard() {
       if (clusterMetrics.status === "fulfilled")
         setMetrics(clusterMetrics.value);
       if (vmList.status === "fulfilled")
-        setRecentVms(vmList.value.vms.slice(0, 5));
+        setRecentVms(vmList.value.vms.slice(0, 8));
+      setError(null);
     } catch {
       setError("Failed to load dashboard data");
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  // Auto-refresh every 15 seconds
+  useEffect(() => {
+    const interval = setInterval(loadDashboard, 15000);
+    return () => clearInterval(interval);
+  }, [loadDashboard]);
 
   const stats = [
     {
@@ -56,7 +64,16 @@ export default function Dashboard() {
 
   return (
     <div>
-      <h2 className="text-3xl font-bold text-white mb-8">Dashboard</h2>
+      <div className="flex items-center justify-between mb-8">
+        <h2 className="text-3xl font-bold text-white">Dashboard</h2>
+        <button
+          onClick={loadDashboard}
+          className="px-4 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-600 transition-colors"
+          aria-label="Refresh dashboard"
+        >
+          <RefreshCw className="h-4 w-4" />
+        </button>
+      </div>
 
       {error && (
         <div
@@ -94,17 +111,26 @@ export default function Dashboard() {
 
       {/* Recent VMs */}
       <div className="bg-slate-800 rounded-lg p-6 border border-slate-700">
-        <h3 className="text-xl font-semibold text-white mb-4">
-          Recent Virtual Machines
-        </h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-xl font-semibold text-white">
+            Virtual Machines
+          </h3>
+          <Link
+            to="/vms"
+            className="text-sm text-primary-400 hover:text-primary-300"
+          >
+            View all
+          </Link>
+        </div>
         {recentVms.length === 0 ? (
           <p className="text-slate-400">No virtual machines found</p>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2">
             {recentVms.map((vm) => (
-              <div
+              <Link
                 key={vm.id}
-                className="flex items-center gap-3 p-3 bg-slate-700/50 rounded"
+                to={`/vms/${vm.id}`}
+                className="flex items-center gap-3 p-3 bg-slate-700/50 rounded hover:bg-slate-700 transition-colors"
               >
                 <div
                   className={`h-2 w-2 rounded-full ${
@@ -124,7 +150,12 @@ export default function Dashboard() {
                 <span className="text-slate-500 text-sm ml-auto">
                   {vm.cpu} CPU / {vm.memory}
                 </span>
-              </div>
+                {vm.ip_address && (
+                  <span className="text-slate-600 text-xs">
+                    {vm.ip_address}
+                  </span>
+                )}
+              </Link>
             ))}
           </div>
         )}

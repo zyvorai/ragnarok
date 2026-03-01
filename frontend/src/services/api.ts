@@ -156,6 +156,22 @@ export const restartVm = async (id: string): Promise<void> => {
   await api.post(`/vms/${id}/restart`);
 };
 
+export const snapshotVm = async (
+  id: string,
+  name: string,
+): Promise<{ snapshot_id: string }> => {
+  const response = await api.post(`/vms/${id}/snapshot`, { name });
+  return response.data;
+};
+
+export const cloneVm = async (
+  id: string,
+  name: string,
+): Promise<VirtualMachine> => {
+  const response = await api.post(`/vms/${id}/clone`, { name });
+  return response.data;
+};
+
 // Networks
 export const getNetworks = async (): Promise<Network[]> => {
   const response = await api.get("/networks");

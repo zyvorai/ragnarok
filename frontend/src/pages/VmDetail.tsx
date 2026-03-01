@@ -6,6 +6,8 @@ import {
   RotateCcw,
   Trash2,
   RefreshCw,
+  Camera,
+  Copy,
 } from "lucide-react";
 import {
   getVm,
@@ -16,6 +18,8 @@ import {
   stopVm,
   restartVm,
   deleteVm,
+  snapshotVm,
+  cloneVm,
 } from "@/services/api";
 import VmConsole from "@/components/VmConsole";
 import MetricsChart from "@/components/MetricsChart";
@@ -30,6 +34,9 @@ export default function VmDetail() {
   const [success, setSuccess] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("overview");
   const [actionLoading, setActionLoading] = useState(false);
+  const [showSnapshot, setShowSnapshot] = useState(false);
+  const [showClone, setShowClone] = useState(false);
+  const [inputName, setInputName] = useState("");
   const [metricsData, setMetricsData] = useState<
     Array<{ timestamp: string; cpu: number; memory: number }>
   >([]);
@@ -145,6 +152,28 @@ export default function VmDetail() {
     }
   };
 
+  const handleSnapshot = async () => {
+    if (!id || !inputName.trim()) return;
+    await handleAction(
+      () => snapshotVm(id, inputName.trim()).then(() => {}),
+      `Snapshot "${inputName}" created`,
+      "Failed to create snapshot",
+    );
+    setShowSnapshot(false);
+    setInputName("");
+  };
+
+  const handleClone = async () => {
+    if (!id || !inputName.trim()) return;
+    await handleAction(
+      () => cloneVm(id, inputName.trim()).then(() => {}),
+      `VM cloned as "${inputName}"`,
+      "Failed to clone VM",
+    );
+    setShowClone(false);
+    setInputName("");
+  };
+
   if (loading) {
     return (
       <div className="text-white flex items-center gap-2" role="status" aria-live="polite">
@@ -236,6 +265,30 @@ export default function VmDetail() {
             Restart
           </button>
           <button
+            onClick={() => {
+              setShowSnapshot(true);
+              setShowClone(false);
+              setInputName(`${vm.name}-snap-${Date.now()}`);
+            }}
+            disabled={actionLoading}
+            className="flex items-center gap-2 px-4 py-2 bg-slate-600 text-white rounded-lg hover:bg-slate-500 disabled:opacity-50 transition-colors"
+          >
+            <Camera className="h-4 w-4" />
+            Snapshot
+          </button>
+          <button
+            onClick={() => {
+              setShowClone(true);
+              setShowSnapshot(false);
+              setInputName(`${vm.name}-clone`);
+            }}
+            disabled={actionLoading}
+            className="flex items-center gap-2 px-4 py-2 bg-slate-600 text-white rounded-lg hover:bg-slate-500 disabled:opacity-50 transition-colors"
+          >
+            <Copy className="h-4 w-4" />
+            Clone
+          </button>
+          <button
             onClick={handleDelete}
             disabled={actionLoading}
             className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors"
@@ -261,6 +314,47 @@ export default function VmDetail() {
           role="alert"
         >
           {error}
+        </div>
+      )}
+
+      {/* Snapshot/Clone inline dialog */}
+      {(showSnapshot || showClone) && (
+        <div className="mb-4 p-4 bg-slate-800 border border-slate-600 rounded-lg">
+          <h3 className="text-white font-medium mb-3">
+            {showSnapshot ? "Create Snapshot" : "Clone VM"}
+          </h3>
+          <div className="flex items-center gap-3">
+            <label htmlFor="action-name" className="text-slate-400 text-sm">
+              Name:
+            </label>
+            <input
+              id="action-name"
+              type="text"
+              value={inputName}
+              onChange={(e) => setInputName(e.target.value)}
+              className="flex-1 max-w-md px-3 py-1.5 bg-slate-700 border border-slate-600 rounded text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+            />
+            <button
+              onClick={showSnapshot ? handleSnapshot : handleClone}
+              disabled={actionLoading || !inputName.trim()}
+              className="px-4 py-1.5 bg-primary-600 text-white rounded hover:bg-primary-700 disabled:opacity-50 text-sm"
+            >
+              {actionLoading
+                ? "Working..."
+                : showSnapshot
+                  ? "Create Snapshot"
+                  : "Clone"}
+            </button>
+            <button
+              onClick={() => {
+                setShowSnapshot(false);
+                setShowClone(false);
+              }}
+              className="px-4 py-1.5 bg-slate-700 text-white rounded hover:bg-slate-600 text-sm"
+            >
+              Cancel
+            </button>
+          </div>
         </div>
       )}
 
