@@ -45,6 +45,8 @@ impl ResourceOptimizer {
         let usage = self.fetch_usage_pattern(&vm.name, metrics_service).await;
         let recommendation = self.generate_recommendation(vm, &usage);
 
+        debug!("Recommendation for {}: savings=${:.2}/month confidence={:.1}%", vm.name, recommendation.potential_savings.unwrap_or(0.0), recommendation.confidence);
+
         Ok(recommendation)
     }
 
@@ -63,6 +65,8 @@ impl ResourceOptimizer {
 
         let results = futures_util::future::join_all(futures).await;
         let mut recommendations: Vec<_> = results.into_iter().filter_map(|r| r.ok()).collect();
+
+        debug!("Got {} valid recommendations out of {} VMs", recommendations.len(), vms.len());
 
         recommendations.sort_by(|a, b| {
             b.potential_savings

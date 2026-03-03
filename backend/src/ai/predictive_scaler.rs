@@ -61,6 +61,7 @@ impl PredictiveScaler {
         // Simple trend prediction based on current usage
         let predicted_cpu = self.predict_trend(current_cpu);
         let predicted_memory = self.predict_trend(mem_pct);
+        debug!("VM {} prediction: cpu={:.1}%->{:.1}% mem={:.1}%->{:.1}%", vm_name, current_cpu, predicted_cpu, mem_pct, predicted_memory);
 
         let current = ResourceAllocation {
             cpu_cores: 2,
@@ -80,6 +81,8 @@ impl PredictiveScaler {
 
         // Confidence based on data availability
         let confidence = if metrics.is_some() { 82.0 } else { 50.0 };
+
+        debug!("VM {} scaling: trigger_time={:?} confidence={:.1}", vm_name, scaling_trigger_time, confidence);
 
         Ok(ScalingPrediction {
             vm_name: vm_name.to_string(),
@@ -150,6 +153,8 @@ impl PredictiveScaler {
 
         let results = futures_util::future::join_all(futures).await;
         let predictions: Vec<_> = results.into_iter().filter_map(|r| r.ok()).collect();
+
+        debug!("Cluster scaling plan: {} predictions generated from {} VMs", predictions.len(), vm_names.len());
 
         Ok(predictions)
     }

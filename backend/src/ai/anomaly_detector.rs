@@ -278,6 +278,7 @@ impl AnomalyDetector {
             let mem_score = (100.0 - mem_pct).max(0.0);
             (cpu_score * 0.4 + mem_score * 0.4 + 85.0 * 0.2).min(100.0)
         } else {
+            debug!("No metrics available for {}, using default health score 85.0", vm_name);
             85.0
         };
         debug!("Health score for vm={vm_name}: {score:.1}");

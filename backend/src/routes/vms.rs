@@ -56,6 +56,7 @@ pub async fn create_vm(
         .create_vm(payload, &state.config.default_namespace)
         .await?;
 
+    tracing::debug!("VM '{}' created successfully in namespace={}", vm.name, vm.namespace);
     Ok((StatusCode::CREATED, Json(vm)))
 }
 
@@ -68,6 +69,7 @@ pub async fn delete_vm(
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
     state.vm_service.delete_vm(&namespace, &name).await?;
+    tracing::debug!("VM {} deleted from namespace={}", name, namespace);
 
     Ok(StatusCode::NO_CONTENT)
 }
@@ -81,6 +83,7 @@ pub async fn start_vm(
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
     state.vm_service.start_vm(&namespace, &name).await?;
+    tracing::debug!("VM {} start requested in namespace={}", name, namespace);
 
     Ok((
         StatusCode::ACCEPTED,
@@ -104,6 +107,7 @@ pub async fn stop_vm(
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
     state.vm_service.stop_vm(&namespace, &name, force).await?;
+    tracing::debug!("VM {} stop requested in namespace={} force={}", name, namespace, force);
 
     Ok((
         StatusCode::ACCEPTED,
@@ -125,6 +129,7 @@ pub async fn restart_vm(
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
     state.vm_service.restart_vm(&namespace, &name).await?;
+    tracing::debug!("VM {} restart requested in namespace={}", name, namespace);
 
     Ok((
         StatusCode::ACCEPTED,
@@ -146,6 +151,7 @@ pub async fn pause_vm(
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
     state.vm_service.pause_vm(&namespace, &name).await?;
+    tracing::debug!("VM {} pause requested in namespace={}", name, namespace);
 
     Ok((
         StatusCode::ACCEPTED,
@@ -167,6 +173,7 @@ pub async fn resume_vm(
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
     state.vm_service.resume_vm(&namespace, &name).await?;
+    tracing::debug!("VM {} resume requested in namespace={}", name, namespace);
 
     Ok((
         StatusCode::ACCEPTED,
@@ -198,6 +205,7 @@ pub async fn snapshot_vm(
         .vm_service
         .snapshot_vm(&namespace, &name, &payload.name)
         .await?;
+    tracing::debug!("Snapshot '{}' created for VM {} in namespace={}", snapshot_id, name, namespace);
 
     Ok((
         StatusCode::CREATED,
@@ -225,6 +233,7 @@ pub async fn clone_vm(
         .vm_service
         .clone_vm(&namespace, &name, &payload.name)
         .await?;
+    tracing::debug!("VM {} cloned as '{}' in namespace={}", name, cloned_vm.name, namespace);
 
     Ok((StatusCode::CREATED, Json(cloned_vm)))
 }

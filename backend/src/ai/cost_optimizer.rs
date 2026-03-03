@@ -200,7 +200,7 @@ impl CostOptimizer {
                     * 730.0
                     + disk_gb * self.storage_rate_per_gb_month;
 
-            debug!("VM {} cost: ${vm_cost:.2}/month", vm.name);
+            debug!("VM '{}' cost: ${:.2}/month (cpu={} mem={:.1}Gi disk={:.1}Gi status={:?})", vm.name, vm_cost, vm.cpu, mem_gb, disk_gb, vm.status);
             cost_per_vm.push((vm.name.clone(), vm_cost));
             total_cost += vm_cost;
 
@@ -283,6 +283,8 @@ impl CostOptimizer {
                 }
             })
             .collect();
+
+        debug!("Generated {} month forecast, base_cost=${:.2} growth_rate={:.1}%", months_ahead, base_cost, growth_rate * 100.0);
 
         Ok(forecasts)
     }

@@ -78,16 +78,19 @@ impl NlpProvisioner {
         if let Some(cores) = self.extract_number_before(prompt, &["core", "cores", "cpu", "cpus"]) {
             cpu = cores;
         }
+        debug!("NLP extracted CPU: {} cores", cpu);
 
         // Memory extraction
         if let Some(mem) = self.extract_memory(prompt) {
             memory = mem;
         }
+        debug!("NLP extracted memory: {}", memory);
 
         // Disk extraction
         if let Some(d) = self.extract_storage(prompt) {
             disk = d;
         }
+        debug!("NLP extracted disk: {}", disk);
 
         // OS detection with NLP
         let image = self.detect_os(prompt);
@@ -96,6 +99,7 @@ impl NlpProvisioner {
         if let Some(n) = self.extract_name(prompt) {
             name = n;
         }
+        debug!("NLP extracted name: {}", name);
 
         debug!("NLP extracted specs: name={name} cpu={cpu} memory={memory} disk={disk} image={image}");
 

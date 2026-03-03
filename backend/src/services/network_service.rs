@@ -33,6 +33,7 @@ impl NetworkService {
         match self.list_net_attach_defs(ns).await {
             Ok(nad_networks) => networks.extend(nad_networks),
             Err(_) => {
+                debug!("Multus NADs not available, using default Cilium network");
                 // Multus/NADs not available, add default Cilium network
                 networks.push(Network {
                     name: "cilium-network".to_string(),

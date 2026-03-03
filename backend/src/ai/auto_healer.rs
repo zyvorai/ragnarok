@@ -89,18 +89,23 @@ impl AutoHealer {
             } else {
                 0.0
             };
+            debug!("VM {} metrics: cpu={:.1}% mem={:.1}%", vm_name, metrics.cpu_usage_percent, mem_pct);
 
             if mem_pct > 95.0 {
                 issues.push(IssueType::OutOfMemory);
+                debug!("VM {} issue: OOM (mem={:.1}%)", vm_name, mem_pct);
             } else if mem_pct > 90.0 {
                 issues.push(IssueType::HighMemoryUsage);
+                debug!("VM {} issue: high memory ({:.1}%)", vm_name, mem_pct);
             }
 
             if metrics.cpu_usage_percent > 90.0 {
                 issues.push(IssueType::HighCpuUsage);
+                debug!("VM {} issue: high CPU ({:.1}%)", vm_name, metrics.cpu_usage_percent);
             }
         } else {
             // Can't reach VM metrics - might be crashed
+            debug!("Cannot reach metrics for VM {}, assuming crashed", vm_name);
             issues.push(IssueType::VmCrashed);
         }
 
@@ -119,6 +124,7 @@ impl AutoHealer {
         debug!("Healing issue {issue:?} for VM {namespace}/{vm_name}");
 
         if !self.policies.enabled {
+            debug!("Healing disabled by policy, skipping issue for {}/{}", namespace, vm_name);
             return Ok(None);
         }
 
@@ -128,27 +134,33 @@ impl AutoHealer {
                 self.heal_high_memory(vm_service, namespace, vm_name).await
             }
             IssueType::HighCpuUsage => self.heal_high_cpu(vm_service, namespace, vm_name).await,
-            IssueType::DiskFull => Ok(Some(HealingAction {
-                vm_name: vm_name.to_string(),
-                issue_detected: "Disk usage >95%".to_string(),
-                action_taken: "Disk cleanup requires qemu-guest-agent - manual intervention needed"
-                    .to_string(),
-                success: false,
-                timestamp: chrono::Utc::now(),
-                confidence: 70.0,
-                manual_intervention_required: true,
-            })),
-            IssueType::NetworkConnectivityLoss => Ok(Some(HealingAction {
-                vm_name: vm_name.to_string(),
-                issue_detected: "Network connectivity loss".to_string(),
-                action_taken:
-                    "Network reset requires qemu-guest-agent - manual intervention needed"
+            IssueType::DiskFull => {
+                debug!("Issue {:?} requires manual intervention for {}/{}", issue, namespace, vm_name);
+                Ok(Some(HealingAction {
+                    vm_name: vm_name.to_string(),
+                    issue_detected: "Disk usage >95%".to_string(),
+                    action_taken: "Disk cleanup requires qemu-guest-agent - manual intervention needed"
                         .to_string(),
-                success: false,
-                timestamp: chrono::Utc::now(),
-                confidence: 75.0,
-                manual_intervention_required: true,
-            })),
+                    success: false,
+                    timestamp: chrono::Utc::now(),
+                    confidence: 70.0,
+                    manual_intervention_required: true,
+                }))
+            }
+            IssueType::NetworkConnectivityLoss => {
+                debug!("Issue {:?} requires manual intervention for {}/{}", issue, namespace, vm_name);
+                Ok(Some(HealingAction {
+                    vm_name: vm_name.to_string(),
+                    issue_detected: "Network connectivity loss".to_string(),
+                    action_taken:
+                        "Network reset requires qemu-guest-agent - manual intervention needed"
+                            .to_string(),
+                    success: false,
+                    timestamp: chrono::Utc::now(),
+                    confidence: 75.0,
+                    manual_intervention_required: true,
+                }))
+            }
             IssueType::OutOfMemory => self.heal_oom(vm_service, namespace, vm_name).await,
         }
     }

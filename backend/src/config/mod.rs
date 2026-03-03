@@ -22,12 +22,15 @@ impl Config {
             .unwrap_or_else(|_| "dev-secret-change-in-production".to_string());
 
         if environment != "development" && jwt_secret == "dev-secret-change-in-production" {
+            tracing::warn!("JWT_SECRET must be changed in {} environment", environment);
             return Err(anyhow::anyhow!(
                 "JWT_SECRET must be set to a strong secret in {} environment. \
                  The default development value is not allowed outside of development.",
                 environment
             ));
         }
+
+        tracing::debug!("Config: environment={}", environment);
 
         let cors_origins = env::var("CORS_ORIGINS")
             .map(|s| s.split(',').map(|o| o.trim().to_string()).collect())

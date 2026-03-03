@@ -78,11 +78,14 @@ impl VmService {
         // Validate request
         self.validate_create_request(&req)?;
 
+        let vm_name = req.name.clone();
+
         // Build KubeVirt VM spec
         let kube_vm = self.build_kubevirt_vm(req)?;
 
         // Create in Kubernetes
         let created = virt::create_vm(self.client.clone(), &namespace, kube_vm).await?;
+        debug!("VM created: {}/{}", namespace, vm_name);
 
         Ok(self.convert_vm_with_vmi(created, &namespace).await)
     }
@@ -186,6 +189,7 @@ impl VmService {
     // Helper methods
 
     fn validate_create_request(&self, req: &CreateVmRequest) -> Result<()> {
+        debug!("Validating VM create request: name={} cpu={} memory={} disk={} image={}", req.name, req.cpu, req.memory, req.disk, req.image);
         if req.name.is_empty() {
             return Err(AppError::ValidationError(
                 "VM name cannot be empty".to_string(),
@@ -252,6 +256,7 @@ impl VmService {
             ));
         }
 
+        debug!("VM create request validated: {}", req.name);
         Ok(())
     }
 

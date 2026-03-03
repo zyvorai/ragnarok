@@ -211,6 +211,8 @@ async fn get_batch_anomalies(
         {
             tracing::debug!("VM '{}': {} anomalies detected", name, anomalies.len());
             all_anomalies.extend(anomalies);
+        } else {
+            tracing::debug!("Anomaly detection failed for VM '{}', skipping", name);
         }
     }
     tracing::debug!("Batch anomaly result: {} total anomalies across {} VMs", all_anomalies.len(), vm_names.len());
@@ -248,6 +250,7 @@ async fn predict_anomalies(
         .await
         .unwrap_or_default();
     let vm_name = vms.first().map(|v| v.name.as_str()).unwrap_or("unknown");
+    tracing::debug!("Predicting anomalies for VM: {}", vm_name);
     let predictions = s
         .ai_state
         .anomaly_detector
@@ -440,6 +443,7 @@ async fn get_cluster_scaling_plan(
         .await
         .unwrap_or_default();
     let vm_names: Vec<String> = vms.iter().map(|v| v.name.clone()).collect();
+    tracing::debug!("Scaling plan for {} VMs: {:?}", vm_names.len(), vm_names);
     let plan = s
         .ai_state
         .predictive_scaler

@@ -32,6 +32,7 @@ pub async fn console_handler(
     let (namespace, name) = match crate::routes::parse_vm_id(&id, &state.config.default_namespace) {
         Ok(parsed) => parsed,
         Err(_) => {
+            warn!("Invalid VM identifier for console: {}", id);
             return ws.on_upgrade(|socket| async {
                 send_error_and_close(socket, "Invalid VM identifier").await;
             });
@@ -123,6 +124,7 @@ async fn handle_console_socket(
     if let Ok(json) = serde_json::to_string(&status_msg) {
         let _ = client_write.send(Message::Text(json.into())).await;
     }
+    debug!("Sent connected status to client for {namespace}/{vm_name}");
 
     // Proxy: client -> KubeVirt
     let client_to_kube = async {
@@ -152,8 +154,14 @@ async fn handle_console_socket(
                         break;
                     }
                 }
-                Ok(Message::Close(_)) => break,
-                Err(_) => break,
+                Ok(Message::Close(_)) => {
+                    debug!("Client sent close frame for {namespace}/{vm_name}");
+                    break;
+                }
+                Err(_) => {
+                    debug!("Client WebSocket read error for {namespace}/{vm_name}");
+                    break;
+                }
                 _ => {}
             }
         }
@@ -185,7 +193,10 @@ async fn handle_console_socket(
                         break;
                     }
                 }
-                Ok(tokio_tungstenite::tungstenite::Message::Close(_)) => break,
+                Ok(tokio_tungstenite::tungstenite::Message::Close(_)) => {
+                    debug!("KubeVirt sent close frame for {namespace}/{vm_name}");
+                    break;
+                }
                 Err(e) => {
                     warn!("KubeVirt console stream error: {e}");
                     break;
@@ -209,6 +220,7 @@ async fn handle_console_socket(
 }
 
 async fn send_error_and_close(mut socket: WebSocket, message: &str) {
+    warn!("Sending error to console client: {}", message);
     let error_msg = serde_json::json!({
         "status": "error",
         "message": message,

@@ -102,6 +102,8 @@ impl MetricsService {
             .await
             .unwrap_or_else(|| { is_estimated = true; 52_428_800.0 }) as u64;
 
+        debug!("VM {} metrics: cpu={:.1}% mem_used={}B mem_total={}B estimated={}", vm_id, cpu_usage, memory_usage, memory_total, is_estimated);
+
         Ok(VmMetrics {
             vm_id: vm_id.to_string(),
             cpu_usage_percent: cpu_usage,
@@ -154,6 +156,8 @@ impl MetricsService {
             )
             .await
             .unwrap_or_else(|| { is_estimated = true; 67.8 });
+
+        debug!("Cluster metrics: vms={} running={} cpu_cores={} mem_gb={} cpu_usage={:.1}% mem_usage={:.1}% estimated={}", total_vms, running_vms, total_cpu_cores, total_memory_gb, cpu_usage, memory_usage, is_estimated);
 
         Ok(ClusterMetrics {
             total_vms,

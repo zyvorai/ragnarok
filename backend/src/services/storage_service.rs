@@ -24,6 +24,7 @@ impl StorageService {
         let pvcs: Api<PersistentVolumeClaim> = Api::namespaced(self.client.clone(), ns);
         let lp = ListParams::default();
         let pvc_list = pvcs.list(&lp).await?;
+        debug!("K8s API returned {} PVCs in namespace={}", pvc_list.items.len(), ns);
 
         let volumes: Vec<Volume> = pvc_list
             .items
@@ -206,6 +207,7 @@ impl StorageService {
         }))?;
 
         pvcs.create(&PostParams::default(), &pvc).await?;
+        debug!("PVC {} created in namespace={}", name, namespace);
 
         Ok(Volume {
             name: name.to_string(),
