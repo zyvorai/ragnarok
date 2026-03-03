@@ -1,5 +1,5 @@
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     response::Json,
     routing::{get, post},
     Router,
@@ -48,6 +48,7 @@ pub fn ai_routes() -> Router<crate::AppState> {
         .route("/recommendations/{vm_name}", get(get_vm_recommendations))
         .route("/recommendations/cluster", get(get_cluster_recommendations))
         .route("/recommendations/apply", post(apply_recommendation))
+        .route("/anomalies", get(get_batch_anomalies))
         .route("/anomalies/{vm_name}", get(get_vm_anomalies))
         .route("/anomalies/predict", get(predict_anomalies))
         .route("/health-score/{vm_name}", get(get_health_score))
@@ -184,6 +185,34 @@ async fn apply_recommendation(
 }
 
 // ==================== Anomaly Detection ====================
+
+#[derive(Debug, Deserialize)]
+struct BatchAnomalyQuery {
+    vm_names: String,
+}
+
+async fn get_batch_anomalies(
+    State(s): State<crate::AppState>,
+    Query(query): Query<BatchAnomalyQuery>,
+) -> Result<Json<serde_json::Value>> {
+    let vm_names: Vec<&str> = query.vm_names.split(',').map(|s| s.trim()).collect();
+    let mut all_anomalies = Vec::new();
+    for name in &vm_names {
+        if let Ok(anomalies) = s
+            .ai_state
+            .anomaly_detector
+            .detect_anomalies(name, &s.metrics_service)
+            .await
+        {
+            all_anomalies.extend(anomalies);
+        }
+    }
+    Ok(Json(serde_json::json!({
+        "anomalies": all_anomalies,
+        "anomaly_count": all_anomalies.len(),
+        "analyzed_vms": vm_names.len(),
+    })))
+}
 
 async fn get_vm_anomalies(
     State(s): State<crate::AppState>,

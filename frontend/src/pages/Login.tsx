@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { Server } from "lucide-react";
 import { login } from "@/services/api";
 import { useAuthStore } from "@/stores/auth";
+import ErrorAlert from "@/components/ui/ErrorAlert";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -43,14 +44,7 @@ export default function Login() {
           Sign in to manage your virtual machines
         </p>
 
-        {error && (
-          <div
-            className="mb-4 p-3 bg-red-500/10 border border-red-500 rounded text-red-400 text-sm text-center"
-            role="alert"
-          >
-            {error}
-          </div>
-        )}
+        {error && <ErrorAlert message={error} className="mb-4 p-3 text-sm text-center" />}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>

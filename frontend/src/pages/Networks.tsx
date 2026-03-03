@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { RefreshCw } from "lucide-react";
+import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { getNetworks } from "@/services/api";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
@@ -29,12 +30,7 @@ export default function Networks() {
   usePolling(fetchNetworks, 15000);
 
   if (loading) {
-    return (
-      <div className="text-white flex items-center gap-2" role="status">
-        <RefreshCw className="h-5 w-5 animate-spin" />
-        Loading networks...
-      </div>
-    );
+    return <LoadingSpinner message="Loading networks..." />;
   }
 
   return (

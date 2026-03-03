@@ -1,10 +1,12 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Play, Square, Trash2, RefreshCw, Search } from "lucide-react";
-import { getVms, startVm, stopVm, deleteVm } from "@/services/api";
+import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { startVm, stopVm, deleteVm } from "@/services/api";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { useToastStore } from "@/stores/toast";
+import { useVmStore } from "@/stores/vm";
 import { usePolling } from "@/hooks/usePolling";
 import { getStatusDotColor } from "@/utils/vm";
 import type { VirtualMachine } from "@/types";
@@ -13,33 +15,17 @@ const STATUS_FILTERS = ["all", "running", "stopped", "starting", "failed"] as co
 type StatusFilter = (typeof STATUS_FILTERS)[number];
 
 export default function VmList() {
-  const [vms, setVms] = useState<VirtualMachine[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { vms, loading, error: storeError, fetchVms } = useVmStore();
+  const [actionError, setActionError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [deleteTarget, setDeleteTarget] = useState<VirtualMachine | null>(null);
   const addToast = useToastStore((s) => s.addToast);
-
-  const fetchVms = useCallback(async () => {
-    try {
-      setError(null);
-      const data = await getVms();
-      setVms(data.vms);
-    } catch {
-      setError("Failed to fetch virtual machines. Is the backend running?");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchVms();
-  }, [fetchVms]);
+  const error = actionError || storeError;
 
   // Auto-refresh every 10 seconds, pausing when tab is hidden
-  usePolling(fetchVms, 10000);
+  usePolling(() => { fetchVms(); }, 10000);
 
   const filteredVms = useMemo(() => {
     return vms.filter((vm) => {
@@ -71,7 +57,7 @@ export default function VmList() {
     try {
       await startVm(vm.id);
       addToast(`${vm.name} is starting`, "success");
-      await fetchVms();
+      await fetchVms(true);
     } catch {
       addToast(`Failed to start "${vm.name}"`, "error");
     } finally {
@@ -84,7 +70,7 @@ export default function VmList() {
     try {
       await stopVm(vm.id);
       addToast(`${vm.name} is stopping`, "success");
-      await fetchVms();
+      await fetchVms(true);
     } catch {
       addToast(`Failed to stop "${vm.name}"`, "error");
     } finally {
@@ -99,7 +85,7 @@ export default function VmList() {
     try {
       await deleteVm(deleteTarget.id);
       addToast(`${deleteTarget.name} deleted`, "success");
-      await fetchVms();
+      await fetchVms(true);
     } catch {
       addToast(`Failed to delete "${deleteTarget.name}"`, "error");
     } finally {
@@ -109,16 +95,7 @@ export default function VmList() {
 
 
   if (loading) {
-    return (
-      <div
-        className="text-white flex items-center gap-2"
-        role="status"
-        aria-live="polite"
-      >
-        <RefreshCw className="h-5 w-5 animate-spin" />
-        Loading virtual machines...
-      </div>
-    );
+    return <LoadingSpinner message="Loading virtual machines..." />;
   }
 
   return (
@@ -127,7 +104,7 @@ export default function VmList() {
         <h2 className="text-3xl font-bold text-white">Virtual Machines</h2>
         <div className="flex items-center gap-3">
           <button
-            onClick={fetchVms}
+            onClick={() => fetchVms(true)}
             className="px-4 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-600 transition-colors"
             aria-label="Refresh VM list"
           >
@@ -142,7 +119,7 @@ export default function VmList() {
         </div>
       </div>
 
-      {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
+      {error && <ErrorAlert message={error} onDismiss={() => setActionError(null)} />}
 
       {/* Search and Filter Bar */}
       {vms.length > 0 && (

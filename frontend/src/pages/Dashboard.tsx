@@ -2,35 +2,34 @@ import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Server, Activity, HardDrive, Network, RefreshCw } from "lucide-react";
 import EstimatedWarning from "@/components/ui/EstimatedWarning";
-import { getClusterMetrics, getVms } from "@/services/api";
+import { getClusterMetrics } from "@/services/api";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
+import { useVmStore } from "@/stores/vm";
 import { getStatusDotColor } from "@/utils/vm";
-import type { ClusterMetrics, VirtualMachine } from "@/types";
+import type { ClusterMetrics } from "@/types";
 
 export default function Dashboard() {
   const [metrics, setMetrics] = useState<ClusterMetrics | null>(null);
-  const [recentVms, setRecentVms] = useState<VirtualMachine[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const { vms, fetchVms } = useVmStore();
+  const recentVms = vms.slice(0, 8);
 
   const loadDashboard = useCallback(async () => {
-    const [clusterMetrics, vmList] = await Promise.allSettled([
+    const [clusterMetrics, vmResult] = await Promise.allSettled([
       getClusterMetrics(),
-      getVms(),
+      fetchVms(),
     ]);
     if (clusterMetrics.status === "fulfilled") {
       setMetrics(clusterMetrics.value);
     }
-    if (vmList.status === "fulfilled") {
-      setRecentVms(vmList.value.vms.slice(0, 8));
-    }
     // Show error only if both calls failed
-    if (clusterMetrics.status === "rejected" && vmList.status === "rejected") {
+    if (clusterMetrics.status === "rejected" && vmResult.status === "rejected") {
       setError("Failed to load dashboard data");
     } else {
       setError(null);
     }
-  }, []);
+  }, [fetchVms]);
 
   useEffect(() => {
     loadDashboard();

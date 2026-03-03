@@ -11,8 +11,8 @@ import {
   Zap,
 } from "lucide-react";
 import api from "@/services/api";
-import { getVms } from "@/services/api";
 import { usePolling } from "@/hooks/usePolling";
+import { useVmStore } from "@/stores/vm";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import type { CostReport, Anomaly, Recommendation, NlpResponse } from "@/types";
 import AiOverviewTab from "@/components/ai/AiOverviewTab";
@@ -42,6 +42,7 @@ export default function AiDashboard() {
   const [nlpLoading, setNlpLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const { fetchVms } = useVmStore();
 
   const loadAiInsights = useCallback(async (isBackground = false) => {
     if (!isBackground) setInsightsLoading(true);
@@ -50,33 +51,27 @@ export default function AiDashboard() {
       const [costRes, recRes, vmList] = await Promise.allSettled([
         api.get("/ai/cost/cluster-report"),
         api.get("/ai/recommendations/cluster"),
-        getVms(),
+        fetchVms(),
       ]);
 
       if (costRes.status === "fulfilled") setCostReport(costRes.value.data);
       if (recRes.status === "fulfilled")
         setRecommendations(recRes.value.data.recommendations || []);
 
-      // Fetch anomalies for VMs in parallel
+      // Fetch anomalies for VMs in a single batch request
       if (vmList.status === "fulfilled") {
-        const vmSlice = vmList.value.vms.slice(0, 5);
-        const anomalyResults = await Promise.allSettled(
-          vmSlice.map((vm) => api.get(`/ai/anomalies/${vm.name}`)),
-        );
-        const allAnomalies: Anomaly[] = [];
-        for (const result of anomalyResults) {
-          if (result.status === "fulfilled") {
-            allAnomalies.push(...(result.value.data.anomalies || []));
-          }
+        const names = vmList.value.slice(0, 5).map((vm) => vm.name).join(",");
+        if (names) {
+          const res = await api.get("/ai/anomalies", { params: { vm_names: names } });
+          setAnomalies(res.data.anomalies || []);
         }
-        setAnomalies(allAnomalies);
       }
     } catch {
       setError("Failed to load AI insights. Is the backend running?");
     } finally {
       setInsightsLoading(false);
     }
-  }, []);
+  }, [fetchVms]);
 
   useEffect(() => {
     loadAiInsights();

@@ -3,7 +3,7 @@ import { Routes, Route } from "react-router-dom";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Login from "./pages/Login";
-import { RefreshCw } from "lucide-react";
+import LoadingSpinner from "./components/ui/LoadingSpinner";
 
 // Lazy-loaded page components for code splitting
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -17,12 +17,7 @@ const AiDashboard = lazy(() => import("./pages/AiDashboard"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 function PageLoader() {
-  return (
-    <div className="flex items-center gap-2 text-slate-400 justify-center py-12">
-      <RefreshCw className="h-5 w-5 animate-spin" />
-      Loading...
-    </div>
-  );
+  return <LoadingSpinner className="text-slate-400 justify-center py-12" />;
 }
 
 function App() {

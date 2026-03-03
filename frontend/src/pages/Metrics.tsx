@@ -1,16 +1,18 @@
 import { useState, useEffect, useCallback } from "react";
 import { RefreshCw } from "lucide-react";
-import { getClusterMetrics, getVms, getVmMetrics } from "@/services/api";
+import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { getClusterMetrics, getVmMetrics } from "@/services/api";
 import MetricsChart from "@/components/MetricsChart";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import EstimatedWarning from "@/components/ui/EstimatedWarning";
 import { usePolling } from "@/hooks/usePolling";
+import { useVmStore } from "@/stores/vm";
 import { formatBytes, MAX_CHART_POINTS } from "@/utils/format";
-import type { ClusterMetrics, VirtualMachine, VmMetrics } from "@/types";
+import type { ClusterMetrics, VmMetrics } from "@/types";
 
 export default function Metrics() {
   const [metrics, setMetrics] = useState<ClusterMetrics | null>(null);
-  const [vms, setVms] = useState<VirtualMachine[]>([]);
+  const { vms, fetchVms } = useVmStore();
   const [selectedVm, setSelectedVm] = useState<string>("");
   const [vmMetrics, setVmMetrics] = useState<VmMetrics | null>(null);
   const [chartData, setChartData] = useState<
@@ -22,28 +24,28 @@ export default function Metrics() {
   const fetchData = useCallback(async () => {
     try {
       setError(null);
-      const [clusterRes, vmRes] = await Promise.allSettled([
+      const [clusterRes] = await Promise.allSettled([
         getClusterMetrics(),
-        getVms(),
+        fetchVms(),
       ]);
       if (clusterRes.status === "fulfilled") setMetrics(clusterRes.value);
-      if (vmRes.status === "fulfilled") {
-        setVms(vmRes.value.vms);
-        // Only auto-select first VM if none selected yet
-        setSelectedVm((prev) =>
-          !prev && vmRes.value.vms.length > 0 ? vmRes.value.vms[0].id : prev,
-        );
-      }
     } catch {
       setError("Failed to load metrics");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fetchVms]);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Auto-select first VM when VMs load
+  useEffect(() => {
+    if (!selectedVm && vms.length > 0) {
+      setSelectedVm(vms[0].id);
+    }
+  }, [vms, selectedVm]);
 
   // Auto-refresh every 15 seconds, pausing when tab is hidden
   usePolling(fetchData, 15000);
@@ -82,12 +84,7 @@ export default function Metrics() {
 
 
   if (loading) {
-    return (
-      <div className="text-white flex items-center gap-2" role="status">
-        <RefreshCw className="h-5 w-5 animate-spin" />
-        Loading metrics...
-      </div>
-    );
+    return <LoadingSpinner message="Loading metrics..." />;
   }
 
   return (

@@ -1,6 +1,6 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useState, useEffect, useCallback } from "react";
-import { RefreshCw } from "lucide-react";
+import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import VmActions from "@/components/vm/VmActions";
 import VmOverviewTab from "@/components/vm/VmOverviewTab";
@@ -158,12 +158,7 @@ export default function VmDetail() {
   };
 
   if (loading) {
-    return (
-      <div className="text-white flex items-center gap-2" role="status" aria-live="polite">
-        <RefreshCw className="h-5 w-5 animate-spin" />
-        Loading...
-      </div>
-    );
+    return <LoadingSpinner />;
   }
 
   if (!vm) {

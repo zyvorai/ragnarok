@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Plus, RefreshCw } from "lucide-react";
+import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { getVolumes, createVolume } from "@/services/api";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
@@ -49,12 +50,7 @@ export default function Storage() {
   };
 
   if (loading) {
-    return (
-      <div className="text-white flex items-center gap-2" role="status">
-        <RefreshCw className="h-5 w-5 animate-spin" />
-        Loading storage...
-      </div>
-    );
+    return <LoadingSpinner message="Loading storage..." />;
   }
 
   return (
