@@ -4,7 +4,7 @@ use crate::models::Volume;
 use k8s_openapi::api::core::v1::PersistentVolumeClaim;
 use kube::api::{ListParams, PostParams};
 use kube::{Api, Client};
-use tracing::info;
+use tracing::{debug, info};
 
 pub struct StorageService {
     client: Client,
@@ -19,7 +19,7 @@ impl StorageService {
     /// List all PersistentVolumeClaims (storage volumes) in a namespace
     pub async fn list_volumes(&self, namespace: Option<&str>) -> Result<Vec<Volume>> {
         let ns = namespace.unwrap_or("default");
-        info!("Listing storage volumes in namespace: {}", ns);
+        debug!("Listing storage volumes in namespace: {}", ns);
 
         let pvcs: Api<PersistentVolumeClaim> = Api::namespaced(self.client.clone(), ns);
         let lp = ListParams::default();
@@ -63,6 +63,7 @@ impl StorageService {
             })
             .collect();
 
+        debug!("Found {} PVCs", volumes.len());
         Ok(volumes)
     }
 

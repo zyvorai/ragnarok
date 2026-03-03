@@ -188,16 +188,20 @@ impl k8s_openapi::Metadata for VirtualMachine {
 
 /// List all VirtualMachines in a namespace
 pub async fn list_vms(client: Client, namespace: &str) -> Result<Vec<VirtualMachine>> {
+    tracing::debug!("K8s API: listing VirtualMachines in namespace={}", namespace);
     let api: Api<VirtualMachine> = Api::namespaced(client, namespace);
     let lp = ListParams::default();
     let vms = api.list(&lp).await?;
+    tracing::debug!("K8s API: found {} VirtualMachines", vms.items.len());
     Ok(vms.items)
 }
 
 /// Get a specific VirtualMachine
 pub async fn get_vm(client: Client, namespace: &str, name: &str) -> Result<VirtualMachine> {
+    tracing::debug!("K8s API: get VirtualMachine {}/{}", namespace, name);
     let api: Api<VirtualMachine> = Api::namespaced(client, namespace);
     let vm = api.get(name).await?;
+    tracing::debug!("K8s API: got VM {}/{} running={:?}", namespace, name, vm.spec.running);
     Ok(vm)
 }
 
@@ -207,37 +211,44 @@ pub async fn create_vm(
     namespace: &str,
     vm: VirtualMachine,
 ) -> Result<VirtualMachine> {
+    let vm_name = vm.metadata.name.as_deref().unwrap_or("unknown");
+    tracing::debug!("K8s API: creating VirtualMachine {}/{}", namespace, vm_name);
     let api: Api<VirtualMachine> = Api::namespaced(client, namespace);
     let pp = PostParams::default();
     let created = api.create(&pp, &vm).await?;
+    tracing::debug!("K8s API: created VirtualMachine {}/{}", namespace, vm_name);
     Ok(created)
 }
 
 /// Delete a VirtualMachine
 pub async fn delete_vm(client: Client, namespace: &str, name: &str) -> Result<()> {
+    tracing::debug!("K8s API: deleting VirtualMachine {}/{}", namespace, name);
     let api: Api<VirtualMachine> = Api::namespaced(client, namespace);
     let dp = DeleteParams::default();
     api.delete(name, &dp).await?;
+    tracing::debug!("K8s API: deleted VirtualMachine {}/{}", namespace, name);
     Ok(())
 }
 
 /// Start a VirtualMachine
 pub async fn start_vm(client: Client, namespace: &str, name: &str) -> Result<()> {
-    // Update the VM spec to set running: true
+    tracing::debug!("K8s API: starting VM {}/{} (setting running=true)", namespace, name);
     let api: Api<VirtualMachine> = Api::namespaced(client, namespace);
     let mut vm = api.get(name).await?;
     vm.spec.running = Some(true);
     api.replace(name, &PostParams::default(), &vm).await?;
+    tracing::debug!("K8s API: VM {}/{} start requested", namespace, name);
     Ok(())
 }
 
 /// Stop a VirtualMachine
 pub async fn stop_vm(client: Client, namespace: &str, name: &str) -> Result<()> {
-    // Update the VM spec to set running: false
+    tracing::debug!("K8s API: stopping VM {}/{} (setting running=false)", namespace, name);
     let api: Api<VirtualMachine> = Api::namespaced(client, namespace);
     let mut vm = api.get(name).await?;
     vm.spec.running = Some(false);
     api.replace(name, &PostParams::default(), &vm).await?;
+    tracing::debug!("K8s API: VM {}/{} stop requested", namespace, name);
     Ok(())
 }
 
@@ -301,10 +312,18 @@ pub async fn get_vmi(
     namespace: &str,
     name: &str,
 ) -> Result<Option<VirtualMachineInstance>> {
+    tracing::debug!("K8s API: get VMI {}/{}", namespace, name);
     let api: Api<VirtualMachineInstance> = Api::namespaced(client, namespace);
     match api.get(name).await {
-        Ok(vmi) => Ok(Some(vmi)),
-        Err(kube::Error::Api(ae)) if ae.code == 404 => Ok(None),
+        Ok(vmi) => {
+            let phase = vmi.status.as_ref().and_then(|s| s.phase.as_deref()).unwrap_or("unknown");
+            tracing::debug!("K8s API: VMI {}/{} phase={}", namespace, name, phase);
+            Ok(Some(vmi))
+        }
+        Err(kube::Error::Api(ae)) if ae.code == 404 => {
+            tracing::debug!("K8s API: VMI {}/{} not found (VM not running)", namespace, name);
+            Ok(None)
+        }
         Err(e) => Err(e.into()),
     }
 }
@@ -367,6 +386,7 @@ pub async fn create_snapshot(
     vm_name: &str,
     snapshot_name: &str,
 ) -> Result<VirtualMachineSnapshot> {
+    tracing::debug!("K8s API: creating snapshot {} for VM {}/{}", snapshot_name, namespace, vm_name);
     let api: Api<VirtualMachineSnapshot> = Api::namespaced(client, namespace);
 
     let snapshot = VirtualMachineSnapshot {
@@ -387,11 +407,13 @@ pub async fn create_snapshot(
 
     let pp = PostParams::default();
     let created = api.create(&pp, &snapshot).await?;
+    tracing::debug!("K8s API: snapshot {} created for VM {}/{}", snapshot_name, namespace, vm_name);
     Ok(created)
 }
 
 /// Pause a running VirtualMachineInstance via KubeVirt subresource API
 pub async fn pause_vm(client: Client, namespace: &str, name: &str) -> Result<()> {
+    tracing::debug!("K8s API: pausing VMI {}/{} via subresource", namespace, name);
     let url = format!(
         "/apis/subresources.kubevirt.io/v1/namespaces/{}/virtualmachineinstances/{}/pause",
         namespace, name
@@ -403,11 +425,13 @@ pub async fn pause_vm(client: Client, namespace: &str, name: &str) -> Result<()>
         .request_text(request)
         .await
         .map_err(|e| anyhow::anyhow!("Failed to pause VM: {}", e))?;
+    tracing::debug!("K8s API: VMI {}/{} paused", namespace, name);
     Ok(())
 }
 
 /// Unpause a paused VirtualMachineInstance via KubeVirt subresource API
 pub async fn unpause_vm(client: Client, namespace: &str, name: &str) -> Result<()> {
+    tracing::debug!("K8s API: unpausing VMI {}/{} via subresource", namespace, name);
     let url = format!(
         "/apis/subresources.kubevirt.io/v1/namespaces/{}/virtualmachineinstances/{}/unpause",
         namespace, name
@@ -419,5 +443,6 @@ pub async fn unpause_vm(client: Client, namespace: &str, name: &str) -> Result<(
         .request_text(request)
         .await
         .map_err(|e| anyhow::anyhow!("Failed to unpause VM: {}", e))?;
+    tracing::debug!("K8s API: VMI {}/{} unpaused", namespace, name);
     Ok(())
 }

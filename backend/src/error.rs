@@ -88,6 +88,7 @@ impl IntoResponse for AppError {
             "status": status.as_u16(),
         }));
 
+        tracing::debug!("Error response: status={} code={}", status.as_u16(), error_code);
         (status, body).into_response()
     }
 }

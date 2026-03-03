@@ -2,7 +2,7 @@ use crate::error::Result;
 use crate::kube::virt;
 use crate::services::{MetricsService, VmService};
 use serde::{Deserialize, Serialize};
-use tracing::{info, warn};
+use tracing::{debug, info, warn};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HealingAction {
@@ -80,6 +80,7 @@ impl AutoHealer {
         vm_name: &str,
         metrics_service: &MetricsService,
     ) -> Vec<IssueType> {
+        debug!("Detecting issues for VM: {vm_name}");
         let mut issues = Vec::new();
 
         if let Ok(metrics) = metrics_service.get_vm_metrics(vm_name).await {
@@ -103,6 +104,8 @@ impl AutoHealer {
             issues.push(IssueType::VmCrashed);
         }
 
+        debug!("Detected {} issues for VM: {vm_name}: {:?}", issues.len(), issues);
+
         issues
     }
 
@@ -113,6 +116,8 @@ impl AutoHealer {
         vm_name: &str,
         issue: IssueType,
     ) -> Result<Option<HealingAction>> {
+        debug!("Healing issue {issue:?} for VM {namespace}/{vm_name}");
+
         if !self.policies.enabled {
             return Ok(None);
         }
@@ -316,6 +321,7 @@ impl AutoHealer {
 
     /// Get healing statistics
     pub async fn get_healing_stats(&self) -> Result<HealingStats> {
+        debug!("Returning healing stats");
         Ok(HealingStats {
             total_issues_detected: 0,
             total_issues_healed: 0,

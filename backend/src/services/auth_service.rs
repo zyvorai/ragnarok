@@ -74,6 +74,7 @@ impl AuthService {
     }
 
     pub fn generate_token(&self, user: &User) -> Result<String> {
+        tracing::debug!("Generating access token for user={} role={:?}", user.username, user.role);
         let now = Utc::now();
         let exp = now + Duration::seconds(self.jwt_expiry);
 
@@ -86,25 +87,34 @@ impl AuthService {
             token_type: "access".to_string(),
         };
 
-        encode(
+        let token = encode(
             &Header::default(),
             &claims,
             &EncodingKey::from_secret(self.jwt_secret.as_bytes()),
         )
-        .map_err(|e| AppError::AuthError(format!("Failed to generate token: {}", e)))
+        .map_err(|e| AppError::AuthError(format!("Failed to generate token: {}", e)))?;
+        tracing::debug!("Access token generated for user={} expires_at={}", user.username, exp);
+        Ok(token)
     }
 
     pub fn validate_token(&self, token: &str) -> Result<Claims> {
-        decode::<Claims>(
+        tracing::debug!("Validating JWT token (len={})", token.len());
+        let result = decode::<Claims>(
             token,
             &DecodingKey::from_secret(self.jwt_secret.as_bytes()),
             &Validation::default(),
         )
         .map(|data| data.claims)
-        .map_err(|_| AppError::AuthError("Invalid or expired token".to_string()))
+        .map_err(|e| {
+            tracing::debug!("Token validation failed: {}", e);
+            AppError::AuthError("Invalid or expired token".to_string())
+        })?;
+        tracing::debug!("Token valid: user={} type={} role={}", result.username, result.token_type, result.role);
+        Ok(result)
     }
 
     pub fn generate_refresh_token(&self, user: &User) -> Result<String> {
+        tracing::debug!("Generating refresh token for user={}", user.username);
         let now = Utc::now();
         let exp = now + Duration::days(7);
 
@@ -117,22 +127,29 @@ impl AuthService {
             token_type: "refresh".to_string(),
         };
 
-        encode(
+        let token = encode(
             &Header::default(),
             &claims,
             &EncodingKey::from_secret(self.jwt_secret.as_bytes()),
         )
-        .map_err(|e| AppError::AuthError(format!("Failed to generate refresh token: {}", e)))
+        .map_err(|e| AppError::AuthError(format!("Failed to generate refresh token: {}", e)))?;
+        tracing::debug!("Refresh token generated for user={} expires_at={}", user.username, exp);
+        Ok(token)
     }
 
     pub async fn authenticate(&self, username: &str, password: &str) -> Result<LoginResponse> {
+        tracing::debug!("Authenticating user={}", username);
         // Constant-time-ish lookup to avoid timing attacks on username
         let registry = user_registry();
         let record = registry.get(username);
 
         let valid = match record {
-            Some(rec) => bcrypt::verify(password, rec.password_hash).unwrap_or(false),
+            Some(rec) => {
+                tracing::debug!("User '{}' found in registry, verifying password", username);
+                bcrypt::verify(password, rec.password_hash).unwrap_or(false)
+            }
             None => {
+                tracing::debug!("User '{}' not found in registry", username);
                 // Hash a dummy value to prevent timing-based username enumeration
                 let _ = bcrypt::verify(password, "$2b$12$000000000000000000000uGBylt/bJEqHOGHFNzPMa6bezOI8MXGG");
                 false
@@ -140,12 +157,14 @@ impl AuthService {
         };
 
         if !valid {
+            tracing::debug!("Authentication failed for user={}", username);
             return Err(AppError::AuthError(
                 "Invalid username or password".to_string(),
             ));
         }
 
         let rec = record.unwrap();
+        tracing::debug!("Authentication succeeded for user={} role={:?}", username, rec.role);
         let user = User {
             id: rec.id.to_string(),
             username: username.to_string(),
@@ -165,14 +184,17 @@ impl AuthService {
     }
 
     pub async fn refresh(&self, refresh_token: &str) -> Result<String> {
+        tracing::debug!("Refreshing token");
         let claims = self.validate_token(refresh_token)?;
 
         if claims.token_type != "refresh" {
+            tracing::debug!("Token refresh rejected: wrong type '{}'", claims.token_type);
             return Err(AppError::AuthError(
                 "Invalid token type for refresh".to_string(),
             ));
         }
 
+        tracing::debug!("Refreshing access token for user={}", claims.username);
         let user = User {
             id: claims.sub.clone(),
             username: claims.username.clone(),

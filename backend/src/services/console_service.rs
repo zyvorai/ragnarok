@@ -1,6 +1,6 @@
 use crate::error::Result;
 use kube::Client;
-use tracing::info;
+use tracing::debug;
 
 pub struct ConsoleService {
     client: Client,
@@ -24,7 +24,7 @@ impl ConsoleService {
 
     /// Check if console access is available for a VM (VMI must exist = VM is running)
     pub async fn is_console_available(&self, namespace: &str, vm_name: &str) -> Result<bool> {
-        info!("Checking console availability for VM {namespace}/{vm_name}");
+        debug!("Checking console availability for VM {namespace}/{vm_name}");
         let vmi = crate::kube::virt::get_vmi(self.client.clone(), namespace, vm_name).await?;
         Ok(vmi.is_some())
     }
@@ -39,8 +39,10 @@ impl ConsoleService {
             ConsoleType::Serial => "console",
             ConsoleType::Vnc => "vnc",
         };
-        format!(
+        let url = format!(
             "/apis/subresources.kubevirt.io/v1/namespaces/{namespace}/virtualmachineinstances/{vm_name}/{subresource}"
-        )
+        );
+        tracing::debug!("Console subresource URL: {}", url);
+        url
     }
 }

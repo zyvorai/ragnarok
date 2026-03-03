@@ -1,7 +1,7 @@
 use crate::error::Result;
 use crate::services::MetricsService;
 use serde::{Deserialize, Serialize};
-use tracing::info;
+use tracing::{debug, info};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ScalingPrediction {
@@ -102,7 +102,9 @@ impl PredictiveScaler {
         } else {
             current
         };
-        trend.clamp(0.0, 100.0)
+        let predicted = trend.clamp(0.0, 100.0);
+        debug!("Trend prediction: current={current:.1}% -> predicted={predicted:.1}%");
+        predicted
     }
 
     fn calculate_recommended_allocation(
@@ -124,6 +126,11 @@ impl PredictiveScaler {
         } else if predicted_memory < self.scale_down_threshold {
             recommended.memory_gi = (current.memory_gi / 2.0).max(1.0);
         }
+
+        debug!(
+            "Scaling recommendation: cpu={}->{} memory={:.1}Gi->{:.1}Gi",
+            current.cpu_cores, recommended.cpu_cores, current.memory_gi, recommended.memory_gi
+        );
 
         recommended
     }

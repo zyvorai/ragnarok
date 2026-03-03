@@ -405,6 +405,8 @@ impl VmService {
         // Calculate disk size from volumes
         let disk = self.calculate_disk_size(&kube_vm);
 
+        tracing::debug!("Converting VM {}/{}: status={:?} ip={:?} node={:?}", ns, name, status, ip_address, node);
+
         VirtualMachine {
             id: name.clone(),
             name,

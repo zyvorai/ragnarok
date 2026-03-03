@@ -77,6 +77,7 @@ async fn parse_nlp_request(
     State(app_state): State<crate::AppState>,
     Json(payload): Json<NlpParseRequest>,
 ) -> Result<Json<serde_json::Value>> {
+    tracing::debug!("AI NLP parse request: {}", payload.prompt);
     let nlp_request = crate::ai::nlp_provisioner::NlpRequest {
         prompt: payload.prompt,
         context: None,
@@ -103,6 +104,7 @@ async fn get_vm_recommendations(
     State(s): State<crate::AppState>,
     Path(vm_name): Path<String>,
 ) -> Result<Json<serde_json::Value>> {
+    tracing::debug!("AI recommendations for VM: {}", vm_name);
     let (namespace, name) = parse_vm_path(&vm_name, &s.config.default_namespace)?;
     let vm = s.vm_service.get_vm(&namespace, &name).await?;
     let rec = s
@@ -116,6 +118,7 @@ async fn get_vm_recommendations(
 async fn get_cluster_recommendations(
     State(s): State<crate::AppState>,
 ) -> Result<Json<serde_json::Value>> {
+    tracing::debug!("AI cluster recommendations requested");
     let vms = s
         .vm_service
         .list_vms(Some(&s.config.default_namespace))
@@ -125,6 +128,7 @@ async fn get_cluster_recommendations(
         .resource_optimizer
         .get_cluster_recommendations(vms, &s.metrics_service)
         .await?;
+    tracing::debug!("Generated {} cluster recommendations", recommendations.len());
     Ok(Json(serde_json::json!({
         "recommendations": recommendations,
         "count": recommendations.len(),
@@ -221,6 +225,7 @@ async fn get_vm_anomalies(
     State(s): State<crate::AppState>,
     Path(vm_name): Path<String>,
 ) -> Result<Json<serde_json::Value>> {
+    tracing::debug!("AI anomaly detection for VM: {}", vm_name);
     let anomalies = s
         .ai_state
         .anomaly_detector
@@ -236,6 +241,7 @@ async fn get_vm_anomalies(
 async fn predict_anomalies(
     State(s): State<crate::AppState>,
 ) -> Result<Json<serde_json::Value>> {
+    tracing::debug!("AI predicting anomalies");
     let vms = s
         .vm_service
         .list_vms(Some(&s.config.default_namespace))
@@ -254,11 +260,13 @@ async fn get_health_score(
     State(s): State<crate::AppState>,
     Path(vm_name): Path<String>,
 ) -> Result<Json<serde_json::Value>> {
+    tracing::debug!("AI health score for VM: {}", vm_name);
     let score = s
         .ai_state
         .anomaly_detector
         .get_health_score(&vm_name, &s.metrics_service)
         .await;
+    tracing::debug!("VM {} health score: {:.1}", vm_name, score);
     Ok(Json(serde_json::json!({
         "vm_name": vm_name,
         "health_score": score,
@@ -272,6 +280,7 @@ async fn analyze_vm_cost(
     State(s): State<crate::AppState>,
     Path(vm_name): Path<String>,
 ) -> Result<Json<serde_json::Value>> {
+    tracing::debug!("AI cost analysis for VM: {}", vm_name);
     let (namespace, name) = parse_vm_path(&vm_name, &s.config.default_namespace)?;
     let vm = s.vm_service.get_vm(&namespace, &name).await?;
     let memory_gb = crate::ai::resource_optimizer::parse_memory(&vm.memory);
@@ -287,6 +296,7 @@ async fn analyze_vm_cost(
 async fn get_cluster_cost_report(
     State(s): State<crate::AppState>,
 ) -> Result<Json<serde_json::Value>> {
+    tracing::debug!("AI cluster cost report requested");
     let vms = s
         .vm_service
         .list_vms(Some(&s.config.default_namespace))
@@ -303,6 +313,7 @@ async fn forecast_costs(
     State(s): State<crate::AppState>,
     Path(months): Path<u32>,
 ) -> Result<Json<serde_json::Value>> {
+    tracing::debug!("AI cost forecast for {} months", months);
     if months == 0 || months > 12 {
         return Err(AppError::ValidationError(
             "Forecast months must be between 1 and 12".to_string(),
@@ -321,12 +332,14 @@ async fn trigger_auto_heal(
     State(s): State<crate::AppState>,
     Path(vm_name): Path<String>,
 ) -> Result<Json<serde_json::Value>> {
+    tracing::debug!("AI auto-heal triggered for VM: {}", vm_name);
     let (namespace, name) = parse_vm_path(&vm_name, &s.config.default_namespace)?;
     let actions = s
         .ai_state
         .auto_healer
         .detect_and_heal(&s.vm_service, &s.metrics_service, &namespace, &name)
         .await?;
+    tracing::debug!("Auto-heal completed: {} actions for {}/{}", actions.len(), namespace, name);
     Ok(Json(serde_json::json!({
         "vm_name": name,
         "namespace": namespace,
@@ -338,6 +351,7 @@ async fn trigger_auto_heal(
 async fn get_healing_stats(
     State(s): State<crate::AppState>,
 ) -> Result<Json<serde_json::Value>> {
+    tracing::debug!("AI healing stats requested");
     let stats = s.ai_state.auto_healer.get_healing_stats().await?;
     Ok(Json(serde_json::to_value(stats)?))
 }
@@ -348,6 +362,7 @@ async fn predict_scaling_needs(
     State(s): State<crate::AppState>,
     Path(vm_name): Path<String>,
 ) -> Result<Json<serde_json::Value>> {
+    tracing::debug!("AI scaling prediction for VM: {}", vm_name);
     let prediction = s
         .ai_state
         .predictive_scaler
@@ -418,6 +433,7 @@ async fn execute_predictive_scaling(
 async fn get_cluster_scaling_plan(
     State(s): State<crate::AppState>,
 ) -> Result<Json<serde_json::Value>> {
+    tracing::debug!("AI cluster scaling plan requested");
     let vms = s
         .vm_service
         .list_vms(Some(&s.config.default_namespace))

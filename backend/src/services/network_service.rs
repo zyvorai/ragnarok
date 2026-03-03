@@ -3,7 +3,7 @@ use crate::kube::virt;
 use crate::models::{Network, NetworkType};
 use kube::api::PostParams;
 use kube::{Api, Client};
-use tracing::info;
+use tracing::{debug, info};
 
 pub struct NetworkService {
     client: Client,
@@ -19,7 +19,7 @@ impl NetworkService {
     /// Returns the default pod network plus any detected NetworkAttachmentDefinitions
     pub async fn list_networks(&self, namespace: Option<&str>) -> Result<Vec<Network>> {
         let ns = namespace.unwrap_or("default");
-        info!("Listing networks in namespace: {}", ns);
+        debug!("Listing networks in namespace: {}", ns);
 
         let mut networks = vec![Network {
             name: "pod-network".to_string(),
@@ -44,11 +44,13 @@ impl NetworkService {
             }
         }
 
+        debug!("Found {} networks (including defaults)", networks.len());
         Ok(networks)
     }
 
     /// Try to list NetworkAttachmentDefinition CRDs (Multus)
     async fn list_net_attach_defs(&self, namespace: &str) -> anyhow::Result<Vec<Network>> {
+        debug!("Querying NetworkAttachmentDefinitions in namespace={}", namespace);
         // NetworkAttachmentDefinition is a CRD from Multus
         let url = format!(
             "/apis/k8s.cni.cncf.io/v1/namespaces/{}/network-attachment-definitions",
@@ -82,6 +84,7 @@ impl NetworkService {
             });
         }
 
+        debug!("Found {} NADs", networks.len());
         Ok(networks)
     }
 

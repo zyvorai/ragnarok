@@ -8,7 +8,7 @@ use axum::{
 };
 use futures_util::{SinkExt, StreamExt};
 use serde::Deserialize;
-use tracing::{error, info, warn};
+use tracing::{debug, error, info, warn};
 
 use crate::services::console_service::ConsoleType;
 use crate::AppState;
@@ -27,6 +27,7 @@ pub async fn console_handler(
     ws: WebSocketUpgrade,
 ) -> Response {
     info!("WebSocket console connection requested for VM: {id}");
+    debug!("Console query params: type={:?}", query.console_type);
 
     let (namespace, name) = match crate::routes::parse_vm_id(&id, &state.config.default_namespace) {
         Ok(parsed) => parsed,
@@ -80,6 +81,7 @@ async fn handle_console_socket(
         &vm_name,
         &console_type,
     );
+    debug!("Console URL: {}", url);
 
     info!("Connecting to KubeVirt console: {url}");
 

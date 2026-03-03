@@ -2,7 +2,7 @@ use crate::error::Result;
 use crate::models::VirtualMachine;
 use crate::services::MetricsService;
 use serde::{Deserialize, Serialize};
-use tracing::info;
+use tracing::{debug, info};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ResourceRecommendation {
@@ -54,6 +54,8 @@ impl ResourceOptimizer {
         vms: Vec<VirtualMachine>,
         metrics_service: &MetricsService,
     ) -> Result<Vec<ResourceRecommendation>> {
+        debug!("Generating cluster recommendations for {} VMs", vms.len());
+
         let futures: Vec<_> = vms
             .iter()
             .map(|vm| self.analyze_and_recommend(vm, metrics_service))
@@ -68,6 +70,8 @@ impl ResourceOptimizer {
                 .partial_cmp(&a.potential_savings.unwrap_or(0.0))
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
+
+        debug!("Generated {} recommendations", recommendations.len());
 
         Ok(recommendations)
     }
@@ -87,6 +91,8 @@ impl ResourceOptimizer {
                 50.0
             };
 
+            debug!("Fetched usage pattern for {vm_name}: avg_cpu={:.1}% avg_mem={mem_pct:.1}%", m.cpu_usage_percent);
+
             UsagePattern {
                 avg_cpu_usage: m.cpu_usage_percent,
                 max_cpu_usage: (m.cpu_usage_percent * 1.3).min(100.0),
@@ -97,6 +103,7 @@ impl ResourceOptimizer {
             }
         } else {
             // Fallback when metrics unavailable
+            debug!("Using fallback usage pattern for {vm_name} (metrics unavailable)");
             UsagePattern {
                 avg_cpu_usage: 50.0,
                 max_cpu_usage: 70.0,
@@ -150,6 +157,11 @@ impl ResourceOptimizer {
         } else {
             "None - Current resources are optimal".to_string()
         };
+
+        debug!(
+            "Recommendation for {}: {} -> {} CPU, {}Gi -> {}Gi memory",
+            vm.name, vm.cpu, recommended_cpu, memory_gb, recommended_memory_gb
+        );
 
         ResourceRecommendation {
             vm_name: vm.name.clone(),

@@ -2,7 +2,7 @@ use crate::ai::resource_optimizer::parse_memory;
 use crate::error::Result;
 use crate::models::VirtualMachine;
 use serde::{Deserialize, Serialize};
-use tracing::info;
+use tracing::{debug, info};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CostAnalysis {
@@ -95,6 +95,10 @@ impl CostOptimizer {
         let network_cost = 5.0;
         let current_monthly_cost = compute_cost + storage_cost + network_cost;
 
+        debug!(
+            "Cost analysis for {vm_name}: ${current_monthly_cost:.2}/month (compute=${compute_cost:.2} storage=${storage_cost:.2})"
+        );
+
         let recommendations = self.generate_cost_recommendations(cpu, memory_gb, storage_gb);
         let potential_savings: f64 = recommendations.iter().map(|r| r.impact).sum();
         let projected_monthly_cost = current_monthly_cost - potential_savings;
@@ -168,6 +172,11 @@ impl CostOptimizer {
             priority: Priority::High,
         });
 
+        debug!(
+            "Generated {} cost recommendations for cpu={cpu} mem={memory_gb:.1}Gi storage={storage_gb:.1}Gi",
+            recs.len()
+        );
+
         recs
     }
 
@@ -191,6 +200,7 @@ impl CostOptimizer {
                     * 730.0
                     + disk_gb * self.storage_rate_per_gb_month;
 
+            debug!("VM {} cost: ${vm_cost:.2}/month", vm.name);
             cost_per_vm.push((vm.name.clone(), vm_cost));
             total_cost += vm_cost;
 
@@ -235,6 +245,11 @@ impl CostOptimizer {
                 }
             })
             .collect();
+
+        debug!(
+            "Cluster cost report: ${total_cost:.2}/month, ${total_potential_savings:.2} potential savings, {} idle VMs",
+            idle_vms.len()
+        );
 
         Ok(ClusterCostReport {
             total_monthly_cost: total_cost,

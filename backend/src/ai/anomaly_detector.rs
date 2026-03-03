@@ -1,7 +1,7 @@
 use crate::error::Result;
 use crate::services::MetricsService;
 use serde::{Deserialize, Serialize};
-use tracing::info;
+use tracing::{debug, info};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Anomaly {
@@ -70,6 +70,8 @@ impl AnomalyDetector {
         let net_mbps =
             (metrics.network_rx_bytes + metrics.network_tx_bytes) as f64 / 1_048_576.0;
 
+        debug!("Metrics for {vm_name}: cpu={cpu:.1}% mem={mem_pct:.1}% disk={disk_iops:.0} MB/s net={net_mbps:.1} Mbps");
+
         if let Some(a) = self.detect_cpu_anomaly(vm_name, cpu) {
             anomalies.push(a);
         }
@@ -83,6 +85,8 @@ impl AnomalyDetector {
             anomalies.push(a);
         }
 
+        debug!("Total anomalies found for {vm_name}: {}", anomalies.len());
+
         Ok(anomalies)
     }
 
@@ -91,8 +95,11 @@ impl AnomalyDetector {
         let std_dev = 15.0;
         let threshold = historical_avg + (2.5 * std_dev);
 
+        debug!("CPU anomaly check: vm={vm_name} current={current:.1}% threshold={threshold:.1}%");
+
         if current > threshold {
             let deviation = ((current - historical_avg) / historical_avg) * 100.0;
+            debug!("CPU anomaly detected for vm={vm_name}");
             Some(Anomaly {
                 vm_name: vm_name.to_string(),
                 anomaly_type: AnomalyType::CpuSpike,
@@ -119,12 +126,16 @@ impl AnomalyDetector {
                 },
             })
         } else {
+            debug!("No CPU anomaly for vm={vm_name}");
             None
         }
     }
 
     fn detect_memory_anomaly(&self, vm_name: &str, current: f64) -> Option<Anomaly> {
+        debug!("Memory anomaly check: vm={vm_name} current={current:.1}%");
+
         if current > 85.0 {
+            debug!("Memory anomaly detected for vm={vm_name}");
             Some(Anomaly {
                 vm_name: vm_name.to_string(),
                 anomaly_type: AnomalyType::MemoryLeak,
@@ -146,13 +157,17 @@ impl AnomalyDetector {
                 },
             })
         } else {
+            debug!("No memory anomaly for vm={vm_name}");
             None
         }
     }
 
     fn detect_disk_anomaly(&self, vm_name: &str, current_mbps: f64) -> Option<Anomaly> {
+        debug!("Disk I/O anomaly check: vm={vm_name} current={current_mbps:.0} MB/s");
+
         let normal = 100.0;
         if current_mbps > normal * 5.0 {
+            debug!("Disk I/O anomaly detected for vm={vm_name}");
             Some(Anomaly {
                 vm_name: vm_name.to_string(),
                 anomaly_type: AnomalyType::DiskIoBottleneck,
@@ -172,13 +187,17 @@ impl AnomalyDetector {
                 },
             })
         } else {
+            debug!("No disk I/O anomaly for vm={vm_name}");
             None
         }
     }
 
     fn detect_network_anomaly(&self, vm_name: &str, current_mbps: f64) -> Option<Anomaly> {
+        debug!("Network anomaly check: vm={vm_name} current={current_mbps:.1} Mbps");
+
         let normal = 50.0;
         if current_mbps > normal * 8.0 {
+            debug!("Network anomaly detected for vm={vm_name}");
             Some(Anomaly {
                 vm_name: vm_name.to_string(),
                 anomaly_type: AnomalyType::NetworkAnomaly,
@@ -199,6 +218,7 @@ impl AnomalyDetector {
                 },
             })
         } else {
+            debug!("No network anomaly for vm={vm_name}");
             None
         }
     }
@@ -248,7 +268,7 @@ impl AnomalyDetector {
     ) -> f64 {
         let metrics = metrics_service.get_vm_metrics(vm_name).await.ok();
 
-        if let Some(m) = metrics {
+        let score = if let Some(m) = metrics {
             let cpu_score = (100.0 - m.cpu_usage_percent).max(0.0);
             let mem_pct = if m.memory_total_bytes > 0 {
                 (m.memory_usage_bytes as f64 / m.memory_total_bytes as f64) * 100.0
@@ -259,7 +279,9 @@ impl AnomalyDetector {
             (cpu_score * 0.4 + mem_score * 0.4 + 85.0 * 0.2).min(100.0)
         } else {
             85.0
-        }
+        };
+        debug!("Health score for vm={vm_name}: {score:.1}");
+        score
     }
 }
 
