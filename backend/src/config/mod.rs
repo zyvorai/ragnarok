@@ -42,7 +42,9 @@ impl Config {
                 .unwrap_or_else(|_| "postgres://postgres:postgres@localhost/kubevm".to_string()),
             jwt_secret,
             kube_config_path: env::var("KUBE_CONFIG_PATH").ok(),
-            log_level: env::var("RUST_LOG").unwrap_or_else(|_| "info".to_string()),
+            log_level: env::var("KUBEVM_LOG_LEVEL")
+                .or_else(|_| env::var("RUST_LOG"))
+                .unwrap_or_else(|_| "info".to_string()),
             prometheus_url: env::var("PROMETHEUS_URL")
                 .unwrap_or_else(|_| "http://prometheus-operated.monitoring:9090".to_string()),
             cors_origins,

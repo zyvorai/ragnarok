@@ -73,6 +73,7 @@ pub async fn login(
     state.login_rate_limiter.check_rate_limit(&client_ip).await?;
 
     tracing::info!("Login attempt for user: {}", payload.username);
+    tracing::debug!("Login from IP: {}", client_ip);
 
     // Authenticate user and generate tokens
     let login_response = state
@@ -81,6 +82,7 @@ pub async fn login(
         .await?;
 
     tracing::info!("User {} logged in successfully", payload.username);
+    tracing::debug!("Issued token for user={} role={:?}", login_response.user.username, login_response.user.role);
 
     Ok(Json(login_response))
 }
@@ -90,10 +92,11 @@ pub async fn refresh_token(
     State(state): State<AppState>,
     Json(payload): Json<RefreshTokenRequest>,
 ) -> Result<Json<Value>, AppError> {
-    tracing::info!("Token refresh requested");
+    tracing::debug!("Token refresh requested");
 
     // Refresh the access token
     let new_token = state.auth_service.refresh(&payload.refresh_token).await?;
+    tracing::debug!("Token refreshed successfully");
 
     Ok(Json(json!({
         "token": new_token,

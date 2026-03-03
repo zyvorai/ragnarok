@@ -12,7 +12,7 @@ use crate::AppState;
 
 /// List all available networks
 pub async fn list_networks(State(state): State<AppState>) -> Result<Json<Vec<Network>>, AppError> {
-    tracing::info!("Listing networks");
+    tracing::debug!("Listing networks");
 
     let networks = state
         .network_service

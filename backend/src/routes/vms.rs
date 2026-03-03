@@ -15,13 +15,14 @@ use crate::AppState;
 
 /// List all VMs
 pub async fn list_vms(State(state): State<AppState>) -> Result<Json<VmListResponse>, AppError> {
-    tracing::info!("Listing all VMs");
+    tracing::debug!("Listing all VMs in namespace={}", state.config.default_namespace);
 
     let vms = state
         .vm_service
         .list_vms(Some(&state.config.default_namespace))
         .await?;
 
+    tracing::debug!("Listed {} VMs", vms.len());
     Ok(Json(VmListResponse {
         total: vms.len(),
         vms,
@@ -33,11 +34,13 @@ pub async fn get_vm(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Json<VirtualMachine>, AppError> {
-    tracing::info!("Getting VM: {}", id);
+    tracing::debug!("Getting VM: {}", id);
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    tracing::debug!("Resolved VM id={} -> namespace={} name={}", id, namespace, name);
     let vm = state.vm_service.get_vm(&namespace, &name).await?;
 
+    tracing::debug!("VM {} status={:?} cpu={} memory={}", vm.name, vm.status, vm.cpu, vm.memory);
     Ok(Json(vm))
 }
 

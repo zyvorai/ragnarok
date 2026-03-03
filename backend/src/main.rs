@@ -25,10 +25,16 @@ async fn main() -> Result<()> {
     let config = Config::from_env()?;
 
     // Initialize tracing with configured log level
+    // Priority: RUST_LOG env (raw) > KUBEVM_LOG_LEVEL / RUST_LOG (via config)
     let env_filter = tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| {
         format!(
-            "kubevm_studio_backend={},tower_http=debug",
-            config.log_level
+            "kubevm_studio_backend={},tower_http={}",
+            config.log_level,
+            if config.log_level == "debug" || config.log_level == "trace" {
+                "debug"
+            } else {
+                "warn"
+            }
         )
         .into()
     });
@@ -38,20 +44,44 @@ async fn main() -> Result<()> {
         .with(tracing_subscriber::fmt::layer())
         .init();
 
+    tracing::info!("================================================");
     tracing::info!(
-        "Starting KubeVM Studio Backend v{}",
+        " KubeVM Studio Backend v{}",
         env!("CARGO_PKG_VERSION")
     );
+    tracing::info!("================================================");
     tracing::info!("Environment: {}", config.environment);
+    tracing::info!("Log level: {}", config.log_level);
+    tracing::info!(
+        "Hint: set KUBEVM_LOG_LEVEL=debug for verbose output"
+    );
+
+    tracing::debug!("--- Configuration ---");
+    tracing::debug!("  Port: {}", config.port);
+    tracing::debug!("  Default namespace: {}", config.default_namespace);
+    tracing::debug!("  Prometheus URL: {}", config.prometheus_url);
+    tracing::debug!("  CORS origins: {:?}", config.cors_origins);
+    tracing::debug!("  Token expiry: {}s", config.token_expiry);
+    tracing::debug!("  Kube config: {:?}", config.kube_config_path);
+    tracing::debug!("---------------------");
 
     // Initialize services
+    tracing::debug!("Initializing services...");
     let vm_service = VmService::new().await?;
+    tracing::debug!("VM service ready");
     let network_service = NetworkService::new().await?;
+    tracing::debug!("Network service ready");
     let storage_service = StorageService::new().await?;
+    tracing::debug!("Storage service ready");
     let metrics_service = MetricsService::new(config.prometheus_url.clone());
+    tracing::debug!("Metrics service ready (prometheus={})", config.prometheus_url);
     let auth_service = AuthService::new(config.jwt_secret.clone(), config.token_expiry);
+    tracing::debug!("Auth service ready (token_expiry={}s)", config.token_expiry);
     let console_service = ConsoleService::new().await?;
+    tracing::debug!("Console service ready");
     let ai_state = routes::ai::AiState::new();
+    tracing::debug!("AI services ready");
+    tracing::info!("All services initialized");
     let config = Arc::new(config);
     let app_state = AppState {
         vm_service: Arc::new(vm_service),
@@ -109,15 +139,18 @@ async fn main() -> Result<()> {
 
     // Bind server
     let addr = SocketAddr::from(([0, 0, 0, 0], config.port));
-    tracing::info!("Listening on {}", addr);
+    tracing::info!("Listening on http://{}", addr);
+    tracing::info!("Press Ctrl+C to stop the server");
 
     let listener = tokio::net::TcpListener::bind(addr).await?;
     axum::serve(
         listener,
         app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
     )
+    .with_graceful_shutdown(shutdown_signal())
     .await?;
 
+    tracing::info!("Server shut down gracefully");
     Ok(())
 }
 
@@ -228,4 +261,28 @@ async fn readiness_check() -> (StatusCode, Json<serde_json::Value>) {
     };
 
     (status_code, Json(checks))
+}
+
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        tokio::signal::ctrl_c()
+            .await
+            .expect("failed to install Ctrl+C handler");
+    };
+
+    #[cfg(unix)]
+    let terminate = async {
+        tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+            .expect("failed to install SIGTERM handler")
+            .recv()
+            .await;
+    };
+
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+
+    tokio::select! {
+        _ = ctrl_c => { tracing::info!("Received Ctrl+C, shutting down..."); }
+        _ = terminate => { tracing::info!("Received SIGTERM, shutting down..."); }
+    }
 }

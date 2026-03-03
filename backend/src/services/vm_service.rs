@@ -3,7 +3,7 @@ use crate::kube::{create_client, virt};
 use crate::models::{CreateVmRequest, VirtualMachine, VmStatus};
 use kube::Client;
 use std::sync::OnceLock;
-use tracing::info;
+use tracing::{debug, info};
 
 static VM_NAME_RE: OnceLock<regex::Regex> = OnceLock::new();
 static MEMORY_RE: OnceLock<regex::Regex> = OnceLock::new();
@@ -39,9 +39,10 @@ impl VmService {
     /// List all VMs across all namespaces (or specific namespace)
     pub async fn list_vms(&self, namespace: Option<&str>) -> Result<Vec<VirtualMachine>> {
         let ns = namespace.unwrap_or("default");
-        info!("Listing VMs in namespace: {}", ns);
+        debug!("Querying KubeVirt VMs in namespace={}", ns);
 
         let kube_vms = virt::list_vms(self.client.clone(), ns).await?;
+        debug!("Found {} KubeVirt VM resources, fetching VMI details...", kube_vms.len());
 
         // Fetch VMI details in parallel instead of sequentially (avoids N+1)
         let futures: Vec<_> = kube_vms
@@ -50,15 +51,17 @@ impl VmService {
             .collect();
 
         let vms = futures_util::future::join_all(futures).await;
+        debug!("Resolved {} VMs with VMI details", vms.len());
 
         Ok(vms)
     }
 
     /// Get a specific VM by name
     pub async fn get_vm(&self, namespace: &str, name: &str) -> Result<VirtualMachine> {
-        info!("Getting VM: {}/{}", namespace, name);
+        debug!("Fetching VM resource: {}/{}", namespace, name);
 
         let kube_vm = virt::get_vm(self.client.clone(), namespace, name).await?;
+        debug!("Fetched VM {}/{}, resolving VMI...", namespace, name);
 
         Ok(self.convert_vm_with_vmi(kube_vm, namespace).await)
     }

@@ -12,7 +12,7 @@ pub async fn get_vm_metrics(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Json<VmMetrics>, AppError> {
-    tracing::info!("Getting metrics for VM: {}", id);
+    tracing::debug!("Getting metrics for VM: {}", id);
 
     let metrics = state.metrics_service.get_vm_metrics(&id).await?;
 
@@ -23,7 +23,7 @@ pub async fn get_vm_metrics(
 pub async fn get_cluster_metrics(
     State(state): State<AppState>,
 ) -> Result<Json<ClusterMetrics>, AppError> {
-    tracing::info!("Getting cluster-wide metrics");
+    tracing::debug!("Getting cluster-wide metrics");
 
     let metrics = state.metrics_service.get_cluster_metrics().await?;
 

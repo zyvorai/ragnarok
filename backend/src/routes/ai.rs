@@ -196,6 +196,7 @@ async fn get_batch_anomalies(
     Query(query): Query<BatchAnomalyQuery>,
 ) -> Result<Json<serde_json::Value>> {
     let vm_names: Vec<&str> = query.vm_names.split(',').map(|s| s.trim()).collect();
+    tracing::debug!("Batch anomaly detection for {} VMs: {:?}", vm_names.len(), vm_names);
     let mut all_anomalies = Vec::new();
     for name in &vm_names {
         if let Ok(anomalies) = s
@@ -204,9 +205,11 @@ async fn get_batch_anomalies(
             .detect_anomalies(name, &s.metrics_service)
             .await
         {
+            tracing::debug!("VM '{}': {} anomalies detected", name, anomalies.len());
             all_anomalies.extend(anomalies);
         }
     }
+    tracing::debug!("Batch anomaly result: {} total anomalies across {} VMs", all_anomalies.len(), vm_names.len());
     Ok(Json(serde_json::json!({
         "anomalies": all_anomalies,
         "anomaly_count": all_anomalies.len(),

@@ -10,8 +10,13 @@ pub async fn create_client() -> Result<Client> {
             let kubeconfig = kube::config::Kubeconfig::read_from(&path)?;
             Config::from_custom_kubeconfig(kubeconfig, &KubeConfigOptions::default()).await?
         }
-        _ => Config::infer().await?,
+        _ => {
+            tracing::debug!("No KUBE_CONFIG_PATH set, inferring kube config");
+            Config::infer().await?
+        }
     };
+    tracing::debug!("Kubernetes API server: {}", config.cluster_url);
     let client = Client::try_from(config)?;
+    tracing::info!("Kubernetes client initialized successfully");
     Ok(client)
 }

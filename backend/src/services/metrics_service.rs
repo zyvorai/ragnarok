@@ -2,7 +2,7 @@ use crate::error::{AppError, Result};
 use crate::models::{ClusterMetrics, VmMetrics};
 use reqwest::Client;
 use serde::Deserialize;
-use tracing::{info, warn};
+use tracing::{debug, warn};
 
 #[derive(Deserialize)]
 struct PrometheusResponse {
@@ -42,7 +42,7 @@ impl MetricsService {
     }
 
     pub async fn get_vm_metrics(&self, vm_id: &str) -> Result<VmMetrics> {
-        info!("Fetching metrics for VM: {}", vm_id);
+        debug!("Fetching metrics for VM: {} from {}", vm_id, self.prometheus_url);
 
         let safe_id = Self::sanitize_promql_label(vm_id);
 
@@ -117,7 +117,7 @@ impl MetricsService {
     }
 
     pub async fn get_cluster_metrics(&self) -> Result<ClusterMetrics> {
-        info!("Fetching cluster-wide metrics");
+        debug!("Fetching cluster-wide metrics from {}", self.prometheus_url);
 
         let mut is_estimated = false;
 
@@ -169,6 +169,7 @@ impl MetricsService {
 
     async fn query_prometheus(&self, query: &str) -> Result<f64> {
         let url = format!("{}/api/v1/query", self.prometheus_url);
+        debug!("PromQL query: {}", query);
 
         let response = self
             .client
@@ -182,12 +183,15 @@ impl MetricsService {
             AppError::Internal(format!("Failed to parse Prometheus response: {}", e))
         })?;
 
-        prom_response
+        let value = prom_response
             .data
             .result
             .first()
             .and_then(|r| r.value.1.parse().ok())
-            .ok_or_else(|| AppError::Internal("No metrics data available".to_string()))
+            .ok_or_else(|| AppError::Internal("No metrics data available".to_string()))?;
+
+        debug!("PromQL result: {} -> {}", query, value);
+        Ok(value)
     }
 
     /// Safe version of query_prometheus that returns None on error instead of failing

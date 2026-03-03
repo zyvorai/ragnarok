@@ -12,7 +12,7 @@ use crate::AppState;
 
 /// List all storage volumes (PersistentVolumeClaims)
 pub async fn list_volumes(State(state): State<AppState>) -> Result<Json<Vec<Volume>>, AppError> {
-    tracing::info!("Listing storage volumes");
+    tracing::debug!("Listing storage volumes");
 
     let volumes = state
         .storage_service
