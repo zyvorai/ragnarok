@@ -26,6 +26,7 @@ pub struct MetricsService {
 
 impl MetricsService {
     pub fn new(prometheus_url: String) -> Self {
+        debug!("MetricsService initialized: prometheus_url={}", prometheus_url);
         Self {
             prometheus_url,
             client: Client::new(),
@@ -35,10 +36,14 @@ impl MetricsService {
     /// Sanitize a VM identifier for safe use in PromQL label matchers.
     /// Only allows alphanumeric, hyphens, underscores, and dots.
     fn sanitize_promql_label(value: &str) -> String {
-        value
+        let sanitized: String = value
             .chars()
             .filter(|c| c.is_alphanumeric() || *c == '-' || *c == '_' || *c == '.')
-            .collect()
+            .collect();
+        if sanitized != value {
+            debug!("PromQL label sanitized: '{}' -> '{}'", value, sanitized);
+        }
+        sanitized
     }
 
     pub async fn get_vm_metrics(&self, vm_id: &str) -> Result<VmMetrics> {
@@ -173,26 +178,39 @@ impl MetricsService {
 
     async fn query_prometheus(&self, query: &str) -> Result<f64> {
         let url = format!("{}/api/v1/query", self.prometheus_url);
-        debug!("PromQL query: {}", query);
+        debug!("PromQL query: {} -> {}", url, query);
 
+        debug!("Sending HTTP GET to Prometheus");
         let response = self
             .client
             .get(&url)
             .query(&[("query", query)])
             .send()
             .await
-            .map_err(|e| AppError::Internal(format!("Prometheus query failed: {}", e)))?;
+            .map_err(|e| {
+                debug!("Prometheus HTTP request failed: {}", e);
+                AppError::Internal(format!("Prometheus query failed: {}", e))
+            })?;
+
+        let status = response.status();
+        debug!("Prometheus response status: {}", status);
 
         let prom_response: PrometheusResponse = response.json().await.map_err(|e| {
+            debug!("Failed to deserialize Prometheus JSON response: {}", e);
             AppError::Internal(format!("Failed to parse Prometheus response: {}", e))
         })?;
+
+        debug!("Prometheus returned {} result(s)", prom_response.data.result.len());
 
         let value = prom_response
             .data
             .result
             .first()
             .and_then(|r| r.value.1.parse().ok())
-            .ok_or_else(|| AppError::Internal("No metrics data available".to_string()))?;
+            .ok_or_else(|| {
+                debug!("No parseable metric value in Prometheus response");
+                AppError::Internal("No metrics data available".to_string())
+            })?;
 
         debug!("PromQL result: {} -> {}", query, value);
         Ok(value)

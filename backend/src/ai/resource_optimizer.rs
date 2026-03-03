@@ -124,7 +124,9 @@ impl ResourceOptimizer {
         vm: &VirtualMachine,
         usage: &UsagePattern,
     ) -> ResourceRecommendation {
+        debug!("Generating recommendation for VM '{}': cpu={} memory={}", vm.name, vm.cpu, vm.memory);
         let cpu_utilization_ratio = usage.avg_cpu_usage / (vm.cpu as f64 * 100.0);
+        debug!("CPU utilization ratio: {:.3} (avg_usage={:.1}% / allocated={})", cpu_utilization_ratio, usage.avg_cpu_usage, vm.cpu * 100);
         let recommended_cpu = if cpu_utilization_ratio < 0.3 {
             (vm.cpu / 2).max(1)
         } else if cpu_utilization_ratio > 0.8 || usage.max_cpu_usage > 90.0 {
@@ -182,7 +184,9 @@ impl ResourceOptimizer {
 
     fn calculate_confidence(&self, usage: &UsagePattern) -> f64 {
         let data_points = usage.cpu_spikes.len() + usage.memory_spikes.len();
-        (data_points as f64 * 15.0).clamp(30.0, 95.0)
+        let confidence = (data_points as f64 * 15.0).clamp(30.0, 95.0);
+        debug!("Confidence calculation: data_points={} -> confidence={:.1}%", data_points, confidence);
+        confidence
     }
 
     fn generate_reasoning(
@@ -239,6 +243,7 @@ impl Default for ResourceOptimizer {
 }
 
 pub fn parse_memory(memory_str: &str) -> f64 {
+    tracing::debug!("Parsing memory string: '{}'", memory_str);
     if let Some(val) = memory_str
         .strip_suffix("Gi")
         .or_else(|| memory_str.strip_suffix("G"))

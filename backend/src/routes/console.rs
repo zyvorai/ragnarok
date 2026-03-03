@@ -43,6 +43,7 @@ pub async fn console_handler(
         Some("serial") => ConsoleType::Serial,
         _ => ConsoleType::Serial, // Default to serial console (text-based, works with xterm.js)
     };
+    debug!("Console type resolved: {:?} for VM {}/{}", console_type, namespace, name);
 
     ws.on_upgrade(move |socket| {
         handle_console_socket(state, socket, namespace, name, console_type)
@@ -60,13 +61,17 @@ async fn handle_console_socket(
     info!("WebSocket console connected for VM {namespace}/{vm_name} (type: {console_type:?})");
 
     // Check if VM is running
+    debug!("Checking console availability for {}/{}", namespace, vm_name);
     match state
         .console_service
         .is_console_available(&namespace, &vm_name)
         .await
     {
-        Ok(true) => {}
+        Ok(true) => {
+            debug!("Console available for {}/{}", namespace, vm_name);
+        }
         Ok(false) => {
+            debug!("Console not available: VM {}/{} is not running", namespace, vm_name);
             send_error_and_close(client_socket, "VM is not running. Start the VM first.").await;
             return;
         }
@@ -87,6 +92,7 @@ async fn handle_console_socket(
     info!("Connecting to KubeVirt console: {url}");
 
     // Connect to KubeVirt via the kube client's WebSocket support
+    debug!("Building HTTP request for KubeVirt WebSocket: {}", url);
     let request = match http::Request::get(&url).body(vec![]) {
         Ok(r) => r,
         Err(e) => {
@@ -96,6 +102,7 @@ async fn handle_console_socket(
     };
 
     let kube_client = state.console_service.client().clone();
+    debug!("Connecting WebSocket to KubeVirt for {}/{}", namespace, vm_name);
     let kubevirt_ws = match kube_client.connect(request).await {
         Ok(ws) => ws,
         Err(e) => {

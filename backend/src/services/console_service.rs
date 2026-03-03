@@ -14,7 +14,9 @@ pub enum ConsoleType {
 
 impl ConsoleService {
     pub async fn new() -> Result<Self> {
+        debug!("Initializing ConsoleService");
         let client = crate::kube::create_client().await?;
+        debug!("ConsoleService initialized successfully");
         Ok(Self { client })
     }
 
@@ -26,7 +28,9 @@ impl ConsoleService {
     pub async fn is_console_available(&self, namespace: &str, vm_name: &str) -> Result<bool> {
         debug!("Checking console availability for VM {namespace}/{vm_name}");
         let vmi = crate::kube::virt::get_vmi(self.client.clone(), namespace, vm_name).await?;
-        Ok(vmi.is_some())
+        let available = vmi.is_some();
+        debug!("Console availability for {namespace}/{vm_name}: {available}");
+        Ok(available)
     }
 
     /// Get the KubeVirt subresource WebSocket URL for console access

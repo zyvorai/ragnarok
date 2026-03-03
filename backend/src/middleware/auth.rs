@@ -35,8 +35,10 @@ pub async fn require_auth(
             AppError::AuthError("Invalid authorization header format".to_string())
         })?;
 
+    tracing::debug!("Validating bearer token for {} {}", method, uri);
     let claims = state.auth_service.validate_token(token)?;
 
+    tracing::debug!("Token decoded: user={} role={} type={} exp={}", claims.username, claims.role, claims.token_type, claims.exp);
     if claims.token_type != "access" {
         tracing::debug!("Auth rejected: wrong token type '{}' for {} {}", claims.token_type, method, uri);
         return Err(AppError::AuthError(
@@ -57,10 +59,14 @@ pub async fn require_write_access(
     next: Next,
 ) -> Result<Response, AppError> {
     let uri = req.uri().path().to_string();
+    tracing::debug!("Write access check for path={}", uri);
     let claims = req
         .extensions()
         .get::<Claims>()
-        .ok_or_else(|| AppError::AuthError("Missing authentication".to_string()))?;
+        .ok_or_else(|| {
+            tracing::debug!("Write access check: no Claims in request extensions for {}", uri);
+            AppError::AuthError("Missing authentication".to_string())
+        })?;
 
     match claims.role.as_str() {
         "Admin" | "Developer" => {

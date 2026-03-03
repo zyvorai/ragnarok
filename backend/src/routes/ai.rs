@@ -25,14 +25,17 @@ pub struct AiState {
 
 impl AiState {
     pub fn new() -> Self {
-        Self {
+        tracing::debug!("Initializing AiState with all AI modules");
+        let state = Self {
             resource_optimizer: Arc::new(ResourceOptimizer::new()),
             nlp_provisioner: Arc::new(NlpProvisioner::new()),
             anomaly_detector: Arc::new(AnomalyDetector::new()),
             cost_optimizer: Arc::new(CostOptimizer::new()),
             auto_healer: Arc::new(AutoHealer::new()),
             predictive_scaler: Arc::new(PredictiveScaler::new()),
-        }
+        };
+        tracing::debug!("AiState initialized: resource_optimizer, nlp_provisioner, anomaly_detector, cost_optimizer, auto_healer, predictive_scaler");
+        state
     }
 }
 
@@ -89,6 +92,10 @@ async fn parse_nlp_request(
         .parse_request(nlp_request)
         .await?;
 
+    tracing::debug!(
+        "NLP parse result: intent='{}' confidence={:.1}% warnings={}",
+        response.understood_intent, response.confidence, response.warnings.len()
+    );
     Ok(Json(serde_json::json!({
         "understood_intent": response.understood_intent,
         "parsed_request": response.parsed_request,
@@ -106,12 +113,18 @@ async fn get_vm_recommendations(
 ) -> Result<Json<serde_json::Value>> {
     tracing::debug!("AI recommendations for VM: {}", vm_name);
     let (namespace, name) = parse_vm_path(&vm_name, &s.config.default_namespace)?;
+    tracing::debug!("Fetching VM {}/{} for recommendation analysis", namespace, name);
     let vm = s.vm_service.get_vm(&namespace, &name).await?;
+    tracing::debug!("VM fetched: cpu={} memory={}, running analysis", vm.cpu, vm.memory);
     let rec = s
         .ai_state
         .resource_optimizer
         .analyze_and_recommend(&vm, &s.metrics_service)
         .await?;
+    tracing::debug!(
+        "Recommendation for {}: cpu={}->{} memory={}->{} confidence={:.1}%",
+        vm_name, rec.current_cpu, rec.recommended_cpu, rec.current_memory, rec.recommended_memory, rec.confidence
+    );
     Ok(Json(serde_json::to_value(rec)?))
 }
 
@@ -147,6 +160,7 @@ async fn apply_recommendation(
     Json(payload): Json<ApplyRecommendationRequest>,
 ) -> Result<Json<serde_json::Value>> {
     let (namespace, name) = parse_vm_path(&payload.vm_name, &s.config.default_namespace)?;
+    tracing::debug!("Applying recommendation to {}/{}: cpu={} memory={}", namespace, name, payload.new_cpu, payload.new_memory);
 
     // Validate inputs
     if payload.new_cpu == 0 || payload.new_cpu > 64 {
@@ -233,6 +247,7 @@ async fn get_vm_anomalies(
         .anomaly_detector
         .detect_anomalies(&vm_name, &s.metrics_service)
         .await?;
+    tracing::debug!("VM {} anomaly result: {} anomalies detected", vm_name, anomalies.len());
     Ok(Json(serde_json::json!({
         "vm_name": vm_name,
         "anomalies": anomalies,
@@ -288,11 +303,16 @@ async fn analyze_vm_cost(
     let vm = s.vm_service.get_vm(&namespace, &name).await?;
     let memory_gb = crate::ai::resource_optimizer::parse_memory(&vm.memory);
     let disk_gb = crate::ai::resource_optimizer::parse_memory(&vm.disk);
+    tracing::debug!("Cost analysis inputs: cpu={} mem={:.1}Gi disk={:.1}Gi", vm.cpu, memory_gb, disk_gb);
     let analysis = s
         .ai_state
         .cost_optimizer
         .analyze_vm_cost(&vm.name, vm.cpu, memory_gb, disk_gb)
         .await?;
+    tracing::debug!(
+        "Cost analysis result: ${:.2}/month, ${:.2} potential savings ({:.1}%)",
+        analysis.current_monthly_cost, analysis.potential_savings, analysis.savings_percentage
+    );
     Ok(Json(serde_json::to_value(analysis)?))
 }
 
@@ -304,11 +324,16 @@ async fn get_cluster_cost_report(
         .vm_service
         .list_vms(Some(&s.config.default_namespace))
         .await?;
+    tracing::debug!("Generating cost report for {} VMs", vms.len());
     let report = s
         .ai_state
         .cost_optimizer
         .get_cluster_cost_report(&vms)
         .await?;
+    tracing::debug!(
+        "Cluster cost report: ${:.2}/month total, ${:.2} potential savings",
+        report.total_monthly_cost, report.total_potential_savings
+    );
     Ok(Json(serde_json::to_value(report)?))
 }
 
@@ -318,11 +343,13 @@ async fn forecast_costs(
 ) -> Result<Json<serde_json::Value>> {
     tracing::debug!("AI cost forecast for {} months", months);
     if months == 0 || months > 12 {
+        tracing::debug!("Invalid forecast months: {}", months);
         return Err(AppError::ValidationError(
             "Forecast months must be between 1 and 12".to_string(),
         ));
     }
     let forecast = s.ai_state.cost_optimizer.forecast_costs(months).await?;
+    tracing::debug!("Forecast generated: {} data points", forecast.len());
     Ok(Json(serde_json::json!({
         "months_ahead": months,
         "forecast": forecast,
@@ -371,6 +398,11 @@ async fn predict_scaling_needs(
         .predictive_scaler
         .predict_scaling_needs(&vm_name, &s.metrics_service)
         .await?;
+    tracing::debug!(
+        "Scaling prediction for {}: cpu={:.1}% mem={:.1}% confidence={:.1}% trigger={:?}",
+        vm_name, prediction.predicted_cpu_usage, prediction.predicted_memory_usage,
+        prediction.confidence, prediction.scaling_trigger_time
+    );
     Ok(Json(serde_json::to_value(prediction)?))
 }
 
@@ -386,13 +418,16 @@ async fn execute_predictive_scaling(
     Json(payload): Json<ExecuteScalingRequest>,
 ) -> Result<Json<serde_json::Value>> {
     let (namespace, name) = parse_vm_path(&payload.vm_name, &s.config.default_namespace)?;
+    tracing::debug!("Execute predictive scaling: {}/{} -> cpu={} mem={}Gi", namespace, name, payload.new_cpu, payload.new_memory_gi);
 
     if payload.new_cpu == 0 || payload.new_cpu > 64 {
+        tracing::debug!("Invalid CPU value: {}", payload.new_cpu);
         return Err(AppError::ValidationError(
             "CPU must be between 1 and 64".to_string(),
         ));
     }
     if payload.new_memory_gi <= 0.0 || payload.new_memory_gi > 64.0 {
+        tracing::debug!("Invalid memory value: {}Gi", payload.new_memory_gi);
         return Err(AppError::ValidationError(
             "Memory must be between 0 and 64 Gi".to_string(),
         ));

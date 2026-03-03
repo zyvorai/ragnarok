@@ -96,6 +96,7 @@ async fn main() -> Result<()> {
     };
 
     // Build CORS layer from configured origins
+    tracing::debug!("Building CORS layer...");
     let cors = {
         let mut cors = CorsLayer::new()
             .allow_methods([
@@ -112,6 +113,7 @@ async fn main() -> Result<()> {
             ]);
 
         if config.cors_origins.iter().any(|o| o == "*") {
+            tracing::debug!("CORS: allowing any origin (wildcard)");
             cors = cors.allow_origin(tower_http::cors::Any);
         } else {
             let origins: Vec<HeaderValue> = config
@@ -119,12 +121,15 @@ async fn main() -> Result<()> {
                 .iter()
                 .filter_map(|o| o.parse().ok())
                 .collect();
+            tracing::debug!("CORS: allowing {} specific origins", origins.len());
             cors = cors.allow_origin(origins);
         }
         cors
     };
+    tracing::debug!("CORS layer configured");
 
     // Build application routes
+    tracing::debug!("Building application router...");
     let app = Router::new()
         // Health check
         .route("/health", get(health_check))
@@ -136,6 +141,7 @@ async fn main() -> Result<()> {
         .layer(CompressionLayer::new())
         .layer(cors)
         .with_state(app_state);
+    tracing::debug!("Router built with all routes and middleware");
 
     // Bind server
     let addr = SocketAddr::from(([0, 0, 0, 0], config.port));
@@ -214,6 +220,7 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
 }
 
 async fn health_check() -> (StatusCode, Json<serde_json::Value>) {
+    tracing::debug!("Health check requested");
     (
         StatusCode::OK,
         Json(serde_json::json!({
@@ -225,6 +232,7 @@ async fn health_check() -> (StatusCode, Json<serde_json::Value>) {
 
 async fn readiness_check() -> (StatusCode, Json<serde_json::Value>) {
     use serde_json::json;
+    tracing::debug!("Readiness check requested");
 
     let mut checks = json!({
         "status": "ready",
@@ -260,6 +268,7 @@ async fn readiness_check() -> (StatusCode, Json<serde_json::Value>) {
         StatusCode::SERVICE_UNAVAILABLE
     };
 
+    tracing::debug!("Readiness check result: status={} code={}", checks["status"], status_code);
     (status_code, Json(checks))
 }
 

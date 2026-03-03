@@ -96,30 +96,35 @@ impl IntoResponse for AppError {
 // Conversions from various error types
 impl From<kube::Error> for AppError {
     fn from(err: kube::Error) -> Self {
+        tracing::debug!("Converting kube::Error to AppError: {}", err);
         AppError::KubeError(err)
     }
 }
 
 impl From<sqlx::Error> for AppError {
     fn from(err: sqlx::Error) -> Self {
+        tracing::debug!("Converting sqlx::Error to AppError: {}", err);
         AppError::DatabaseError(err)
     }
 }
 
 impl From<anyhow::Error> for AppError {
     fn from(err: anyhow::Error) -> Self {
+        tracing::debug!("Converting anyhow::Error to AppError: {}", err);
         AppError::Internal(err.to_string())
     }
 }
 
 impl From<serde_json::Error> for AppError {
     fn from(err: serde_json::Error) -> Self {
+        tracing::debug!("Converting serde_json::Error to AppError: {}", err);
         AppError::Internal(format!("JSON error: {}", err))
     }
 }
 
 impl From<std::io::Error> for AppError {
     fn from(err: std::io::Error) -> Self {
+        tracing::debug!("Converting std::io::Error to AppError: {}", err);
         AppError::Internal(format!("I/O error: {}", err))
     }
 }

@@ -19,6 +19,7 @@ pub async fn list_networks(State(state): State<AppState>) -> Result<Json<Vec<Net
         .list_networks(Some(&state.config.default_namespace))
         .await?;
 
+    tracing::debug!("Listed {} networks in namespace={}", networks.len(), state.config.default_namespace);
     Ok(Json(networks))
 }
 
@@ -32,6 +33,8 @@ pub async fn attach_network(
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
 
+    tracing::debug!("Resolved VM: namespace={} name={} interface={:?}", namespace, name, payload.interface_name);
+
     state
         .network_service
         .attach_network(
@@ -42,6 +45,7 @@ pub async fn attach_network(
         )
         .await?;
 
+    tracing::info!("Network {} attached to VM {}/{} successfully", payload.network_name, namespace, name);
     Ok(Json(json!({
         "status": "success",
         "message": "Network attachment initiated (requires VM spec update)",
@@ -61,10 +65,13 @@ pub async fn detach_network(
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
 
+    tracing::debug!("Resolved VM for detach: namespace={} name={}", namespace, name);
+
     state
         .network_service
         .detach_network(&namespace, &name, &network_name)
         .await?;
 
+    tracing::info!("Network {} detached from VM {}/{} successfully", network_name, namespace, name);
     Ok(StatusCode::NO_CONTENT)
 }

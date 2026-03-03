@@ -27,7 +27,9 @@ pub struct VmService {
 
 impl VmService {
     pub async fn new() -> Result<Self> {
+        debug!("Initializing VmService");
         let client = create_client().await?;
+        debug!("VmService initialized successfully");
         Ok(Self { client })
     }
 
@@ -93,45 +95,56 @@ impl VmService {
     /// Start a VM
     pub async fn start_vm(&self, namespace: &str, name: &str) -> Result<()> {
         info!("Starting VM: {}/{}", namespace, name);
+        debug!("Sending start request to KubeVirt for {}/{}", namespace, name);
         virt::start_vm(self.client.clone(), namespace, name).await?;
+        debug!("VM {}/{} start request completed", namespace, name);
         Ok(())
     }
 
     /// Stop a VM
     pub async fn stop_vm(&self, namespace: &str, name: &str, force: bool) -> Result<()> {
         info!("Stopping VM: {}/{} (force: {})", namespace, name, force);
+        debug!("Sending stop request to KubeVirt for {}/{}", namespace, name);
         virt::stop_vm(self.client.clone(), namespace, name).await?;
+        debug!("VM {}/{} stop request completed", namespace, name);
         Ok(())
     }
 
     /// Restart a VM by setting running to false then true in a single update cycle.
     pub async fn restart_vm(&self, namespace: &str, name: &str) -> Result<()> {
         info!("Restarting VM: {}/{}", namespace, name);
-        // Stop and immediately start - KubeVirt handles the sequencing internally
-        // when the spec.running transitions from true -> false -> true
+        debug!("Phase 1: stopping VM {}/{}", namespace, name);
         virt::stop_vm(self.client.clone(), namespace, name).await?;
+        debug!("Phase 2: starting VM {}/{}", namespace, name);
         virt::start_vm(self.client.clone(), namespace, name).await?;
+        debug!("VM {}/{} restart completed", namespace, name);
         Ok(())
     }
 
     /// Delete a VM
     pub async fn delete_vm(&self, namespace: &str, name: &str) -> Result<()> {
         info!("Deleting VM: {}/{}", namespace, name);
+        debug!("Sending delete request to KubeVirt for {}/{}", namespace, name);
         virt::delete_vm(self.client.clone(), namespace, name).await?;
+        debug!("VM {}/{} deletion completed", namespace, name);
         Ok(())
     }
 
     /// Pause a VM via KubeVirt subresource API
     pub async fn pause_vm(&self, namespace: &str, name: &str) -> Result<()> {
         info!("Pausing VM: {}/{}", namespace, name);
+        debug!("Sending pause request to KubeVirt subresource API for {}/{}", namespace, name);
         virt::pause_vm(self.client.clone(), namespace, name).await?;
+        debug!("VM {}/{} pause completed", namespace, name);
         Ok(())
     }
 
     /// Resume a VM via KubeVirt subresource API
     pub async fn resume_vm(&self, namespace: &str, name: &str) -> Result<()> {
         info!("Resuming VM: {}/{}", namespace, name);
+        debug!("Sending unpause request to KubeVirt subresource API for {}/{}", namespace, name);
         virt::unpause_vm(self.client.clone(), namespace, name).await?;
+        debug!("VM {}/{} resume completed", namespace, name);
         Ok(())
     }
 
@@ -148,6 +161,7 @@ impl VmService {
         );
 
         // Create snapshot using VirtualMachineSnapshot CRD
+        debug!("Sending snapshot create request to KubeVirt for {}/{}", namespace, name);
         let snapshot =
             virt::create_snapshot(self.client.clone(), namespace, name, snapshot_name).await?;
 
@@ -156,6 +170,7 @@ impl VmService {
             .name
             .unwrap_or_else(|| snapshot_name.to_string());
         info!("Snapshot created successfully: {}", snapshot_id);
+        debug!("Snapshot {} ready for VM {}/{}", snapshot_id, namespace, name);
 
         Ok(snapshot_id)
     }
@@ -170,7 +185,9 @@ impl VmService {
         info!("Cloning VM: {}/{} to {}", namespace, name, new_name);
 
         // Get source VM
+        debug!("Fetching source VM {}/{} for clone", namespace, name);
         let source_vm = virt::get_vm(self.client.clone(), namespace, name).await?;
+        debug!("Source VM fetched: cpu={} memory={}", source_vm.spec.template.spec.domain.resources.requests.cpu, source_vm.spec.template.spec.domain.resources.requests.memory);
 
         // Create new VM with modified name
         let mut cloned_vm = source_vm.clone();
@@ -180,8 +197,10 @@ impl VmService {
         cloned_vm.metadata.uid = None;
         cloned_vm.metadata.resource_version = None;
         cloned_vm.spec.running = Some(false);
+        debug!("Cloned VM spec prepared: name={} running=false", new_name);
 
         let created = virt::create_vm(self.client.clone(), namespace, cloned_vm).await?;
+        debug!("Clone of {}/{} created as {}", namespace, name, new_name);
 
         Ok(self.convert_vm_with_vmi(created, namespace).await)
     }
@@ -189,7 +208,7 @@ impl VmService {
     // Helper methods
 
     fn validate_create_request(&self, req: &CreateVmRequest) -> Result<()> {
-        debug!("Validating VM create request: name={} cpu={} memory={} disk={} image={}", req.name, req.cpu, req.memory, req.disk, req.image);
+        debug!("Validating VM create request: name='{}' cpu={} memory='{}' disk='{}' image='{}' namespace={:?} auto_start={:?}", req.name, req.cpu, req.memory, req.disk, req.image, req.namespace, req.auto_start);
         if req.name.is_empty() {
             return Err(AppError::ValidationError(
                 "VM name cannot be empty".to_string(),
@@ -433,8 +452,10 @@ impl VmService {
     }
 
     fn calculate_disk_size(&self, kube_vm: &virt::VirtualMachine) -> String {
+        let vm_name = kube_vm.metadata.name.as_deref().unwrap_or("unknown");
+        debug!("Calculating disk size for VM '{}'", vm_name);
         // Try to find PVC volume size from the VM spec
-        kube_vm
+        let result = kube_vm
             .spec
             .template
             .spec
@@ -447,11 +468,14 @@ impl VmService {
                     } else { vol.data_volume.as_ref().map(|dv| format!("DV:{}", dv.name)) }
                 })
             })
-            .unwrap_or_else(|| "20Gi".to_string())
+            .unwrap_or_else(|| "20Gi".to_string());
+        debug!("Disk size for VM '{}': {}", vm_name, result);
+        result
     }
 
     fn extract_image(&self, kube_vm: &virt::VirtualMachine) -> String {
-        kube_vm
+        let vm_name = kube_vm.metadata.name.as_deref().unwrap_or("unknown");
+        let image = kube_vm
             .spec
             .template
             .spec
@@ -460,6 +484,8 @@ impl VmService {
             .and_then(|vols| vols.iter().find_map(|vol| {
                 vol.container_disk.as_ref().map(|cd| cd.image.clone())
             }))
-            .unwrap_or_else(|| "unknown".to_string())
+            .unwrap_or_else(|| "unknown".to_string());
+        debug!("Extracted image for VM '{}': {}", vm_name, image);
+        image
     }
 }

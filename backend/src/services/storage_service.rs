@@ -12,7 +12,9 @@ pub struct StorageService {
 
 impl StorageService {
     pub async fn new() -> Result<Self> {
+        debug!("Initializing StorageService");
         let client = crate::kube::create_client().await?;
+        info!("StorageService initialized successfully");
         Ok(Self { client })
     }
 
@@ -82,15 +84,23 @@ impl StorageService {
         );
 
         // Verify PVC exists
+        debug!("Verifying PVC '{}' exists in namespace={}", volume_name, namespace);
         let pvcs: Api<PersistentVolumeClaim> = Api::namespaced(self.client.clone(), namespace);
         pvcs.get(volume_name).await?;
+        debug!("PVC '{}' verified in namespace={}", volume_name, namespace);
 
         // Get current VM spec
+        debug!("Fetching current VM spec for volume attach: {}/{}", namespace, vm_name);
         let mut vm = virt::get_vm(self.client.clone(), namespace, vm_name).await?;
+        debug!("VM spec fetched, current volumes={:?} disks={:?}",
+            vm.spec.template.spec.volumes.as_ref().map(|v| v.len()),
+            vm.spec.template.spec.domain.devices.disks.as_ref().map(|d| d.len())
+        );
 
         // Check if volume is already attached
         let volumes = vm.spec.template.spec.volumes.get_or_insert_with(Vec::new);
         if volumes.iter().any(|v| v.name == volume_name) {
+            tracing::warn!("Volume '{}' already attached to VM {}/{}", volume_name, namespace, vm_name);
             return Err(AppError::ValidationError(format!(
                 "Volume '{}' is already attached to VM",
                 volume_name
@@ -122,8 +132,10 @@ impl StorageService {
                 bus: "virtio".to_string(),
             },
         });
+        debug!("Added PVC volume and virtio disk for '{}'", volume_name);
 
         // Apply updated VM spec
+        debug!("Applying updated VM spec with volume attachment for {}/{}", namespace, vm_name);
         let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
         api.replace(vm_name, &PostParams::default(), &vm).await?;
 
@@ -147,18 +159,24 @@ impl StorageService {
             volume_name, namespace, vm_name
         );
 
+        debug!("Fetching current VM spec for volume detach: {}/{}", namespace, vm_name);
         let mut vm = virt::get_vm(self.client.clone(), namespace, vm_name).await?;
 
         // Remove volume reference
         if let Some(volumes) = &mut vm.spec.template.spec.volumes {
+            let before = volumes.len();
             volumes.retain(|v| v.name != volume_name);
+            debug!("Removed volume '{}' from spec: {} -> {} entries", volume_name, before, volumes.len());
         }
 
         // Remove disk device
         if let Some(disks) = &mut vm.spec.template.spec.domain.devices.disks {
+            let before = disks.len();
             disks.retain(|d| d.name != volume_name);
+            debug!("Removed disk '{}' from devices: {} -> {} entries", volume_name, before, disks.len());
         }
 
+        debug!("Applying updated VM spec for volume detach: {}/{}", namespace, vm_name);
         let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
         api.replace(vm_name, &PostParams::default(), &vm).await?;
 

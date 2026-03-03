@@ -50,13 +50,17 @@ pub async fn create_vm(
     Json(payload): Json<CreateVmRequest>,
 ) -> Result<(StatusCode, Json<VirtualMachine>), AppError> {
     tracing::info!("Creating VM: {}", payload.name);
+    tracing::debug!(
+        "Create VM payload: name='{}' cpu={} memory='{}' disk='{}' image='{}' namespace={:?} auto_start={:?}",
+        payload.name, payload.cpu, payload.memory, payload.disk, payload.image, payload.namespace, payload.auto_start
+    );
 
     let vm = state
         .vm_service
         .create_vm(payload, &state.config.default_namespace)
         .await?;
 
-    tracing::debug!("VM '{}' created successfully in namespace={}", vm.name, vm.namespace);
+    tracing::debug!("VM '{}' created successfully in namespace={} status={:?}", vm.name, vm.namespace, vm.status);
     Ok((StatusCode::CREATED, Json(vm)))
 }
 
@@ -104,6 +108,7 @@ pub async fn stop_vm(
 ) -> Result<(StatusCode, Json<Value>), AppError> {
     let force = payload.and_then(|p| p.force).unwrap_or(false);
     tracing::info!("Stopping VM: {} (force: {})", id, force);
+    tracing::debug!("Stop request: id='{}' force={}", id, force);
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
     state.vm_service.stop_vm(&namespace, &name, force).await?;
@@ -198,8 +203,10 @@ pub async fn snapshot_vm(
         payload.name
     );
 
+    tracing::debug!("Validating snapshot name: '{}'", payload.name);
     validate_k8s_name(&payload.name, "Snapshot name")?;
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    tracing::debug!("Snapshot target: namespace={} vm_name={} snapshot_name={}", namespace, name, payload.name);
 
     let snapshot_id = state
         .vm_service
@@ -226,8 +233,10 @@ pub async fn clone_vm(
 ) -> Result<(StatusCode, Json<VirtualMachine>), AppError> {
     tracing::info!("Cloning VM: {} to {}", id, payload.name);
 
+    tracing::debug!("Validating clone name: '{}'", payload.name);
     validate_k8s_name(&payload.name, "Clone name")?;
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    tracing::debug!("Clone source: namespace={} vm_name={} clone_name={}", namespace, name, payload.name);
 
     let cloned_vm = state
         .vm_service

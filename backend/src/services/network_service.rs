@@ -11,7 +11,9 @@ pub struct NetworkService {
 
 impl NetworkService {
     pub async fn new() -> Result<Self> {
+        debug!("Initializing NetworkService");
         let client = crate::kube::create_client().await?;
+        info!("NetworkService initialized successfully");
         Ok(Self { client })
     }
 
@@ -103,13 +105,20 @@ impl NetworkService {
         );
 
         let iface_name = interface_name.unwrap_or(network_name);
+        debug!("Resolved interface name: '{}'", iface_name);
 
         // Get the current VM spec
+        debug!("Fetching current VM spec for {}/{}", namespace, vm_name);
         let mut vm = virt::get_vm(self.client.clone(), namespace, vm_name).await?;
+        debug!("VM spec fetched, current networks={:?} interfaces={:?}",
+            vm.spec.template.spec.networks.as_ref().map(|n| n.len()),
+            vm.spec.template.spec.domain.devices.interfaces.as_ref().map(|i| i.len())
+        );
 
         // Add network to spec
         let networks = vm.spec.template.spec.networks.get_or_insert_with(Vec::new);
         if networks.iter().any(|n| n.name == iface_name) {
+            tracing::warn!("Network interface '{}' already exists on VM {}/{}", iface_name, namespace, vm_name);
             return Err(AppError::ValidationError(format!(
                 "Network interface '{}' already exists on VM",
                 iface_name
@@ -134,7 +143,10 @@ impl NetworkService {
             masquerade: None,
         });
 
+        debug!("Added network spec and interface for '{}'", iface_name);
+
         // Apply updated VM spec
+        debug!("Applying updated VM spec for {}/{}", namespace, vm_name);
         let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
         api.replace(vm_name, &PostParams::default(), &vm).await?;
 
@@ -158,18 +170,24 @@ impl NetworkService {
             network_name, namespace, vm_name
         );
 
+        debug!("Fetching current VM spec for detach: {}/{}", namespace, vm_name);
         let mut vm = virt::get_vm(self.client.clone(), namespace, vm_name).await?;
 
         // Remove network from spec
         if let Some(networks) = &mut vm.spec.template.spec.networks {
+            let before = networks.len();
             networks.retain(|n| n.name != network_name);
+            debug!("Removed network '{}' from spec: {} -> {} entries", network_name, before, networks.len());
         }
 
         // Remove interface from devices
         if let Some(interfaces) = &mut vm.spec.template.spec.domain.devices.interfaces {
+            let before = interfaces.len();
             interfaces.retain(|i| i.name != network_name);
+            debug!("Removed interface '{}' from devices: {} -> {} entries", network_name, before, interfaces.len());
         }
 
+        debug!("Applying updated VM spec for detach: {}/{}", namespace, vm_name);
         let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
         api.replace(vm_name, &PostParams::default(), &vm).await?;
 

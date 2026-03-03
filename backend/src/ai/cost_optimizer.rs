@@ -71,6 +71,7 @@ pub struct CostOptimizer {
 
 impl CostOptimizer {
     pub fn new() -> Self {
+        debug!("CostOptimizer initialized: cpu_rate=$0.04/h mem_rate=$0.005/GB/h storage_rate=$0.10/GB/month");
         Self {
             cpu_rate_per_hour: 0.04,
             memory_rate_per_gb_hour: 0.005,
@@ -130,9 +131,11 @@ impl CostOptimizer {
         memory_gb: f64,
         storage_gb: f64,
     ) -> Vec<CostRecommendation> {
+        debug!("Generating cost recommendations: cpu={} mem={:.1}Gi storage={:.1}Gi", cpu, memory_gb, storage_gb);
         let mut recs = Vec::new();
 
         if cpu > 4 {
+            debug!("CPU over-provisioned ({}), recommending reduction", cpu);
             recs.push(CostRecommendation {
                 action: format!("Reduce CPU from {cpu} to {} cores based on usage", cpu / 2),
                 impact: (cpu as f64 / 2.0) * self.cpu_rate_per_hour * 730.0,
@@ -142,6 +145,7 @@ impl CostOptimizer {
         }
 
         if memory_gb > 16.0 {
+            debug!("Memory over-provisioned ({:.1}Gi), recommending reduction", memory_gb);
             recs.push(CostRecommendation {
                 action: format!(
                     "Optimize memory from {memory_gb}GB to {}GB",
@@ -154,6 +158,7 @@ impl CostOptimizer {
         }
 
         if storage_gb > 100.0 {
+            debug!("Storage over-provisioned ({:.1}Gi), recommending tier migration", storage_gb);
             recs.push(CostRecommendation {
                 action: "Move infrequently accessed data to cheaper storage tier".to_string(),
                 impact: (storage_gb * 0.3) * self.storage_rate_per_gb_month,

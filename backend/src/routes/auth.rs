@@ -26,6 +26,7 @@ pub struct LoginRateLimiter {
 
 impl LoginRateLimiter {
     pub fn new(max_attempts: usize, window_secs: u64) -> Self {
+        tracing::debug!("LoginRateLimiter initialized: max_attempts={} window={}s", max_attempts, window_secs);
         Self {
             attempts: Arc::new(Mutex::new(HashMap::new())),
             max_attempts,
@@ -40,7 +41,11 @@ impl LoginRateLimiter {
 
         let entry = attempts.entry(key.to_string()).or_default();
         // Remove expired entries
+        let before = entry.len();
         entry.retain(|t| now.duration_since(*t) < window);
+        if before != entry.len() {
+            tracing::debug!("Rate limiter: expired {} entries for {}", before - entry.len(), key);
+        }
 
         if entry.len() >= self.max_attempts {
             tracing::warn!("Rate limit exceeded for login from: {}", key);
@@ -96,7 +101,7 @@ pub async fn refresh_token(
 
     // Refresh the access token
     let new_token = state.auth_service.refresh(&payload.refresh_token).await?;
-    tracing::debug!("Token refreshed successfully");
+    tracing::info!("Token refreshed successfully");
 
     Ok(Json(json!({
         "token": new_token,

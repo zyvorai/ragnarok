@@ -30,6 +30,7 @@ pub struct PredictiveScaler {
 
 impl PredictiveScaler {
     pub fn new() -> Self {
+        debug!("PredictiveScaler initialized: forecast=24h scale_up=75% scale_down=30%");
         Self {
             forecast_hours: 24,
             scale_up_threshold: 75.0,
