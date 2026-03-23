@@ -130,7 +130,7 @@ impl StorageService {
             .map_err(|e| {
                 if let kube::Error::Api(ref ae) = e {
                     if ae.code == 409 {
-                        return AppError::ValidationError(
+                        return AppError::Conflict(
                             "VM was modified concurrently. Please retry the operation.".to_string(),
                         );
                     }
@@ -176,7 +176,7 @@ impl StorageService {
             .map_err(|e| {
                 if let kube::Error::Api(ref ae) = e {
                     if ae.code == 409 {
-                        return AppError::ValidationError(
+                        return AppError::Conflict(
                             "VM was modified concurrently. Please retry the operation.".to_string(),
                         );
                     }

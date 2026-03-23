@@ -23,6 +23,8 @@ pub enum AppError {
     AuthError(String),
     /// Authorization errors
     Forbidden(String),
+    /// Conflict (optimistic concurrency)
+    Conflict(String),
     /// Rate limit exceeded
     TooManyRequests(String),
     /// Internal server errors
@@ -41,6 +43,7 @@ impl fmt::Display for AppError {
             AppError::ValidationError(msg) => write!(f, "Validation error: {}", msg),
             AppError::AuthError(msg) => write!(f, "Authentication error: {}", msg),
             AppError::Forbidden(msg) => write!(f, "Forbidden: {}", msg),
+            AppError::Conflict(msg) => write!(f, "Conflict: {}", msg),
             AppError::TooManyRequests(msg) => write!(f, "Rate limited: {}", msg),
             AppError::Internal(msg) => write!(f, "Internal error: {}", msg),
             AppError::ConfigError(msg) => write!(f, "Configuration error: {}", msg),
@@ -73,6 +76,7 @@ impl IntoResponse for AppError {
             }
             AppError::AuthError(msg) => (StatusCode::UNAUTHORIZED, msg.clone(), "AUTH_ERROR"),
             AppError::Forbidden(msg) => (StatusCode::FORBIDDEN, msg.clone(), "FORBIDDEN"),
+            AppError::Conflict(msg) => (StatusCode::CONFLICT, msg.clone(), "CONFLICT"),
             AppError::TooManyRequests(msg) => {
                 (StatusCode::TOO_MANY_REQUESTS, msg.clone(), "RATE_LIMITED")
             }

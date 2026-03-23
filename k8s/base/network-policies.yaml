@@ -40,6 +40,14 @@ spec:
       port: 53
     - protocol: TCP
       port: 53
+  # Backend API (frontend nginx proxies /api/ to backend)
+  - to:
+    - podSelector:
+        matchLabels:
+          app: kubevm-backend
+    ports:
+    - protocol: TCP
+      port: 8080
 ---
 # Backend: allow ingress from frontend/ingress, egress to k8s API, prometheus, postgres
 apiVersion: networking.k8s.io/v1

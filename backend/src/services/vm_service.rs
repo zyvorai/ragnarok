@@ -282,7 +282,10 @@ impl VmService {
                                     memory: req.memory.clone(),
                                     cpu: req.cpu.to_string(),
                                 },
-                                limits: None,
+                                limits: Some(virt::ResourceList {
+                                    memory: req.memory.clone(),
+                                    cpu: req.cpu.to_string(),
+                                }),
                             },
                             devices: virt::DevicesSpec {
                                 disks: Some(vec![virt::Disk {
