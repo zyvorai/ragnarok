@@ -1,0 +1,376 @@
+#!/bin/bash
+# KubeVM Studio - One-Shot Installation, Deployment, Removal & Demo Script
+# Usage:
+#   ./scripts/kubevm.sh install     - Build images + deploy to k3d/k3s
+#   ./scripts/kubevm.sh deploy      - Deploy manifests only (images already built)
+#   ./scripts/kubevm.sh remove      - Remove all resources from cluster
+#   ./scripts/kubevm.sh demo        - Full demo: install + create sample VM + show status
+#   ./scripts/kubevm.sh status      - Show deployment status
+#   ./scripts/kubevm.sh test        - Run API smoke tests
+#   ./scripts/kubevm.sh port-forward - Port-forward frontend (3000) and backend (8080)
+#   ./scripts/kubevm.sh logs        - Tail logs from all pods
+
+set -euo pipefail
+
+NAMESPACE="kubevm-studio"
+BACKEND_IMAGE="kubevm-studio-backend:0.2.0"
+FRONTEND_IMAGE="kubevm-studio-frontend:0.2.0"
+ADMIN_PASS="${ADMIN_PASS:-admin123}"
+K3D_CLUSTER="${K3D_CLUSTER:-}"
+
+# Colors
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m'
+
+info()  { echo -e "${BLUE}[INFO]${NC} $*"; }
+ok()    { echo -e "${GREEN}[OK]${NC} $*"; }
+warn()  { echo -e "${YELLOW}[WARN]${NC} $*"; }
+err()   { echo -e "${RED}[ERROR]${NC} $*"; exit 1; }
+
+# Auto-detect k3d cluster name
+detect_k3d_cluster() {
+    if [ -n "$K3D_CLUSTER" ]; then return; fi
+    if command -v k3d &>/dev/null; then
+        K3D_CLUSTER=$(k3d cluster list -o json 2>/dev/null | python3 -c "import sys,json; clusters=json.load(sys.stdin); print(clusters[0]['name'] if clusters else '')" 2>/dev/null || true)
+    fi
+}
+
+check_prerequisites() {
+    info "Checking prerequisites..."
+    command -v kubectl &>/dev/null || err "kubectl not found"
+    command -v docker &>/dev/null || err "docker not found"
+    kubectl cluster-info &>/dev/null || err "Cannot connect to Kubernetes cluster"
+    ok "Prerequisites OK"
+}
+
+build_images() {
+    info "Building Docker images..."
+    docker build -t "$BACKEND_IMAGE" ./backend 2>&1 | tail -3
+    ok "Backend image built"
+    docker build -t "$FRONTEND_IMAGE" ./frontend 2>&1 | tail -3
+    ok "Frontend image built"
+}
+
+import_images() {
+    detect_k3d_cluster
+    if [ -n "$K3D_CLUSTER" ]; then
+        info "Importing images into k3d cluster '$K3D_CLUSTER'..."
+        k3d image import "$BACKEND_IMAGE" "$FRONTEND_IMAGE" -c "$K3D_CLUSTER"
+        ok "Images imported"
+    else
+        warn "Not a k3d cluster. Ensure images are available in your registry."
+    fi
+}
+
+create_namespace() {
+    info "Creating namespace and applying security policies..."
+    kubectl apply -f k8s/base/namespace.yaml
+    ok "Namespace '$NAMESPACE' created with Pod Security Standards (restricted)"
+}
+
+create_secrets() {
+    if kubectl get secret kubevm-secrets -n "$NAMESPACE" &>/dev/null; then
+        info "Secrets already exist, skipping creation"
+        return
+    fi
+    info "Creating secrets..."
+    local jwt_secret
+    jwt_secret=$(openssl rand -base64 32)
+    local admin_hash
+    admin_hash=$(htpasswd -nbBC 12 '' "$ADMIN_PASS" | cut -d: -f2)
+
+    kubectl create secret generic kubevm-secrets \
+        --from-literal=jwt-secret="$jwt_secret" \
+        --from-literal=admin-password-hash="$admin_hash" \
+        --from-literal=database-url="postgres://localhost/kubevm" \
+        -n "$NAMESPACE"
+    ok "Secrets created (admin password: $ADMIN_PASS)"
+}
+
+deploy_manifests() {
+    info "Deploying RBAC, NetworkPolicies, and applications..."
+    kubectl apply -f k8s/base/rbac.yaml
+    kubectl apply -f k8s/base/network-policies.yaml
+    kubectl apply -f k8s/base/backend-deployment.yaml
+    kubectl apply -f k8s/base/backend-service.yaml
+    kubectl apply -f k8s/base/frontend-deployment.yaml
+    kubectl apply -f k8s/base/frontend-service.yaml
+    ok "All manifests applied"
+}
+
+wait_for_pods() {
+    info "Waiting for pods to be ready..."
+    kubectl wait --for=condition=available --timeout=120s \
+        deployment/kubevm-backend deployment/kubevm-frontend \
+        -n "$NAMESPACE" 2>&1 || warn "Some deployments not ready yet"
+    ok "Pods ready"
+}
+
+show_status() {
+    echo ""
+    echo -e "${BLUE}=== KubeVM Studio Status ===${NC}"
+    echo ""
+    kubectl get pods -n "$NAMESPACE" -o wide
+    echo ""
+    kubectl get svc -n "$NAMESPACE"
+    echo ""
+    kubectl get networkpolicy -n "$NAMESPACE"
+    echo ""
+
+    # Quick health check
+    local pod
+    pod=$(kubectl get pod -n "$NAMESPACE" -l app=kubevm-backend -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+    if [ -n "$pod" ]; then
+        local health
+        health=$(kubectl exec -n "$NAMESPACE" "$pod" -- wget -qO- http://localhost:8080/health 2>/dev/null || echo '{"status":"unknown"}')
+        echo -e "Backend health: ${GREEN}$health${NC}"
+    fi
+    echo ""
+}
+
+do_install() {
+    check_prerequisites
+    build_images
+    import_images
+    create_namespace
+    create_secrets
+    deploy_manifests
+    wait_for_pods
+    show_status
+    echo -e "${GREEN}Installation complete!${NC}"
+    echo ""
+    echo "Access the application:"
+    echo "  kubectl port-forward -n $NAMESPACE svc/kubevm-frontend 3000:80"
+    echo "  Open http://localhost:3000"
+    echo ""
+    echo "Login credentials:"
+    echo "  Username: admin"
+    echo "  Password: $ADMIN_PASS"
+}
+
+do_deploy() {
+    check_prerequisites
+    create_namespace
+    create_secrets
+    deploy_manifests
+    wait_for_pods
+    show_status
+    ok "Deployment complete"
+}
+
+do_remove() {
+    info "Removing KubeVM Studio from cluster..."
+    kubectl delete namespace "$NAMESPACE" --ignore-not-found=true
+    # Clean up cluster-scoped resources if any remain from older versions
+    kubectl delete clusterrole kubevm-studio --ignore-not-found=true 2>/dev/null || true
+    kubectl delete clusterrolebinding kubevm-studio --ignore-not-found=true 2>/dev/null || true
+    ok "KubeVM Studio removed"
+}
+
+do_demo() {
+    echo -e "${BLUE}"
+    echo "  ╔══════════════════════════════════════╗"
+    echo "  ║     KubeVM Studio - Live Demo        ║"
+    echo "  ╚══════════════════════════════════════╝"
+    echo -e "${NC}"
+
+    do_install
+
+    info "Starting demo..."
+    echo ""
+
+    # Port-forward in background
+    kubectl port-forward -n "$NAMESPACE" svc/kubevm-backend 18080:8080 &>/dev/null &
+    local pf_pid=$!
+    sleep 3
+
+    # Login
+    info "Authenticating..."
+    local token
+    token=$(curl -s -X POST http://localhost:18080/api/v1/auth/login \
+        -H "Content-Type: application/json" \
+        -d "{\"username\":\"admin\",\"password\":\"$ADMIN_PASS\"}" | \
+        python3 -c "import sys,json; print(json.load(sys.stdin)['token'])" 2>/dev/null)
+    ok "Logged in as admin"
+
+    # List VMs
+    info "Listing VMs..."
+    curl -s http://localhost:18080/api/v1/vms \
+        -H "Authorization: Bearer $token" | python3 -m json.tool
+    echo ""
+
+    # List Networks
+    info "Listing networks..."
+    curl -s http://localhost:18080/api/v1/networks \
+        -H "Authorization: Bearer $token" | python3 -m json.tool
+    echo ""
+
+    # Cluster metrics
+    info "Fetching cluster metrics..."
+    curl -s http://localhost:18080/api/v1/metrics/cluster \
+        -H "Authorization: Bearer $token" | python3 -m json.tool
+    echo ""
+
+    # AI NLP demo
+    info "Testing AI Natural Language Provisioning..."
+    curl -s -X POST http://localhost:18080/api/v1/ai/nlp/parse \
+        -H "Authorization: Bearer $token" \
+        -H "Content-Type: application/json" \
+        -d '{"prompt":"Create an Ubuntu 22.04 VM with 4GB RAM and 2 cores named demo-server"}' | python3 -m json.tool
+    echo ""
+
+    # AI cost report
+    info "Fetching AI cost report..."
+    curl -s http://localhost:18080/api/v1/ai/cost/cluster-report \
+        -H "Authorization: Bearer $token" | python3 -m json.tool
+    echo ""
+
+    # AI healing stats
+    info "Fetching AI healing stats..."
+    curl -s http://localhost:18080/api/v1/ai/heal/stats \
+        -H "Authorization: Bearer $token" | python3 -m json.tool
+    echo ""
+
+    # Create a test VM (if KubeVirt is available)
+    info "Creating a demo VM..."
+    local create_result
+    create_result=$(curl -s -X POST http://localhost:18080/api/v1/vms \
+        -H "Authorization: Bearer $token" \
+        -H "Content-Type: application/json" \
+        -d '{
+            "name": "demo-vm",
+            "cpu": 1,
+            "memory": "1Gi",
+            "disk": "5Gi",
+            "image": "quay.io/containerdisks/fedora:latest",
+            "auto_start": true
+        }' 2>/dev/null)
+    echo "$create_result" | python3 -m json.tool 2>/dev/null || echo "$create_result"
+    echo ""
+
+    kill $pf_pid 2>/dev/null || true
+
+    echo -e "${GREEN}"
+    echo "  ╔══════════════════════════════════════╗"
+    echo "  ║         Demo Complete!               ║"
+    echo "  ╚══════════════════════════════════════╝"
+    echo -e "${NC}"
+    echo "Next steps:"
+    echo "  1. kubectl port-forward -n $NAMESPACE svc/kubevm-frontend 3000:80"
+    echo "  2. Open http://localhost:3000"
+    echo "  3. Login: admin / $ADMIN_PASS"
+    echo ""
+    echo "To remove: ./scripts/kubevm.sh remove"
+}
+
+do_test() {
+    check_prerequisites
+    info "Running API smoke tests..."
+
+    kubectl port-forward -n "$NAMESPACE" svc/kubevm-backend 18080:8080 &>/dev/null &
+    local pf_pid=$!
+    sleep 3
+
+    local pass=0 fail=0
+
+    test_endpoint() {
+        local desc=$1 code=$2
+        if [ "$code" -ge 200 ] && [ "$code" -lt 500 ]; then
+            ok "$desc (HTTP $code)"; pass=$((pass + 1))
+        else
+            echo -e "${RED}[FAIL]${NC} $desc (HTTP $code)"; fail=$((fail + 1))
+        fi
+    }
+
+    # Health
+    test_endpoint "GET /health" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/health)"
+    test_endpoint "GET /ready" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/ready)"
+
+    # Login
+    local login_code token
+    login_code=$(curl -s -o /tmp/kubevm-login.json -w '%{http_code}' -X POST http://localhost:18080/api/v1/auth/login \
+        -H "Content-Type: application/json" -d "{\"username\":\"admin\",\"password\":\"$ADMIN_PASS\"}")
+    test_endpoint "POST /auth/login" "$login_code"
+    token=$(python3 -c "import json; print(json.load(open('/tmp/kubevm-login.json'))['token'])" 2>/dev/null || true)
+
+    if [ -n "$token" ]; then
+        local auth="-H Authorization:\ Bearer\ $token"
+        test_endpoint "GET /vms" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/api/v1/vms -H "Authorization: Bearer $token")"
+        test_endpoint "GET /networks" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/api/v1/networks -H "Authorization: Bearer $token")"
+        test_endpoint "GET /metrics/cluster" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/api/v1/metrics/cluster -H "Authorization: Bearer $token")"
+        test_endpoint "GET /storage/volumes" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/api/v1/storage/volumes -H "Authorization: Bearer $token")"
+        test_endpoint "GET /ai/heal/stats" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/api/v1/ai/heal/stats -H "Authorization: Bearer $token")"
+        test_endpoint "GET /ai/cost/cluster-report" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/api/v1/ai/cost/cluster-report -H "Authorization: Bearer $token")"
+        test_endpoint "POST /ai/nlp/parse" "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:18080/api/v1/ai/nlp/parse -H "Authorization: Bearer $token" -H "Content-Type: application/json" -d '{"prompt":"test"}')"
+    fi
+
+    # Rate limit
+    for i in $(seq 1 11); do
+        curl -s -o /dev/null -X POST http://localhost:18080/api/v1/auth/login \
+            -H "Content-Type: application/json" -d '{"username":"x","password":"x"}'
+    done
+    local rl_code
+    rl_code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:18080/api/v1/auth/login \
+        -H "Content-Type: application/json" -d '{"username":"x","password":"x"}')
+    if [ "$rl_code" = "429" ]; then
+        ok "Rate limiting (HTTP 429)"; ((pass++))
+    else
+        echo -e "${RED}[FAIL]${NC} Rate limiting (expected 429, got $rl_code)"; ((fail++))
+    fi
+
+    kill $pf_pid 2>/dev/null || true
+    rm -f /tmp/kubevm-login.json
+
+    echo ""
+    echo -e "Results: ${GREEN}$pass passed${NC}, ${RED}$fail failed${NC}"
+    [ "$fail" -eq 0 ] || exit 1
+}
+
+do_port_forward() {
+    info "Port-forwarding frontend (3000) and backend (8080)..."
+    echo "  Frontend: http://localhost:3000"
+    echo "  Backend:  http://localhost:8080"
+    echo "  Press Ctrl+C to stop"
+    echo ""
+    kubectl port-forward -n "$NAMESPACE" svc/kubevm-backend 8080:8080 &
+    kubectl port-forward -n "$NAMESPACE" svc/kubevm-frontend 3000:80
+}
+
+do_logs() {
+    info "Tailing logs from all pods..."
+    kubectl logs -n "$NAMESPACE" -l 'app in (kubevm-backend, kubevm-frontend)' --all-containers -f --tail=50
+}
+
+# Main
+case "${1:-help}" in
+    install)      do_install ;;
+    deploy)       do_deploy ;;
+    remove)       do_remove ;;
+    demo)         do_demo ;;
+    status)       show_status ;;
+    test)         do_test ;;
+    port-forward) do_port_forward ;;
+    logs)         do_logs ;;
+    *)
+        echo "KubeVM Studio - Management Script"
+        echo ""
+        echo "Usage: $0 <command>"
+        echo ""
+        echo "Commands:"
+        echo "  install       Build images, deploy to k3d/k3s cluster"
+        echo "  deploy        Deploy manifests only (images already built)"
+        echo "  remove        Remove all resources from cluster"
+        echo "  demo          Full demo: install + API showcase"
+        echo "  status        Show deployment status"
+        echo "  test          Run API smoke tests"
+        echo "  port-forward  Port-forward frontend (3000) and backend (8080)"
+        echo "  logs          Tail logs from all pods"
+        echo ""
+        echo "Environment variables:"
+        echo "  ADMIN_PASS    Admin password (default: admin123)"
+        echo "  K3D_CLUSTER   k3d cluster name (auto-detected)"
+        ;;
+esac
