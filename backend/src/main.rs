@@ -45,16 +45,11 @@ async fn main() -> Result<()> {
         .init();
 
     tracing::info!("================================================");
-    tracing::info!(
-        " KubeVM Studio Backend v{}",
-        env!("CARGO_PKG_VERSION")
-    );
+    tracing::info!(" KubeVM Studio Backend v{}", env!("CARGO_PKG_VERSION"));
     tracing::info!("================================================");
     tracing::info!("Environment: {}", config.environment);
     tracing::info!("Log level: {}", config.log_level);
-    tracing::info!(
-        "Hint: set KUBEVM_LOG_LEVEL=debug for verbose output"
-    );
+    tracing::info!("Hint: set KUBEVM_LOG_LEVEL=debug for verbose output");
 
     tracing::debug!("Config: {:?}", config);
 
@@ -90,11 +85,7 @@ async fn main() -> Result<()> {
                 Method::DELETE,
                 Method::PATCH,
             ])
-            .allow_headers([
-                header::AUTHORIZATION,
-                header::CONTENT_TYPE,
-                header::ACCEPT,
-            ]);
+            .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE, header::ACCEPT]);
 
         if config.cors_origins.iter().any(|o| o == "*") {
             cors = cors.allow_origin(tower_http::cors::Any);

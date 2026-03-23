@@ -49,7 +49,9 @@ impl AuthService {
             for entry in users_csv.split(',') {
                 let parts: Vec<&str> = entry.trim().split(':').collect();
                 if parts.len() < 4 {
-                    tracing::warn!("Skipping malformed KUBEVM_USERS entry (expected user:hash:email:role)");
+                    tracing::warn!(
+                        "Skipping malformed KUBEVM_USERS entry (expected user:hash:email:role)"
+                    );
                     continue;
                 }
                 let role = match parts[3] {
@@ -165,14 +167,11 @@ impl AuthService {
         };
 
         if !valid {
-            return Err(AppError::AuthError(
-                "Invalid credentials".to_string(),
-            ));
+            return Err(AppError::AuthError("Invalid credentials".to_string()));
         }
 
-        let rec = record.ok_or_else(|| {
-            AppError::Internal("authentication state inconsistency".to_string())
-        })?;
+        let rec = record
+            .ok_or_else(|| AppError::Internal("authentication state inconsistency".to_string()))?;
         let user = User {
             id: rec.id.clone(),
             username: username.to_string(),

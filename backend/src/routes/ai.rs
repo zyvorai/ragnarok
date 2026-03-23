@@ -8,8 +8,7 @@ use serde::Deserialize;
 use std::sync::Arc;
 
 use crate::ai::{
-    AnomalyDetector, AutoHealer, CostOptimizer, NlpProvisioner, PredictiveScaler,
-    ResourceOptimizer,
+    AnomalyDetector, AutoHealer, CostOptimizer, NlpProvisioner, PredictiveScaler, ResourceOptimizer,
 };
 use crate::error::{AppError, Result};
 
@@ -99,7 +98,9 @@ async fn parse_nlp_request(
 
     tracing::debug!(
         "NLP parse result: intent='{}' confidence={:.1}% warnings={}",
-        response.understood_intent, response.confidence, response.warnings.len()
+        response.understood_intent,
+        response.confidence,
+        response.warnings.len()
     );
     Ok(Json(serde_json::json!({
         "understood_intent": response.understood_intent,
@@ -118,9 +119,17 @@ async fn get_vm_recommendations(
 ) -> Result<Json<serde_json::Value>> {
     tracing::debug!("AI recommendations for VM: {}", vm_name);
     let (namespace, name) = parse_vm_path(&vm_name, &s.config.default_namespace)?;
-    tracing::debug!("Fetching VM {}/{} for recommendation analysis", namespace, name);
+    tracing::debug!(
+        "Fetching VM {}/{} for recommendation analysis",
+        namespace,
+        name
+    );
     let vm = s.vm_service.get_vm(&namespace, &name).await?;
-    tracing::debug!("VM fetched: cpu={} memory={}, running analysis", vm.cpu, vm.memory);
+    tracing::debug!(
+        "VM fetched: cpu={} memory={}, running analysis",
+        vm.cpu,
+        vm.memory
+    );
     let rec = s
         .ai_state
         .resource_optimizer
@@ -128,7 +137,12 @@ async fn get_vm_recommendations(
         .await?;
     tracing::debug!(
         "Recommendation for {}: cpu={}->{} memory={}->{} confidence={:.1}%",
-        vm_name, rec.current_cpu, rec.recommended_cpu, rec.current_memory, rec.recommended_memory, rec.confidence
+        vm_name,
+        rec.current_cpu,
+        rec.recommended_cpu,
+        rec.current_memory,
+        rec.recommended_memory,
+        rec.confidence
     );
     Ok(Json(serde_json::to_value(rec)?))
 }
@@ -146,7 +160,10 @@ async fn get_cluster_recommendations(
         .resource_optimizer
         .get_cluster_recommendations(vms, &s.metrics_service)
         .await?;
-    tracing::debug!("Generated {} cluster recommendations", recommendations.len());
+    tracing::debug!(
+        "Generated {} cluster recommendations",
+        recommendations.len()
+    );
     Ok(Json(serde_json::json!({
         "recommendations": recommendations,
         "count": recommendations.len(),
@@ -165,7 +182,13 @@ async fn apply_recommendation(
     Json(payload): Json<ApplyRecommendationRequest>,
 ) -> Result<Json<serde_json::Value>> {
     let (namespace, name) = parse_vm_path(&payload.vm_name, &s.config.default_namespace)?;
-    tracing::debug!("Applying recommendation to {}/{}: cpu={} memory={}", namespace, name, payload.new_cpu, payload.new_memory);
+    tracing::debug!(
+        "Applying recommendation to {}/{}: cpu={} memory={}",
+        namespace,
+        name,
+        payload.new_cpu,
+        payload.new_memory
+    );
 
     // Validate inputs
     if payload.new_cpu == 0 || payload.new_cpu > 64 {
@@ -178,9 +201,10 @@ async fn apply_recommendation(
     let client = s.vm_service.client().clone();
     let api: kube::Api<crate::kube::virt::VirtualMachine> =
         kube::Api::namespaced(client, &namespace);
-    let mut vm = api.get(&name).await.map_err(|e| {
-        AppError::NotFound(format!("VM {}/{} not found: {}", namespace, name, e))
-    })?;
+    let mut vm = api
+        .get(&name)
+        .await
+        .map_err(|e| AppError::NotFound(format!("VM {}/{} not found: {}", namespace, name, e)))?;
 
     vm.spec.template.spec.domain.resources.requests.cpu = payload.new_cpu.to_string();
     vm.spec.template.spec.domain.resources.requests.memory = payload.new_memory.clone();
@@ -218,13 +242,22 @@ async fn get_batch_anomalies(
     State(s): State<crate::AppState>,
     Query(query): Query<BatchAnomalyQuery>,
 ) -> Result<Json<serde_json::Value>> {
-    let vm_names: Vec<&str> = query.vm_names.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()).collect();
+    let vm_names: Vec<&str> = query
+        .vm_names
+        .split(',')
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .collect();
     if vm_names.len() > 50 {
         return Err(AppError::ValidationError(
             "Batch anomaly detection limited to 50 VMs per request".to_string(),
         ));
     }
-    tracing::debug!("Batch anomaly detection for {} VMs: {:?}", vm_names.len(), vm_names);
+    tracing::debug!(
+        "Batch anomaly detection for {} VMs: {:?}",
+        vm_names.len(),
+        vm_names
+    );
     let mut all_anomalies = Vec::new();
     for name in &vm_names {
         if let Ok(anomalies) = s
@@ -239,7 +272,11 @@ async fn get_batch_anomalies(
             tracing::debug!("Anomaly detection failed for VM '{}', skipping", name);
         }
     }
-    tracing::debug!("Batch anomaly result: {} total anomalies across {} VMs", all_anomalies.len(), vm_names.len());
+    tracing::debug!(
+        "Batch anomaly result: {} total anomalies across {} VMs",
+        all_anomalies.len(),
+        vm_names.len()
+    );
     Ok(Json(serde_json::json!({
         "anomalies": all_anomalies,
         "anomaly_count": all_anomalies.len(),
@@ -257,7 +294,11 @@ async fn get_vm_anomalies(
         .anomaly_detector
         .detect_anomalies(&vm_name, &s.metrics_service)
         .await?;
-    tracing::debug!("VM {} anomaly result: {} anomalies detected", vm_name, anomalies.len());
+    tracing::debug!(
+        "VM {} anomaly result: {} anomalies detected",
+        vm_name,
+        anomalies.len()
+    );
     Ok(Json(serde_json::json!({
         "vm_name": vm_name,
         "anomalies": anomalies,
@@ -265,9 +306,7 @@ async fn get_vm_anomalies(
     })))
 }
 
-async fn predict_anomalies(
-    State(s): State<crate::AppState>,
-) -> Result<Json<serde_json::Value>> {
+async fn predict_anomalies(State(s): State<crate::AppState>) -> Result<Json<serde_json::Value>> {
     tracing::debug!("AI predicting anomalies");
     let vms = s
         .vm_service
@@ -313,7 +352,12 @@ async fn analyze_vm_cost(
     let vm = s.vm_service.get_vm(&namespace, &name).await?;
     let memory_gb = crate::ai::resource_optimizer::parse_memory(&vm.memory);
     let disk_gb = crate::ai::resource_optimizer::parse_memory(&vm.disk);
-    tracing::debug!("Cost analysis inputs: cpu={} mem={:.1}Gi disk={:.1}Gi", vm.cpu, memory_gb, disk_gb);
+    tracing::debug!(
+        "Cost analysis inputs: cpu={} mem={:.1}Gi disk={:.1}Gi",
+        vm.cpu,
+        memory_gb,
+        disk_gb
+    );
     let analysis = s
         .ai_state
         .cost_optimizer
@@ -321,7 +365,9 @@ async fn analyze_vm_cost(
         .await?;
     tracing::debug!(
         "Cost analysis result: ${:.2}/month, ${:.2} potential savings ({:.1}%)",
-        analysis.current_monthly_cost, analysis.potential_savings, analysis.savings_percentage
+        analysis.current_monthly_cost,
+        analysis.potential_savings,
+        analysis.savings_percentage
     );
     Ok(Json(serde_json::to_value(analysis)?))
 }
@@ -342,7 +388,8 @@ async fn get_cluster_cost_report(
         .await?;
     tracing::debug!(
         "Cluster cost report: ${:.2}/month total, ${:.2} potential savings",
-        report.total_monthly_cost, report.total_potential_savings
+        report.total_monthly_cost,
+        report.total_potential_savings
     );
     Ok(Json(serde_json::to_value(report)?))
 }
@@ -379,7 +426,12 @@ async fn trigger_auto_heal(
         .auto_healer
         .detect_and_heal(&s.vm_service, &s.metrics_service, &namespace, &name)
         .await?;
-    tracing::debug!("Auto-heal completed: {} actions for {}/{}", actions.len(), namespace, name);
+    tracing::debug!(
+        "Auto-heal completed: {} actions for {}/{}",
+        actions.len(),
+        namespace,
+        name
+    );
     Ok(Json(serde_json::json!({
         "vm_name": name,
         "namespace": namespace,
@@ -388,9 +440,7 @@ async fn trigger_auto_heal(
     })))
 }
 
-async fn get_healing_stats(
-    State(s): State<crate::AppState>,
-) -> Result<Json<serde_json::Value>> {
+async fn get_healing_stats(State(s): State<crate::AppState>) -> Result<Json<serde_json::Value>> {
     tracing::debug!("AI healing stats requested");
     let stats = s.ai_state.auto_healer.get_healing_stats().await?;
     Ok(Json(serde_json::to_value(stats)?))
@@ -410,8 +460,11 @@ async fn predict_scaling_needs(
         .await?;
     tracing::debug!(
         "Scaling prediction for {}: cpu={:.1}% mem={:.1}% confidence={:.1}% trigger={:?}",
-        vm_name, prediction.predicted_cpu_usage, prediction.predicted_memory_usage,
-        prediction.confidence, prediction.scaling_trigger_time
+        vm_name,
+        prediction.predicted_cpu_usage,
+        prediction.predicted_memory_usage,
+        prediction.confidence,
+        prediction.scaling_trigger_time
     );
     Ok(Json(serde_json::to_value(prediction)?))
 }
@@ -428,7 +481,13 @@ async fn execute_predictive_scaling(
     Json(payload): Json<ExecuteScalingRequest>,
 ) -> Result<Json<serde_json::Value>> {
     let (namespace, name) = parse_vm_path(&payload.vm_name, &s.config.default_namespace)?;
-    tracing::debug!("Execute predictive scaling: {}/{} -> cpu={} mem={}Gi", namespace, name, payload.new_cpu, payload.new_memory_gi);
+    tracing::debug!(
+        "Execute predictive scaling: {}/{} -> cpu={} mem={}Gi",
+        namespace,
+        name,
+        payload.new_cpu,
+        payload.new_memory_gi
+    );
 
     if payload.new_cpu == 0 || payload.new_cpu > 64 {
         tracing::debug!("Invalid CPU value: {}", payload.new_cpu);
@@ -446,13 +505,13 @@ async fn execute_predictive_scaling(
     let client = s.vm_service.client().clone();
     let api: kube::Api<crate::kube::virt::VirtualMachine> =
         kube::Api::namespaced(client, &namespace);
-    let mut vm = api.get(&name).await.map_err(|e| {
-        AppError::NotFound(format!("VM {}/{} not found: {}", namespace, name, e))
-    })?;
+    let mut vm = api
+        .get(&name)
+        .await
+        .map_err(|e| AppError::NotFound(format!("VM {}/{} not found: {}", namespace, name, e)))?;
 
     vm.spec.template.spec.domain.resources.requests.cpu = payload.new_cpu.to_string();
-    vm.spec.template.spec.domain.resources.requests.memory =
-        format!("{}Gi", payload.new_memory_gi);
+    vm.spec.template.spec.domain.resources.requests.memory = format!("{}Gi", payload.new_memory_gi);
 
     api.replace(&name, &kube::api::PostParams::default(), &vm)
         .await?;

@@ -53,7 +53,7 @@ impl NlpProvisioner {
 
     /// Identify the intent from natural language
     fn identify_intent(&self, prompt: &str) -> String {
-        let intent = if prompt.contains("create") || prompt.contains("make") || prompt.contains("spin up") {
+        if prompt.contains("create") || prompt.contains("make") || prompt.contains("spin up") {
             "Create Virtual Machine".to_string()
         } else if prompt.contains("delete") || prompt.contains("remove") {
             "Delete Virtual Machine".to_string()
@@ -61,8 +61,7 @@ impl NlpProvisioner {
             "Scale Virtual Machine".to_string()
         } else {
             "Create Virtual Machine (inferred)".to_string()
-        };
-        intent
+        }
     }
 
     /// Extract VM specifications from natural language
@@ -165,7 +164,7 @@ impl NlpProvisioner {
 
     fn detect_os(&self, text: &str) -> String {
         // AI-powered OS detection
-        let image = if text.contains("ubuntu") {
+        if text.contains("ubuntu") {
             if text.contains("22.04") || text.contains("jammy") {
                 "quay.io/containerdisks/ubuntu:22.04".to_string()
             } else if text.contains("20.04") || text.contains("focal") {
@@ -186,8 +185,7 @@ impl NlpProvisioner {
         } else {
             // Default to Ubuntu
             "quay.io/containerdisks/ubuntu:22.04".to_string()
-        };
-        image
+        }
     }
 
     fn extract_name(&self, text: &str) -> Option<String> {
@@ -236,8 +234,7 @@ impl NlpProvisioner {
         }
         checks += 25.0;
 
-        let confidence = (score / checks) * 100.0;
-        confidence
+        (score / checks) * 100.0
     }
 
     fn generate_warnings(&self, request: &CreateVmRequest) -> Vec<String> {

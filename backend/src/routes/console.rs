@@ -43,9 +43,7 @@ pub async fn console_handler(
         _ => ConsoleType::Serial, // Default to serial console (text-based, works with xterm.js)
     };
 
-    ws.on_upgrade(move |socket| {
-        handle_console_socket(state, socket, namespace, name, console_type)
-    })
+    ws.on_upgrade(move |socket| handle_console_socket(state, socket, namespace, name, console_type))
 }
 
 /// Proxy WebSocket data between the browser client and KubeVirt subresource API
@@ -133,7 +131,9 @@ async fn handle_console_socket(
                     let mut data = vec![0u8]; // channel 0
                     data.extend_from_slice(text.as_bytes());
                     if kubevirt_write
-                        .send(tokio_tungstenite::tungstenite::Message::Binary(Bytes::from(data)))
+                        .send(tokio_tungstenite::tungstenite::Message::Binary(
+                            Bytes::from(data),
+                        ))
                         .await
                         .is_err()
                     {
@@ -144,7 +144,9 @@ async fn handle_console_socket(
                     let mut prefixed = vec![0u8];
                     prefixed.extend_from_slice(&data);
                     if kubevirt_write
-                        .send(tokio_tungstenite::tungstenite::Message::Binary(Bytes::from(prefixed)))
+                        .send(tokio_tungstenite::tungstenite::Message::Binary(
+                            Bytes::from(prefixed),
+                        ))
                         .await
                         .is_err()
                     {

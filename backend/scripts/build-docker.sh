@@ -82,8 +82,9 @@ echo ""
 
 echo "🚀 Run the image:"
 echo "   docker run -p 8080:8080 \\"
-echo "     -e JWT_SECRET=your-secret \\"
-echo "     -v ~/.kube/config:/root/.kube/config:ro \\"
+echo "     -e JWT_SECRET=\"\$(openssl rand -base64 32)\" \\"
+echo "     -e KUBEVM_ADMIN_PASSWORD_HASH='\$2b\$12\$...' \\"
+echo "     -v ~/.kube/config:/home/kubevm/.kube/config:ro \\"
 echo "     $IMAGE_NAME:$VERSION"
 echo ""
 

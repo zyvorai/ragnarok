@@ -47,18 +47,21 @@ fi
 
 cd ..
 
-# Create secrets file
-if [ ! -f k8s/base/secrets.yaml ]; then
-    echo "🔐 Creating k8s secrets file..."
-    cp k8s/base/secrets.yaml.example k8s/base/secrets.yaml
-    echo "✅ Created k8s/base/secrets.yaml - remember to update with real values!"
+# Copy .env.example at root if .env doesn't exist
+if [ ! -f .env ]; then
+    if [ -f .env.example ]; then
+        cp .env.example .env
+        echo "✅ Created .env from .env.example"
+    fi
 fi
 
 echo ""
 echo "✅ Development environment setup complete!"
 echo ""
 echo "🚀 Next steps:"
-echo "   1. Update k8s/base/secrets.yaml with your values"
+echo "   1. Configure credentials in .env:"
+echo "      export JWT_SECRET=\$(openssl rand -base64 32)"
+echo "      export KUBEVM_ADMIN_PASSWORD_HASH=\$(htpasswd -nbBC 12 '' 'your-password' | cut -d: -f2)"
 echo "   2. Ensure your Kubernetes cluster has KubeVirt installed"
 echo "   3. Run 'docker-compose up' for local development"
 echo "   4. Or run './scripts/deploy.sh dev' to deploy to Kubernetes"

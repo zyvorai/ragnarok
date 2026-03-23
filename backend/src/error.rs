@@ -73,11 +73,9 @@ impl IntoResponse for AppError {
             }
             AppError::AuthError(msg) => (StatusCode::UNAUTHORIZED, msg.clone(), "AUTH_ERROR"),
             AppError::Forbidden(msg) => (StatusCode::FORBIDDEN, msg.clone(), "FORBIDDEN"),
-            AppError::TooManyRequests(msg) => (
-                StatusCode::TOO_MANY_REQUESTS,
-                msg.clone(),
-                "RATE_LIMITED",
-            ),
+            AppError::TooManyRequests(msg) => {
+                (StatusCode::TOO_MANY_REQUESTS, msg.clone(), "RATE_LIMITED")
+            }
             AppError::Internal(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "An internal error occurred".to_string(),

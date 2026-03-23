@@ -53,7 +53,13 @@ pub async fn create_volume(
         )
         .await?;
 
-    tracing::info!("Volume '{}' created in namespace={} (size={} class={})", payload.name, namespace, payload.size, payload.storage_class);
+    tracing::info!(
+        "Volume '{}' created in namespace={} (size={} class={})",
+        payload.name,
+        namespace,
+        payload.size,
+        payload.storage_class
+    );
     Ok((StatusCode::CREATED, Json(volume)))
 }
 
@@ -77,7 +83,12 @@ pub async fn attach_volume(
         )
         .await?;
 
-    tracing::info!("Volume {} attached to VM {}/{} successfully", payload.volume_name, namespace, name);
+    tracing::info!(
+        "Volume {} attached to VM {}/{} successfully",
+        payload.volume_name,
+        namespace,
+        name
+    );
     Ok(Json(json!({
         "status": "success",
         "message": "Volume attachment initiated (requires VM spec update)",
@@ -102,6 +113,11 @@ pub async fn detach_volume(
         .detach_volume(&namespace, &name, &volume_name)
         .await?;
 
-    tracing::info!("Volume {} detached from VM {}/{} successfully", volume_name, namespace, name);
+    tracing::info!(
+        "Volume {} detached from VM {}/{} successfully",
+        volume_name,
+        namespace,
+        name
+    );
     Ok(StatusCode::NO_CONTENT)
 }

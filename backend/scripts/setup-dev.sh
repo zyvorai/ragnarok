@@ -39,9 +39,14 @@ echo "🔧 Setting up environment variables..."
 cat > .env.dev << 'EOF'
 ENVIRONMENT=development
 PORT=8080
-JWT_SECRET=dev-secret-change-in-production
+# JWT_SECRET auto-generates in dev mode if unset
 PROMETHEUS_URL=http://prometheus-operated.monitoring:9090
-RUST_LOG=debug,kubevm_studio_backend=trace
+KUBEVM_LOG_LEVEL=debug
+
+# Authentication: Generate a bcrypt hash for your password:
+#   htpasswd -nbBC 12 '' 'your-password' | cut -d: -f2
+# Then set:
+# KUBEVM_ADMIN_PASSWORD_HASH=$2b$12$...
 EOF
 
 echo "✅ Created .env.dev file"

@@ -30,4 +30,3 @@ pub struct ClusterMetrics {
     #[serde(default)]
     pub is_estimated: bool,
 }
-

@@ -55,9 +55,10 @@ metadata:
 
 ---
 apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+kind: Role
 metadata:
   name: kubevm-studio
+  namespace: $NAMESPACE
 rules:
 - apiGroups: ["kubevirt.io"]
   resources: ["virtualmachines", "virtualmachineinstances"]
@@ -66,10 +67,13 @@ rules:
   resources: ["virtualmachinesnapshots"]
   verbs: ["get", "list", "create", "delete"]
 - apiGroups: ["subresources.kubevirt.io"]
-  resources: ["virtualmachineinstances/vnc", "virtualmachineinstances/console"]
-  verbs: ["get"]
+  resources: ["virtualmachineinstances/vnc", "virtualmachineinstances/console", "virtualmachineinstances/pause", "virtualmachineinstances/unpause"]
+  verbs: ["get", "update"]
 - apiGroups: [""]
-  resources: ["persistentvolumeclaims", "namespaces"]
+  resources: ["persistentvolumeclaims"]
+  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+- apiGroups: [""]
+  resources: ["pods", "pods/log"]
   verbs: ["get", "list", "watch"]
 - apiGroups: ["k8s.cni.cncf.io"]
   resources: ["network-attachment-definitions"]
@@ -77,12 +81,13 @@ rules:
 
 ---
 apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+kind: RoleBinding
 metadata:
   name: kubevm-studio
+  namespace: $NAMESPACE
 roleRef:
   apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
+  kind: Role
   name: kubevm-studio
 subjects:
 - kind: ServiceAccount

@@ -59,7 +59,10 @@ impl MetricsService {
         let cpu_usage = self
             .query_prometheus_safe("rate(kubevirt_vmi_vcpu_seconds[5m]) * 100")
             .await
-            .unwrap_or_else(|| { is_estimated = true; 45.2 });
+            .unwrap_or_else(|| {
+                is_estimated = true;
+                45.2
+            });
 
         let memory_usage = self
             .query_prometheus_safe(&format!(
@@ -67,7 +70,10 @@ impl MetricsService {
                 safe_id
             ))
             .await
-            .unwrap_or_else(|| { is_estimated = true; 3_221_225_472.0 }) as u64;
+            .unwrap_or_else(|| {
+                is_estimated = true;
+                3_221_225_472.0
+            }) as u64;
 
         let memory_total = self
             .query_prometheus_safe(&format!(
@@ -75,7 +81,10 @@ impl MetricsService {
                 safe_id
             ))
             .await
-            .unwrap_or_else(|| { is_estimated = true; 4_294_967_296.0 }) as u64;
+            .unwrap_or_else(|| {
+                is_estimated = true;
+                4_294_967_296.0
+            }) as u64;
 
         let disk_read = self
             .query_prometheus_safe(&format!(
@@ -83,7 +92,10 @@ impl MetricsService {
                 safe_id
             ))
             .await
-            .unwrap_or_else(|| { is_estimated = true; 1_048_576_000.0 }) as u64;
+            .unwrap_or_else(|| {
+                is_estimated = true;
+                1_048_576_000.0
+            }) as u64;
 
         let disk_write = self
             .query_prometheus_safe(&format!(
@@ -91,7 +103,10 @@ impl MetricsService {
                 safe_id
             ))
             .await
-            .unwrap_or_else(|| { is_estimated = true; 524_288_000.0 }) as u64;
+            .unwrap_or_else(|| {
+                is_estimated = true;
+                524_288_000.0
+            }) as u64;
 
         let network_rx = self
             .query_prometheus_safe(&format!(
@@ -99,7 +114,10 @@ impl MetricsService {
                 safe_id
             ))
             .await
-            .unwrap_or_else(|| { is_estimated = true; 104_857_600.0 }) as u64;
+            .unwrap_or_else(|| {
+                is_estimated = true;
+                104_857_600.0
+            }) as u64;
 
         let network_tx = self
             .query_prometheus_safe(&format!(
@@ -107,7 +125,10 @@ impl MetricsService {
                 safe_id
             ))
             .await
-            .unwrap_or_else(|| { is_estimated = true; 52_428_800.0 }) as u64;
+            .unwrap_or_else(|| {
+                is_estimated = true;
+                52_428_800.0
+            }) as u64;
 
         Ok(VmMetrics {
             vm_id: vm_id.to_string(),
@@ -129,36 +150,54 @@ impl MetricsService {
         let total_vms = self
             .query_prometheus_safe("count(kubevirt_vmi_info)")
             .await
-            .unwrap_or_else(|| { is_estimated = true; 15.0 }) as usize;
+            .unwrap_or_else(|| {
+                is_estimated = true;
+                15.0
+            }) as usize;
 
         let running_vms = self
             .query_prometheus_safe("count(kubevirt_vmi_phase{phase='Running'})")
             .await
-            .unwrap_or_else(|| { is_estimated = true; 12.0 }) as usize;
+            .unwrap_or_else(|| {
+                is_estimated = true;
+                12.0
+            }) as usize;
 
         let total_cpu_cores = self
             .query_prometheus_safe("sum(kube_node_status_capacity{resource='cpu'})")
             .await
-            .unwrap_or_else(|| { is_estimated = true; 64.0 }) as u32;
+            .unwrap_or_else(|| {
+                is_estimated = true;
+                64.0
+            }) as u32;
 
         let total_memory_gb = self
             .query_prometheus_safe(
                 "sum(kube_node_status_capacity{resource='memory'}) / 1024 / 1024 / 1024",
             )
             .await
-            .unwrap_or_else(|| { is_estimated = true; 256.0 }) as u32;
+            .unwrap_or_else(|| {
+                is_estimated = true;
+                256.0
+            }) as u32;
 
         let cpu_usage = self
             .query_prometheus_safe("avg(rate(node_cpu_seconds_total{mode!='idle'}[5m])) * 100")
             .await
-            .unwrap_or_else(|| { is_estimated = true; 42.5 });
+            .unwrap_or_else(|| {
+                is_estimated = true;
+                42.5
+            });
 
         let memory_usage = self
             .query_prometheus_safe(
                 "(1 - sum(node_memory_MemAvailable_bytes) / sum(node_memory_MemTotal_bytes)) * 100",
             )
             .await
-            .unwrap_or_else(|| { is_estimated = true; 67.8 });
+            .unwrap_or_else(|| {
+                is_estimated = true;
+                67.8
+            });
 
         Ok(ClusterMetrics {
             total_vms,
@@ -196,9 +235,7 @@ impl MetricsService {
             .result
             .first()
             .and_then(|r| r.value.1.parse().ok())
-            .ok_or_else(|| {
-                AppError::Internal("No metrics data available".to_string())
-            })?;
+            .ok_or_else(|| AppError::Internal("No metrics data available".to_string()))?;
 
         Ok(value)
     }

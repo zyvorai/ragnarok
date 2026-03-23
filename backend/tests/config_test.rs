@@ -42,7 +42,10 @@ fn test_config_port_parsing() {
 #[test]
 fn test_cors_origins_parsing() {
     let _lock = ENV_LOCK.lock().unwrap();
-    env::set_var("CORS_ORIGINS", "http://localhost:3000,http://localhost:8080");
+    env::set_var(
+        "CORS_ORIGINS",
+        "http://localhost:3000,http://localhost:8080",
+    );
     env::set_var("ENVIRONMENT", "development");
     env::set_var("JWT_SECRET", "test-secret-for-cors");
     env::remove_var("DATABASE_URL");
@@ -76,6 +79,9 @@ fn test_production_rejects_default_jwt_secret() {
     env::remove_var("JWT_SECRET");
     env::remove_var("DATABASE_URL");
     let result = Config::from_env();
-    assert!(result.is_err(), "Production should reject missing JWT secret");
+    assert!(
+        result.is_err(),
+        "Production should reject missing JWT secret"
+    );
     env::set_var("ENVIRONMENT", "development");
 }

@@ -105,7 +105,12 @@ impl NetworkService {
         // Add network to spec
         let networks = vm.spec.template.spec.networks.get_or_insert_with(Vec::new);
         if networks.iter().any(|n| n.name == iface_name) {
-            tracing::warn!("Network interface '{}' already exists on VM {}/{}", iface_name, namespace, vm_name);
+            tracing::warn!(
+                "Network interface '{}' already exists on VM {}/{}",
+                iface_name,
+                namespace,
+                vm_name
+            );
             return Err(AppError::ValidationError(format!(
                 "Network interface '{}' already exists on VM",
                 iface_name
@@ -132,16 +137,18 @@ impl NetworkService {
 
         // Apply updated VM spec (Kubernetes enforces optimistic concurrency via resourceVersion)
         let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
-        api.replace(vm_name, &PostParams::default(), &vm).await.map_err(|e| {
-            if let kube::Error::Api(ref ae) = e {
-                if ae.code == 409 {
-                    return AppError::ValidationError(
-                        "VM was modified concurrently. Please retry the operation.".to_string(),
-                    );
+        api.replace(vm_name, &PostParams::default(), &vm)
+            .await
+            .map_err(|e| {
+                if let kube::Error::Api(ref ae) = e {
+                    if ae.code == 409 {
+                        return AppError::ValidationError(
+                            "VM was modified concurrently. Please retry the operation.".to_string(),
+                        );
+                    }
                 }
-            }
-            e.into()
-        })?;
+                e.into()
+            })?;
 
         info!(
             "Network {} attached to VM {}/{} successfully",
@@ -176,16 +183,18 @@ impl NetworkService {
         }
 
         let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
-        api.replace(vm_name, &PostParams::default(), &vm).await.map_err(|e| {
-            if let kube::Error::Api(ref ae) = e {
-                if ae.code == 409 {
-                    return AppError::ValidationError(
-                        "VM was modified concurrently. Please retry the operation.".to_string(),
-                    );
+        api.replace(vm_name, &PostParams::default(), &vm)
+            .await
+            .map_err(|e| {
+                if let kube::Error::Api(ref ae) = e {
+                    if ae.code == 409 {
+                        return AppError::ValidationError(
+                            "VM was modified concurrently. Please retry the operation.".to_string(),
+                        );
+                    }
                 }
-            }
-            e.into()
-        })?;
+                e.into()
+            })?;
 
         info!(
             "Network {} detached from VM {}/{} successfully",

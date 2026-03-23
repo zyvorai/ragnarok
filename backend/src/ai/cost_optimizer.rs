@@ -88,9 +88,9 @@ impl CostOptimizer {
         info!("AI analyzing costs for VM: {vm_name}");
 
         let hours_per_month = 730.0;
-        let compute_cost =
-            (cpu as f64 * self.cpu_rate_per_hour + memory_gb * self.memory_rate_per_gb_hour)
-                * hours_per_month;
+        let compute_cost = (cpu as f64 * self.cpu_rate_per_hour
+            + memory_gb * self.memory_rate_per_gb_hour)
+            * hours_per_month;
         let storage_cost = storage_gb * self.storage_rate_per_gb_month;
         let network_cost = 5.0;
         let current_monthly_cost = compute_cost + storage_cost + network_cost;
@@ -186,10 +186,10 @@ impl CostOptimizer {
         for vm in vms {
             let mem_gb = parse_memory(&vm.memory);
             let disk_gb = parse_memory(&vm.disk);
-            let vm_cost =
-                (vm.cpu as f64 * self.cpu_rate_per_hour + mem_gb * self.memory_rate_per_gb_hour)
-                    * 730.0
-                    + disk_gb * self.storage_rate_per_gb_month;
+            let vm_cost = (vm.cpu as f64 * self.cpu_rate_per_hour
+                + mem_gb * self.memory_rate_per_gb_hour)
+                * 730.0
+                + disk_gb * self.storage_rate_per_gb_month;
 
             cost_per_vm.push((vm.name.clone(), vm_cost));
             total_cost += vm_cost;

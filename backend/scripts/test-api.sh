@@ -64,17 +64,27 @@ test_endpoint GET "/ready" "Readiness check"
 echo "═══════════════════════════════════════"
 echo "2. Authentication"
 echo "═══════════════════════════════════════"
-login_response=$(curl -s -X POST "$BASE_URL/api/v1/auth/login" \
-    -H "Content-Type: application/json" \
-    -d '{"username":"admin","password":"admin"}')
-TOKEN=$(echo "$login_response" | jq -r '.token' 2>/dev/null)
+ADMIN_USER="${ADMIN_USER:-admin}"
+ADMIN_PASS="${ADMIN_PASS:-}"
 
-if [ -n "$TOKEN" ] && [ "$TOKEN" != "null" ]; then
-    echo -e "${GREEN}✓${NC} Login successful"
-    echo "Token: ${TOKEN:0:50}..."
+if [ -z "$ADMIN_PASS" ]; then
+    echo -e "${YELLOW}⚠${NC} ADMIN_PASS not set. Set it to test login:"
+    echo "  ADMIN_PASS=your-password ./scripts/test-api.sh"
+    echo "Skipping authentication tests."
+    echo ""
 else
-    echo -e "${RED}✗${NC} Login failed"
-    echo "$login_response"
+    login_response=$(curl -s -X POST "$BASE_URL/api/v1/auth/login" \
+        -H "Content-Type: application/json" \
+        -d "{\"username\":\"$ADMIN_USER\",\"password\":\"$ADMIN_PASS\"}")
+    TOKEN=$(echo "$login_response" | jq -r '.token' 2>/dev/null)
+
+    if [ -n "$TOKEN" ] && [ "$TOKEN" != "null" ]; then
+        echo -e "${GREEN}✓${NC} Login successful"
+        echo "Token: ${TOKEN:0:50}..."
+    else
+        echo -e "${RED}✗${NC} Login failed"
+        echo "$login_response"
+    fi
 fi
 echo ""
 

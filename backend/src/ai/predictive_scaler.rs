@@ -21,7 +21,6 @@ pub struct ResourceAllocation {
     pub memory_gi: f64,
 }
 
-
 pub struct PredictiveScaler {
     forecast_hours: u32,
     scale_up_threshold: f64,
@@ -133,7 +132,10 @@ impl PredictiveScaler {
         vm_names: &[String],
         metrics_service: &MetricsService,
     ) -> Result<Vec<ScalingPrediction>> {
-        info!("Generating cluster-wide scaling plan for {} VMs", vm_names.len());
+        info!(
+            "Generating cluster-wide scaling plan for {} VMs",
+            vm_names.len()
+        );
 
         let futures: Vec<_> = vm_names
             .iter()

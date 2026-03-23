@@ -1,5 +1,4 @@
 /// Tests for AI module functionality - tests actual production code
-
 use kubevm_studio_backend::ai::nlp_provisioner::{NlpProvisioner, NlpRequest};
 use kubevm_studio_backend::ai::resource_optimizer::{calculate_savings, parse_memory};
 

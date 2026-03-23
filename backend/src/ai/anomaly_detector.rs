@@ -65,10 +65,8 @@ impl AnomalyDetector {
         } else {
             0.0
         };
-        let disk_iops =
-            (metrics.disk_read_bytes + metrics.disk_write_bytes) as f64 / 1_048_576.0; // MB/s
-        let net_mbps =
-            (metrics.network_rx_bytes + metrics.network_tx_bytes) as f64 / 1_048_576.0;
+        let disk_iops = (metrics.disk_read_bytes + metrics.disk_write_bytes) as f64 / 1_048_576.0; // MB/s
+        let net_mbps = (metrics.network_rx_bytes + metrics.network_tx_bytes) as f64 / 1_048_576.0;
 
         if let Some(a) = self.detect_cpu_anomaly(vm_name, cpu) {
             anomalies.push(a);
@@ -136,7 +134,8 @@ impl AnomalyDetector {
                 detected_at: chrono::Utc::now(),
                 description: format!("High memory usage: {current:.1}%"),
                 recommended_action:
-                    "Investigate for memory leaks, consider restarting or scaling memory".to_string(),
+                    "Investigate for memory leaks, consider restarting or scaling memory"
+                        .to_string(),
                 confidence: 85.0,
                 metrics: AnomalyMetrics {
                     current_value: current,
@@ -241,14 +240,10 @@ impl AnomalyDetector {
     }
 
     /// Health score from real metrics
-    pub async fn get_health_score(
-        &self,
-        vm_name: &str,
-        metrics_service: &MetricsService,
-    ) -> f64 {
+    pub async fn get_health_score(&self, vm_name: &str, metrics_service: &MetricsService) -> f64 {
         let metrics = metrics_service.get_vm_metrics(vm_name).await.ok();
 
-        let score = if let Some(m) = metrics {
+        if let Some(m) = metrics {
             let cpu_score = (100.0 - m.cpu_usage_percent).max(0.0);
             let mem_pct = if m.memory_total_bytes > 0 {
                 (m.memory_usage_bytes as f64 / m.memory_total_bytes as f64) * 100.0
@@ -259,8 +254,7 @@ impl AnomalyDetector {
             (cpu_score * 0.4 + mem_score * 0.4 + 85.0 * 0.2).min(100.0)
         } else {
             85.0
-        };
-        score
+        }
     }
 }
 

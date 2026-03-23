@@ -88,7 +88,12 @@ impl StorageService {
         // Check if volume is already attached
         let volumes = vm.spec.template.spec.volumes.get_or_insert_with(Vec::new);
         if volumes.iter().any(|v| v.name == volume_name) {
-            tracing::warn!("Volume '{}' already attached to VM {}/{}", volume_name, namespace, vm_name);
+            tracing::warn!(
+                "Volume '{}' already attached to VM {}/{}",
+                volume_name,
+                namespace,
+                vm_name
+            );
             return Err(AppError::ValidationError(format!(
                 "Volume '{}' is already attached to VM",
                 volume_name
@@ -98,11 +103,9 @@ impl StorageService {
         // Add PVC volume reference
         volumes.push(virt::Volume::new(
             volume_name.to_string(),
-            virt::VolumeSource::PersistentVolumeClaim(
-                virt::PersistentVolumeClaimSource {
-                    claim_name: volume_name.to_string(),
-                },
-            ),
+            virt::VolumeSource::PersistentVolumeClaim(virt::PersistentVolumeClaimSource {
+                claim_name: volume_name.to_string(),
+            }),
         ));
 
         // Add disk device
@@ -122,16 +125,18 @@ impl StorageService {
         });
         // Apply updated VM spec (Kubernetes enforces optimistic concurrency via resourceVersion)
         let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
-        api.replace(vm_name, &PostParams::default(), &vm).await.map_err(|e| {
-            if let kube::Error::Api(ref ae) = e {
-                if ae.code == 409 {
-                    return AppError::ValidationError(
-                        "VM was modified concurrently. Please retry the operation.".to_string(),
-                    );
+        api.replace(vm_name, &PostParams::default(), &vm)
+            .await
+            .map_err(|e| {
+                if let kube::Error::Api(ref ae) = e {
+                    if ae.code == 409 {
+                        return AppError::ValidationError(
+                            "VM was modified concurrently. Please retry the operation.".to_string(),
+                        );
+                    }
                 }
-            }
-            e.into()
-        })?;
+                e.into()
+            })?;
 
         info!(
             "Volume {} attached to VM {}/{} successfully",
@@ -166,16 +171,18 @@ impl StorageService {
         }
 
         let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
-        api.replace(vm_name, &PostParams::default(), &vm).await.map_err(|e| {
-            if let kube::Error::Api(ref ae) = e {
-                if ae.code == 409 {
-                    return AppError::ValidationError(
-                        "VM was modified concurrently. Please retry the operation.".to_string(),
-                    );
+        api.replace(vm_name, &PostParams::default(), &vm)
+            .await
+            .map_err(|e| {
+                if let kube::Error::Api(ref ae) = e {
+                    if ae.code == 409 {
+                        return AppError::ValidationError(
+                            "VM was modified concurrently. Please retry the operation.".to_string(),
+                        );
+                    }
                 }
-            }
-            e.into()
-        })?;
+                e.into()
+            })?;
 
         info!(
             "Volume {} detached from VM {}/{} successfully",

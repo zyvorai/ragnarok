@@ -174,8 +174,7 @@ impl ResourceOptimizer {
 
     fn calculate_confidence(&self, usage: &UsagePattern) -> f64 {
         let data_points = usage.cpu_spikes.len() + usage.memory_spikes.len();
-        let confidence = (data_points as f64 * 15.0).clamp(30.0, 95.0);
-        confidence
+        (data_points as f64 * 15.0).clamp(30.0, 95.0)
     }
 
     fn generate_reasoning(

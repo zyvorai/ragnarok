@@ -78,7 +78,10 @@ pub async fn login(
     let client_ip = addr.ip().to_string();
 
     // Rate limit check
-    state.login_rate_limiter.check_rate_limit(&client_ip).await?;
+    state
+        .login_rate_limiter
+        .check_rate_limit(&client_ip)
+        .await?;
 
     tracing::info!("Login attempt for user: {}", payload.username);
 

@@ -56,7 +56,10 @@ impl Config {
             .unwrap_or_else(|_| vec!["http://localhost:3000".to_string()]);
 
         if environment != "development" && cors_origins.iter().any(|o| o == "*") {
-            tracing::warn!("CORS wildcard origin '*' is not recommended in {} environment", environment);
+            tracing::warn!(
+                "CORS wildcard origin '*' is not recommended in {} environment",
+                environment
+            );
         }
 
         let port: u16 = env::var("PORT")
@@ -72,11 +75,10 @@ impl Config {
             .unwrap_or_else(|_| "3600".to_string())
             .parse()
             .unwrap_or(3600);
-        let default_namespace = env::var("DEFAULT_NAMESPACE")
-            .unwrap_or_else(|_| "default".to_string());
+        let default_namespace =
+            env::var("DEFAULT_NAMESPACE").unwrap_or_else(|_| "default".to_string());
         let database_url = if environment == "development" {
-            env::var("DATABASE_URL")
-                .unwrap_or_else(|_| "postgres://localhost/kubevm".to_string())
+            env::var("DATABASE_URL").unwrap_or_else(|_| "postgres://localhost/kubevm".to_string())
         } else {
             env::var("DATABASE_URL").map_err(|_| {
                 anyhow::anyhow!(

@@ -122,31 +122,27 @@ impl AutoHealer {
                 self.heal_high_memory(vm_service, namespace, vm_name).await
             }
             IssueType::HighCpuUsage => self.heal_high_cpu(vm_service, namespace, vm_name).await,
-            IssueType::DiskFull => {
-                Ok(Some(HealingAction {
-                    vm_name: vm_name.to_string(),
-                    issue_detected: "Disk usage >95%".to_string(),
-                    action_taken: "Disk cleanup requires qemu-guest-agent - manual intervention needed"
+            IssueType::DiskFull => Ok(Some(HealingAction {
+                vm_name: vm_name.to_string(),
+                issue_detected: "Disk usage >95%".to_string(),
+                action_taken: "Disk cleanup requires qemu-guest-agent - manual intervention needed"
+                    .to_string(),
+                success: false,
+                timestamp: chrono::Utc::now(),
+                confidence: 70.0,
+                manual_intervention_required: true,
+            })),
+            IssueType::NetworkConnectivityLoss => Ok(Some(HealingAction {
+                vm_name: vm_name.to_string(),
+                issue_detected: "Network connectivity loss".to_string(),
+                action_taken:
+                    "Network reset requires qemu-guest-agent - manual intervention needed"
                         .to_string(),
-                    success: false,
-                    timestamp: chrono::Utc::now(),
-                    confidence: 70.0,
-                    manual_intervention_required: true,
-                }))
-            }
-            IssueType::NetworkConnectivityLoss => {
-                Ok(Some(HealingAction {
-                    vm_name: vm_name.to_string(),
-                    issue_detected: "Network connectivity loss".to_string(),
-                    action_taken:
-                        "Network reset requires qemu-guest-agent - manual intervention needed"
-                            .to_string(),
-                    success: false,
-                    timestamp: chrono::Utc::now(),
-                    confidence: 75.0,
-                    manual_intervention_required: true,
-                }))
-            }
+                success: false,
+                timestamp: chrono::Utc::now(),
+                confidence: 75.0,
+                manual_intervention_required: true,
+            })),
             IssueType::OutOfMemory => self.heal_oom(vm_service, namespace, vm_name).await,
         }
     }

@@ -60,7 +60,11 @@ impl VmService {
     }
 
     /// Create a new VM. Namespace must be provided (routes fill in config default).
-    pub async fn create_vm(&self, req: CreateVmRequest, default_namespace: &str) -> Result<VirtualMachine> {
+    pub async fn create_vm(
+        &self,
+        req: CreateVmRequest,
+        default_namespace: &str,
+    ) -> Result<VirtualMachine> {
         let namespace = req
             .namespace
             .as_deref()
@@ -344,7 +348,9 @@ impl VmService {
                 .as_ref()
                 .and_then(|s| s.conditions.as_ref())
                 .map(|conds| {
-                    conds.iter().any(|c| c.condition_type == "Paused" && c.status == "True")
+                    conds
+                        .iter()
+                        .any(|c| c.condition_type == "Paused" && c.status == "True")
                 })
                 .unwrap_or(false);
 
@@ -428,7 +434,9 @@ impl VmService {
                 volumes.iter().find_map(|vol| {
                     if vol.persistent_volume_claim.is_some() {
                         Some("PVC".to_string())
-                    } else { vol.data_volume.as_ref().map(|dv| format!("DV:{}", dv.name)) }
+                    } else {
+                        vol.data_volume.as_ref().map(|dv| format!("DV:{}", dv.name))
+                    }
                 })
             })
             .unwrap_or_else(|| "20Gi".to_string());
@@ -442,9 +450,10 @@ impl VmService {
             .spec
             .volumes
             .as_ref()
-            .and_then(|vols| vols.iter().find_map(|vol| {
-                vol.container_disk.as_ref().map(|cd| cd.image.clone())
-            }))
+            .and_then(|vols| {
+                vols.iter()
+                    .find_map(|vol| vol.container_disk.as_ref().map(|cd| cd.image.clone()))
+            })
             .unwrap_or_else(|| "unknown".to_string());
         image
     }

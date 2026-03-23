@@ -13,13 +13,22 @@ kubectl apply -f k8s/base/namespace.yaml
 echo "📝 Applying RBAC..."
 kubectl apply -f k8s/base/rbac.yaml
 
-# Apply secrets (make sure to create this from secrets.yaml.example)
-if [ -f "k8s/base/secrets.yaml" ]; then
-    echo "🔐 Applying secrets..."
-    kubectl apply -f k8s/base/secrets.yaml
-else
-    echo "⚠️  Warning: k8s/base/secrets.yaml not found. Please create it from secrets.yaml.example"
+# Verify secrets exist
+echo "🔐 Checking secrets..."
+if ! kubectl get secret kubevm-secrets -n ${NAMESPACE} &>/dev/null; then
+    echo "⚠️  Secret 'kubevm-secrets' not found in namespace ${NAMESPACE}."
+    echo "   Create it with:"
+    echo "   kubectl create secret generic kubevm-secrets \\"
+    echo "     --from-literal=jwt-secret=\"\$(openssl rand -base64 32)\" \\"
+    echo "     --from-literal=admin-password-hash=\"\$(htpasswd -nbBC 12 '' 'YOUR_PASSWORD' | cut -d: -f2)\" \\"
+    echo "     -n ${NAMESPACE}"
+    exit 1
 fi
+echo "✅ Secrets found"
+
+# Apply network policies
+echo "🔒 Applying network policies..."
+kubectl apply -f k8s/base/network-policies.yaml
 
 # Build and push images (if needed)
 if [ "$BUILD_IMAGES" = "true" ]; then
@@ -71,5 +80,5 @@ echo "📊 Status:"
 kubectl get pods -n ${NAMESPACE}
 echo ""
 echo "🔗 Access the application:"
-echo "   kubectl port-forward -n ${NAMESPACE} svc/kubevm-frontend 3000:80"
+echo "   kubectl port-forward -n ${NAMESPACE} svc/kubevm-frontend 3000:80  # port 80 → container 8080"
 echo "   http://localhost:3000"
