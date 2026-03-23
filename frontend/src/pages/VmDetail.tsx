@@ -76,11 +76,11 @@ export default function VmDetail() {
     if (id) fetchVm(id);
   }, [id, fetchVm]);
 
-  usePolling(
-    () => { if (id) getVm(id).then(setVm).catch(() => {}); },
-    10000,
-    !!id,
-  );
+  const pollVm = useCallback(() => {
+    if (id) getVm(id).then(setVm).catch(() => {});
+  }, [id]);
+
+  usePolling(pollVm, 10000, !!id);
 
   // Fetch metrics data point and append to chart
   const fetchMetrics = useCallback(() => {

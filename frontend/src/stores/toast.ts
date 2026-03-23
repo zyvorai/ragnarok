@@ -12,6 +12,8 @@ interface ToastState {
   removeToast: (id: string) => void;
 }
 
+const toastTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
 export const useToastStore = create<ToastState>((set) => ({
   toasts: [],
   addToast: (message, type = "info") => {
@@ -19,15 +21,22 @@ export const useToastStore = create<ToastState>((set) => ({
     set((state) => ({
       toasts: [...state.toasts, { id, message, type }],
     }));
-    // Auto-remove after 5 seconds
-    setTimeout(() => {
+    const timer = setTimeout(() => {
+      toastTimers.delete(id);
       set((state) => ({
         toasts: state.toasts.filter((t) => t.id !== id),
       }));
     }, 5000);
+    toastTimers.set(id, timer);
   },
-  removeToast: (id) =>
+  removeToast: (id) => {
+    const timer = toastTimers.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      toastTimers.delete(id);
+    }
     set((state) => ({
       toasts: state.toasts.filter((t) => t.id !== id),
-    })),
+    }));
+  },
 }));

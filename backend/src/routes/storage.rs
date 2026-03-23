@@ -12,14 +12,11 @@ use crate::AppState;
 
 /// List all storage volumes (PersistentVolumeClaims)
 pub async fn list_volumes(State(state): State<AppState>) -> Result<Json<Vec<Volume>>, AppError> {
-    tracing::debug!("Listing storage volumes");
-
     let volumes = state
         .storage_service
         .list_volumes(Some(&state.config.default_namespace))
         .await?;
 
-    tracing::debug!("Listed {} volumes in namespace={}", volumes.len(), state.config.default_namespace);
     Ok(Json(volumes))
 }
 
@@ -30,7 +27,6 @@ pub async fn create_volume(
 ) -> Result<(StatusCode, Json<Volume>), AppError> {
     tracing::info!("Creating storage volume: {}", payload.name);
 
-    tracing::debug!("Validating volume: name='{}' size='{}' storage_class='{}'", payload.name, payload.size, payload.storage_class);
     validate_k8s_name(&payload.name, "Volume name")?;
     validate_k8s_name(&payload.storage_class, "Storage class")?;
 
@@ -71,8 +67,6 @@ pub async fn attach_volume(
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
 
-    tracing::debug!("Resolved VM for volume attach: namespace={} name={} mount_path={:?}", namespace, name, payload.mount_path);
-
     state
         .storage_service
         .attach_volume(
@@ -102,8 +96,6 @@ pub async fn detach_volume(
     tracing::info!("Detaching volume {} from VM {}", volume_name, id);
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-
-    tracing::debug!("Resolved VM for volume detach: namespace={} name={}", namespace, name);
 
     state
         .storage_service

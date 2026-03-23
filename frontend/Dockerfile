@@ -18,12 +18,19 @@ RUN npm run build
 # Production stage
 FROM nginx:1.27-alpine
 
+# Create non-root user and set up directories
+RUN addgroup -g 1001 -S appuser && \
+    adduser -u 1001 -S appuser -G appuser && \
+    chown -R appuser:appuser /var/cache/nginx /var/log/nginx /var/run
+
+USER appuser
+
 # Copy built assets from builder
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Copy nginx configuration
+# Copy nginx configuration (must set listen port to 8080 for non-root)
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-EXPOSE 80
+EXPOSE 8080
 
 CMD ["nginx", "-g", "daemon off;"]

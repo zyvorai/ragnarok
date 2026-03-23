@@ -2,7 +2,7 @@ use crate::error::Result;
 use crate::models::VirtualMachine;
 use crate::services::MetricsService;
 use serde::{Deserialize, Serialize};
-use tracing::{debug, info};
+use tracing::info;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ResourceRecommendation {
@@ -45,8 +45,6 @@ impl ResourceOptimizer {
         let usage = self.fetch_usage_pattern(&vm.name, metrics_service).await;
         let recommendation = self.generate_recommendation(vm, &usage);
 
-        debug!("Recommendation for {}: savings=${:.2}/month confidence={:.1}%", vm.name, recommendation.potential_savings.unwrap_or(0.0), recommendation.confidence);
-
         Ok(recommendation)
     }
 
@@ -56,8 +54,6 @@ impl ResourceOptimizer {
         vms: Vec<VirtualMachine>,
         metrics_service: &MetricsService,
     ) -> Result<Vec<ResourceRecommendation>> {
-        debug!("Generating cluster recommendations for {} VMs", vms.len());
-
         let futures: Vec<_> = vms
             .iter()
             .map(|vm| self.analyze_and_recommend(vm, metrics_service))
@@ -66,16 +62,12 @@ impl ResourceOptimizer {
         let results = futures_util::future::join_all(futures).await;
         let mut recommendations: Vec<_> = results.into_iter().filter_map(|r| r.ok()).collect();
 
-        debug!("Got {} valid recommendations out of {} VMs", recommendations.len(), vms.len());
-
         recommendations.sort_by(|a, b| {
             b.potential_savings
                 .unwrap_or(0.0)
                 .partial_cmp(&a.potential_savings.unwrap_or(0.0))
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
-
-        debug!("Generated {} recommendations", recommendations.len());
 
         Ok(recommendations)
     }
@@ -95,8 +87,6 @@ impl ResourceOptimizer {
                 50.0
             };
 
-            debug!("Fetched usage pattern for {vm_name}: avg_cpu={:.1}% avg_mem={mem_pct:.1}%", m.cpu_usage_percent);
-
             UsagePattern {
                 avg_cpu_usage: m.cpu_usage_percent,
                 max_cpu_usage: (m.cpu_usage_percent * 1.3).min(100.0),
@@ -107,7 +97,6 @@ impl ResourceOptimizer {
             }
         } else {
             // Fallback when metrics unavailable
-            debug!("Using fallback usage pattern for {vm_name} (metrics unavailable)");
             UsagePattern {
                 avg_cpu_usage: 50.0,
                 max_cpu_usage: 70.0,
@@ -124,9 +113,11 @@ impl ResourceOptimizer {
         vm: &VirtualMachine,
         usage: &UsagePattern,
     ) -> ResourceRecommendation {
-        debug!("Generating recommendation for VM '{}': cpu={} memory={}", vm.name, vm.cpu, vm.memory);
-        let cpu_utilization_ratio = usage.avg_cpu_usage / (vm.cpu as f64 * 100.0);
-        debug!("CPU utilization ratio: {:.3} (avg_usage={:.1}% / allocated={})", cpu_utilization_ratio, usage.avg_cpu_usage, vm.cpu * 100);
+        let cpu_utilization_ratio = if vm.cpu == 0 {
+            1.0 // Treat as fully utilized if CPU is invalid
+        } else {
+            usage.avg_cpu_usage / (vm.cpu as f64 * 100.0)
+        };
         let recommended_cpu = if cpu_utilization_ratio < 0.3 {
             (vm.cpu / 2).max(1)
         } else if cpu_utilization_ratio > 0.8 || usage.max_cpu_usage > 90.0 {
@@ -136,7 +127,11 @@ impl ResourceOptimizer {
         };
 
         let memory_gb = parse_memory(&vm.memory);
-        let memory_utilization_ratio = usage.avg_memory_usage / (memory_gb * 100.0);
+        let memory_utilization_ratio = if memory_gb <= 0.0 {
+            1.0 // Treat as fully utilized if memory is invalid
+        } else {
+            usage.avg_memory_usage / (memory_gb * 100.0)
+        };
         let recommended_memory_gb = if memory_utilization_ratio < 0.3 {
             (memory_gb / 2.0).max(1.0)
         } else if memory_utilization_ratio > 0.8 || usage.max_memory_usage > 90.0 {
@@ -164,11 +159,6 @@ impl ResourceOptimizer {
             "None - Current resources are optimal".to_string()
         };
 
-        debug!(
-            "Recommendation for {}: {} -> {} CPU, {}Gi -> {}Gi memory",
-            vm.name, vm.cpu, recommended_cpu, memory_gb, recommended_memory_gb
-        );
-
         ResourceRecommendation {
             vm_name: vm.name.clone(),
             current_cpu: vm.cpu,
@@ -185,7 +175,6 @@ impl ResourceOptimizer {
     fn calculate_confidence(&self, usage: &UsagePattern) -> f64 {
         let data_points = usage.cpu_spikes.len() + usage.memory_spikes.len();
         let confidence = (data_points as f64 * 15.0).clamp(30.0, 95.0);
-        debug!("Confidence calculation: data_points={} -> confidence={:.1}%", data_points, confidence);
         confidence
     }
 
@@ -243,7 +232,6 @@ impl Default for ResourceOptimizer {
 }
 
 pub fn parse_memory(memory_str: &str) -> f64 {
-    tracing::debug!("Parsing memory string: '{}'", memory_str);
     if let Some(val) = memory_str
         .strip_suffix("Gi")
         .or_else(|| memory_str.strip_suffix("G"))

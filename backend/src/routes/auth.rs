@@ -13,7 +13,8 @@ use crate::error::AppError;
 use crate::models::{LoginRequest, LoginResponse, RefreshTokenRequest};
 use crate::AppState;
 
-// Re-export for use in main.rs
+/// Maximum number of distinct IPs tracked to prevent memory exhaustion.
+const MAX_TRACKED_IPS: usize = 10_000;
 
 /// Simple in-memory rate limiter for login attempts.
 /// Tracks attempts per IP and rejects if threshold is exceeded.
@@ -26,7 +27,6 @@ pub struct LoginRateLimiter {
 
 impl LoginRateLimiter {
     pub fn new(max_attempts: usize, window_secs: u64) -> Self {
-        tracing::debug!("LoginRateLimiter initialized: max_attempts={} window={}s", max_attempts, window_secs);
         Self {
             attempts: Arc::new(Mutex::new(HashMap::new())),
             max_attempts,
@@ -39,17 +39,20 @@ impl LoginRateLimiter {
         let now = Instant::now();
         let window = std::time::Duration::from_secs(self.window_secs);
 
-        let entry = attempts.entry(key.to_string()).or_default();
-        // Remove expired entries
-        let before = entry.len();
-        entry.retain(|t| now.duration_since(*t) < window);
-        if before != entry.len() {
-            tracing::debug!("Rate limiter: expired {} entries for {}", before - entry.len(), key);
+        // Periodic cleanup: remove all expired entries when map grows too large
+        if attempts.len() > MAX_TRACKED_IPS {
+            attempts.retain(|_, entries| {
+                entries.retain(|t| now.duration_since(*t) < window);
+                !entries.is_empty()
+            });
         }
 
+        let entry = attempts.entry(key.to_string()).or_default();
+        // Remove expired entries for this key
+        entry.retain(|t| now.duration_since(*t) < window);
         if entry.len() >= self.max_attempts {
             tracing::warn!("Rate limit exceeded for login from: {}", key);
-            return Err(AppError::ValidationError(
+            return Err(AppError::TooManyRequests(
                 "Too many login attempts. Please try again later.".to_string(),
             ));
         }
@@ -78,7 +81,6 @@ pub async fn login(
     state.login_rate_limiter.check_rate_limit(&client_ip).await?;
 
     tracing::info!("Login attempt for user: {}", payload.username);
-    tracing::debug!("Login from IP: {}", client_ip);
 
     // Authenticate user and generate tokens
     let login_response = state
@@ -87,7 +89,6 @@ pub async fn login(
         .await?;
 
     tracing::info!("User {} logged in successfully", payload.username);
-    tracing::debug!("Issued token for user={} role={:?}", login_response.user.username, login_response.user.role);
 
     Ok(Json(login_response))
 }
@@ -97,8 +98,6 @@ pub async fn refresh_token(
     State(state): State<AppState>,
     Json(payload): Json<RefreshTokenRequest>,
 ) -> Result<Json<Value>, AppError> {
-    tracing::debug!("Token refresh requested");
-
     // Refresh the access token
     let new_token = state.auth_service.refresh(&payload.refresh_token).await?;
     tracing::info!("Token refreshed successfully");

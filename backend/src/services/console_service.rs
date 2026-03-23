@@ -1,6 +1,5 @@
 use crate::error::Result;
 use kube::Client;
-use tracing::debug;
 
 pub struct ConsoleService {
     client: Client,
@@ -14,9 +13,7 @@ pub enum ConsoleType {
 
 impl ConsoleService {
     pub async fn new() -> Result<Self> {
-        debug!("Initializing ConsoleService");
         let client = crate::kube::create_client().await?;
-        debug!("ConsoleService initialized successfully");
         Ok(Self { client })
     }
 
@@ -26,11 +23,8 @@ impl ConsoleService {
 
     /// Check if console access is available for a VM (VMI must exist = VM is running)
     pub async fn is_console_available(&self, namespace: &str, vm_name: &str) -> Result<bool> {
-        debug!("Checking console availability for VM {namespace}/{vm_name}");
         let vmi = crate::kube::virt::get_vmi(self.client.clone(), namespace, vm_name).await?;
-        let available = vmi.is_some();
-        debug!("Console availability for {namespace}/{vm_name}: {available}");
-        Ok(available)
+        Ok(vmi.is_some())
     }
 
     /// Get the KubeVirt subresource WebSocket URL for console access
@@ -43,10 +37,8 @@ impl ConsoleService {
             ConsoleType::Serial => "console",
             ConsoleType::Vnc => "vnc",
         };
-        let url = format!(
+        format!(
             "/apis/subresources.kubevirt.io/v1/namespaces/{namespace}/virtualmachineinstances/{vm_name}/{subresource}"
-        );
-        tracing::debug!("Console subresource URL: {}", url);
-        url
+        )
     }
 }

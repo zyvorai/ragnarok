@@ -2,7 +2,7 @@ use crate::error::{AppError, Result};
 use crate::models::{ClusterMetrics, VmMetrics};
 use reqwest::Client;
 use serde::Deserialize;
-use tracing::{debug, warn};
+use tracing::warn;
 
 #[derive(Deserialize)]
 struct PrometheusResponse {
@@ -26,10 +26,14 @@ pub struct MetricsService {
 
 impl MetricsService {
     pub fn new(prometheus_url: String) -> Self {
-        debug!("MetricsService initialized: prometheus_url={}", prometheus_url);
+        let client = Client::builder()
+            .timeout(std::time::Duration::from_secs(5))
+            .connect_timeout(std::time::Duration::from_secs(3))
+            .build()
+            .unwrap_or_else(|_| Client::new());
         Self {
             prometheus_url,
-            client: Client::new(),
+            client,
         }
     }
 
@@ -41,14 +45,12 @@ impl MetricsService {
             .filter(|c| c.is_alphanumeric() || *c == '-' || *c == '_' || *c == '.')
             .collect();
         if sanitized != value {
-            debug!("PromQL label sanitized: '{}' -> '{}'", value, sanitized);
+            tracing::debug!("PromQL label sanitized: '{}' -> '{}'", value, sanitized);
         }
         sanitized
     }
 
     pub async fn get_vm_metrics(&self, vm_id: &str) -> Result<VmMetrics> {
-        debug!("Fetching metrics for VM: {} from {}", vm_id, self.prometheus_url);
-
         let safe_id = Self::sanitize_promql_label(vm_id);
 
         // Fetch real metrics from Prometheus, tracking if any fallback to estimated values
@@ -61,7 +63,7 @@ impl MetricsService {
 
         let memory_usage = self
             .query_prometheus_safe(&format!(
-                "kubevirt_vmi_memory_actual_balloon_bytes{{name=~'.*{}.*'}}",
+                "kubevirt_vmi_memory_actual_balloon_bytes{{name=\"{}\"}}",
                 safe_id
             ))
             .await
@@ -69,7 +71,7 @@ impl MetricsService {
 
         let memory_total = self
             .query_prometheus_safe(&format!(
-                "kubevirt_vmi_memory_available_bytes{{name=~'.*{}.*'}}",
+                "kubevirt_vmi_memory_available_bytes{{name=\"{}\"}}",
                 safe_id
             ))
             .await
@@ -77,7 +79,7 @@ impl MetricsService {
 
         let disk_read = self
             .query_prometheus_safe(&format!(
-                "kubevirt_vmi_storage_read_traffic_bytes_total{{name=~'.*{}.*'}}",
+                "kubevirt_vmi_storage_read_traffic_bytes_total{{name=\"{}\"}}",
                 safe_id
             ))
             .await
@@ -85,7 +87,7 @@ impl MetricsService {
 
         let disk_write = self
             .query_prometheus_safe(&format!(
-                "kubevirt_vmi_storage_write_traffic_bytes_total{{name=~'.*{}.*'}}",
+                "kubevirt_vmi_storage_write_traffic_bytes_total{{name=\"{}\"}}",
                 safe_id
             ))
             .await
@@ -93,7 +95,7 @@ impl MetricsService {
 
         let network_rx = self
             .query_prometheus_safe(&format!(
-                "kubevirt_vmi_network_receive_bytes_total{{name=~'.*{}.*'}}",
+                "kubevirt_vmi_network_receive_bytes_total{{name=\"{}\"}}",
                 safe_id
             ))
             .await
@@ -101,13 +103,11 @@ impl MetricsService {
 
         let network_tx = self
             .query_prometheus_safe(&format!(
-                "kubevirt_vmi_network_transmit_bytes_total{{name=~'.*{}.*'}}",
+                "kubevirt_vmi_network_transmit_bytes_total{{name=\"{}\"}}",
                 safe_id
             ))
             .await
             .unwrap_or_else(|| { is_estimated = true; 52_428_800.0 }) as u64;
-
-        debug!("VM {} metrics: cpu={:.1}% mem_used={}B mem_total={}B estimated={}", vm_id, cpu_usage, memory_usage, memory_total, is_estimated);
 
         Ok(VmMetrics {
             vm_id: vm_id.to_string(),
@@ -124,8 +124,6 @@ impl MetricsService {
     }
 
     pub async fn get_cluster_metrics(&self) -> Result<ClusterMetrics> {
-        debug!("Fetching cluster-wide metrics from {}", self.prometheus_url);
-
         let mut is_estimated = false;
 
         let total_vms = self
@@ -162,8 +160,6 @@ impl MetricsService {
             .await
             .unwrap_or_else(|| { is_estimated = true; 67.8 });
 
-        debug!("Cluster metrics: vms={} running={} cpu_cores={} mem_gb={} cpu_usage={:.1}% mem_usage={:.1}% estimated={}", total_vms, running_vms, total_cpu_cores, total_memory_gb, cpu_usage, memory_usage, is_estimated);
-
         Ok(ClusterMetrics {
             total_vms,
             running_vms,
@@ -178,9 +174,7 @@ impl MetricsService {
 
     async fn query_prometheus(&self, query: &str) -> Result<f64> {
         let url = format!("{}/api/v1/query", self.prometheus_url);
-        debug!("PromQL query: {} -> {}", url, query);
 
-        debug!("Sending HTTP GET to Prometheus");
         let response = self
             .client
             .get(&url)
@@ -188,19 +182,14 @@ impl MetricsService {
             .send()
             .await
             .map_err(|e| {
-                debug!("Prometheus HTTP request failed: {}", e);
+                warn!("Prometheus HTTP request failed: {}", e);
                 AppError::Internal(format!("Prometheus query failed: {}", e))
             })?;
 
-        let status = response.status();
-        debug!("Prometheus response status: {}", status);
-
         let prom_response: PrometheusResponse = response.json().await.map_err(|e| {
-            debug!("Failed to deserialize Prometheus JSON response: {}", e);
+            warn!("Failed to parse Prometheus response: {}", e);
             AppError::Internal(format!("Failed to parse Prometheus response: {}", e))
         })?;
-
-        debug!("Prometheus returned {} result(s)", prom_response.data.result.len());
 
         let value = prom_response
             .data
@@ -208,11 +197,9 @@ impl MetricsService {
             .first()
             .and_then(|r| r.value.1.parse().ok())
             .ok_or_else(|| {
-                debug!("No parseable metric value in Prometheus response");
                 AppError::Internal("No metrics data available".to_string())
             })?;
 
-        debug!("PromQL result: {} -> {}", query, value);
         Ok(value)
     }
 

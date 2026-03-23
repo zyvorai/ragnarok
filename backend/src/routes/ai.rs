@@ -80,6 +80,11 @@ async fn parse_nlp_request(
     State(app_state): State<crate::AppState>,
     Json(payload): Json<NlpParseRequest>,
 ) -> Result<Json<serde_json::Value>> {
+    if payload.prompt.len() > 2000 {
+        return Err(AppError::ValidationError(
+            "Prompt must be 2000 characters or fewer".to_string(),
+        ));
+    }
     tracing::debug!("AI NLP parse request: {}", payload.prompt);
     let nlp_request = crate::ai::nlp_provisioner::NlpRequest {
         prompt: payload.prompt,
@@ -213,7 +218,12 @@ async fn get_batch_anomalies(
     State(s): State<crate::AppState>,
     Query(query): Query<BatchAnomalyQuery>,
 ) -> Result<Json<serde_json::Value>> {
-    let vm_names: Vec<&str> = query.vm_names.split(',').map(|s| s.trim()).collect();
+    let vm_names: Vec<&str> = query.vm_names.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()).collect();
+    if vm_names.len() > 50 {
+        return Err(AppError::ValidationError(
+            "Batch anomaly detection limited to 50 VMs per request".to_string(),
+        ));
+    }
     tracing::debug!("Batch anomaly detection for {} VMs: {:?}", vm_names.len(), vm_names);
     let mut all_anomalies = Vec::new();
     for name in &vm_names {

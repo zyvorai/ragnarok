@@ -4,7 +4,8 @@ use chrono::{Duration, Utc};
 use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::sync::Arc;
+use tokio::sync::RwLock;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Claims {
@@ -17,52 +18,16 @@ pub struct Claims {
 }
 
 struct UserRecord {
-    id: &'static str,
-    password_hash: &'static str,
-    email: &'static str,
+    id: String,
+    password_hash: String,
+    email: String,
     role: Role,
-}
-
-/// Pre-hashed credentials (bcrypt cost=12).
-/// admin:admin123, developer:dev123, viewer:view123
-fn user_registry() -> &'static HashMap<&'static str, UserRecord> {
-    static USERS: OnceLock<HashMap<&str, UserRecord>> = OnceLock::new();
-    USERS.get_or_init(|| {
-        let mut m = HashMap::new();
-        m.insert(
-            "admin",
-            UserRecord {
-                id: "00000000-0000-0000-0000-000000000001",
-                password_hash: "$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewY5GyYFJ7S0L4sa",
-                email: "admin@kubevm-studio.local",
-                role: Role::Admin,
-            },
-        );
-        m.insert(
-            "developer",
-            UserRecord {
-                id: "00000000-0000-0000-0000-000000000002",
-                password_hash: "$2b$12$wZz1JkE5q3xKj5R5h5K5/.OpF8qGq8e5K5R5h5K5wZz1JkE5q3xKj",
-                email: "developer@kubevm-studio.local",
-                role: Role::Developer,
-            },
-        );
-        m.insert(
-            "viewer",
-            UserRecord {
-                id: "00000000-0000-0000-0000-000000000003",
-                password_hash: "$2b$12$vPz2JlF6r4yLl6S6i6L6/.QqG9rHf9f6L6S6i6L6vPz2JlF6r4yLl",
-                email: "viewer@kubevm-studio.local",
-                role: Role::Viewer,
-            },
-        );
-        m
-    })
 }
 
 pub struct AuthService {
     jwt_secret: String,
     jwt_expiry: i64,
+    users: Arc<RwLock<HashMap<String, UserRecord>>>,
 }
 
 impl AuthService {
@@ -70,11 +35,62 @@ impl AuthService {
         Self {
             jwt_secret,
             jwt_expiry,
+            users: Arc::new(RwLock::new(HashMap::new())),
         }
     }
 
+    /// Initialize users from environment variables.
+    /// Format: KUBEVM_USERS="username:bcrypt_hash:email:role,..."
+    /// Falls back to KUBEVM_ADMIN_PASSWORD_HASH for single-admin setup.
+    pub async fn load_users_from_env(&self) -> Result<()> {
+        let mut users = self.users.write().await;
+
+        if let Ok(users_csv) = std::env::var("KUBEVM_USERS") {
+            for entry in users_csv.split(',') {
+                let parts: Vec<&str> = entry.trim().split(':').collect();
+                if parts.len() < 4 {
+                    tracing::warn!("Skipping malformed KUBEVM_USERS entry (expected user:hash:email:role)");
+                    continue;
+                }
+                let role = match parts[3] {
+                    "Admin" | "admin" => Role::Admin,
+                    "Developer" | "developer" => Role::Developer,
+                    _ => Role::Viewer,
+                };
+                users.insert(
+                    parts[0].to_string(),
+                    UserRecord {
+                        id: uuid::Uuid::new_v4().to_string(),
+                        password_hash: parts[1].to_string(),
+                        email: parts[2].to_string(),
+                        role,
+                    },
+                );
+            }
+            tracing::info!("Loaded {} users from KUBEVM_USERS", users.len());
+        } else if let Ok(hash) = std::env::var("KUBEVM_ADMIN_PASSWORD_HASH") {
+            // Simple single-admin setup
+            users.insert(
+                "admin".to_string(),
+                UserRecord {
+                    id: uuid::Uuid::new_v4().to_string(),
+                    password_hash: hash,
+                    email: "admin@kubevm-studio.local".to_string(),
+                    role: Role::Admin,
+                },
+            );
+            tracing::info!("Loaded admin user from KUBEVM_ADMIN_PASSWORD_HASH");
+        } else {
+            tracing::warn!(
+                "No user credentials configured. Set KUBEVM_USERS or KUBEVM_ADMIN_PASSWORD_HASH. \
+                 Authentication will reject all logins."
+            );
+        }
+
+        Ok(())
+    }
+
     pub fn generate_token(&self, user: &User) -> Result<String> {
-        tracing::debug!("Generating access token for user={} role={:?}", user.username, user.role);
         let now = Utc::now();
         let exp = now + Duration::seconds(self.jwt_expiry);
 
@@ -93,12 +109,10 @@ impl AuthService {
             &EncodingKey::from_secret(self.jwt_secret.as_bytes()),
         )
         .map_err(|e| AppError::AuthError(format!("Failed to generate token: {}", e)))?;
-        tracing::debug!("Access token generated for user={} expires_at={}", user.username, exp);
         Ok(token)
     }
 
     pub fn validate_token(&self, token: &str) -> Result<Claims> {
-        tracing::debug!("Validating JWT token (len={})", token.len());
         let result = decode::<Claims>(
             token,
             &DecodingKey::from_secret(self.jwt_secret.as_bytes()),
@@ -106,15 +120,13 @@ impl AuthService {
         )
         .map(|data| data.claims)
         .map_err(|e| {
-            tracing::debug!("Token validation failed: {}", e);
+            tracing::warn!("Token validation failed: {}", e);
             AppError::AuthError("Invalid or expired token".to_string())
         })?;
-        tracing::debug!("Token valid: user={} type={} role={}", result.username, result.token_type, result.role);
         Ok(result)
     }
 
     pub fn generate_refresh_token(&self, user: &User) -> Result<String> {
-        tracing::debug!("Generating refresh token for user={}", user.username);
         let now = Utc::now();
         let exp = now + Duration::days(7);
 
@@ -133,42 +145,38 @@ impl AuthService {
             &EncodingKey::from_secret(self.jwt_secret.as_bytes()),
         )
         .map_err(|e| AppError::AuthError(format!("Failed to generate refresh token: {}", e)))?;
-        tracing::debug!("Refresh token generated for user={} expires_at={}", user.username, exp);
         Ok(token)
     }
 
     pub async fn authenticate(&self, username: &str, password: &str) -> Result<LoginResponse> {
-        tracing::debug!("Authenticating user={}", username);
-        // Constant-time-ish lookup to avoid timing attacks on username
-        let registry = user_registry();
-        let record = registry.get(username);
+        let users = self.users.read().await;
+        let record = users.get(username);
 
+        // Constant-time-ish: always run bcrypt to prevent timing-based username enumeration
         let valid = match record {
-            Some(rec) => {
-                tracing::debug!("User '{}' found in registry, verifying password", username);
-                bcrypt::verify(password, rec.password_hash).unwrap_or(false)
-            }
+            Some(rec) => bcrypt::verify(password, &rec.password_hash).unwrap_or(false),
             None => {
-                tracing::debug!("User '{}' not found in registry", username);
-                // Hash a dummy value to prevent timing-based username enumeration
-                let _ = bcrypt::verify(password, "$2b$12$000000000000000000000uGBylt/bJEqHOGHFNzPMa6bezOI8MXGG");
+                let _ = bcrypt::verify(
+                    password,
+                    "$2b$12$000000000000000000000uGBylt/bJEqHOGHFNzPMa6bezOI8MXGG",
+                );
                 false
             }
         };
 
         if !valid {
-            tracing::debug!("Authentication failed for user={}", username);
             return Err(AppError::AuthError(
-                "Invalid username or password".to_string(),
+                "Invalid credentials".to_string(),
             ));
         }
 
-        let rec = record.unwrap();
-        tracing::debug!("Authentication succeeded for user={} role={:?}", username, rec.role);
+        let rec = record.ok_or_else(|| {
+            AppError::Internal("authentication state inconsistency".to_string())
+        })?;
         let user = User {
-            id: rec.id.to_string(),
+            id: rec.id.clone(),
             username: username.to_string(),
-            email: rec.email.to_string(),
+            email: rec.email.clone(),
             role: rec.role.clone(),
             created_at: Utc::now(),
         };
@@ -184,17 +192,14 @@ impl AuthService {
     }
 
     pub async fn refresh(&self, refresh_token: &str) -> Result<String> {
-        tracing::debug!("Refreshing token");
         let claims = self.validate_token(refresh_token)?;
 
         if claims.token_type != "refresh" {
-            tracing::debug!("Token refresh rejected: wrong type '{}'", claims.token_type);
             return Err(AppError::AuthError(
                 "Invalid token type for refresh".to_string(),
             ));
         }
 
-        tracing::debug!("Refreshing access token for user={}", claims.username);
         let user = User {
             id: claims.sub.clone(),
             username: claims.username.clone(),

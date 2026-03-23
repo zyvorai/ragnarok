@@ -4,7 +4,7 @@ use crate::models::Volume;
 use k8s_openapi::api::core::v1::PersistentVolumeClaim;
 use kube::api::{ListParams, PostParams};
 use kube::{Api, Client};
-use tracing::{debug, info};
+use tracing::info;
 
 pub struct StorageService {
     client: Client,
@@ -12,21 +12,17 @@ pub struct StorageService {
 
 impl StorageService {
     pub async fn new() -> Result<Self> {
-        debug!("Initializing StorageService");
         let client = crate::kube::create_client().await?;
-        info!("StorageService initialized successfully");
         Ok(Self { client })
     }
 
     /// List all PersistentVolumeClaims (storage volumes) in a namespace
     pub async fn list_volumes(&self, namespace: Option<&str>) -> Result<Vec<Volume>> {
         let ns = namespace.unwrap_or("default");
-        debug!("Listing storage volumes in namespace: {}", ns);
 
         let pvcs: Api<PersistentVolumeClaim> = Api::namespaced(self.client.clone(), ns);
         let lp = ListParams::default();
         let pvc_list = pvcs.list(&lp).await?;
-        debug!("K8s API returned {} PVCs in namespace={}", pvc_list.items.len(), ns);
 
         let volumes: Vec<Volume> = pvc_list
             .items
@@ -66,7 +62,6 @@ impl StorageService {
             })
             .collect();
 
-        debug!("Found {} PVCs", volumes.len());
         Ok(volumes)
     }
 
@@ -84,18 +79,11 @@ impl StorageService {
         );
 
         // Verify PVC exists
-        debug!("Verifying PVC '{}' exists in namespace={}", volume_name, namespace);
         let pvcs: Api<PersistentVolumeClaim> = Api::namespaced(self.client.clone(), namespace);
         pvcs.get(volume_name).await?;
-        debug!("PVC '{}' verified in namespace={}", volume_name, namespace);
 
         // Get current VM spec
-        debug!("Fetching current VM spec for volume attach: {}/{}", namespace, vm_name);
         let mut vm = virt::get_vm(self.client.clone(), namespace, vm_name).await?;
-        debug!("VM spec fetched, current volumes={:?} disks={:?}",
-            vm.spec.template.spec.volumes.as_ref().map(|v| v.len()),
-            vm.spec.template.spec.domain.devices.disks.as_ref().map(|d| d.len())
-        );
 
         // Check if volume is already attached
         let volumes = vm.spec.template.spec.volumes.get_or_insert_with(Vec::new);
@@ -132,12 +120,18 @@ impl StorageService {
                 bus: "virtio".to_string(),
             },
         });
-        debug!("Added PVC volume and virtio disk for '{}'", volume_name);
-
-        // Apply updated VM spec
-        debug!("Applying updated VM spec with volume attachment for {}/{}", namespace, vm_name);
+        // Apply updated VM spec (Kubernetes enforces optimistic concurrency via resourceVersion)
         let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
-        api.replace(vm_name, &PostParams::default(), &vm).await?;
+        api.replace(vm_name, &PostParams::default(), &vm).await.map_err(|e| {
+            if let kube::Error::Api(ref ae) = e {
+                if ae.code == 409 {
+                    return AppError::ValidationError(
+                        "VM was modified concurrently. Please retry the operation.".to_string(),
+                    );
+                }
+            }
+            e.into()
+        })?;
 
         info!(
             "Volume {} attached to VM {}/{} successfully",
@@ -159,26 +153,29 @@ impl StorageService {
             volume_name, namespace, vm_name
         );
 
-        debug!("Fetching current VM spec for volume detach: {}/{}", namespace, vm_name);
         let mut vm = virt::get_vm(self.client.clone(), namespace, vm_name).await?;
 
         // Remove volume reference
         if let Some(volumes) = &mut vm.spec.template.spec.volumes {
-            let before = volumes.len();
             volumes.retain(|v| v.name != volume_name);
-            debug!("Removed volume '{}' from spec: {} -> {} entries", volume_name, before, volumes.len());
         }
 
         // Remove disk device
         if let Some(disks) = &mut vm.spec.template.spec.domain.devices.disks {
-            let before = disks.len();
             disks.retain(|d| d.name != volume_name);
-            debug!("Removed disk '{}' from devices: {} -> {} entries", volume_name, before, disks.len());
         }
 
-        debug!("Applying updated VM spec for volume detach: {}/{}", namespace, vm_name);
         let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
-        api.replace(vm_name, &PostParams::default(), &vm).await?;
+        api.replace(vm_name, &PostParams::default(), &vm).await.map_err(|e| {
+            if let kube::Error::Api(ref ae) = e {
+                if ae.code == 409 {
+                    return AppError::ValidationError(
+                        "VM was modified concurrently. Please retry the operation.".to_string(),
+                    );
+                }
+            }
+            e.into()
+        })?;
 
         info!(
             "Volume {} detached from VM {}/{} successfully",
@@ -225,7 +222,6 @@ impl StorageService {
         }))?;
 
         pvcs.create(&PostParams::default(), &pvc).await?;
-        debug!("PVC {} created in namespace={}", name, namespace);
 
         Ok(Volume {
             name: name.to_string(),

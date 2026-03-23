@@ -2,7 +2,7 @@ use crate::ai::resource_optimizer::parse_memory;
 use crate::error::Result;
 use crate::models::VirtualMachine;
 use serde::{Deserialize, Serialize};
-use tracing::{debug, info};
+use tracing::info;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CostAnalysis {
@@ -71,7 +71,6 @@ pub struct CostOptimizer {
 
 impl CostOptimizer {
     pub fn new() -> Self {
-        debug!("CostOptimizer initialized: cpu_rate=$0.04/h mem_rate=$0.005/GB/h storage_rate=$0.10/GB/month");
         Self {
             cpu_rate_per_hour: 0.04,
             memory_rate_per_gb_hour: 0.005,
@@ -95,10 +94,6 @@ impl CostOptimizer {
         let storage_cost = storage_gb * self.storage_rate_per_gb_month;
         let network_cost = 5.0;
         let current_monthly_cost = compute_cost + storage_cost + network_cost;
-
-        debug!(
-            "Cost analysis for {vm_name}: ${current_monthly_cost:.2}/month (compute=${compute_cost:.2} storage=${storage_cost:.2})"
-        );
 
         let recommendations = self.generate_cost_recommendations(cpu, memory_gb, storage_gb);
         let potential_savings: f64 = recommendations.iter().map(|r| r.impact).sum();
@@ -131,11 +126,9 @@ impl CostOptimizer {
         memory_gb: f64,
         storage_gb: f64,
     ) -> Vec<CostRecommendation> {
-        debug!("Generating cost recommendations: cpu={} mem={:.1}Gi storage={:.1}Gi", cpu, memory_gb, storage_gb);
         let mut recs = Vec::new();
 
         if cpu > 4 {
-            debug!("CPU over-provisioned ({}), recommending reduction", cpu);
             recs.push(CostRecommendation {
                 action: format!("Reduce CPU from {cpu} to {} cores based on usage", cpu / 2),
                 impact: (cpu as f64 / 2.0) * self.cpu_rate_per_hour * 730.0,
@@ -145,7 +138,6 @@ impl CostOptimizer {
         }
 
         if memory_gb > 16.0 {
-            debug!("Memory over-provisioned ({:.1}Gi), recommending reduction", memory_gb);
             recs.push(CostRecommendation {
                 action: format!(
                     "Optimize memory from {memory_gb}GB to {}GB",
@@ -158,7 +150,6 @@ impl CostOptimizer {
         }
 
         if storage_gb > 100.0 {
-            debug!("Storage over-provisioned ({:.1}Gi), recommending tier migration", storage_gb);
             recs.push(CostRecommendation {
                 action: "Move infrequently accessed data to cheaper storage tier".to_string(),
                 impact: (storage_gb * 0.3) * self.storage_rate_per_gb_month,
@@ -176,11 +167,6 @@ impl CostOptimizer {
             effort: "Low".to_string(),
             priority: Priority::High,
         });
-
-        debug!(
-            "Generated {} cost recommendations for cpu={cpu} mem={memory_gb:.1}Gi storage={storage_gb:.1}Gi",
-            recs.len()
-        );
 
         recs
     }
@@ -205,7 +191,6 @@ impl CostOptimizer {
                     * 730.0
                     + disk_gb * self.storage_rate_per_gb_month;
 
-            debug!("VM '{}' cost: ${:.2}/month (cpu={} mem={:.1}Gi disk={:.1}Gi status={:?})", vm.name, vm_cost, vm.cpu, mem_gb, disk_gb, vm.status);
             cost_per_vm.push((vm.name.clone(), vm_cost));
             total_cost += vm_cost;
 
@@ -251,11 +236,6 @@ impl CostOptimizer {
             })
             .collect();
 
-        debug!(
-            "Cluster cost report: ${total_cost:.2}/month, ${total_potential_savings:.2} potential savings, {} idle VMs",
-            idle_vms.len()
-        );
-
         Ok(ClusterCostReport {
             total_monthly_cost: total_cost,
             total_potential_savings,
@@ -288,8 +268,6 @@ impl CostOptimizer {
                 }
             })
             .collect();
-
-        debug!("Generated {} month forecast, base_cost=${:.2} growth_rate={:.1}%", months_ahead, base_cost, growth_rate * 100.0);
 
         Ok(forecasts)
     }

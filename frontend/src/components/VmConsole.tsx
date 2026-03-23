@@ -61,10 +61,9 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
 
     const wsBase = import.meta.env.VITE_WS_URL
       || `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`;
-    const wsUrl = `${wsBase}/api/v1/vms/${vmId}/console?type=serial`;
 
-    const stored = localStorage.getItem(AUTH_STORAGE_KEY);
     let token = "";
+    const stored = localStorage.getItem(AUTH_STORAGE_KEY);
     if (stored) {
       try {
         token = JSON.parse(stored).state?.token || "";
@@ -73,10 +72,11 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
       }
     }
 
-    const ws = new WebSocket(
-      wsUrl,
-      token ? [`base64url.bearer.authorization.k8s.io.${btoa(token)}`] : [],
-    );
+    // Pass token as query parameter — browsers cannot set Authorization headers on WebSocket upgrades.
+    // The backend auth middleware accepts `token` query param as a fallback.
+    const wsUrl = `${wsBase}/api/v1/vms/${encodeURIComponent(vmId)}/console?type=serial${token ? `&token=${encodeURIComponent(token)}` : ""}`;
+
+    const ws = new WebSocket(wsUrl);
     ws.binaryType = "arraybuffer";
     wsRef.current = ws;
 

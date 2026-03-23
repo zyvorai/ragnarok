@@ -104,7 +104,7 @@ docker-build: ## Build Docker image
 docker-run: ## Run Docker container
 	@echo "$(BLUE)Running Docker container...$(NC)"
 	@docker run -p 8080:8080 \
-		-e JWT_SECRET=dev-secret \
+		-e JWT_SECRET=$${JWT_SECRET:?Set JWT_SECRET env var} \
 		-v $(HOME)/.kube/config:/root/.kube/config:ro \
 		$(DOCKER_IMAGE):$(DOCKER_TAG)
 

@@ -2,7 +2,7 @@ use crate::error::Result;
 use crate::kube::virt;
 use crate::services::{MetricsService, VmService};
 use serde::{Deserialize, Serialize};
-use tracing::{debug, info, warn};
+use tracing::{info, warn};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HealingAction {
@@ -80,7 +80,6 @@ impl AutoHealer {
         vm_name: &str,
         metrics_service: &MetricsService,
     ) -> Vec<IssueType> {
-        debug!("Detecting issues for VM: {vm_name}");
         let mut issues = Vec::new();
 
         if let Ok(metrics) = metrics_service.get_vm_metrics(vm_name).await {
@@ -89,27 +88,19 @@ impl AutoHealer {
             } else {
                 0.0
             };
-            debug!("VM {} metrics: cpu={:.1}% mem={:.1}%", vm_name, metrics.cpu_usage_percent, mem_pct);
-
             if mem_pct > 95.0 {
                 issues.push(IssueType::OutOfMemory);
-                debug!("VM {} issue: OOM (mem={:.1}%)", vm_name, mem_pct);
             } else if mem_pct > 90.0 {
                 issues.push(IssueType::HighMemoryUsage);
-                debug!("VM {} issue: high memory ({:.1}%)", vm_name, mem_pct);
             }
 
             if metrics.cpu_usage_percent > 90.0 {
                 issues.push(IssueType::HighCpuUsage);
-                debug!("VM {} issue: high CPU ({:.1}%)", vm_name, metrics.cpu_usage_percent);
             }
         } else {
             // Can't reach VM metrics - might be crashed
-            debug!("Cannot reach metrics for VM {}, assuming crashed", vm_name);
             issues.push(IssueType::VmCrashed);
         }
-
-        debug!("Detected {} issues for VM: {vm_name}: {:?}", issues.len(), issues);
 
         issues
     }
@@ -121,10 +112,7 @@ impl AutoHealer {
         vm_name: &str,
         issue: IssueType,
     ) -> Result<Option<HealingAction>> {
-        debug!("Healing issue {issue:?} for VM {namespace}/{vm_name}");
-
         if !self.policies.enabled {
-            debug!("Healing disabled by policy, skipping issue for {}/{}", namespace, vm_name);
             return Ok(None);
         }
 
@@ -135,7 +123,6 @@ impl AutoHealer {
             }
             IssueType::HighCpuUsage => self.heal_high_cpu(vm_service, namespace, vm_name).await,
             IssueType::DiskFull => {
-                debug!("Issue {:?} requires manual intervention for {}/{}", issue, namespace, vm_name);
                 Ok(Some(HealingAction {
                     vm_name: vm_name.to_string(),
                     issue_detected: "Disk usage >95%".to_string(),
@@ -148,7 +135,6 @@ impl AutoHealer {
                 }))
             }
             IssueType::NetworkConnectivityLoss => {
-                debug!("Issue {:?} requires manual intervention for {}/{}", issue, namespace, vm_name);
                 Ok(Some(HealingAction {
                     vm_name: vm_name.to_string(),
                     issue_detected: "Network connectivity loss".to_string(),
@@ -333,7 +319,6 @@ impl AutoHealer {
 
     /// Get healing statistics
     pub async fn get_healing_stats(&self) -> Result<HealingStats> {
-        debug!("Returning healing stats");
         Ok(HealingStats {
             total_issues_detected: 0,
             total_issues_healed: 0,

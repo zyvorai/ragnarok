@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Play, Square, Trash2, RefreshCw, Search } from "lucide-react";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
@@ -24,8 +24,8 @@ export default function VmList() {
   const addToast = useToastStore((s) => s.addToast);
   const error = actionError || storeError;
 
-  // Auto-refresh every 10 seconds, pausing when tab is hidden
-  usePolling(() => { fetchVms(); }, 10000);
+  const pollVms = useCallback(() => { fetchVms(); }, [fetchVms]);
+  usePolling(pollVms, 10000);
 
   const filteredVms = useMemo(() => {
     return vms.filter((vm) => {

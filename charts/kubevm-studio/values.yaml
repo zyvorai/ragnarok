@@ -38,8 +38,10 @@ backend:
     JWT_EXPIRY: "3600"
 
   ## Database configuration
+  ## IMPORTANT: Override in your deployment values, never commit real credentials.
+  ## Example: helm install --set backend.database.url="postgres://user:pass@host/db"
   database:
-    url: "postgres://postgres:postgres@kubevm-studio-postgresql:5432/kubevm"
+    url: ""  # Required: set via --set or external secret
 
 ## Frontend configuration
 frontend:
@@ -74,7 +76,10 @@ postgresql:
   enabled: true
   auth:
     username: postgres
-    password: postgres
+    ## IMPORTANT: Override in your deployment. Never commit real passwords.
+    ## Example: helm install --set postgresql.auth.password="$(openssl rand -base64 16)"
+    existingSecret: ""  # Set to a pre-created secret name, or override password via --set
+    password: ""  # Required: set via --set or existingSecret
     database: kubevm
   primary:
     persistence:
@@ -113,7 +118,9 @@ rbac:
 
 ## Security settings
 security:
-  jwtSecret: "change-me-in-production"
+  ## IMPORTANT: Override in your deployment. Never commit real secrets.
+  ## Example: helm install --set security.jwtSecret="$(openssl rand -base64 32)"
+  jwtSecret: ""  # Required: set via --set or external secret
   podSecurityContext:
     runAsNonRoot: true
     runAsUser: 1000
@@ -123,7 +130,7 @@ security:
     capabilities:
       drop:
         - ALL
-    readOnlyRootFilesystem: false
+    readOnlyRootFilesystem: true
 
 ## Monitoring
 monitoring:

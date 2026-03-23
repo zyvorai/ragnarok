@@ -1,7 +1,7 @@
 use anyhow::Result;
 use std::env;
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct Config {
     pub environment: String,
     pub port: u16,
@@ -15,26 +15,49 @@ pub struct Config {
     pub default_namespace: String,
 }
 
+// Custom Debug that redacts secrets
+impl std::fmt::Debug for Config {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Config")
+            .field("environment", &self.environment)
+            .field("port", &self.port)
+            .field("database_url", &"[REDACTED]")
+            .field("jwt_secret", &"[REDACTED]")
+            .field("log_level", &self.log_level)
+            .field("prometheus_url", &self.prometheus_url)
+            .field("cors_origins", &self.cors_origins)
+            .field("token_expiry", &self.token_expiry)
+            .field("default_namespace", &self.default_namespace)
+            .finish()
+    }
+}
+
 impl Config {
     pub fn from_env() -> Result<Self> {
         let environment = env::var("ENVIRONMENT").unwrap_or_else(|_| "development".to_string());
-        let jwt_secret = env::var("JWT_SECRET")
-            .unwrap_or_else(|_| "dev-secret-change-in-production".to_string());
 
-        if environment != "development" && jwt_secret == "dev-secret-change-in-production" {
-            tracing::warn!("JWT_SECRET must be changed in {} environment", environment);
-            return Err(anyhow::anyhow!(
-                "JWT_SECRET must be set to a strong secret in {} environment. \
-                 The default development value is not allowed outside of development.",
-                environment
-            ));
-        }
-
-        tracing::debug!("Config: environment={}", environment);
+        let jwt_secret = if environment == "development" {
+            env::var("JWT_SECRET").unwrap_or_else(|_| {
+                tracing::warn!("JWT_SECRET not set, using generated dev-only secret");
+                // Generate a random secret for development so it's not a known value
+                format!("dev-{}", uuid::Uuid::new_v4())
+            })
+        } else {
+            env::var("JWT_SECRET").map_err(|_| {
+                anyhow::anyhow!(
+                    "JWT_SECRET environment variable is required in {} environment",
+                    environment
+                )
+            })?
+        };
 
         let cors_origins = env::var("CORS_ORIGINS")
             .map(|s| s.split(',').map(|o| o.trim().to_string()).collect())
             .unwrap_or_else(|_| vec!["http://localhost:3000".to_string()]);
+
+        if environment != "development" && cors_origins.iter().any(|o| o == "*") {
+            tracing::warn!("CORS wildcard origin '*' is not recommended in {} environment", environment);
+        }
 
         let port: u16 = env::var("PORT")
             .unwrap_or_else(|_| "8080".to_string())
@@ -51,17 +74,17 @@ impl Config {
             .unwrap_or(3600);
         let default_namespace = env::var("DEFAULT_NAMESPACE")
             .unwrap_or_else(|_| "default".to_string());
-        let database_url = env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://postgres:postgres@localhost/kubevm".to_string());
-
-        tracing::debug!("Config: port={}", port);
-        tracing::debug!("Config: log_level={}", log_level);
-        tracing::debug!("Config: default_namespace={}", default_namespace);
-        tracing::debug!("Config: prometheus_url={}", prometheus_url);
-        tracing::debug!("Config: cors_origins={:?}", cors_origins);
-        tracing::debug!("Config: token_expiry={}s", token_expiry);
-        tracing::debug!("Config: kube_config_path={:?}", kube_config_path);
-        tracing::debug!("Config: database_url is {}", if database_url.contains("localhost") { "local" } else { "remote" });
+        let database_url = if environment == "development" {
+            env::var("DATABASE_URL")
+                .unwrap_or_else(|_| "postgres://localhost/kubevm".to_string())
+        } else {
+            env::var("DATABASE_URL").map_err(|_| {
+                anyhow::anyhow!(
+                    "DATABASE_URL environment variable is required in {} environment",
+                    environment
+                )
+            })?
+        };
 
         Ok(Config {
             environment,

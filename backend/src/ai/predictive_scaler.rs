@@ -1,7 +1,7 @@
 use crate::error::Result;
 use crate::services::MetricsService;
 use serde::{Deserialize, Serialize};
-use tracing::{debug, info};
+use tracing::info;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ScalingPrediction {
@@ -30,7 +30,6 @@ pub struct PredictiveScaler {
 
 impl PredictiveScaler {
     pub fn new() -> Self {
-        debug!("PredictiveScaler initialized: forecast=24h scale_up=75% scale_down=30%");
         Self {
             forecast_hours: 24,
             scale_up_threshold: 75.0,
@@ -62,8 +61,6 @@ impl PredictiveScaler {
         // Simple trend prediction based on current usage
         let predicted_cpu = self.predict_trend(current_cpu);
         let predicted_memory = self.predict_trend(mem_pct);
-        debug!("VM {} prediction: cpu={:.1}%->{:.1}% mem={:.1}%->{:.1}%", vm_name, current_cpu, predicted_cpu, mem_pct, predicted_memory);
-
         let current = ResourceAllocation {
             cpu_cores: 2,
             memory_gi: 4.0,
@@ -82,8 +79,6 @@ impl PredictiveScaler {
 
         // Confidence based on data availability
         let confidence = if metrics.is_some() { 82.0 } else { 50.0 };
-
-        debug!("VM {} scaling: trigger_time={:?} confidence={:.1}", vm_name, scaling_trigger_time, confidence);
 
         Ok(ScalingPrediction {
             vm_name: vm_name.to_string(),
@@ -106,9 +101,7 @@ impl PredictiveScaler {
         } else {
             current
         };
-        let predicted = trend.clamp(0.0, 100.0);
-        debug!("Trend prediction: current={current:.1}% -> predicted={predicted:.1}%");
-        predicted
+        trend.clamp(0.0, 100.0)
     }
 
     fn calculate_recommended_allocation(
@@ -131,11 +124,6 @@ impl PredictiveScaler {
             recommended.memory_gi = (current.memory_gi / 2.0).max(1.0);
         }
 
-        debug!(
-            "Scaling recommendation: cpu={}->{} memory={:.1}Gi->{:.1}Gi",
-            current.cpu_cores, recommended.cpu_cores, current.memory_gi, recommended.memory_gi
-        );
-
         recommended
     }
 
@@ -154,8 +142,6 @@ impl PredictiveScaler {
 
         let results = futures_util::future::join_all(futures).await;
         let predictions: Vec<_> = results.into_iter().filter_map(|r| r.ok()).collect();
-
-        debug!("Cluster scaling plan: {} predictions generated from {} VMs", predictions.len(), vm_names.len());
 
         Ok(predictions)
     }

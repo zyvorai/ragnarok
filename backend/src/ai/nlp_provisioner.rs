@@ -1,7 +1,7 @@
 use crate::error::Result;
 use crate::models::CreateVmRequest;
 use serde::{Deserialize, Serialize};
-use tracing::{debug, info};
+use tracing::info;
 
 /// Natural Language Processing for VM provisioning
 /// Allows users to create VMs using plain English commands
@@ -62,7 +62,6 @@ impl NlpProvisioner {
         } else {
             "Create Virtual Machine (inferred)".to_string()
         };
-        debug!("NLP intent identified: '{}' from prompt", intent);
         intent
     }
 
@@ -78,19 +77,16 @@ impl NlpProvisioner {
         if let Some(cores) = self.extract_number_before(prompt, &["core", "cores", "cpu", "cpus"]) {
             cpu = cores;
         }
-        debug!("NLP extracted CPU: {} cores", cpu);
 
         // Memory extraction
         if let Some(mem) = self.extract_memory(prompt) {
             memory = mem;
         }
-        debug!("NLP extracted memory: {}", memory);
 
         // Disk extraction
         if let Some(d) = self.extract_storage(prompt) {
             disk = d;
         }
-        debug!("NLP extracted disk: {}", disk);
 
         // OS detection with NLP
         let image = self.detect_os(prompt);
@@ -99,9 +95,6 @@ impl NlpProvisioner {
         if let Some(n) = self.extract_name(prompt) {
             name = n;
         }
-        debug!("NLP extracted name: {}", name);
-
-        debug!("NLP extracted specs: name={name} cpu={cpu} memory={memory} disk={disk} image={image}");
 
         Ok(CreateVmRequest {
             name,
@@ -194,7 +187,6 @@ impl NlpProvisioner {
             // Default to Ubuntu
             "quay.io/containerdisks/ubuntu:22.04".to_string()
         };
-        debug!("NLP OS detection: selected '{image}'");
         image
     }
 
@@ -245,7 +237,6 @@ impl NlpProvisioner {
         checks += 25.0;
 
         let confidence = (score / checks) * 100.0;
-        debug!("NLP confidence: {confidence:.1}%");
         confidence
     }
 
@@ -270,8 +261,6 @@ impl NlpProvisioner {
         if request.name == "ai-generated-vm" {
             warnings.push("No specific name detected - using auto-generated name".to_string());
         }
-
-        debug!("NLP warnings: {} generated", warnings.len());
 
         warnings
     }

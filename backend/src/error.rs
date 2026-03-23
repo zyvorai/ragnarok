@@ -23,6 +23,8 @@ pub enum AppError {
     AuthError(String),
     /// Authorization errors
     Forbidden(String),
+    /// Rate limit exceeded
+    TooManyRequests(String),
     /// Internal server errors
     Internal(String),
     /// Configuration errors
@@ -39,6 +41,7 @@ impl fmt::Display for AppError {
             AppError::ValidationError(msg) => write!(f, "Validation error: {}", msg),
             AppError::AuthError(msg) => write!(f, "Authentication error: {}", msg),
             AppError::Forbidden(msg) => write!(f, "Forbidden: {}", msg),
+            AppError::TooManyRequests(msg) => write!(f, "Rate limited: {}", msg),
             AppError::Internal(msg) => write!(f, "Internal error: {}", msg),
             AppError::ConfigError(msg) => write!(f, "Configuration error: {}", msg),
         }
@@ -70,6 +73,11 @@ impl IntoResponse for AppError {
             }
             AppError::AuthError(msg) => (StatusCode::UNAUTHORIZED, msg.clone(), "AUTH_ERROR"),
             AppError::Forbidden(msg) => (StatusCode::FORBIDDEN, msg.clone(), "FORBIDDEN"),
+            AppError::TooManyRequests(msg) => (
+                StatusCode::TOO_MANY_REQUESTS,
+                msg.clone(),
+                "RATE_LIMITED",
+            ),
             AppError::Internal(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "An internal error occurred".to_string(),
@@ -88,7 +96,6 @@ impl IntoResponse for AppError {
             "status": status.as_u16(),
         }));
 
-        tracing::debug!("Error response: status={} code={}", status.as_u16(), error_code);
         (status, body).into_response()
     }
 }
@@ -96,35 +103,30 @@ impl IntoResponse for AppError {
 // Conversions from various error types
 impl From<kube::Error> for AppError {
     fn from(err: kube::Error) -> Self {
-        tracing::debug!("Converting kube::Error to AppError: {}", err);
         AppError::KubeError(err)
     }
 }
 
 impl From<sqlx::Error> for AppError {
     fn from(err: sqlx::Error) -> Self {
-        tracing::debug!("Converting sqlx::Error to AppError: {}", err);
         AppError::DatabaseError(err)
     }
 }
 
 impl From<anyhow::Error> for AppError {
     fn from(err: anyhow::Error) -> Self {
-        tracing::debug!("Converting anyhow::Error to AppError: {}", err);
         AppError::Internal(err.to_string())
     }
 }
 
 impl From<serde_json::Error> for AppError {
     fn from(err: serde_json::Error) -> Self {
-        tracing::debug!("Converting serde_json::Error to AppError: {}", err);
         AppError::Internal(format!("JSON error: {}", err))
     }
 }
 
 impl From<std::io::Error> for AppError {
     fn from(err: std::io::Error) -> Self {
-        tracing::debug!("Converting std::io::Error to AppError: {}", err);
         AppError::Internal(format!("I/O error: {}", err))
     }
 }

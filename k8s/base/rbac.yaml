@@ -4,15 +4,21 @@ metadata:
   name: kubevm-studio
   namespace: kubevm-studio
 ---
+# Namespace-scoped Role (not ClusterRole) — follows least privilege
 apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+kind: Role
 metadata:
   name: kubevm-studio
+  namespace: kubevm-studio
 rules:
 # VirtualMachines
 - apiGroups: ["kubevirt.io"]
   resources: ["virtualmachines", "virtualmachineinstances"]
   verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+# VirtualMachine subresources (console, pause, unpause)
+- apiGroups: ["subresources.kubevirt.io"]
+  resources: ["virtualmachineinstances/console", "virtualmachineinstances/vnc", "virtualmachineinstances/pause", "virtualmachineinstances/unpause"]
+  verbs: ["get", "update"]
 # VirtualMachineInstanceMigrations
 - apiGroups: ["kubevirt.io"]
   resources: ["virtualmachineinstancemigrations"]
@@ -39,8 +45,8 @@ rules:
 # Services
 - apiGroups: [""]
   resources: ["services"]
-  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
-# ConfigMaps (no cluster-wide Secrets access for security)
+  verbs: ["get", "list", "watch"]
+# ConfigMaps
 - apiGroups: [""]
   resources: ["configmaps"]
   verbs: ["get", "list", "watch"]
@@ -48,18 +54,15 @@ rules:
 - apiGroups: ["k8s.cni.cncf.io"]
   resources: ["network-attachment-definitions"]
   verbs: ["get", "list", "watch"]
-# Cilium Network Policies
-- apiGroups: ["cilium.io"]
-  resources: ["ciliumnetworkpolicies"]
-  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+kind: RoleBinding
 metadata:
   name: kubevm-studio
+  namespace: kubevm-studio
 roleRef:
   apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
+  kind: Role
   name: kubevm-studio
 subjects:
 - kind: ServiceAccount

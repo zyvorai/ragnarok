@@ -92,9 +92,16 @@ api.interceptors.response.use(
           const newToken = res.data.token;
 
           // Update stored token in both localStorage and Zustand store
-          const current = JSON.parse(stored ?? "{}");
-          current.state.token = newToken;
-          localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(current));
+          try {
+            const current = JSON.parse(stored ?? "{}");
+            if (current.state) {
+              current.state.token = newToken;
+              localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(current));
+            }
+          } catch {
+            // Storage was corrupted, clear it
+            localStorage.removeItem(AUTH_STORAGE_KEY);
+          }
           useAuthStore.getState().setToken(newToken);
 
           originalRequest.headers.Authorization = `Bearer ${newToken}`;
