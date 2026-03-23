@@ -18,6 +18,9 @@ spec:
       serviceAccountName: kubevm-studio
       securityContext:
         runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - name: backend
         image: kubevm-studio-backend:0.2.0
@@ -31,22 +34,26 @@ spec:
         - containerPort: 8080
           name: http
         env:
-        - name: RUST_LOG
-          value: "info,kubevm_studio_backend=debug"
+        - name: KUBEVM_LOG_LEVEL
+          value: "info"
         - name: ENVIRONMENT
-          value: "production"
+          value: "development"
         - name: PORT
           value: "8080"
-        - name: DATABASE_URL
-          valueFrom:
-            secretKeyRef:
-              name: kubevm-secrets
-              key: database-url
+        - name: DEFAULT_NAMESPACE
+          value: "kubevm-studio"
+        - name: CORS_ORIGINS
+          value: "*"
         - name: JWT_SECRET
           valueFrom:
             secretKeyRef:
               name: kubevm-secrets
               key: jwt-secret
+        - name: KUBEVM_ADMIN_PASSWORD_HASH
+          valueFrom:
+            secretKeyRef:
+              name: kubevm-secrets
+              key: admin-password-hash
         livenessProbe:
           httpGet:
             path: /health

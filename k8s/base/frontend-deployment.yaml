@@ -17,12 +17,16 @@ spec:
     spec:
       securityContext:
         runAsNonRoot: true
+        runAsUser: 1001
         seccompProfile:
           type: RuntimeDefault
       containers:
       - name: frontend
         image: kubevm-studio-frontend:0.2.0
         imagePullPolicy: IfNotPresent
+        env:
+        - name: BACKEND_HOST
+          value: "kubevm-backend"
         ports:
         - containerPort: 8080
           name: http
@@ -36,6 +40,8 @@ spec:
           mountPath: /var/cache/nginx
         - name: nginx-run
           mountPath: /var/run
+        - name: nginx-conf
+          mountPath: /etc/nginx/conf.d
         livenessProbe:
           httpGet:
             path: /
@@ -59,4 +65,6 @@ spec:
       - name: nginx-cache
         emptyDir: {}
       - name: nginx-run
+        emptyDir: {}
+      - name: nginx-conf
         emptyDir: {}

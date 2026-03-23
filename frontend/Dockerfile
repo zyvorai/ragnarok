@@ -21,15 +21,19 @@ FROM nginx:1.27-alpine
 # Create non-root user and set up directories
 RUN addgroup -g 1001 -S appuser && \
     adduser -u 1001 -S appuser -G appuser && \
-    chown -R appuser:appuser /var/cache/nginx /var/log/nginx /var/run
+    chown -R appuser:appuser /var/cache/nginx /var/log/nginx /var/run /etc/nginx/conf.d && \
+    rm -f /etc/nginx/conf.d/default.conf
 
-USER appuser
+# Backend host: "backend" for docker-compose, "kubevm-backend" for k8s
+ENV BACKEND_HOST=backend
+
+# Copy nginx config as template (nginx image auto-runs envsubst on /etc/nginx/templates/*.template)
+COPY nginx.conf /etc/nginx/templates/default.conf.template
 
 # Copy built assets from builder
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Copy nginx configuration (must set listen port to 8080 for non-root)
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+USER appuser
 
 EXPOSE 8080
 
