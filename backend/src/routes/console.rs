@@ -39,8 +39,8 @@ pub async fn console_handler(
     };
 
     let console_type = match query.console_type.as_deref() {
-        Some("serial") => ConsoleType::Serial,
-        _ => ConsoleType::Serial, // Default to serial console (text-based, works with xterm.js)
+        Some("vnc") => ConsoleType::Vnc,
+        _ => ConsoleType::Serial, // Default to serial (text-based, works with xterm.js)
     };
 
     ws.on_upgrade(move |socket| handle_console_socket(state, socket, namespace, name, console_type))

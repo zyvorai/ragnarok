@@ -2,7 +2,7 @@ apiVersion: kubevirt.io/v1
 kind: VirtualMachine
 metadata:
   name: windows-server-2022
-  namespace: default
+  namespace: kubevm-studio-vms
   labels:
     app: windows
     os: windows-server-2022

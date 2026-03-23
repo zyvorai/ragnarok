@@ -57,7 +57,10 @@ impl MetricsService {
         let mut is_estimated = false;
 
         let cpu_usage = self
-            .query_prometheus_safe("rate(kubevirt_vmi_vcpu_seconds[5m]) * 100")
+            .query_prometheus_safe(&format!(
+                "rate(kubevirt_vmi_vcpu_seconds{{name=\"{}\"}}[5m]) * 100",
+                safe_id
+            ))
             .await
             .unwrap_or_else(|| {
                 is_estimated = true;

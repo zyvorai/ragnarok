@@ -30,6 +30,9 @@ spec:
           readOnlyRootFilesystem: true
           capabilities:
             drop: ["ALL"]
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
         ports:
         - containerPort: 8080
           name: http
@@ -73,3 +76,6 @@ spec:
           limits:
             cpu: 500m
             memory: 512Mi
+      volumes:
+      - name: tmp
+        emptyDir: {}

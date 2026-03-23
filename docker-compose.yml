@@ -15,8 +15,9 @@ services:
       - TOKEN_EXPIRY=3600
       - DEFAULT_NAMESPACE=default
       - CORS_ORIGINS=http://localhost:3000
+      - KUBE_CONFIG_PATH=/app/.kube/config
     volumes:
-      - ~/.kube/config:/home/kubevm/.kube/config:ro
+      - ${HOME}/.kube/config:/app/.kube/config:ro
     depends_on:
       postgres:
         condition: service_healthy

@@ -2,7 +2,7 @@ apiVersion: kubevirt.io/v1
 kind: VirtualMachine
 metadata:
   name: ubuntu-vm-example
-  namespace: default
+  namespace: kubevm-studio-vms
   labels:
     app: ubuntu
 spec:
