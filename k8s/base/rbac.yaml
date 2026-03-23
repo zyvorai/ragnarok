@@ -4,12 +4,40 @@ metadata:
   name: kubevm-studio
   namespace: kubevm-studio
 ---
-# Namespace-scoped Role (not ClusterRole) — follows least privilege
+# Role for the app namespace (kubevm-studio) — app pods, configmaps, services
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: kubevm-studio
   namespace: kubevm-studio
+rules:
+- apiGroups: [""]
+  resources: ["services", "configmaps"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["pods", "pods/log"]
+  verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kubevm-studio
+  namespace: kubevm-studio
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kubevm-studio
+subjects:
+- kind: ServiceAccount
+  name: kubevm-studio
+  namespace: kubevm-studio
+---
+# Role for the VM namespace (kubevm-studio-vms) — KubeVirt resources
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kubevm-studio
+  namespace: kubevm-studio-vms
 rules:
 # VirtualMachines
 - apiGroups: ["kubevirt.io"]
@@ -42,14 +70,6 @@ rules:
 - apiGroups: [""]
   resources: ["pods/exec"]
   verbs: ["create"]
-# Services
-- apiGroups: [""]
-  resources: ["services"]
-  verbs: ["get", "list", "watch"]
-# ConfigMaps
-- apiGroups: [""]
-  resources: ["configmaps"]
-  verbs: ["get", "list", "watch"]
 # NetworkAttachmentDefinitions (Multus)
 - apiGroups: ["k8s.cni.cncf.io"]
   resources: ["network-attachment-definitions"]
@@ -59,7 +79,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: kubevm-studio
-  namespace: kubevm-studio
+  namespace: kubevm-studio-vms
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role

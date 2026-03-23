@@ -254,6 +254,8 @@ impl VmService {
         use k8s_openapi::apimachinery::pkg::apis::meta::v1::ObjectMeta;
 
         let vm = virt::VirtualMachine {
+            api_version: "kubevirt.io/v1".to_string(),
+            kind: "VirtualMachine".to_string(),
             metadata: ObjectMeta {
                 name: Some(req.name.clone()),
                 namespace: req.namespace.clone(),

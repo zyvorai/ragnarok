@@ -8,9 +8,22 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VirtualMachine {
+    #[serde(default = "VirtualMachine::api_version_default")]
+    pub api_version: String,
+    #[serde(default = "VirtualMachine::kind_default")]
+    pub kind: String,
     pub metadata: ObjectMeta,
     pub spec: VirtualMachineSpec,
     pub status: Option<VirtualMachineStatus>,
+}
+
+impl VirtualMachine {
+    fn api_version_default() -> String {
+        "kubevirt.io/v1".to_string()
+    }
+    fn kind_default() -> String {
+        "VirtualMachine".to_string()
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -243,6 +256,10 @@ pub async fn stop_vm(client: Client, namespace: &str, name: &str) -> Result<()> 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VirtualMachineInstance {
+    #[serde(default)]
+    pub api_version: String,
+    #[serde(default)]
+    pub kind: String,
     pub metadata: ObjectMeta,
     pub spec: VirtualMachineInstanceSpec,
     pub status: Option<VmiStatus>,
@@ -311,9 +328,22 @@ pub async fn get_vmi(
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VirtualMachineSnapshot {
+    #[serde(default = "VirtualMachineSnapshot::api_version_default")]
+    pub api_version: String,
+    #[serde(default = "VirtualMachineSnapshot::kind_default")]
+    pub kind: String,
     pub metadata: ObjectMeta,
     pub spec: VmSnapshotSpec,
     pub status: Option<VmSnapshotStatus>,
+}
+
+impl VirtualMachineSnapshot {
+    fn api_version_default() -> String {
+        "snapshot.kubevirt.io/v1alpha1".to_string()
+    }
+    fn kind_default() -> String {
+        "VirtualMachineSnapshot".to_string()
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -368,6 +398,8 @@ pub async fn create_snapshot(
     let api: Api<VirtualMachineSnapshot> = Api::namespaced(client, namespace);
 
     let snapshot = VirtualMachineSnapshot {
+        api_version: "snapshot.kubevirt.io/v1alpha1".to_string(),
+        kind: "VirtualMachineSnapshot".to_string(),
         metadata: ObjectMeta {
             name: Some(snapshot_name.to_string()),
             namespace: Some(namespace.to_string()),
