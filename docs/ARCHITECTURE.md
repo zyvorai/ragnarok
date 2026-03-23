@@ -188,19 +188,27 @@ Frontend Charts
 ## Security Architecture
 
 ### Authentication
-- JWT-based authentication
-- Token expiry and refresh
-- Role-based access control (RBAC)
+- JWT-based authentication (Bearer token in header, query param fallback for WebSocket)
+- Token expiry (configurable, default 1h) and refresh tokens (7 day)
+- User credentials loaded from environment variables (no hardcoded defaults)
+- Login rate limiting: 10 attempts per 60s per IP (HTTP 429)
+- Bcrypt password hashing with constant-time comparison
 
 ### Authorization
 ```
-User → JWT Token → Backend → K8s RBAC → KubeVirt Resources
+User → JWT Token → Backend Middleware → Namespace Scope Check → K8s RBAC → KubeVirt Resources
 ```
 
+- **Roles**: Admin (full access), Developer (read + write), Viewer (read only)
+- **Namespace scoping**: All operations enforced to configured `DEFAULT_NAMESPACE`
+- **K8s RBAC**: Namespace-scoped Role (not ClusterRole) for least privilege
+
 ### Network Security
-- All external traffic via Ingress
-- TLS/SSL encryption
-- Network policies for pod-to-pod
+- All external traffic via Ingress with TLS
+- **Default-deny NetworkPolicies** for all pods
+- Explicit allow rules: frontend←ingress, backend←frontend, backend→k8s-api/prometheus/postgres
+- Pod Security Standards: `restricted` enforce/audit/warn on namespace
+- Non-root containers with `readOnlyRootFilesystem`, `allowPrivilegeEscalation: false`
 - Cilium security policies (optional)
 
 ## Scalability

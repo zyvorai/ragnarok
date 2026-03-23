@@ -43,16 +43,18 @@ kubectl get kubevirt -A
 git clone https://github.com/your-org/kubevm-studio.git
 cd kubevm-studio
 
-# 3. Create secrets
-cp k8s/base/secrets.yaml.example k8s/base/secrets.yaml
-# Edit with your values (or use defaults for testing)
-vim k8s/base/secrets.yaml
+# 3. Create secrets (no defaults shipped — you must set real values)
+kubectl create namespace kubevm-studio
+kubectl create secret generic kubevm-secrets \
+  --from-literal=jwt-secret="$(openssl rand -base64 32)" \
+  --from-literal=admin-password-hash="$(htpasswd -nbBC 12 '' 'changeme' | cut -d: -f2)" \
+  -n kubevm-studio
 
-# 4. Deploy
+# 4. Deploy (includes NetworkPolicies and namespace-scoped RBAC)
 make deploy-dev
 
 # 5. Access via port-forward
-kubectl port-forward -n kubevm-studio svc/kubevm-frontend 3000:80
+kubectl port-forward -n kubevm-studio svc/kubevm-frontend 3000:80  # service port 80 maps to container 8080
 
 # Open http://localhost:3000
 ```
@@ -166,12 +168,28 @@ kubectl describe vm <vm-name>
 | Health Check | http://localhost:8080/health | Backend health |
 | Metrics | http://localhost:8080/api/v1/metrics/cluster | Cluster metrics |
 
-## Default Credentials
+## Authentication Setup
 
-In development mode, authentication is minimal. For production:
-- Set `JWT_SECRET` in `.env`
-- Configure proper authentication
-- Enable RBAC
+KubeVM Studio requires explicit credential configuration — no default passwords are shipped.
+
+### Development (quick start)
+```bash
+# Generate a bcrypt hash for your admin password
+HASH=$(htpasswd -nbBC 12 '' 'your-password' | cut -d: -f2)
+
+# Set in .env or export directly
+export KUBEVM_ADMIN_PASSWORD_HASH="$HASH"
+export JWT_SECRET=$(openssl rand -base64 32)
+```
+
+### Production
+```bash
+# Multiple users (comma-separated: user:bcrypt_hash:email:role)
+export KUBEVM_USERS="admin:$2b$12$...:admin@example.com:Admin,dev:$2b$12$...:dev@example.com:Developer"
+export JWT_SECRET=$(openssl rand -base64 32)
+```
+
+See [Deployment Guide](docs/DEPLOYMENT.md) for full security setup.
 
 ## Resource Requirements
 

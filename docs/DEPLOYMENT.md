@@ -61,17 +61,24 @@ kubectl create namespace kubevm-studio
 # Apply RBAC
 kubectl apply -f k8s/base/rbac.yaml
 
-# Create secrets
+# Create secrets (no defaults shipped — all values are required)
 kubectl create secret generic kubevm-secrets \
   --from-literal=database-url="postgres://user:pass@host:5432/kubevm" \
   --from-literal=jwt-secret="$(openssl rand -base64 32)" \
+  --from-literal=admin-password-hash="$(htpasswd -nbBC 12 '' 'YOUR_PASSWORD' | cut -d: -f2)" \
   -n kubevm-studio
+
+# Apply RBAC (namespace-scoped Role, not ClusterRole)
+kubectl apply -f k8s/base/rbac.yaml
+
+# Apply NetworkPolicies (default-deny + explicit allow rules)
+kubectl apply -f k8s/base/network-policies.yaml
 
 # Deploy backend
 kubectl apply -f k8s/base/backend-deployment.yaml
 kubectl apply -f k8s/base/backend-service.yaml
 
-# Deploy frontend
+# Deploy frontend (runs on port 8080 as non-root)
 kubectl apply -f k8s/base/frontend-deployment.yaml
 kubectl apply -f k8s/base/frontend-service.yaml
 
@@ -163,46 +170,34 @@ ingress:
 
 ### 1. RBAC Permissions
 
-Review and customize RBAC permissions in `k8s/base/rbac.yaml`:
+RBAC is **namespace-scoped by default** (Role + RoleBinding, not ClusterRole). The backend also enforces namespace scoping at the API level — all operations are restricted to the configured `DEFAULT_NAMESPACE`.
+
+Review and customize permissions in `k8s/base/rbac.yaml`:
 
 ```yaml
-# Restrict to specific namespaces
+# Already scoped to kubevm-studio namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kubevm-studio
+  namespace: kubevm-studio
 rules:
 - apiGroups: ["kubevirt.io"]
   resources: ["virtualmachines"]
   verbs: ["get", "list", "watch", "create", "update", "delete"]
-  resourceNames: []  # Add specific VM names if needed
 ```
 
 ### 2. Network Policies
 
-```yaml
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: kubevm-studio-backend
-  namespace: kubevm-studio
-spec:
-  podSelector:
-    matchLabels:
-      app: kubevm-backend
-  policyTypes:
-  - Ingress
-  - Egress
-  ingress:
-  - from:
-    - podSelector:
-        matchLabels:
-          app: kubevm-frontend
-    ports:
-    - protocol: TCP
-      port: 8080
-  egress:
-  - to:
-    - namespaceSelector: {}
-    ports:
-    - protocol: TCP
-      port: 6443  # Kubernetes API
+Network policies are **included by default** in `k8s/base/network-policies.yaml`:
+
+- **Default deny all** ingress and egress in the namespace
+- **Frontend**: allows ingress from ingress controller only
+- **Backend**: allows ingress from frontend/ingress, egress to K8s API, Prometheus, PostgreSQL
+- **PostgreSQL**: allows ingress from backend only
+
+```bash
+kubectl apply -f k8s/base/network-policies.yaml
 ```
 
 ### 3. Pod Security

@@ -5,10 +5,16 @@ Base URL: `http://localhost:8080/api/v1`
 
 ## Authentication
 
-Currently using JWT tokens. Include in requests:
+JWT Bearer tokens are required for all endpoints except `/auth/login` and `/auth/refresh`.
 
+**HTTP requests:**
 ```
 Authorization: Bearer <token>
+```
+
+**WebSocket connections** (browsers cannot set custom headers on upgrade):
+```
+ws://host/api/v1/vms/{id}/console?type=serial&token=<jwt_token>
 ```
 
 ## Virtual Machines
@@ -288,17 +294,22 @@ All errors follow this format:
 **Status Codes:**
 - `200` - Success
 - `201` - Created
-- `400` - Bad Request
-- `401` - Unauthorized
-- `403` - Forbidden
+- `202` - Accepted (async operations like start/stop)
+- `204` - No Content (delete operations)
+- `400` - Bad Request / Validation Error
+- `401` - Unauthorized (missing or invalid token)
+- `403` - Forbidden (insufficient role or namespace access denied)
 - `404` - Not Found
+- `409` - Conflict (VM was modified concurrently — retry)
+- `429` - Too Many Requests (rate limited — login endpoint)
 - `500` - Internal Server Error
-- `501` - Not Implemented
+- `502` - Bad Gateway (Kubernetes API unreachable)
 
 ## Rate Limiting
 
-- 1000 requests per hour per user
-- WebSocket connections limited to 10 concurrent per user
+- **Login endpoint**: 10 attempts per 60 seconds per IP (returns HTTP 429)
+- **AI batch endpoints**: Maximum 50 VMs per batch request
+- **NLP prompt**: Maximum 2000 characters
 
 ## Pagination
 

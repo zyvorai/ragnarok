@@ -255,13 +255,15 @@ kubectl get vms  # KubeVirt installed
 git clone https://github.com/ssahani/kubevm-studio.git
 cd kubevm-studio
 
-# 3️⃣ Deploy with Helm (one command!)
+# 3️⃣ Deploy with Helm
 helm install kubevm-studio ./charts/kubevm-studio \
   --namespace kubevm-studio \
-  --create-namespace
+  --create-namespace \
+  --set security.jwtSecret="$(openssl rand -base64 32)" \
+  --set postgresql.auth.password="$(openssl rand -base64 16)"
 
 # 4️⃣ Access the dashboard
-kubectl port-forward -n kubevm-studio svc/kubevm-studio 3000:3000
+kubectl port-forward -n kubevm-studio svc/kubevm-frontend 3000:80
 # Open http://localhost:3000
 
 # 5️⃣ Create your first VM (using AI!)
@@ -428,7 +430,7 @@ kubectl port-forward -n kubevm-studio svc/kubevm-studio 3000:3000
 |-----------|------------|------|
 | **Backend** | Rust + Axum | Sub-10ms latency, memory safety |
 | **Frontend** | React + TypeScript | Modern, type-safe UI |
-| **AI/ML** | Python + scikit-learn | Industry-standard ML |
+| **AI/ML** | Rust (heuristic) | Integrated, no external deps |
 | **VM Runtime** | KubeVirt | Production-proven virtualization |
 | **Networking** | Cilium | eBPF-based high performance |
 | **Storage** | CSI Drivers | Flexible storage backend |

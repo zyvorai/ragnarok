@@ -49,11 +49,13 @@ This guide will help you get KubeVM Studio up and running in your environment.
    kubectl apply -f https://github.com/kubevirt/kubevirt/releases/download/${RELEASE}/kubevirt-cr.yaml
    ```
 
-2. **Configure secrets**
+2. **Create secrets** (no defaults shipped — must set real values)
    ```bash
-   cp k8s/base/secrets.yaml.example k8s/base/secrets.yaml
-   # Edit secrets.yaml with your values
-   vim k8s/base/secrets.yaml
+   kubectl create namespace kubevm-studio
+   kubectl create secret generic kubevm-secrets \
+     --from-literal=jwt-secret="$(openssl rand -base64 32)" \
+     --from-literal=admin-password-hash="$(htpasswd -nbBC 12 '' 'changeme' | cut -d: -f2)" \
+     -n kubevm-studio
    ```
 
 3. **Deploy KubeVM Studio**
@@ -63,7 +65,7 @@ This guide will help you get KubeVM Studio up and running in your environment.
 
 4. **Access the application**
    ```bash
-   kubectl port-forward -n kubevm-studio svc/kubevm-frontend 3000:80
+   kubectl port-forward -n kubevm-studio svc/kubevm-frontend 3000:80  # port 80 maps to container 8080
    ```
    Open http://localhost:3000
 
@@ -71,16 +73,27 @@ This guide will help you get KubeVM Studio up and running in your environment.
 
 ### Backend Configuration
 
-Edit `backend/.env`:
+Copy `.env.example` to `.env` and configure:
+
+```bash
+cp .env.example .env
+```
+
+Required environment variables:
 
 ```env
-ENVIRONMENT=production
+ENVIRONMENT=production              # "development" or "production"
 PORT=8080
-DATABASE_URL=postgres://user:pass@host:5432/kubevm
-JWT_SECRET=your-secret-key
-KUBE_CONFIG_PATH=/path/to/kubeconfig
+JWT_SECRET=                         # Required: openssl rand -base64 32
+KUBEVM_ADMIN_PASSWORD_HASH=         # Required: bcrypt hash of admin password
+# Or for multiple users:
+# KUBEVM_USERS=admin:$2b$12$...:admin@co.com:Admin,dev:$2b$12$...:dev@co.com:Developer
+DATABASE_URL=postgres://user:pass@host:5432/kubevm  # Required in production
+KUBE_CONFIG_PATH=/path/to/kubeconfig                # Optional, inferred if omitted
 PROMETHEUS_URL=http://prometheus:9090
 ```
+
+**Note:** `JWT_SECRET` and `DATABASE_URL` are **required** in non-development environments. In development mode, `JWT_SECRET` auto-generates a random value and `DATABASE_URL` defaults to localhost.
 
 ### Frontend Configuration
 

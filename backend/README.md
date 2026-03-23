@@ -189,7 +189,7 @@ curl http://localhost:8080/health
 ```bash
 curl -X POST http://localhost:8080/api/v1/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"admin"}'
+  -d '{"username":"admin","password":"your-configured-password"}'
 ```
 
 #### Create a VM
@@ -320,14 +320,22 @@ cp .env.example .env
 ```bash
 ENVIRONMENT=production
 PORT=8080
-JWT_SECRET=<generate-with-openssl-rand-base64-32>
+JWT_SECRET=$(openssl rand -base64 32)              # Required in production
+DATABASE_URL=postgres://user:pass@host:5432/kubevm  # Required in production
+
+# Authentication (one of these is required):
+KUBEVM_ADMIN_PASSWORD_HASH='$2b$12$...'             # Single admin user (bcrypt hash)
+# Or for multiple users:
+KUBEVM_USERS='admin:$2b$12$...:admin@co.com:Admin,dev:$2b$12$...:dev@co.com:Developer'
 ```
 
 **Optional Variables:**
 ```bash
 PROMETHEUS_URL=http://prometheus:9090
-DATABASE_URL=postgresql://...
-RUST_LOG=info,kubevm_studio_backend=debug
+KUBEVM_LOG_LEVEL=info           # or RUST_LOG=info,kubevm_studio_backend=debug
+DEFAULT_NAMESPACE=default
+TOKEN_EXPIRY=3600
+CORS_ORIGINS=https://your-domain.com
 ```
 
 ### Deployment Options
@@ -350,7 +358,10 @@ docker-compose up -d
 
 # Or build manually
 docker build -t kubevm-studio:latest .
-docker run -p 8080:8080 -e JWT_SECRET=secret kubevm-studio:latest
+docker run -p 8080:8080 \
+  -e JWT_SECRET="$(openssl rand -base64 32)" \
+  -e KUBEVM_ADMIN_PASSWORD_HASH='$2b$12$...' \
+  kubevm-studio:latest
 ```
 
 #### 3. Kubernetes Deployment
