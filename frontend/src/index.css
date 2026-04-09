@@ -7,9 +7,9 @@
   line-height: 1.5;
   font-weight: 400;
 
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #0f172a;
+  color-scheme: dark;
+  color: #dcdcdc;
+  background-color: #0e1219;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -24,4 +24,181 @@ body {
 
 #root {
   min-height: 100vh;
+}
+
+/* Scrollbar styling for dark theme */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #161b27;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #b4553c;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #de7356;
+}
+
+/* ── Animations ── */
+@keyframes pulse-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.animate-shimmer {
+  background: linear-gradient(90deg, transparent 0%, rgba(222,115,86,0.05) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: shimmer 3s ease-in-out infinite;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out;
+}
+
+@keyframes slide-in-right {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.animate-slide-in {
+  animation: slide-in-right 0.25s ease-out;
+}
+
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 4px rgba(50, 205, 50, 0.3); }
+  50% { box-shadow: 0 0 12px rgba(50, 205, 50, 0.6); }
+}
+
+.animate-glow-pulse {
+  animation: glow-pulse 2s ease-in-out infinite;
+}
+
+/* ── Glass card effect ── */
+.glass-card {
+  background: linear-gradient(135deg, rgba(22, 27, 39, 0.9) 0%, rgba(18, 23, 34, 0.95) 100%);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(180, 85, 60, 0.15);
+}
+
+.glass-card:hover {
+  border-color: rgba(222, 115, 86, 0.3);
+  box-shadow: 0 4px 24px rgba(222, 115, 86, 0.06);
+}
+
+/* ── Gradient text ── */
+.text-gradient {
+  background: linear-gradient(135deg, #ff9173 0%, #de7356 50%, #b4553c 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── Status dot with glow ── */
+.status-dot-running {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #32cd32;
+  box-shadow: 0 0 6px rgba(50, 205, 50, 0.5);
+}
+
+.status-dot-stopped {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #969696;
+}
+
+.status-dot-failed {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #dc322f;
+  box-shadow: 0 0 6px rgba(220, 50, 47, 0.5);
+}
+
+.status-dot-starting {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffc800;
+  box-shadow: 0 0 6px rgba(255, 200, 0, 0.5);
+  animation: pulse-glow 1.5s ease-in-out infinite;
+}
+
+/* ── Gradient borders ── */
+.gradient-border {
+  position: relative;
+}
+
+.gradient-border::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(222,115,86,0.3), rgba(100,150,255,0.1), rgba(222,115,86,0.15));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* ── Sidebar active glow ── */
+.nav-active {
+  position: relative;
+}
+
+.nav-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 25%;
+  height: 50%;
+  width: 2px;
+  background: linear-gradient(180deg, #ff9173, #de7356);
+  border-radius: 0 2px 2px 0;
+  box-shadow: 0 0 8px rgba(222, 115, 86, 0.4);
+}
+
+/* ── Resource gauge gradient fills ── */
+.gauge-fill-green {
+  background: linear-gradient(90deg, #22a722 0%, #32cd32 100%);
+}
+
+.gauge-fill-warning {
+  background: linear-gradient(90deg, #e0a800 0%, #ffc800 100%);
+}
+
+.gauge-fill-danger {
+  background: linear-gradient(90deg, #b91c1c 0%, #dc322f 100%);
+}
+
+/* ── Table row hover effect ── */
+.table-row-hover {
+  transition: all 0.15s ease;
+}
+
+.table-row-hover:hover {
+  background: linear-gradient(90deg, rgba(222,115,86,0.04) 0%, rgba(22,27,39,0.5) 100%);
 }

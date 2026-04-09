@@ -20,41 +20,52 @@ interface MetricsChartProps {
 
 export default function MetricsChart({ data, title }: MetricsChartProps) {
   return (
-    <div className="bg-slate-800 rounded-lg p-6 border border-slate-700">
-      <h3 className="text-lg font-semibold text-white mb-4">{title}</h3>
-      <ResponsiveContainer width="100%" height={300}>
+    <div className="bg-surface-100 rounded-lg p-4 border border-primary-700/20">
+      <h3 className="text-sm font-semibold text-primary-400 uppercase tracking-wider mb-4">{title}</h3>
+      <ResponsiveContainer width="100%" height={280}>
         <LineChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+          <CartesianGrid strokeDasharray="3 3" stroke="#1a1f2e" />
           <XAxis
             dataKey="timestamp"
-            stroke="#9ca3af"
-            style={{ fontSize: "12px" }}
+            stroke="#808080"
+            style={{ fontSize: "10px", fontFamily: "monospace" }}
+            tickLine={false}
           />
-          <YAxis stroke="#9ca3af" style={{ fontSize: "12px" }} />
+          <YAxis
+            stroke="#808080"
+            style={{ fontSize: "10px", fontFamily: "monospace" }}
+            tickLine={false}
+          />
           <Tooltip
             contentStyle={{
-              backgroundColor: "#1e293b",
-              border: "1px solid #475569",
-              borderRadius: "0.5rem",
+              backgroundColor: "#161b27",
+              border: "1px solid rgba(180, 85, 60, 0.2)",
+              borderRadius: "6px",
+              fontSize: "12px",
+              fontFamily: "monospace",
             }}
-            labelStyle={{ color: "#e2e8f0" }}
+            labelStyle={{ color: "#dcdcdc" }}
           />
-          <Legend />
+          <Legend
+            wrapperStyle={{ fontSize: "11px" }}
+          />
           <Line
             type="monotone"
             dataKey="cpu"
-            stroke="#60a5fa"
+            stroke="#32cd32"
             strokeWidth={2}
             name="CPU %"
             dot={false}
+            activeDot={{ r: 3, fill: "#32cd32" }}
           />
           <Line
             type="monotone"
             dataKey="memory"
-            stroke="#34d399"
+            stroke="#6496ff"
             strokeWidth={2}
             name="Memory %"
             dot={false}
+            activeDot={{ r: 3, fill: "#6496ff" }}
           />
         </LineChart>
       </ResponsiveContainer>

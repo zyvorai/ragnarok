@@ -13,7 +13,7 @@ export default function VmMetricsTab({ data, isEstimated }: VmMetricsTabProps) {
       {data.length > 0 ? (
         <MetricsChart data={data} title="Resource Usage" />
       ) : (
-        <div className="bg-slate-800 rounded-lg p-6 border border-slate-700 text-center">
+        <div className="bg-surface-100 rounded-lg p-6 border border-primary-700/20 text-center">
           <p className="text-slate-400">Loading metrics...</p>
         </div>
       )}

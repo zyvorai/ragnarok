@@ -18,10 +18,10 @@ export default function ToastContainer() {
               : Info;
         const color =
           toast.type === "success"
-            ? "border-green-500 bg-green-500/10 text-green-400"
+            ? "border-success bg-success/10 text-success"
             : toast.type === "error"
-              ? "border-red-500 bg-red-500/10 text-red-400"
-              : "border-blue-500 bg-blue-500/10 text-blue-400";
+              ? "border-danger bg-danger/10 text-danger"
+              : "border-info bg-info/10 text-info";
 
         return (
           <div

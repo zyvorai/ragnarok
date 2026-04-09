@@ -56,8 +56,8 @@ impl Config {
             .unwrap_or_else(|_| vec!["http://localhost:3000".to_string()]);
 
         if environment != "development" && cors_origins.iter().any(|o| o == "*") {
-            tracing::warn!(
-                "CORS wildcard origin '*' is not recommended in {} environment",
+            anyhow::bail!(
+                "CORS wildcard origin '*' is not allowed in {} environment. Set CORS_ORIGINS to specific origins.",
                 environment
             );
         }

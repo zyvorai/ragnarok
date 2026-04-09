@@ -113,13 +113,18 @@ export default function VmCreateWizard() {
 
       navigate("/vms");
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Failed to create VM";
-      setError(
-        isAxiosError(err)
-          ? err.response?.data?.error || message
-          : message,
-      );
+      if (isAxiosError(err)) {
+        setError(
+          err.response?.data?.error
+          || err.response?.data?.message
+          || err.message
+          || "Failed to create VM",
+        );
+      } else if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError("Failed to create VM");
+      }
     } finally {
       setLoading(false);
     }
@@ -127,7 +132,7 @@ export default function VmCreateWizard() {
 
   return (
     <div className="max-w-4xl mx-auto">
-      <h2 className="text-3xl font-bold text-white mb-8">
+      <h2 className="text-2xl font-bold text-white mb-8">
         Create Virtual Machine
       </h2>
 
@@ -145,10 +150,10 @@ export default function VmCreateWizard() {
                   <div
                     className={`w-12 h-12 rounded-full flex items-center justify-center ${
                       isActive
-                        ? "bg-primary-600 text-white"
+                        ? "bg-primary-500 text-white"
                         : isCompleted
-                          ? "bg-green-600 text-white"
-                          : "bg-slate-700 text-slate-400"
+                          ? "bg-success text-white"
+                          : "bg-surface-50 text-slate-400"
                     }`}
                   >
                     <Icon className="h-6 w-6" />
@@ -164,7 +169,7 @@ export default function VmCreateWizard() {
                 {index < steps.length - 1 && (
                   <div
                     className={`h-1 flex-1 mx-4 ${
-                      isCompleted ? "bg-green-600" : "bg-slate-700"
+                      isCompleted ? "bg-success" : "bg-surface-50"
                     }`}
                   />
                 )}
@@ -175,7 +180,7 @@ export default function VmCreateWizard() {
       </div>
 
       {/* Form */}
-      <div className="bg-slate-800 rounded-lg p-8 border border-slate-700">
+      <div className="bg-surface-100 rounded-lg p-8 border border-primary-700/20">
         {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
         {/* Step 1: Basic Info */}
@@ -190,7 +195,7 @@ export default function VmCreateWizard() {
                 type="text"
                 value={config.name}
                 onChange={(e) => updateConfig({ name: e.target.value })}
-                className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
                 placeholder="my-vm"
                 required
               />
@@ -205,7 +210,7 @@ export default function VmCreateWizard() {
                 type="text"
                 value={config.namespace}
                 onChange={(e) => updateConfig({ namespace: e.target.value })}
-                className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
               />
             </div>
 
@@ -217,7 +222,7 @@ export default function VmCreateWizard() {
                 id="vm-os"
                 value={config.image}
                 onChange={(e) => updateConfig({ image: e.target.value })}
-                className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
               >
                 {osImages.map((os) => (
                   <option key={os.value} value={os.value}>
@@ -261,7 +266,7 @@ export default function VmCreateWizard() {
                 id="vm-memory"
                 value={config.memory}
                 onChange={(e) => updateConfig({ memory: e.target.value })}
-                className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
               >
                 <option value="1Gi">1 GB</option>
                 <option value="2Gi">2 GB</option>
@@ -286,7 +291,7 @@ export default function VmCreateWizard() {
                 id="vm-disk"
                 value={config.disk}
                 onChange={(e) => updateConfig({ disk: e.target.value })}
-                className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
               >
                 <option value="10Gi">10 GB</option>
                 <option value="20Gi">20 GB</option>
@@ -310,7 +315,7 @@ export default function VmCreateWizard() {
                 id="vm-network"
                 value={config.network}
                 onChange={(e) => updateConfig({ network: e.target.value })}
-                className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
               >
                 <option value="default">Default (Pod Network)</option>
                 {availableNetworks
@@ -344,7 +349,7 @@ export default function VmCreateWizard() {
             <h3 className="text-lg font-semibold text-white mb-4">
               Review Configuration
             </h3>
-            <div className="space-y-2 bg-slate-700/50 rounded-lg p-4">
+            <div className="space-y-2 bg-surface-50 rounded-lg p-4">
               {[
                 ["Name", config.name],
                 ["Namespace", config.namespace],
@@ -365,11 +370,11 @@ export default function VmCreateWizard() {
         )}
 
         {/* Navigation */}
-        <div className="flex justify-between mt-8 pt-6 border-t border-slate-700">
+        <div className="flex justify-between mt-8 pt-6 border-t border-primary-700/20">
           <button
             onClick={handlePrevious}
             disabled={currentStep === 1}
-            className="px-6 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="px-6 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             Previous
           </button>
@@ -377,7 +382,7 @@ export default function VmCreateWizard() {
           {currentStep < steps.length ? (
             <button
               onClick={handleNext}
-              className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="px-6 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               Next
             </button>
@@ -385,7 +390,7 @@ export default function VmCreateWizard() {
             <button
               onClick={handleCreate}
               disabled={loading}
-              className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="px-6 py-2 bg-success text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {loading ? "Creating..." : "Create VM"}
             </button>

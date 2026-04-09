@@ -44,9 +44,10 @@ spec:
         - name: PORT
           value: "8080"
         - name: DEFAULT_NAMESPACE
-          value: "kubevm-studio-vms"
+          value: "default"
+        # IMPORTANT: Restrict to your frontend origin(s) in production
         - name: CORS_ORIGINS
-          value: "*"
+          value: "http://localhost:3000"
         - name: JWT_SECRET
           valueFrom:
             secretKeyRef:

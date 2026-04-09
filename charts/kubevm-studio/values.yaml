@@ -11,7 +11,7 @@ backend:
   image:
     repository: kubevm-studio-backend
     pullPolicy: IfNotPresent
-    tag: "latest"
+    tag: "0.2.0"
 
   service:
     type: ClusterIP
@@ -51,7 +51,7 @@ frontend:
   image:
     repository: kubevm-studio-frontend
     pullPolicy: IfNotPresent
-    tag: "latest"
+    tag: "0.2.0"
 
   service:
     type: ClusterIP
@@ -94,6 +94,7 @@ ingress:
     cert-manager.io/cluster-issuer: "letsencrypt-prod"
     nginx.ingress.kubernetes.io/proxy-body-size: "0"
     nginx.ingress.kubernetes.io/websocket-services: "kubevm-studio-backend"
+  ## IMPORTANT: Replace kubevm.example.com with your actual domain before deploying to production
   hosts:
     - host: kubevm.example.com
       paths:

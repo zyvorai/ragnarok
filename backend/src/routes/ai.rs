@@ -259,28 +259,39 @@ async fn get_batch_anomalies(
         vm_names
     );
     let mut all_anomalies = Vec::new();
+    let mut failed_vms: Vec<serde_json::Value> = Vec::new();
     for name in &vm_names {
-        if let Ok(anomalies) = s
+        match s
             .ai_state
             .anomaly_detector
             .detect_anomalies(name, &s.metrics_service)
             .await
         {
-            tracing::debug!("VM '{}': {} anomalies detected", name, anomalies.len());
-            all_anomalies.extend(anomalies);
-        } else {
-            tracing::debug!("Anomaly detection failed for VM '{}', skipping", name);
+            Ok(anomalies) => {
+                tracing::debug!("VM '{}': {} anomalies detected", name, anomalies.len());
+                all_anomalies.extend(anomalies);
+            }
+            Err(e) => {
+                tracing::warn!("Anomaly detection failed for VM '{}': {}", name, e);
+                failed_vms.push(serde_json::json!({
+                    "vm_name": name,
+                    "error": e.to_string(),
+                }));
+            }
         }
     }
     tracing::debug!(
-        "Batch anomaly result: {} total anomalies across {} VMs",
+        "Batch anomaly result: {} total anomalies across {} VMs ({} failed)",
         all_anomalies.len(),
-        vm_names.len()
+        vm_names.len(),
+        failed_vms.len()
     );
     Ok(Json(serde_json::json!({
         "anomalies": all_anomalies,
         "anomaly_count": all_anomalies.len(),
         "analyzed_vms": vm_names.len(),
+        "failed_vms": failed_vms,
+        "failed_count": failed_vms.len(),
     })))
 }
 
@@ -313,7 +324,12 @@ async fn predict_anomalies(State(s): State<crate::AppState>) -> Result<Json<serd
         .list_vms(Some(&s.config.default_namespace))
         .await
         .unwrap_or_default();
-    let vm_name = vms.first().map(|v| v.name.as_str()).unwrap_or("unknown");
+    if vms.is_empty() {
+        return Err(AppError::ValidationError(
+            "No VMs found to predict anomalies for".to_string(),
+        ));
+    }
+    let vm_name = vms[0].name.as_str();
     tracing::debug!("Predicting anomalies for VM: {}", vm_name);
     let predictions = s
         .ai_state

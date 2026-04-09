@@ -71,12 +71,12 @@ export default function NlpTab({
             value={nlpPrompt}
             onChange={(e) => setNlpPrompt(e.target.value)}
             placeholder='Try: "Create an Ubuntu 22.04 VM with 8GB RAM and 4 cores named web-server"'
-            className="flex-1 px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:ring-2 focus:ring-purple-500 focus:border-transparent focus:outline-none"
+            className="flex-1 px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white placeholder-slate-400 focus:ring-2 focus:ring-primary-500/50 focus:border-transparent focus:outline-none"
           />
           <button
             type="submit"
             disabled={loading}
-            className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50"
+            className="px-6 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50"
           >
             {loading ? "Processing..." : "Parse"}
           </button>
@@ -84,10 +84,10 @@ export default function NlpTab({
       </form>
 
       {nlpResponse && (
-        <div className="border border-purple-500/50 rounded-lg p-6 bg-purple-500/10">
+        <div className="border border-primary-500/50 rounded-lg p-6 bg-primary-500/10">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-bold text-lg text-white">AI Understanding</h3>
-            <span className="px-3 py-1 bg-purple-600 text-white text-sm rounded-full">
+            <span className="px-3 py-1 bg-primary-500 text-white text-sm rounded-full">
               {nlpResponse.confidence.toFixed(0)}% confidence
             </span>
           </div>
@@ -102,7 +102,7 @@ export default function NlpTab({
               <p className="text-sm font-medium text-slate-300 mb-1">
                 Parsed Specifications:
               </p>
-              <div className="bg-slate-700/50 rounded p-3 space-y-1">
+              <div className="bg-surface-50 rounded p-3 space-y-1">
                 {nlpResponse.parsed_request.name && (
                   <p className="text-slate-300">
                     <span className="font-medium text-white">Name:</span>{" "}
@@ -132,7 +132,7 @@ export default function NlpTab({
 
             {nlpResponse.warnings.length > 0 && (
               <div>
-                <p className="text-sm font-medium text-yellow-400 mb-1">
+                <p className="text-sm font-medium text-warning mb-1">
                   Warnings:
                 </p>
                 <ul className="list-disc list-inside text-slate-300">
@@ -147,7 +147,7 @@ export default function NlpTab({
               <p className="text-sm font-medium text-slate-300 mb-1">
                 Suggested Command:
               </p>
-              <code className="block bg-slate-900 text-green-400 p-3 rounded text-sm overflow-x-auto">
+              <code className="block bg-surface-300 text-success p-3 rounded text-sm overflow-x-auto">
                 {nlpResponse.suggested_command}
               </code>
             </div>
@@ -156,7 +156,7 @@ export default function NlpTab({
               <button
                 onClick={handleCreateVm}
                 disabled={creating}
-                className="flex items-center gap-2 px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 font-medium"
+                className="flex items-center gap-2 px-6 py-2 bg-success text-white rounded-lg hover:bg-success/80 disabled:opacity-50 font-medium"
               >
                 <Sparkles className="h-4 w-4" />
                 {creating ? "Creating VM..." : "Create VM from AI Spec"}

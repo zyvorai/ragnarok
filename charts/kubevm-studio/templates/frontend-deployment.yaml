@@ -20,6 +20,7 @@ spec:
         {{- include "kubevm-studio.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: frontend
     spec:
+      serviceAccountName: {{ include "kubevm-studio.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.security.podSecurityContext | nindent 8 }}
       containers:
@@ -48,12 +49,16 @@ spec:
             port: http
           initialDelaySeconds: 5
           periodSeconds: 10
+          failureThreshold: 3
+          timeoutSeconds: 5
         readinessProbe:
           httpGet:
             path: /
             port: http
           initialDelaySeconds: 3
           periodSeconds: 5
+          failureThreshold: 3
+          timeoutSeconds: 5
         resources:
           {{- toYaml .Values.frontend.resources | nindent 10 }}
       volumes:

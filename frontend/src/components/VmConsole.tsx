@@ -72,8 +72,14 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
       }
     }
 
-    // Pass token as query parameter — browsers cannot set Authorization headers on WebSocket upgrades.
-    // The backend auth middleware accepts `token` query param as a fallback.
+    // SECURITY NOTE: Passing the auth token as a query parameter exposes it in server
+    // access logs, proxy logs, and browser history.  The WebSocket API does not support
+    // custom headers, so the alternatives are:
+    //   1. Use a subprotocol-based approach: new WebSocket(url, ['base64url.bearer.authorization.' + btoa(token)])
+    //   2. Exchange the long-lived token for a short-lived ticket via a dedicated endpoint.
+    // KubeVirt's VNC/serial proxy currently requires the query-param approach, so we keep
+    // it here but ensure the token value comes from the persisted auth state (not raw user
+    // input) and is always URL-encoded.
     const wsUrl = `${wsBase}/api/v1/vms/${encodeURIComponent(vmId)}/console?type=serial${token ? `&token=${encodeURIComponent(token)}` : ""}`;
 
     const ws = new WebSocket(wsUrl);
@@ -145,12 +151,12 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
   }, []);
 
   return (
-    <div className="bg-slate-800 rounded-lg border border-slate-700 overflow-hidden">
-      <div className="bg-slate-700/50 px-4 py-2 flex items-center justify-between border-b border-slate-600">
+    <div className="bg-surface-100 rounded-lg border border-primary-700/20 overflow-hidden">
+      <div className="bg-surface-50 px-4 py-2 flex items-center justify-between border-b border-primary-700/20">
         <div className="flex items-center gap-2">
           <span className="text-white font-medium">Console</span>
           <span
-            className={`h-2 w-2 rounded-full ${connected ? "bg-green-500" : "bg-red-500"}`}
+            className={`h-2 w-2 rounded-full ${connected ? "bg-success" : "bg-danger"}`}
             aria-label={connected ? "Connected" : "Disconnected"}
           />
           <span className="text-xs text-slate-400">
@@ -159,14 +165,14 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
         </div>
         <div className="flex items-center gap-2">
           {error && (
-            <span className="text-xs text-red-400" role="alert">
+            <span className="text-xs text-danger" role="alert">
               {error}
             </span>
           )}
           {!connected && (
             <button
               onClick={handleReconnect}
-              className="px-3 py-1 text-xs bg-slate-600 text-white rounded hover:bg-slate-500 transition-colors"
+              className="px-3 py-1 text-xs bg-surface-50 text-white rounded hover:bg-surface-50 transition-colors"
             >
               Reconnect
             </button>

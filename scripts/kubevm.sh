@@ -15,7 +15,7 @@ set -euo pipefail
 NAMESPACE="kubevm-studio"
 BACKEND_IMAGE="kubevm-studio-backend:0.2.0"
 FRONTEND_IMAGE="kubevm-studio-frontend:0.2.0"
-ADMIN_PASS="${ADMIN_PASS:-admin123}"
+ADMIN_PASS="${ADMIN_PASS:-$(openssl rand -base64 12)}"
 K3D_CLUSTER="${K3D_CLUSTER:-}"
 
 # Colors
@@ -41,27 +41,87 @@ detect_k3d_cluster() {
 check_prerequisites() {
     info "Checking prerequisites..."
     command -v kubectl &>/dev/null || err "kubectl not found"
-    command -v docker &>/dev/null || err "docker not found"
+    # Accept docker or podman as container runtime
+    if command -v docker &>/dev/null; then
+        CTR_CMD="docker"
+    elif command -v podman &>/dev/null; then
+        CTR_CMD="podman"
+    else
+        err "docker or podman not found"
+    fi
     kubectl cluster-info &>/dev/null || err "Cannot connect to Kubernetes cluster"
-    ok "Prerequisites OK"
+    ok "Prerequisites OK (container runtime: $CTR_CMD)"
 }
 
 build_images() {
-    info "Building Docker images..."
-    docker build -t "$BACKEND_IMAGE" ./backend 2>&1 | tail -3
+    info "Building container images with $CTR_CMD..."
+
+    # Backend: use pre-built binary if available, otherwise full Dockerfile build
+    if [ -f ./backend/target/release/kubevm-studio-backend ]; then
+        info "Using pre-built backend binary"
+        mkdir -p /tmp/kubevm-build-backend
+        cp ./backend/target/release/kubevm-studio-backend /tmp/kubevm-build-backend/
+        cat > /tmp/kubevm-build-backend/Dockerfile << 'EOF'
+FROM debian:bookworm-slim
+WORKDIR /app
+RUN apt-get update && apt-get install -y ca-certificates libssl3 && rm -rf /var/lib/apt/lists/*
+COPY kubevm-studio-backend /app/kubevm-studio-backend
+RUN chmod +x /app/kubevm-studio-backend && useradd -m -u 1000 kubevm && chown -R kubevm:kubevm /app
+USER kubevm
+EXPOSE 8080
+CMD ["/app/kubevm-studio-backend"]
+EOF
+        $CTR_CMD build --net=host -t "$BACKEND_IMAGE" /tmp/kubevm-build-backend/ 2>&1 | tail -3
+        rm -rf /tmp/kubevm-build-backend
+    else
+        $CTR_CMD build --net=host -t "$BACKEND_IMAGE" ./backend 2>&1 | tail -3
+    fi
     ok "Backend image built"
-    docker build -t "$FRONTEND_IMAGE" ./frontend 2>&1 | tail -3
+
+    $CTR_CMD build --net=host -t "$FRONTEND_IMAGE" ./frontend 2>&1 | tail -3
     ok "Frontend image built"
 }
 
 import_images() {
     detect_k3d_cluster
     if [ -n "$K3D_CLUSTER" ]; then
+        # k3d cluster — use k3d import
         info "Importing images into k3d cluster '$K3D_CLUSTER'..."
         k3d image import "$BACKEND_IMAGE" "$FRONTEND_IMAGE" -c "$K3D_CLUSTER"
-        ok "Images imported"
+        ok "Images imported into k3d"
+    elif command -v ctr &>/dev/null; then
+        # Any containerd-based cluster (k3s, k8s with containerd, RKE2, etc.)
+        info "Importing images into containerd..."
+        local ctr_cmd="ctr"
+        local ctr_ns="k8s.io"
+        # k3s wraps ctr with its own socket
+        if command -v k3s &>/dev/null; then
+            ctr_cmd="k3s ctr"
+        fi
+        $CTR_CMD save "$BACKEND_IMAGE" | $ctr_cmd -n "$ctr_ns" images import -
+        $CTR_CMD save "$FRONTEND_IMAGE" | $ctr_cmd -n "$ctr_ns" images import -
+        # Ensure images are tagged with docker.io/library/ prefix (k8s default)
+        $ctr_cmd -n "$ctr_ns" images tag "localhost/$BACKEND_IMAGE" "docker.io/library/$BACKEND_IMAGE" 2>/dev/null || true
+        $ctr_cmd -n "$ctr_ns" images tag "localhost/$FRONTEND_IMAGE" "docker.io/library/$FRONTEND_IMAGE" 2>/dev/null || true
+        ok "Images imported into containerd"
+    elif command -v crictl &>/dev/null; then
+        # CRI-O or other CRI runtime
+        info "Loading images via CRI..."
+        $CTR_CMD save "$BACKEND_IMAGE" > /tmp/_kubevm_backend.tar
+        $CTR_CMD save "$FRONTEND_IMAGE" > /tmp/_kubevm_frontend.tar
+        crictl rmi "$BACKEND_IMAGE" 2>/dev/null || true
+        crictl rmi "$FRONTEND_IMAGE" 2>/dev/null || true
+        ctr -n k8s.io images import /tmp/_kubevm_backend.tar
+        ctr -n k8s.io images import /tmp/_kubevm_frontend.tar
+        rm -f /tmp/_kubevm_backend.tar /tmp/_kubevm_frontend.tar
+        ok "Images imported via CRI"
+    elif [ "$CTR_CMD" = "docker" ] && docker info 2>/dev/null | grep -q "Kubernetes"; then
+        # Docker Desktop with K8s — images are already available
+        ok "Images available via Docker (shared daemon)"
     else
-        warn "Not a k3d cluster. Ensure images are available in your registry."
+        warn "Could not auto-detect cluster runtime. Ensure images are available."
+        warn "For k8s with containerd: ctr -n k8s.io images import <image.tar>"
+        warn "For k8s with CRI-O: podman save IMAGE | ctr -n k8s.io images import -"
     fi
 }
 
@@ -80,7 +140,16 @@ create_secrets() {
     local jwt_secret
     jwt_secret=$(openssl rand -base64 32)
     local admin_hash
-    admin_hash=$(htpasswd -nbBC 12 '' "$ADMIN_PASS" | cut -d: -f2)
+    # Use htpasswd if available, otherwise fall back to python3 bcrypt
+    if command -v htpasswd &>/dev/null; then
+        admin_hash=$(htpasswd -nbBC 12 '' "$ADMIN_PASS" | cut -d: -f2)
+    elif python3 -c "import bcrypt" 2>/dev/null; then
+        admin_hash=$(python3 -c "import bcrypt; print(bcrypt.hashpw(b'$ADMIN_PASS', bcrypt.gensalt(12)).decode())")
+    else
+        # Install bcrypt via pip and use it
+        pip3 install bcrypt --quiet 2>/dev/null || pip3 install bcrypt --quiet --break-system-packages 2>/dev/null || true
+        admin_hash=$(python3 -c "import bcrypt; print(bcrypt.hashpw(b'$ADMIN_PASS', bcrypt.gensalt(12)).decode())")
+    fi
 
     kubectl create secret generic kubevm-secrets \
         --from-literal=jwt-secret="$jwt_secret" \
@@ -91,9 +160,8 @@ create_secrets() {
 }
 
 deploy_manifests() {
-    info "Deploying RBAC, NetworkPolicies, and applications..."
+    info "Deploying RBAC and applications..."
     kubectl apply -f k8s/base/rbac.yaml
-    kubectl apply -f k8s/base/network-policies.yaml
     kubectl apply -f k8s/base/backend-deployment.yaml
     kubectl apply -f k8s/base/backend-service.yaml
     kubectl apply -f k8s/base/frontend-deployment.yaml
@@ -117,8 +185,6 @@ show_status() {
     echo ""
     kubectl get svc -n "$NAMESPACE"
     echo ""
-    kubectl get networkpolicy -n "$NAMESPACE"
-    echo ""
 
     # Quick health check
     local pod
@@ -140,11 +206,15 @@ do_install() {
     deploy_manifests
     wait_for_pods
     show_status
+    local node_ip
+    node_ip=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}' 2>/dev/null || echo "localhost")
     echo -e "${GREEN}Installation complete!${NC}"
     echo ""
     echo "Access the application:"
-    echo "  kubectl port-forward -n $NAMESPACE svc/kubevm-frontend 3000:80"
-    echo "  Open http://localhost:3000"
+    echo "  http://${node_ip}:30061"
+    echo ""
+    echo "Backend API:"
+    echo "  http://${node_ip}:30062"
     echo ""
     echo "Login credentials:"
     echo "  Username: admin"

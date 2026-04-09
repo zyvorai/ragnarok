@@ -8,6 +8,7 @@ metadata:
     nginx.ingress.kubernetes.io/proxy-body-size: "0"
     nginx.ingress.kubernetes.io/websocket-services: "kubevm-backend"
 spec:
+  # IMPORTANT: Replace kubevm.example.com with your actual domain before deploying to production
   ingressClassName: nginx
   tls:
   - hosts:

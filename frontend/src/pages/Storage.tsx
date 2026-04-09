@@ -60,14 +60,14 @@ export default function Storage() {
         <div className="flex items-center gap-3">
           <button
             onClick={fetchVolumes}
-            className="px-4 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-600 transition-colors"
+            className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-50 transition-colors"
             aria-label="Refresh volumes"
           >
             <RefreshCw className="h-4 w-4" />
           </button>
           <button
             onClick={() => setShowCreate(!showCreate)}
-            className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
           >
             <Plus className="h-4 w-4" />
             Create Volume
@@ -78,7 +78,7 @@ export default function Storage() {
       {error && <ErrorAlert message={error} />}
 
       {showCreate && (
-        <div className="bg-slate-800 rounded-lg p-6 border border-slate-700 mb-6">
+        <div className="bg-surface-100 rounded-lg p-6 border border-primary-700/20 mb-6">
           <h3 className="text-lg font-semibold text-white mb-4">
             Create Volume
           </h3>
@@ -94,7 +94,7 @@ export default function Storage() {
                 onChange={(e) =>
                   setNewVolume({ ...newVolume, name: e.target.value })
                 }
-                className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
                 placeholder="my-volume"
                 required
               />
@@ -110,7 +110,7 @@ export default function Storage() {
                   onChange={(e) =>
                     setNewVolume({ ...newVolume, size: e.target.value })
                   }
-                  className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white"
+                  className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white"
                 >
                   <option value="1Gi">1 GB</option>
                   <option value="5Gi">5 GB</option>
@@ -133,7 +133,7 @@ export default function Storage() {
                       storage_class: e.target.value,
                     })
                   }
-                  className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white"
+                  className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white"
                 >
                   <option value="standard">Standard</option>
                   <option value="fast">Fast (SSD)</option>
@@ -144,14 +144,14 @@ export default function Storage() {
             <div className="flex gap-3">
               <button
                 type="submit"
-                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+                className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
               >
                 Create
               </button>
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
-                className="px-4 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-600 transition-colors"
+                className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-50 transition-colors"
               >
                 Cancel
               </button>
@@ -161,21 +161,21 @@ export default function Storage() {
       )}
 
       {volumes.length === 0 ? (
-        <div className="bg-slate-800 rounded-lg p-12 border border-slate-700 text-center">
+        <div className="bg-surface-100 rounded-lg p-12 border border-primary-700/20 text-center">
           <p className="text-slate-400 text-lg mb-4">
             No storage volumes found
           </p>
           <button
             onClick={() => setShowCreate(true)}
-            className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+            className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
           >
             Create your first volume
           </button>
         </div>
       ) : (
-        <div className="bg-slate-800 rounded-lg border border-slate-700 overflow-hidden">
+        <div className="bg-surface-100 rounded-lg border border-primary-700/20 overflow-hidden">
           <table className="w-full">
-            <thead className="bg-slate-700/50">
+            <thead className="bg-surface-50">
               <tr>
                 <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
                   Name
@@ -194,11 +194,11 @@ export default function Storage() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-700">
+            <tbody className="divide-y divide-primary-700/20">
               {volumes.map((vol) => (
                 <tr
                   key={`${vol.namespace}/${vol.name}`}
-                  className="hover:bg-slate-700/30 transition-colors"
+                  className="hover:bg-surface-50/30 transition-colors"
                 >
                   <td className="px-6 py-4 text-white font-medium">
                     {vol.name}

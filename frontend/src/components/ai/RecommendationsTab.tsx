@@ -21,7 +21,7 @@ export default function RecommendationsTab({
 
       {recommendations.length === 0 ? (
         <div className="text-center py-12">
-          <CheckCircle className="h-16 w-16 text-green-400 mx-auto mb-4" />
+          <CheckCircle className="h-16 w-16 text-success mx-auto mb-4" />
           <p className="text-lg font-medium text-white mb-2">
             Resources Optimized
           </p>
@@ -32,7 +32,7 @@ export default function RecommendationsTab({
           {recommendations.map((rec) => (
             <div
               key={`${rec.vm_name}-${rec.recommended_cpu}-${rec.recommended_memory}`}
-              className="border border-blue-500/50 rounded-lg p-6 bg-blue-500/10"
+              className="border border-info/50 rounded-lg p-6 bg-info/10"
             >
               <div className="flex items-start justify-between mb-4">
                 <div>
@@ -41,7 +41,7 @@ export default function RecommendationsTab({
                     Resource optimization opportunity
                   </p>
                 </div>
-                <span className="px-3 py-1 bg-blue-600 text-white rounded-full text-sm font-medium">
+                <span className="px-3 py-1 bg-info text-white rounded-full text-sm font-medium">
                   {rec.confidence.toFixed(0)}% confidence
                 </span>
               </div>
@@ -51,7 +51,7 @@ export default function RecommendationsTab({
                   <p className="text-sm font-medium text-slate-300 mb-2">
                     Current Allocation
                   </p>
-                  <div className="bg-slate-700/50 rounded p-3">
+                  <div className="bg-surface-50 rounded p-3">
                     <p className="text-slate-300">CPU: {rec.current_cpu} cores</p>
                     <p className="text-slate-300">Memory: {rec.current_memory}</p>
                   </div>
@@ -60,18 +60,18 @@ export default function RecommendationsTab({
                   <p className="text-sm font-medium text-slate-300 mb-2">
                     Recommended Allocation
                   </p>
-                  <div className="bg-slate-700/50 rounded p-3">
-                    <p className="text-green-400 font-medium">
+                  <div className="bg-surface-50 rounded p-3">
+                    <p className="text-success font-medium">
                       CPU: {rec.recommended_cpu} cores
                     </p>
-                    <p className="text-green-400 font-medium">
+                    <p className="text-success font-medium">
                       Memory: {rec.recommended_memory}
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="bg-slate-700/50 rounded p-3 mb-4">
+              <div className="bg-surface-50 rounded p-3 mb-4">
                 <p className="text-sm font-medium text-slate-300 mb-1">
                   AI Reasoning:
                 </p>
@@ -81,13 +81,13 @@ export default function RecommendationsTab({
               <div className="flex items-center justify-between">
                 <p className="text-sm text-slate-300">
                   Potential savings:{" "}
-                  <span className="font-bold text-green-400">
+                  <span className="font-bold text-success">
                     ${rec.potential_savings.toFixed(2)}/month
                   </span>
                 </p>
                 <button
                   onClick={() => onApply(rec)}
-                  className="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 text-sm"
+                  className="px-4 py-2 bg-primary-500 text-white rounded hover:bg-primary-600 text-sm"
                 >
                   Apply Recommendation
                 </button>

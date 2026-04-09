@@ -39,12 +39,19 @@ impl LoginRateLimiter {
         let now = Instant::now();
         let window = std::time::Duration::from_secs(self.window_secs);
 
-        // Periodic cleanup: remove all expired entries when map grows too large
-        if attempts.len() > MAX_TRACKED_IPS {
+        // Cleanup expired entries when map approaches capacity to prevent memory exhaustion
+        if attempts.len() >= MAX_TRACKED_IPS / 2 {
             attempts.retain(|_, entries| {
                 entries.retain(|t| now.duration_since(*t) < window);
                 !entries.is_empty()
             });
+            // If still over limit after cleanup, reject to prevent memory exhaustion
+            if attempts.len() >= MAX_TRACKED_IPS {
+                tracing::warn!("Rate limiter tracking {} IPs, at capacity", attempts.len());
+                return Err(AppError::TooManyRequests(
+                    "Server under high load. Please try again later.".to_string(),
+                ));
+            }
         }
 
         let entry = attempts.entry(key.to_string()).or_default();

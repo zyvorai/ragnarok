@@ -125,7 +125,7 @@ export default function AiDashboard() {
       {/* Header */}
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
-          <Brain className="h-10 w-10 text-purple-400" />
+          <Brain className="h-10 w-10 text-primary-400" />
           <h1 className="text-3xl font-bold text-white">
             AI Intelligence Center
           </h1>
@@ -138,7 +138,7 @@ export default function AiDashboard() {
 
       {success && (
         <div
-          className="mb-6 p-4 bg-green-500/10 border border-green-500 rounded-lg text-green-400"
+          className="mb-6 p-4 bg-success/10 border border-success rounded-lg text-success"
           role="status"
         >
           {success}
@@ -159,32 +159,32 @@ export default function AiDashboard() {
           label="Monthly Cost"
           value={`$${costReport?.total_monthly_cost.toFixed(2) || "0.00"}`}
           sub="Current infrastructure cost"
-          icon={<DollarSign className="h-5 w-5 text-green-400" />}
+          icon={<DollarSign className="h-5 w-5 text-success" />}
         />
         <StatCard
           label="AI Savings"
           value={`$${costReport?.total_potential_savings.toFixed(2) || "0.00"}`}
           sub="Identified by cost optimizer"
-          icon={<TrendingUp className="h-5 w-5 text-blue-400" />}
-          valueColor="text-green-400"
+          icon={<TrendingUp className="h-5 w-5 text-info" />}
+          valueColor="text-success"
         />
         <StatCard
           label="Anomalies"
           value={String(anomalies.length)}
           sub="Detected issues"
-          icon={<AlertTriangle className="h-5 w-5 text-yellow-400" />}
+          icon={<AlertTriangle className="h-5 w-5 text-warning" />}
         />
         <StatCard
           label="Recommendations"
           value={String(recommendations.length)}
           sub="Optimization opportunities"
-          icon={<Sparkles className="h-5 w-5 text-purple-400" />}
+          icon={<Sparkles className="h-5 w-5 text-primary-400" />}
         />
       </div>
 
       {/* Tabs */}
-      <div className="bg-slate-800 rounded-lg border border-slate-700 mb-6">
-        <div className="border-b border-slate-700">
+      <div className="bg-surface-100 rounded-lg border border-primary-700/20 mb-6">
+        <div className="border-b border-primary-700/20">
           <nav className="flex -mb-px" role="tablist">
             {tabs.map((tab) => (
               <button
@@ -196,8 +196,8 @@ export default function AiDashboard() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-2 px-6 py-4 text-sm font-medium border-b-2 ${
                   activeTab === tab.id
-                    ? "border-purple-400 text-purple-400"
-                    : "border-transparent text-slate-400 hover:text-white hover:border-slate-600"
+                    ? "border-primary-400 text-primary-400"
+                    : "border-transparent text-slate-400 hover:text-white hover:border-primary-700/20"
                 }`}
               >
                 <tab.icon className="h-4 w-4" />
@@ -209,7 +209,7 @@ export default function AiDashboard() {
       </div>
 
       {/* Tab Content */}
-      <div className="bg-slate-800 rounded-lg border border-slate-700 p-6" role="tabpanel" id={`ai-panel-${activeTab}`} aria-labelledby={`ai-tab-${activeTab}`}>
+      <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-6" role="tabpanel" id={`ai-panel-${activeTab}`} aria-labelledby={`ai-tab-${activeTab}`}>
         {insightsLoading && activeTab !== "nlp" ? (
           <p className="text-slate-400 text-center py-8">Loading AI insights...</p>
         ) : (
@@ -264,7 +264,7 @@ function StatCard({
   valueColor?: string;
 }) {
   return (
-    <div className="bg-slate-800 rounded-lg border border-slate-700 p-6">
+    <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-6">
       <div className="flex items-center justify-between mb-2">
         <h3 className="text-sm font-medium text-slate-400">{label}</h3>
         {icon}

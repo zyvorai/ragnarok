@@ -15,6 +15,7 @@ spec:
       labels:
         app: kubevm-frontend
     spec:
+      serviceAccountName: kubevm-studio
       securityContext:
         runAsNonRoot: true
         runAsUser: 1001
@@ -48,12 +49,16 @@ spec:
             port: 8080
           initialDelaySeconds: 5
           periodSeconds: 10
+          failureThreshold: 3
+          timeoutSeconds: 5
         readinessProbe:
           httpGet:
             path: /
             port: 8080
           initialDelaySeconds: 3
           periodSeconds: 5
+          failureThreshold: 3
+          timeoutSeconds: 5
         resources:
           requests:
             cpu: 50m

@@ -199,10 +199,17 @@ impl AuthService {
             ));
         }
 
+        // Look up the original user record to preserve email
+        let users = self.users.read().await;
+        let email = users
+            .get(&claims.username)
+            .map(|rec| rec.email.clone())
+            .unwrap_or_else(|| format!("{}@kubevm-studio.local", claims.username));
+
         let user = User {
             id: claims.sub.clone(),
             username: claims.username.clone(),
-            email: format!("{}@kubevm-studio.local", claims.username),
+            email,
             role: match claims.role.as_str() {
                 "Admin" => Role::Admin,
                 "Developer" => Role::Developer,

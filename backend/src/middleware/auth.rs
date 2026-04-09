@@ -22,11 +22,52 @@ fn extract_token(req: &Request) -> Option<String> {
             return Some(token.to_string());
         }
     }
-    // Fallback: query parameter (for WebSocket upgrade requests)
+    // Fallback: query parameter (for WebSocket upgrade requests).
+    // Parse properly to handle URL-encoded token values.
     req.uri()
         .query()
-        .and_then(|q| q.split('&').find_map(|pair| pair.strip_prefix("token=")))
-        .map(|t| t.to_string())
+        .and_then(|q| {
+            q.split('&')
+                .find_map(|pair| {
+                    let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
+                    if key == "token" {
+                        // Decode percent-encoded characters (e.g., %2B -> +)
+                        Some(percent_decode(value))
+                    } else {
+                        None
+                    }
+                })
+        })
+}
+
+/// Decode percent-encoded query parameter values.
+/// Invalid or truncated percent sequences (e.g., `%`, `%2`, `%ZZ`) are preserved as-is.
+fn percent_decode(input: &str) -> String {
+    let mut result = Vec::with_capacity(input.len());
+    let bytes = input.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            if i + 2 < bytes.len() {
+                if let Ok(byte) = u8::from_str_radix(&input[i + 1..i + 3], 16) {
+                    result.push(byte);
+                    i += 3;
+                    continue;
+                }
+            }
+            // Invalid/truncated sequence — preserve the '%' literally
+            result.push(b'%');
+            i += 1;
+            continue;
+        } else if bytes[i] == b'+' {
+            result.push(b' ');
+            i += 1;
+            continue;
+        }
+        result.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&result).into_owned()
 }
 
 /// Authentication middleware for protected routes.

@@ -3,7 +3,7 @@
 
 set -e
 
-VERSION="${VERSION:-latest}"
+VERSION="${VERSION:-0.2.0}"
 IMAGE_NAME="${IMAGE_NAME:-kubevm-studio}"
 REGISTRY="${REGISTRY:-}"
 

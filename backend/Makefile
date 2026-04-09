@@ -157,8 +157,8 @@ release: clean build-release test ## Build release version with tests
 	@echo "$(GREEN)✓ Release build complete$(NC)"
 	@ls -lh target/release/$(BINARY_NAME)
 
-install: build-release ## Install binary to /usr/local/bin
-	@echo "$(BLUE)Installing to /usr/local/bin...$(NC)"
+install: build-release ## Install binary to /usr/local/bin (requires sudo)
+	@echo "$(BLUE)Installing to /usr/local/bin (requires sudo)...$(NC)"
 	@sudo cp target/release/$(BINARY_NAME) /usr/local/bin/
 	@sudo chmod +x /usr/local/bin/$(BINARY_NAME)
 	@echo "$(GREEN)✓ Installed: /usr/local/bin/$(BINARY_NAME)$(NC)"

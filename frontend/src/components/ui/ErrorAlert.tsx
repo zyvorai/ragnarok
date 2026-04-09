@@ -7,7 +7,7 @@ interface ErrorAlertProps {
 export default function ErrorAlert({ message, onDismiss, className = "mb-4 p-4" }: ErrorAlertProps) {
   return (
     <div
-      className={`bg-red-500/10 border border-red-500 rounded text-red-400 ${className}`}
+      className={`bg-danger/10 border border-danger rounded text-danger ${className}`}
       role="alert"
     >
       {message}

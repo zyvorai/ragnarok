@@ -4,7 +4,7 @@
 set -e
 
 NAMESPACE="${NAMESPACE:-kubevm-studio}"
-IMAGE="${IMAGE:-kubevm-studio:latest}"
+IMAGE="${IMAGE:-kubevm-studio:0.2.0}"
 REPLICAS="${REPLICAS:-3}"
 JWT_SECRET="${JWT_SECRET:-}"
 
@@ -102,7 +102,7 @@ metadata:
   namespace: $NAMESPACE
 type: Opaque
 stringData:
-  jwt-secret: "$JWT_SECRET"
+  jwt-secret: "${JWT_SECRET}"
 
 ---
 apiVersion: apps/v1

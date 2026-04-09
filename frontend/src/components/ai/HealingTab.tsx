@@ -33,19 +33,19 @@ export default function HealingTab() {
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-        <div className="border border-green-500/50 rounded-lg p-6 bg-green-500/10">
+        <div className="border border-success/50 rounded-lg p-6 bg-success/10">
           <h3 className="font-bold mb-2 text-slate-300">Success Rate</h3>
-          <p className="text-3xl font-bold text-green-400">91%</p>
+          <p className="text-3xl font-bold text-success">91%</p>
           <p className="text-sm text-slate-400 mt-1">Issues auto-resolved</p>
         </div>
-        <div className="border border-blue-500/50 rounded-lg p-6 bg-blue-500/10">
+        <div className="border border-info/50 rounded-lg p-6 bg-info/10">
           <h3 className="font-bold mb-2 text-slate-300">Response Time</h3>
-          <p className="text-3xl font-bold text-blue-400">&lt;500ms</p>
+          <p className="text-3xl font-bold text-info">&lt;500ms</p>
           <p className="text-sm text-slate-400 mt-1">Detection to action</p>
         </div>
-        <div className="border border-purple-500/50 rounded-lg p-6 bg-purple-500/10">
+        <div className="border border-primary-500/50 rounded-lg p-6 bg-primary-500/10">
           <h3 className="font-bold mb-2 text-slate-300">Downtime Reduction</h3>
-          <p className="text-3xl font-bold text-purple-400">91%</p>
+          <p className="text-3xl font-bold text-primary-400">91%</p>
           <p className="text-sm text-slate-400 mt-1">Compared to manual</p>
         </div>
       </div>
@@ -53,9 +53,9 @@ export default function HealingTab() {
       <div className="space-y-4">
         <h3 className="font-bold text-lg text-white">Healing Capabilities</h3>
         {capabilities.map((cap) => (
-          <div key={cap.title} className="border border-slate-600 rounded-lg p-4">
+          <div key={cap.title} className="border border-primary-700/20 rounded-lg p-4">
             <div className="flex items-start gap-3">
-              <CheckCircle className="h-5 w-5 text-green-400 flex-shrink-0 mt-0.5" />
+              <CheckCircle className="h-5 w-5 text-success flex-shrink-0 mt-0.5" />
               <div>
                 <p className="font-medium text-white">{cap.title}</p>
                 <p className="text-sm text-slate-400">{cap.description}</p>

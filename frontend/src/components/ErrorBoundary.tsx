@@ -26,8 +26,8 @@ export default class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-900 flex items-center justify-center p-8">
-          <div className="bg-slate-800 rounded-lg p-8 border border-red-500 max-w-lg w-full text-center">
+        <div className="min-h-screen bg-surface-300 flex items-center justify-center p-8">
+          <div className="bg-surface-100 rounded-lg p-8 border border-danger max-w-lg w-full text-center">
             <h2 className="text-2xl font-bold text-white mb-4">
               Something went wrong
             </h2>
@@ -37,7 +37,7 @@ export default class ErrorBoundary extends Component<Props, State> {
             <div className="flex gap-3 justify-center">
               <button
                 onClick={() => this.setState({ hasError: false, error: null })}
-                className="px-6 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-600 transition-colors"
+                className="px-6 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-50 transition-colors"
               >
                 Try Again
               </button>
@@ -46,7 +46,7 @@ export default class ErrorBoundary extends Component<Props, State> {
                   this.setState({ hasError: false, error: null });
                   window.location.href = "/";
                 }}
-                className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+                className="px-6 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
               >
                 Return to Dashboard
               </button>

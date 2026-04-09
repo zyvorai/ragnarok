@@ -5,10 +5,10 @@ interface LoadingSpinnerProps {
   className?: string;
 }
 
-export default function LoadingSpinner({ message = "Loading...", className = "text-white" }: LoadingSpinnerProps) {
+export default function LoadingSpinner({ message = "Loading...", className = "text-slate-400" }: LoadingSpinnerProps) {
   return (
-    <div className={`flex items-center gap-2 ${className}`} role="status" aria-live="polite">
-      <RefreshCw className="h-5 w-5 animate-spin" />
+    <div className={`flex items-center gap-2 text-sm ${className}`} role="status" aria-live="polite">
+      <RefreshCw className="h-4 w-4 animate-spin text-primary-400" />
       {message}
     </div>
   );

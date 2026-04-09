@@ -24,11 +24,8 @@ spec:
   - Ingress
   - Egress
   ingress:
-  - from:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: ingress-nginx
-    ports:
+  # Allow NodePort and ingress controller traffic
+  - ports:
     - protocol: TCP
       port: 8080
   egress:
@@ -63,14 +60,8 @@ spec:
   - Ingress
   - Egress
   ingress:
-  - from:
-    - podSelector:
-        matchLabels:
-          app: kubevm-frontend
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: ingress-nginx
-    ports:
+  # Allow NodePort, frontend, and ingress controller traffic
+  - ports:
     - protocol: TCP
       port: 8080
   egress:
@@ -83,6 +74,9 @@ spec:
     - protocol: TCP
       port: 53
   # Kubernetes API server
+  # NOTE: Uses 0.0.0.0/0 because the K8s API server IP varies by cluster.
+  # For tighter security, replace with your cluster's API server CIDR
+  # (e.g., kubectl get endpoints kubernetes -o jsonpath='{.subsets[0].addresses[0].ip}')
   - to:
     - ipBlock:
         cidr: 0.0.0.0/0

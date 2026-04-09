@@ -39,7 +39,7 @@ export default function Networks() {
         <h2 className="text-3xl font-bold text-white">Networks</h2>
         <button
           onClick={fetchNetworks}
-          className="px-4 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-600 transition-colors"
+          className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-50 transition-colors"
           aria-label="Refresh networks"
         >
           <RefreshCw className="h-4 w-4" />
@@ -49,7 +49,7 @@ export default function Networks() {
       {error && <ErrorAlert message={error} />}
 
       {networks.length === 0 ? (
-        <div className="bg-slate-800 rounded-lg p-12 border border-slate-700 text-center">
+        <div className="bg-surface-100 rounded-lg p-12 border border-primary-700/20 text-center">
           <p className="text-slate-400 text-lg">No networks found</p>
         </div>
       ) : (
@@ -57,7 +57,7 @@ export default function Networks() {
           {networks.map((network) => (
             <div
               key={`${network.namespace}/${network.name}`}
-              className="bg-slate-800 rounded-lg p-6 border border-slate-700"
+              className="bg-surface-100 rounded-lg p-6 border border-primary-700/20"
             >
               <h3 className="text-lg font-semibold text-white mb-2">
                 {network.name}

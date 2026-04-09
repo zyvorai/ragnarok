@@ -6,7 +6,7 @@ interface VmStorageTabProps {
 
 export default function VmStorageTab({ volumes }: VmStorageTabProps) {
   return (
-    <div className="bg-slate-800 rounded-lg p-6 border border-slate-700">
+    <div className="bg-surface-100 rounded-lg p-6 border border-primary-700/20">
       <h3 className="text-lg font-semibold text-white mb-4">Storage Volumes</h3>
       {volumes.length === 0 ? (
         <p className="text-slate-400">No volumes available</p>
@@ -15,7 +15,7 @@ export default function VmStorageTab({ volumes }: VmStorageTabProps) {
           {volumes.map((vol) => (
             <div
               key={`${vol.namespace}/${vol.name}`}
-              className="flex items-center justify-between p-3 bg-slate-700/50 rounded"
+              className="flex items-center justify-between p-3 bg-surface-50 rounded"
             >
               <div>
                 <p className="text-white font-medium">{vol.name}</p>

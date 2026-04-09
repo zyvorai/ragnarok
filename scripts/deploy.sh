@@ -34,19 +34,21 @@ kubectl apply -f k8s/base/network-policies.yaml
 if [ "$BUILD_IMAGES" = "true" ]; then
     echo "🏗️  Building Docker images..."
 
+    IMAGE_TAG="${IMAGE_TAG:-0.2.0}"
+
     # Backend
-    docker build -t kubevm-studio-backend:latest ./backend
+    docker build -t "kubevm-studio-backend:${IMAGE_TAG}" ./backend || { echo "Backend build failed"; exit 1; }
 
     # Frontend
-    docker build -t kubevm-studio-frontend:latest ./frontend
+    docker build -t "kubevm-studio-frontend:${IMAGE_TAG}" ./frontend || { echo "Frontend build failed"; exit 1; }
 
     # If using a registry, push images
     if [ -n "$DOCKER_REGISTRY" ]; then
-        docker tag kubevm-studio-backend:latest ${DOCKER_REGISTRY}/kubevm-studio-backend:latest
-        docker tag kubevm-studio-frontend:latest ${DOCKER_REGISTRY}/kubevm-studio-frontend:latest
+        docker tag "kubevm-studio-backend:${IMAGE_TAG}" "${DOCKER_REGISTRY}/kubevm-studio-backend:${IMAGE_TAG}"
+        docker tag "kubevm-studio-frontend:${IMAGE_TAG}" "${DOCKER_REGISTRY}/kubevm-studio-frontend:${IMAGE_TAG}"
 
-        docker push ${DOCKER_REGISTRY}/kubevm-studio-backend:latest
-        docker push ${DOCKER_REGISTRY}/kubevm-studio-frontend:latest
+        docker push "${DOCKER_REGISTRY}/kubevm-studio-backend:${IMAGE_TAG}"
+        docker push "${DOCKER_REGISTRY}/kubevm-studio-frontend:${IMAGE_TAG}"
     fi
 fi
 

@@ -121,9 +121,14 @@ async fn handle_console_socket(
         let _ = client_write.send(Message::Text(json.into())).await;
     }
 
-    // Proxy: client -> KubeVirt
+    // Proxy: client -> KubeVirt (with idle timeout)
+    let idle_timeout = std::time::Duration::from_secs(300); // 5 minute idle timeout
     let client_to_kube = async {
-        while let Some(msg) = client_read.next().await {
+        while let Some(msg) = tokio::time::timeout(idle_timeout, client_read.next()).await
+            .unwrap_or_else(|_| {
+                warn!("Client WebSocket idle timeout for {namespace}/{vm_name}");
+                None
+            }) {
             match msg {
                 Ok(Message::Text(text)) => {
                     // KubeVirt serial console expects binary frames with channel prefix
@@ -164,9 +169,13 @@ async fn handle_console_socket(
         }
     };
 
-    // Proxy: KubeVirt -> client
+    // Proxy: KubeVirt -> client (with idle timeout)
     let kube_to_client = async {
-        while let Some(msg) = kubevirt_read.next().await {
+        while let Some(msg) = tokio::time::timeout(idle_timeout, kubevirt_read.next()).await
+            .unwrap_or_else(|_| {
+                warn!("KubeVirt WebSocket idle timeout for {namespace}/{vm_name}");
+                None
+            }) {
             match msg {
                 Ok(tokio_tungstenite::tungstenite::Message::Binary(data)) => {
                     // KubeVirt prefixes data with channel byte (0=stdout, 1=stderr)

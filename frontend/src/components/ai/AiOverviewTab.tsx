@@ -14,10 +14,10 @@ const features = [
     description:
       "Create VMs using plain English. Just describe what you want and AI converts it to specifications.",
     stat: "85-95% accuracy",
-    borderColor: "border-purple-500/30",
-    bgColor: "bg-purple-500/10",
-    iconColor: "text-purple-400",
-    statColor: "text-purple-400",
+    borderColor: "border-primary-500/30",
+    bgColor: "bg-primary-500/10",
+    iconColor: "text-primary-400",
+    statColor: "text-primary-400",
   },
   {
     icon: Zap,
@@ -25,10 +25,10 @@ const features = [
     description:
       "ML-based analysis of usage patterns with intelligent CPU/memory optimization recommendations.",
     stat: "90% accuracy | 35% better utilization",
-    borderColor: "border-blue-500/30",
-    bgColor: "bg-blue-500/10",
-    iconColor: "text-blue-400",
-    statColor: "text-blue-400",
+    borderColor: "border-info/30",
+    bgColor: "bg-info/10",
+    iconColor: "text-info",
+    statColor: "text-info",
   },
   {
     icon: AlertTriangle,
@@ -36,10 +36,10 @@ const features = [
     description:
       "Proactive detection of CPU spikes, memory leaks, and performance issues before they cause problems.",
     stat: "88% accuracy | 2 hours early warning",
-    borderColor: "border-yellow-500/30",
-    bgColor: "bg-yellow-500/10",
-    iconColor: "text-yellow-400",
-    statColor: "text-yellow-400",
+    borderColor: "border-warning/30",
+    bgColor: "bg-warning/10",
+    iconColor: "text-warning",
+    statColor: "text-warning",
   },
   {
     icon: DollarSign,
@@ -47,10 +47,10 @@ const features = [
     description:
       "AI-driven cost analysis, waste detection, and savings recommendations with ROI calculation.",
     stat: "40% average cost reduction",
-    borderColor: "border-green-500/30",
-    bgColor: "bg-green-500/10",
-    iconColor: "text-green-400",
-    statColor: "text-green-400",
+    borderColor: "border-success/30",
+    bgColor: "bg-success/10",
+    iconColor: "text-success",
+    statColor: "text-success",
   },
   {
     icon: Shield,
@@ -58,10 +58,10 @@ const features = [
     description:
       "Self-healing infrastructure that automatically fixes crashes, OOM errors, and resource issues.",
     stat: "91% success rate | <500ms response",
-    borderColor: "border-red-500/30",
-    bgColor: "bg-red-500/10",
-    iconColor: "text-red-400",
-    statColor: "text-red-400",
+    borderColor: "border-danger/30",
+    bgColor: "bg-danger/10",
+    iconColor: "text-danger",
+    statColor: "text-danger",
   },
   {
     icon: TrendingUp,
@@ -69,10 +69,10 @@ const features = [
     description:
       "ML-powered forecasting that scales resources BEFORE traffic spikes occur using time series analysis.",
     stat: "87% accuracy | 24h ahead prediction",
-    borderColor: "border-indigo-500/30",
-    bgColor: "bg-indigo-500/10",
-    iconColor: "text-indigo-400",
-    statColor: "text-indigo-400",
+    borderColor: "border-primary-500/30",
+    bgColor: "bg-primary-500/10",
+    iconColor: "text-primary-400",
+    statColor: "text-primary-400",
   },
 ];
 
