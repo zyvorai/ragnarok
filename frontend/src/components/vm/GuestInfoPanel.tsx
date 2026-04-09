@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import {
   Monitor,
   HardDrive,
@@ -21,18 +21,6 @@ export default function GuestInfoPanel({ vmId }: GuestInfoPanelProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchGuestInfo = useCallback(async () => {
-    try {
-      setError(null);
-      const data = await getVmGuestInfo(vmId);
-      setInfo(data);
-    } catch {
-      setError("Failed to load guest agent information");
-    } finally {
-      setLoading(false);
-    }
-  }, [vmId]);
-
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -49,7 +37,7 @@ export default function GuestInfoPanel({ vmId }: GuestInfoPanelProps) {
     return () => {
       cancelled = true;
     };
-  }, [vmId, fetchGuestInfo]);
+  }, [vmId]);
 
   if (loading) return <LoadingSpinner message="Loading guest agent data..." />;
   if (error) return <ErrorAlert message={error} />;

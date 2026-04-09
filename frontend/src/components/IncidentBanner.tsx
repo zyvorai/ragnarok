@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, AlertCircle, X } from "lucide-react";
 import { getIncidents } from "@/services/api";
@@ -18,6 +18,10 @@ export default function IncidentBanner() {
       /* ignore */
     }
   }, []);
+
+  useEffect(() => {
+    fetchIncidents();
+  }, [fetchIncidents]);
 
   usePolling(fetchIncidents, 30000);
 

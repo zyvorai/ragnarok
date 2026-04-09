@@ -33,7 +33,7 @@ function formatEta(seconds: number): string {
 }
 
 export default function MigrationPanel({
-  vmId,
+  vmId: _vmId,
   vmName,
   onMigrationComplete,
 }: MigrationPanelProps) {
@@ -73,8 +73,7 @@ export default function MigrationPanel({
 
   useEffect(() => {
     fetchMigration();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vmId]);
+  }, [fetchMigration]);
 
   usePolling(fetchMigration, 3000, isActive);
 
@@ -93,9 +92,7 @@ export default function MigrationPanel({
 
   if (!migration) return null;
 
-  const currentPhaseIndex = migration.failed
-    ? MIGRATION_PHASES.indexOf(migration.phase)
-    : MIGRATION_PHASES.indexOf(migration.phase);
+  const currentPhaseIndex = MIGRATION_PHASES.indexOf(migration.phase);
 
   return (
     <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 mb-4">

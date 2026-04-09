@@ -33,7 +33,7 @@ const severityConfig = {
 export default function StateReasonBadge({ stateIntelligence, compact }: StateReasonBadgeProps) {
   if (!stateIntelligence) return null;
 
-  const config = severityConfig[stateIntelligence.severity];
+  const config = severityConfig[stateIntelligence.severity] || severityConfig.info;
   const Icon = config.icon;
 
   if (compact) {

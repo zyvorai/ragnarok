@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import {
   HardDrive,
   Database,
@@ -33,18 +33,6 @@ export default function StorageIntelligencePanel({ vmId }: StorageIntelligencePa
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchData = useCallback(async () => {
-    try {
-      setError(null);
-      const result = await getVmStorageIntelligence(vmId);
-      setData(result);
-    } catch {
-      setError("Failed to load storage intelligence");
-    } finally {
-      setLoading(false);
-    }
-  }, [vmId]);
-
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -61,7 +49,7 @@ export default function StorageIntelligencePanel({ vmId }: StorageIntelligencePa
     return () => {
       cancelled = true;
     };
-  }, [vmId, fetchData]);
+  }, [vmId]);
 
   if (loading) return <LoadingSpinner message="Analyzing storage..." />;
   if (error) return <ErrorAlert message={error} />;

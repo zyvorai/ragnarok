@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import {
   Network,
   Globe,
@@ -31,18 +31,6 @@ export default function NetworkDebugPanel({ vmId }: NetworkDebugPanelProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchNetworkDebug = useCallback(async () => {
-    try {
-      setError(null);
-      const result = await getVmNetworkDebug(vmId);
-      setData(result);
-    } catch {
-      setError("Failed to load network diagnostics");
-    } finally {
-      setLoading(false);
-    }
-  }, [vmId]);
-
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -59,7 +47,7 @@ export default function NetworkDebugPanel({ vmId }: NetworkDebugPanelProps) {
     return () => {
       cancelled = true;
     };
-  }, [vmId, fetchNetworkDebug]);
+  }, [vmId]);
 
   if (loading) return <LoadingSpinner message="Analyzing network..." />;
   if (error) return <ErrorAlert message={error} />;
