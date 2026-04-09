@@ -1,6 +1,7 @@
 use crate::error::{AppError, Result};
 use crate::kube::{create_client, virt};
 use crate::models::{CreateVmRequest, VirtualMachine, VmStatus};
+use crate::services::state_intelligence::StateIntelligenceService;
 use kube::Client;
 use std::sync::OnceLock;
 use tracing::info;
@@ -407,6 +408,27 @@ impl VmService {
         // Calculate disk size from volumes
         let disk = self.calculate_disk_size(&kube_vm);
 
+        // Lightweight state intelligence from VMI conditions (no extra API calls)
+        let vmi_phase = vmi
+            .as_ref()
+            .and_then(|v| v.status.as_ref())
+            .and_then(|s| s.phase.clone());
+        let vmi_conditions: Option<Vec<(String, String)>> = vmi
+            .as_ref()
+            .and_then(|v| v.status.as_ref())
+            .and_then(|s| s.conditions.as_ref())
+            .map(|conds| {
+                conds
+                    .iter()
+                    .map(|c| (c.condition_type.clone(), c.status.clone()))
+                    .collect()
+            });
+        let state_intelligence = Some(StateIntelligenceService::analyze_lightweight(
+            &status,
+            vmi_phase.as_deref(),
+            vmi_conditions.as_deref(),
+        ));
+
         VirtualMachine {
             id: name.clone(),
             name,
@@ -424,6 +446,7 @@ impl VmService {
                 .map(|ts| ts.0)
                 .unwrap_or_else(chrono::Utc::now),
             updated_at: chrono::Utc::now(),
+            state_intelligence,
         }
     }
 

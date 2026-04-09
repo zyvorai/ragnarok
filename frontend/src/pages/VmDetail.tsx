@@ -7,7 +7,17 @@ import VmOverviewTab from "@/components/vm/VmOverviewTab";
 import VmMetricsTab from "@/components/vm/VmMetricsTab";
 import VmNetworkTab from "@/components/vm/VmNetworkTab";
 import VmStorageTab from "@/components/vm/VmStorageTab";
+import StateReasonBadge from "@/components/vm/StateReasonBadge";
+import RootCausePanel from "@/components/vm/RootCausePanel";
 import VmConsole from "@/components/VmConsole";
+import VmTopologyGraph from "@/components/vm/VmTopologyGraph";
+import ChangeHistoryPanel from "@/components/vm/ChangeHistoryPanel";
+import DriftIndicator from "@/components/vm/DriftIndicator";
+import MigrationPanel from "@/components/vm/MigrationPanel";
+import DevModePanel from "@/components/vm/DevModePanel";
+import GuestInfoPanel from "@/components/vm/GuestInfoPanel";
+import NetworkDebugPanel from "@/components/vm/NetworkDebugPanel";
+import StorageIntelligencePanel from "@/components/vm/StorageIntelligencePanel";
 import { useToastStore } from "@/stores/toast";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
@@ -25,6 +35,8 @@ import {
   deleteVm,
   snapshotVm,
   cloneVm,
+  migrateVm,
+  getMigrations,
 } from "@/services/api";
 import { MAX_CHART_POINTS } from "@/utils/format";
 import type { VirtualMachine, Network, Volume } from "@/types";
@@ -35,6 +47,10 @@ const TABS = [
   { id: "metrics", name: "Metrics" },
   { id: "network", name: "Network" },
   { id: "storage", name: "Storage" },
+  { id: "diagnosis", name: "Diagnosis" },
+  { id: "topology", name: "Topology" },
+  { id: "changes", name: "Changes" },
+  { id: "dev", name: "Developer" },
 ] as const;
 
 export default function VmDetail() {
@@ -47,6 +63,7 @@ export default function VmDetail() {
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("overview");
   const [actionLoading, setActionLoading] = useState(false);
+  const [activeMigration, setActiveMigration] = useState<string | null>(null);
 
   // Snapshot/Clone dialog state
   const [showSnapshot, setShowSnapshot] = useState(false);
@@ -61,6 +78,7 @@ export default function VmDetail() {
   const [metricsEstimated, setMetricsEstimated] = useState(false);
   const [networks, setNetworks] = useState<Network[]>([]);
   const [volumes, setVolumes] = useState<Volume[]>([]);
+  const [tabLoading, setTabLoading] = useState(false);
 
   const fetchVm = useCallback(async (vmId: string) => {
     try {
@@ -72,13 +90,33 @@ export default function VmDetail() {
     }
   }, []);
 
+  const checkMigration = useCallback(async () => {
+    if (!id) return;
+    try {
+      const migrations = await getMigrations();
+      const active = migrations.find(
+        (m) => m.vmi_name === vm?.name && !m.completed && !m.failed,
+      );
+      setActiveMigration(active?.name || null);
+    } catch {
+      /* ignore */
+    }
+  }, [id, vm?.name]);
+
   useEffect(() => {
     if (id) fetchVm(id);
   }, [id, fetchVm]);
 
   const pollVm = useCallback(() => {
-    if (id) getVm(id).then(setVm).catch(() => {});
-  }, [id]);
+    if (id) {
+      getVm(id).then((data) => {
+        setVm(data);
+        checkMigration();
+      }).catch((err) => {
+        console.warn("VM polling failed:", err?.message || err);
+      });
+    }
+  }, [id, checkMigration]);
 
   usePolling(pollVm, 10000, !!id);
 
@@ -103,8 +141,14 @@ export default function VmDetail() {
   // Load tab-specific data on tab change
   useEffect(() => {
     if (activeTab === "metrics") fetchMetrics();
-    if (activeTab === "network") getNetworks().then(setNetworks).catch(() => setNetworks([]));
-    if (activeTab === "storage") getVolumes().then(setVolumes).catch(() => setVolumes([]));
+    if (activeTab === "network") {
+      setTabLoading(true);
+      getNetworks().then(setNetworks).catch(() => setNetworks([])).finally(() => setTabLoading(false));
+    }
+    if (activeTab === "storage") {
+      setTabLoading(true);
+      getVolumes().then(setVolumes).catch(() => setVolumes([])).finally(() => setTabLoading(false));
+    }
   }, [activeTab, fetchMetrics]);
 
   // Auto-refresh metrics every 15s, tab-visibility aware
@@ -162,7 +206,12 @@ export default function VmDetail() {
   }
 
   if (!vm) {
-    return <div className="text-white">VM not found</div>;
+    return (
+      <ErrorAlert
+        message={error || "VM not found. It may have been deleted or you may not have access."}
+        onDismiss={() => navigate("/vms")}
+      />
+    );
   }
 
   return (
@@ -174,6 +223,10 @@ export default function VmDetail() {
           <div className="flex items-center gap-2 mt-1">
             <span className={`h-2.5 w-2.5 rounded-full ${getStatusDotColor(vm.status)}`} />
             <span className="text-slate-400 capitalize">{vm.status}</span>
+            {vm.state_intelligence && (
+              <StateReasonBadge stateIntelligence={vm.state_intelligence} compact />
+            )}
+            {id && <DriftIndicator vmId={id} />}
             <span className="text-slate-600">|</span>
             <span className="text-slate-400">{vm.namespace}</span>
           </div>
@@ -187,6 +240,7 @@ export default function VmDetail() {
           onPause={() => pauseVm(vm.id)}
           onResume={() => resumeVm(vm.id)}
           onRestart={() => restartVm(vm.id)}
+          onMigrate={() => migrateVm(vm.id).then((m) => setActiveMigration(m.name))}
           onSnapshot={() => {
             setShowSnapshot(true);
             setShowClone(false);
@@ -201,11 +255,22 @@ export default function VmDetail() {
         />
       </div>
 
+      {activeMigration && vm && (
+        <MigrationPanel
+          vmId={vm.id}
+          vmName={vm.name}
+          onMigrationComplete={() => {
+            setActiveMigration(null);
+            if (id) fetchVm(id);
+          }}
+        />
+      )}
+
       {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
       {/* Snapshot/Clone inline dialog */}
       {(showSnapshot || showClone) && (
-        <div className="mb-4 p-4 bg-slate-800 border border-slate-600 rounded-lg">
+        <div className="mb-4 p-4 bg-surface-100 border border-primary-700/20 rounded-lg">
           <h3 className="text-white font-medium mb-3">
             {showSnapshot ? "Create Snapshot" : "Clone VM"}
           </h3>
@@ -216,18 +281,18 @@ export default function VmDetail() {
               type="text"
               value={inputName}
               onChange={(e) => setInputName(e.target.value)}
-              className="flex-1 max-w-md px-3 py-1.5 bg-slate-700 border border-slate-600 rounded text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+              className="flex-1 max-w-md px-3 py-1.5 bg-surface-50 border border-primary-700/20 rounded text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50"
             />
             <button
               onClick={() => handleSnapshotOrClone(showSnapshot)}
               disabled={actionLoading || !inputName.trim()}
-              className="px-4 py-1.5 bg-primary-600 text-white rounded hover:bg-primary-700 disabled:opacity-50 text-sm"
+              className="px-4 py-1.5 bg-primary-500 text-white rounded hover:bg-primary-600 disabled:opacity-50 text-sm"
             >
               {actionLoading ? "Working..." : showSnapshot ? "Create Snapshot" : "Clone"}
             </button>
             <button
               onClick={() => { setShowSnapshot(false); setShowClone(false); }}
-              className="px-4 py-1.5 bg-slate-700 text-white rounded hover:bg-slate-600 text-sm"
+              className="px-4 py-1.5 bg-surface-50 text-white rounded hover:bg-surface-50 text-sm"
             >
               Cancel
             </button>
@@ -237,7 +302,7 @@ export default function VmDetail() {
 
       {/* Tabs */}
       <div className="mb-6">
-        <div className="flex gap-4 border-b border-slate-700" role="tablist">
+        <div className="flex gap-4 border-b border-primary-700/20" role="tablist">
           {TABS.map((tab) => (
             <button
               key={tab.id}
@@ -260,11 +325,34 @@ export default function VmDetail() {
 
       {/* Tab panels */}
       <div role="tabpanel" id={`panel-${activeTab}`} aria-labelledby={`tab-${activeTab}`}>
-        {activeTab === "overview" && <VmOverviewTab vm={vm} />}
+        {activeTab === "overview" && (
+          <>
+            <VmOverviewTab vm={vm} />
+            {id && <div className="mt-6"><GuestInfoPanel vmId={id} /></div>}
+          </>
+        )}
         {activeTab === "console" && id && <VmConsole vmId={id} />}
         {activeTab === "metrics" && <VmMetricsTab data={metricsData} isEstimated={metricsEstimated} />}
-        {activeTab === "network" && <VmNetworkTab networks={networks} />}
-        {activeTab === "storage" && <VmStorageTab volumes={volumes} />}
+        {activeTab === "network" && (
+          tabLoading ? <LoadingSpinner /> : (
+            <>
+              <VmNetworkTab networks={networks} />
+              {id && <div className="mt-6"><NetworkDebugPanel vmId={id} /></div>}
+            </>
+          )
+        )}
+        {activeTab === "storage" && (
+          tabLoading ? <LoadingSpinner /> : (
+            <>
+              <VmStorageTab volumes={volumes} />
+              {id && <div className="mt-6"><StorageIntelligencePanel vmId={id} /></div>}
+            </>
+          )
+        )}
+        {activeTab === "diagnosis" && id && <RootCausePanel vmId={id} />}
+        {activeTab === "topology" && id && <VmTopologyGraph vmId={id} />}
+        {activeTab === "changes" && id && <ChangeHistoryPanel vmId={id} />}
+        {activeTab === "dev" && id && <DevModePanel vmId={id} />}
       </div>
 
       <ConfirmDialog

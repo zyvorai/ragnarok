@@ -2,6 +2,8 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::services::state_intelligence::StateIntelligence;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum VmStatus {
@@ -28,6 +30,8 @@ pub struct VirtualMachine {
     pub image: String,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub state_intelligence: Option<StateIntelligence>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -82,6 +86,7 @@ impl VirtualMachine {
             image: "".to_string(),
             created_at: Utc::now(),
             updated_at: Utc::now(),
+            state_intelligence: None,
         }
     }
 }

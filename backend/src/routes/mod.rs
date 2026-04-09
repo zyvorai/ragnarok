@@ -1,8 +1,11 @@
 pub mod ai;
 pub mod auth;
+pub mod bulk;
 pub mod console;
 pub mod metrics;
+pub mod migrations;
 pub mod networks;
+pub mod plugins;
 pub mod storage;
 pub mod vms;
 

@@ -32,21 +32,22 @@ subjects:
   name: kubevm-studio
   namespace: kubevm-studio
 ---
-# Role for the VM namespace (kubevm-studio-vms) — KubeVirt resources
+# ClusterRole for KubeVirt resources across all namespaces
 apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+kind: ClusterRole
 metadata:
   name: kubevm-studio
-  namespace: kubevm-studio-vms
 rules:
 # VirtualMachines
 - apiGroups: ["kubevirt.io"]
   resources: ["virtualmachines", "virtualmachineinstances"]
   verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
-# VirtualMachine subresources (console, pause, unpause)
+# VirtualMachine subresources (start, stop, restart, console, pause, unpause)
 - apiGroups: ["subresources.kubevirt.io"]
-  resources: ["virtualmachineinstances/console", "virtualmachineinstances/vnc", "virtualmachineinstances/pause", "virtualmachineinstances/unpause"]
-  verbs: ["get", "update"]
+  resources: ["virtualmachines/start", "virtualmachines/stop", "virtualmachines/restart",
+              "virtualmachineinstances/console", "virtualmachineinstances/vnc",
+              "virtualmachineinstances/pause", "virtualmachineinstances/unpause"]
+  verbs: ["get", "update", "put"]
 # VirtualMachineInstanceMigrations
 - apiGroups: ["kubevirt.io"]
   resources: ["virtualmachineinstancemigrations"]
@@ -74,15 +75,34 @@ rules:
 - apiGroups: ["k8s.cni.cncf.io"]
   resources: ["network-attachment-definitions"]
   verbs: ["get", "list", "watch"]
+# Nodes (for cluster metrics)
+- apiGroups: [""]
+  resources: ["nodes"]
+  verbs: ["get", "list", "watch"]
+# Namespaces (to list VMs across namespaces)
+- apiGroups: [""]
+  resources: ["namespaces"]
+  verbs: ["get", "list", "watch"]
+# Events (for state intelligence and root cause analysis)
+- apiGroups: [""]
+  resources: ["events"]
+  verbs: ["get", "list", "watch"]
+# StorageClasses (for topology visualization)
+- apiGroups: ["storage.k8s.io"]
+  resources: ["storageclasses"]
+  verbs: ["get", "list"]
+# Metrics API (metrics-server)
+- apiGroups: ["metrics.k8s.io"]
+  resources: ["nodes", "pods"]
+  verbs: ["get", "list"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
+kind: ClusterRoleBinding
 metadata:
   name: kubevm-studio
-  namespace: kubevm-studio-vms
 roleRef:
   apiGroup: rbac.authorization.k8s.io
-  kind: Role
+  kind: ClusterRole
   name: kubevm-studio
 subjects:
 - kind: ServiceAccount

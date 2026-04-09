@@ -20,6 +20,7 @@ export interface VirtualMachine {
   image: string;
   created_at: string;
   updated_at: string;
+  state_intelligence?: StateIntelligence;
 }
 
 export interface VmListResponse {
@@ -124,4 +125,436 @@ export interface NlpResponse {
   confidence: number;
   warnings: string[];
   suggested_command: string;
+}
+
+export interface StateIntelligence {
+  status: string;
+  reason: string;
+  reason_code: string;
+  severity: "info" | "warning" | "critical";
+  contributing_factors: ContributingFactor[];
+  last_transition?: string;
+}
+
+export interface ContributingFactor {
+  source: string;
+  message: string;
+  timestamp?: string;
+}
+
+export interface RootCauseAnalysis {
+  vm_name: string;
+  namespace: string;
+  summary: string;
+  root_cause?: string;
+  confidence: number;
+  event_chain: EventChainItem[];
+  pod_diagnosis?: PodDiagnosis;
+  node_diagnosis?: NodeDiagnosis;
+  storage_diagnosis?: StorageDiagnosis;
+  recommendations: string[];
+}
+
+export interface EventChainItem {
+  timestamp?: string;
+  event_type: string;
+  reason: string;
+  message: string;
+  source: string;
+}
+
+export interface PodDiagnosis {
+  pod_name: string;
+  phase: string;
+  container_statuses: ContainerDiagnosis[];
+  restart_count: number;
+  issues: string[];
+}
+
+export interface ContainerDiagnosis {
+  name: string;
+  state: string;
+  reason?: string;
+  message?: string;
+  restart_count: number;
+}
+
+export interface NodeDiagnosis {
+  node_name: string;
+  conditions: NodeConditionInfo[];
+  issues: string[];
+}
+
+export interface NodeConditionInfo {
+  condition_type: string;
+  status: string;
+  reason?: string;
+  message?: string;
+}
+
+export interface StorageDiagnosis {
+  volumes: VolumeDiagnosis[];
+  issues: string[];
+}
+
+export interface VolumeDiagnosis {
+  name: string;
+  status: string;
+  storage_class?: string;
+  issue?: string;
+}
+
+// Topology types
+export interface TopologyGraph {
+  nodes: TopologyNode[];
+  edges: TopologyEdge[];
+}
+
+export interface TopologyNode {
+  id: string;
+  label: string;
+  node_type: string;  // "vm", "k8s_node", "pvc", "storageclass", "network", "pod"
+  status?: string;
+  metadata: Record<string, unknown>;
+}
+
+export interface TopologyEdge {
+  source: string;
+  target: string;
+  edge_type: string;
+  label?: string;
+}
+
+// Migration types
+export interface MigrationDetail {
+  name: string;
+  vmi_name: string;
+  namespace: string;
+  phase: string;
+  source_node?: string;
+  target_node?: string;
+  start_time?: string;
+  end_time?: string;
+  completed: boolean;
+  failed: boolean;
+  progress_percent?: number;
+  estimated_eta_seconds?: number;
+  data_transferred_bytes?: number;
+  bandwidth_bytes_per_sec?: number;
+}
+
+export interface MigrationSummary {
+  name: string;
+  vmi_name: string;
+  phase: string;
+  source_node?: string;
+  target_node?: string;
+  completed: boolean;
+  failed: boolean;
+}
+
+// Change tracking types
+export interface ChangeHistory {
+  vm_name: string;
+  namespace: string;
+  changes: ChangeRecord[];
+}
+
+export interface ChangeRecord {
+  timestamp: string;
+  changed_by: string;
+  action: string;
+  diff: FieldDiff[];
+}
+
+export interface FieldDiff {
+  field: string;
+  old_value?: string;
+  new_value?: string;
+}
+
+export interface DriftReport {
+  vm_name: string;
+  namespace: string;
+  has_drift: boolean;
+  drifts: FieldDiff[];
+  baseline_set_at?: string;
+  baseline_set_by?: string;
+}
+
+// Bulk operation types
+export interface BulkActionRequest {
+  vm_ids: string[];
+  action: string;
+  force?: boolean;
+}
+
+export interface BulkActionResult {
+  total: number;
+  succeeded: number;
+  failed: number;
+  results: BulkItemResult[];
+}
+
+export interface BulkItemResult {
+  vm_id: string;
+  success: boolean;
+  message: string;
+}
+
+// Security types
+export interface SecurityReport {
+  vm_name: string;
+  namespace: string;
+  overall_score: number;
+  findings: SecurityFinding[];
+  checked_at: string;
+}
+
+export interface SecurityFinding {
+  category: string;
+  severity: "critical" | "warning" | "info" | "pass";
+  title: string;
+  description: string;
+  remediation: string;
+}
+
+export interface ClusterSecurityReport {
+  total_vms: number;
+  average_score: number;
+  critical_count: number;
+  warning_count: number;
+  vm_reports: SecurityReport[];
+}
+
+// Dev mode types
+export interface VmYamlResponse {
+  yaml: string;
+  name: string;
+  namespace: string;
+}
+
+export interface VmPodDetails {
+  pod_name: string;
+  phase: string;
+  node?: string;
+  start_time?: string;
+  containers: Array<{
+    name: string;
+    ready: boolean;
+    restart_count: number;
+    image: string;
+    started?: boolean;
+  }>;
+  labels?: Record<string, string>;
+  annotations?: Record<string, string>;
+}
+
+// Capacity planning types
+export interface CapacityForecast {
+  cpu_total_cores: number;
+  cpu_used_cores: number;
+  cpu_usage_percent: number;
+  cpu_exhaustion_days?: number;
+  memory_total_gb: number;
+  memory_used_gb: number;
+  memory_usage_percent: number;
+  memory_exhaustion_days?: number;
+  vm_count: number;
+  vm_growth_rate_per_day: number;
+  recommendations: string[];
+  timestamp: string;
+}
+
+// Incident types
+export interface IncidentReport {
+  active_incidents: Incident[];
+  severity: "normal" | "degraded" | "outage";
+  affected_vm_count: number;
+  total_vm_count: number;
+  checked_at: string;
+}
+
+export interface Incident {
+  id: string;
+  incident_type: string;
+  title: string;
+  description: string;
+  severity: "critical" | "warning" | "info";
+  affected_vms: string[];
+  affected_nodes: string[];
+  started_at: string;
+  events: IncidentEvent[];
+}
+
+export interface IncidentEvent {
+  timestamp: string;
+  message: string;
+  source: string;
+}
+
+// Guest agent types
+export interface GuestInfo {
+  hostname?: string;
+  os_name?: string;
+  os_version?: string;
+  kernel_version?: string;
+  timezone?: string;
+  agent_connected: boolean;
+  filesystems: GuestFilesystem[];
+  users: GuestUser[];
+  interfaces: GuestInterface[];
+}
+
+export interface GuestFilesystem {
+  name: string;
+  mount_point: string;
+  fs_type: string;
+  total_bytes: number;
+  used_bytes: number;
+  usage_percent: number;
+}
+
+export interface GuestUser {
+  username: string;
+  domain?: string;
+  login_time?: number;
+}
+
+export interface GuestInterface {
+  name: string;
+  ip_addresses: string[];
+  mac?: string;
+}
+
+// Network debug types
+export interface NetworkDiagnostics {
+  vm_name: string;
+  namespace: string;
+  interfaces: NetworkInterfaceDetail[];
+  dns_status?: DnsStatus;
+  network_events: Array<{
+    reason?: string;
+    message?: string;
+    event_type?: string;
+    last_timestamp?: string;
+  }>;
+  issues: NetworkIssue[];
+}
+
+export interface NetworkInterfaceDetail {
+  name: string;
+  ip_address?: string;
+  mac_address?: string;
+  network_type: string;
+  network_name: string;
+  status: string;
+}
+
+export interface DnsStatus {
+  cluster_dns: string;
+  dns_policy: string;
+  search_domains: string[];
+}
+
+export interface NetworkIssue {
+  severity: string;
+  title: string;
+  description: string;
+  interface?: string;
+}
+
+// Storage intelligence types
+export interface StorageIntelligence {
+  vm_name: string;
+  namespace: string;
+  volumes: VolumeIntelligenceItem[];
+  snapshots: SnapshotInfo[];
+  snapshot_lineage: SnapshotLineageItem[];
+  storage_health: StorageHealth;
+  issues: StorageIssueItem[];
+  recommendations: string[];
+}
+
+export interface VolumeIntelligenceItem {
+  name: string;
+  volume_type: string;
+  size?: string;
+  storage_class?: string;
+  access_mode?: string;
+  phase?: string;
+  bus: string;
+}
+
+export interface SnapshotInfo {
+  name: string;
+  created_at?: string;
+  ready: boolean;
+  source_vm: string;
+  size_estimate?: string;
+}
+
+export interface SnapshotLineageItem {
+  name: string;
+  parent?: string;
+  created_at?: string;
+  ready: boolean;
+}
+
+export interface StorageHealth {
+  overall: string;
+  pvc_bound_count: number;
+  pvc_pending_count: number;
+  pvc_lost_count: number;
+  total_storage_requested: string;
+}
+
+export interface StorageIssueItem {
+  severity: string;
+  title: string;
+  description: string;
+  volume?: string;
+}
+
+// Plugin types
+export type PluginType =
+  | "backup_provider"
+  | "cloud_sync"
+  | "migration_tool"
+  | "monitoring_exporter"
+  | "network_provider"
+  | "storage_provider"
+  | "custom";
+
+export type PluginStatus = "enabled" | "disabled" | "error";
+
+export interface Plugin {
+  id: string;
+  name: string;
+  description: string;
+  version: string;
+  plugin_type: PluginType;
+  status: PluginStatus;
+  config: Record<string, unknown>;
+  capabilities: string[];
+  author?: string;
+  homepage?: string;
+  registered_at: string;
+}
+
+export interface PluginListResponse {
+  plugins: Plugin[];
+  total: number;
+  available_types: string[];
+}
+
+export interface PluginRegistration {
+  name: string;
+  description: string;
+  version: string;
+  plugin_type: PluginType;
+  config?: Record<string, unknown>;
+  capabilities?: string[];
+  author?: string;
+  homepage?: string;
 }

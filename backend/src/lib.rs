@@ -11,7 +11,8 @@ use std::sync::Arc;
 
 use crate::config::Config;
 use crate::services::{
-    AuthService, ConsoleService, MetricsService, NetworkService, StorageService, VmService,
+    AuthService, ConsoleService, EventService, MetricsService, MigrationService, NetworkService,
+    PluginService, StorageService, TopologyService, VmService,
 };
 
 /// Application state shared across handlers
@@ -23,6 +24,10 @@ pub struct AppState {
     pub metrics_service: Arc<MetricsService>,
     pub auth_service: Arc<AuthService>,
     pub console_service: Arc<ConsoleService>,
+    pub event_service: Arc<EventService>,
+    pub migration_service: Arc<MigrationService>,
+    pub topology_service: Arc<TopologyService>,
+    pub plugin_service: Arc<PluginService>,
     pub ai_state: routes::ai::AiState,
     pub config: Arc<Config>,
     pub login_rate_limiter: routes::auth::LoginRateLimiter,

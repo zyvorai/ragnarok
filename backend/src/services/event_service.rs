@@ -1,0 +1,135 @@
+use crate::error::Result;
+use crate::kube::create_client;
+use chrono::{DateTime, Utc};
+use k8s_openapi::api::core::v1::Event;
+use kube::api::ListParams;
+use kube::{Api, Client};
+use serde::{Deserialize, Serialize};
+
+/// Lightweight representation of a K8s Event for API responses
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct K8sEvent {
+    pub name: String,
+    pub kind: Option<String>,
+    pub reason: Option<String>,
+    pub message: Option<String>,
+    pub event_type: Option<String>,
+    pub source_component: Option<String>,
+    pub involved_object_name: String,
+    pub involved_object_kind: String,
+    pub count: Option<i32>,
+    pub first_timestamp: Option<DateTime<Utc>>,
+    pub last_timestamp: Option<DateTime<Utc>>,
+}
+
+impl From<Event> for K8sEvent {
+    fn from(e: Event) -> Self {
+        let obj = &e.involved_object;
+        K8sEvent {
+            name: e.metadata.name.unwrap_or_default(),
+            kind: e.type_.clone(),
+            reason: e.reason.clone(),
+            message: e.message.clone(),
+            event_type: e.type_,
+            source_component: e.source.and_then(|s| s.component),
+            involved_object_name: obj.name.clone().unwrap_or_default(),
+            involved_object_kind: obj.kind.clone().unwrap_or_default(),
+            count: e.count,
+            first_timestamp: e.first_timestamp.map(|t| t.0),
+            last_timestamp: e.last_timestamp.map(|t| t.0),
+        }
+    }
+}
+
+pub struct EventService {
+    client: Client,
+}
+
+impl EventService {
+    pub async fn new() -> Result<Self> {
+        let client = create_client().await?;
+        Ok(Self { client })
+    }
+
+    pub fn client(&self) -> &Client {
+        &self.client
+    }
+
+    /// Get events related to a specific resource by name
+    pub async fn get_vm_events(
+        &self,
+        namespace: &str,
+        name: &str,
+    ) -> Result<Vec<K8sEvent>> {
+        let api: Api<Event> = Api::namespaced(self.client.clone(), namespace);
+        let lp = ListParams::default()
+            .fields(&format!("involvedObject.name={}", name));
+        let events = api.list(&lp).await?;
+
+        let mut result: Vec<K8sEvent> = events.items.into_iter().map(K8sEvent::from).collect();
+        // Sort by last_timestamp descending (most recent first)
+        result.sort_by(|a, b| b.last_timestamp.cmp(&a.last_timestamp));
+        Ok(result)
+    }
+
+    /// Get all events in a namespace, optionally filtered by involved object kind
+    pub async fn get_namespace_events(
+        &self,
+        namespace: &str,
+        involved_kind: Option<&str>,
+    ) -> Result<Vec<K8sEvent>> {
+        let api: Api<Event> = Api::namespaced(self.client.clone(), namespace);
+        let lp = match involved_kind {
+            Some(kind) => {
+                ListParams::default().fields(&format!("involvedObject.kind={}", kind))
+            }
+            None => ListParams::default(),
+        };
+        let events = api.list(&lp).await?;
+
+        let mut result: Vec<K8sEvent> = events.items.into_iter().map(K8sEvent::from).collect();
+        result.sort_by(|a, b| b.last_timestamp.cmp(&a.last_timestamp));
+        // Limit to most recent 100 events
+        result.truncate(100);
+        Ok(result)
+    }
+
+    /// Get events for a specific pod
+    pub async fn get_pod_events(
+        &self,
+        namespace: &str,
+        pod_name: &str,
+    ) -> Result<Vec<K8sEvent>> {
+        let api: Api<Event> = Api::namespaced(self.client.clone(), namespace);
+        let lp = ListParams::default()
+            .fields(&format!(
+                "involvedObject.name={},involvedObject.kind=Pod",
+                pod_name
+            ));
+        let events = api.list(&lp).await?;
+
+        let mut result: Vec<K8sEvent> = events.items.into_iter().map(K8sEvent::from).collect();
+        result.sort_by(|a, b| b.last_timestamp.cmp(&a.last_timestamp));
+        Ok(result)
+    }
+
+    /// Get events for a specific node
+    pub async fn get_node_events(
+        &self,
+        node_name: &str,
+    ) -> Result<Vec<K8sEvent>> {
+        // Node events are in the default namespace or all namespaces
+        let api: Api<Event> = Api::all(self.client.clone());
+        let lp = ListParams::default()
+            .fields(&format!(
+                "involvedObject.name={},involvedObject.kind=Node",
+                node_name
+            ));
+        let events = api.list(&lp).await?;
+
+        let mut result: Vec<K8sEvent> = events.items.into_iter().map(K8sEvent::from).collect();
+        result.sort_by(|a, b| b.last_timestamp.cmp(&a.last_timestamp));
+        result.truncate(50);
+        Ok(result)
+    }
+}

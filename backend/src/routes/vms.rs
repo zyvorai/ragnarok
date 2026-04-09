@@ -3,14 +3,26 @@ use axum::{
     http::StatusCode,
     response::Json,
 };
+use k8s_openapi::api::core::v1::Pod;
+use kube::api::ListParams;
+use kube::Api;
 use serde_json::{json, Value};
 
 use crate::error::AppError;
+use crate::kube::virt;
 use crate::models::{
     CloneVmRequest, CreateVmRequest, SnapshotRequest, VirtualMachine, VmActionRequest,
     VmListResponse,
 };
 use crate::routes::{parse_vm_id, validate_k8s_name};
+use crate::services::change_tracker::{ChangeHistory, ChangeTracker, DriftReport};
+use crate::services::guest_agent_service::{GuestAgentService, GuestInfo};
+use crate::services::network_debug_service::{NetworkDebugService, NetworkDiagnostics};
+use crate::services::root_cause_service::{RootCauseAnalysis, RootCauseService};
+use crate::services::security_service::{ClusterSecurityReport, SecurityReport, SecurityService};
+use crate::services::state_intelligence::{StateIntelligence, StateIntelligenceService};
+use crate::services::storage_intelligence::{StorageIntelligence, StorageIntelligenceService};
+use crate::services::topology_service::TopologyGraph;
 use crate::AppState;
 
 /// List all VMs
@@ -220,4 +232,228 @@ pub async fn clone_vm(
         .await?;
 
     Ok((StatusCode::CREATED, Json(cloned_vm)))
+}
+
+/// Get full state intelligence for a VM (with events, pod, node analysis)
+pub async fn get_vm_state(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<StateIntelligence>, AppError> {
+    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let events = state
+        .event_service
+        .get_vm_events(&namespace, &name)
+        .await
+        .unwrap_or_default();
+    let si = StateIntelligenceService::new().await?;
+    let analysis = si.analyze_full(&namespace, &name, &events).await?;
+    Ok(Json(analysis))
+}
+
+/// Get root cause analysis for a VM
+pub async fn get_vm_root_cause(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<RootCauseAnalysis>, AppError> {
+    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let rca = RootCauseService::new().await?;
+    let analysis = rca
+        .analyze(&namespace, &name, &state.event_service)
+        .await?;
+    Ok(Json(analysis))
+}
+
+/// Get topology graph for a single VM
+pub async fn get_vm_topology(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<TopologyGraph>, AppError> {
+    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let graph = state
+        .topology_service
+        .build_vm_topology(&namespace, &name)
+        .await?;
+    Ok(Json(graph))
+}
+
+/// Get cluster-wide topology graph for all VMs
+pub async fn get_cluster_topology(
+    State(state): State<AppState>,
+) -> Result<Json<TopologyGraph>, AppError> {
+    let graph = state
+        .topology_service
+        .build_cluster_topology(&state.config.default_namespace)
+        .await?;
+    Ok(Json(graph))
+}
+
+/// Get change history for a VM
+pub async fn get_vm_changes(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<ChangeHistory>, AppError> {
+    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let tracker = ChangeTracker::new().await?;
+    let history = tracker.get_change_history(&namespace, &name).await?;
+    Ok(Json(history))
+}
+
+/// Get drift report for a VM compared to its baseline
+pub async fn get_vm_drift(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<DriftReport>, AppError> {
+    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let tracker = ChangeTracker::new().await?;
+    let report = tracker.get_drift_report(&namespace, &name).await?;
+    Ok(Json(report))
+}
+
+/// Set the baseline spec snapshot for a VM
+pub async fn set_vm_baseline(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let tracker = ChangeTracker::new().await?;
+    tracker.set_baseline(&namespace, &name, "admin").await?;
+    Ok(Json(serde_json::json!({"status": "baseline_set", "vm": name})))
+}
+
+// ─── Security routes ───────────────────────────────────────────────────────────
+
+/// Get security scan report for a single VM
+pub async fn get_vm_security(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<SecurityReport>, AppError> {
+    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let svc = SecurityService::new().await?;
+    let report = svc.scan_vm(&namespace, &name).await?;
+    Ok(Json(report))
+}
+
+/// Get cluster-wide security scan report
+pub async fn get_cluster_security(
+    State(state): State<AppState>,
+) -> Result<Json<ClusterSecurityReport>, AppError> {
+    let svc = SecurityService::new().await?;
+    let report = svc.scan_cluster(&state.config.default_namespace).await?;
+    Ok(Json(report))
+}
+
+// ─── Dev / Power User mode routes ──────────────────────────────────────────────
+
+/// Get raw YAML representation of a VM
+pub async fn get_vm_yaml(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let vm = virt::get_vm(state.vm_service.client().clone(), &namespace, &name).await?;
+    let yaml_str = serde_yaml::to_string(&vm).map_err(|e| AppError::Internal(e.to_string()))?;
+    Ok(Json(serde_json::json!({
+        "yaml": yaml_str,
+        "name": name,
+        "namespace": namespace,
+    })))
+}
+
+// ─── Sprint 7: Guest Agent + Network Debug + Storage Intelligence ─────────────
+
+/// Get guest agent information for a VM
+pub async fn get_vm_guest_info(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<GuestInfo>, AppError> {
+    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let svc = GuestAgentService::new().await?;
+    let info = svc.get_guest_info(&namespace, &name).await?;
+    Ok(Json(info))
+}
+
+/// Get network diagnostics for a VM
+pub async fn get_vm_network_debug(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<NetworkDiagnostics>, AppError> {
+    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let svc = NetworkDebugService::new().await?;
+    let diag = svc.diagnose(&namespace, &name, &state.event_service).await?;
+    Ok(Json(diag))
+}
+
+/// Get storage intelligence analysis for a VM
+pub async fn get_vm_storage_intelligence(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<StorageIntelligence>, AppError> {
+    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let svc = StorageIntelligenceService::new().await?;
+    let intel = svc.analyze(&namespace, &name).await?;
+    Ok(Json(intel))
+}
+
+/// Get virt-launcher pod details for a VM
+pub async fn get_vm_pod(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+
+    let pods: Api<Pod> = Api::namespaced(state.vm_service.client().clone(), &namespace);
+    let lp = ListParams::default().labels(&format!("kubevirt.io/domain={}", name));
+    let pod_list = pods.list(&lp).await?;
+
+    if let Some(pod) = pod_list.items.first() {
+        let pod_name = pod.metadata.name.clone().unwrap_or_default();
+        let phase = pod
+            .status
+            .as_ref()
+            .and_then(|s| s.phase.clone())
+            .unwrap_or_default();
+        let node = pod
+            .status
+            .as_ref()
+            .and_then(|s| s.nominated_node_name.clone())
+            .or_else(|| pod.spec.as_ref().and_then(|s| s.node_name.clone()));
+        let containers: Vec<serde_json::Value> = pod
+            .status
+            .as_ref()
+            .and_then(|s| s.container_statuses.as_ref())
+            .map(|statuses| {
+                statuses
+                    .iter()
+                    .map(|cs| {
+                        serde_json::json!({
+                            "name": cs.name,
+                            "ready": cs.ready,
+                            "restart_count": cs.restart_count,
+                            "image": cs.image.clone(),
+                            "started": cs.started,
+                        })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let start_time = pod
+            .status
+            .as_ref()
+            .and_then(|s| s.start_time.as_ref().map(|t| t.0.to_rfc3339()));
+
+        Ok(Json(serde_json::json!({
+            "pod_name": pod_name,
+            "phase": phase,
+            "node": node,
+            "start_time": start_time,
+            "containers": containers,
+            "labels": pod.metadata.labels,
+            "annotations": pod.metadata.annotations,
+        })))
+    } else {
+        Err(AppError::NotFound(format!(
+            "No virt-launcher pod found for VM {}",
+            name
+        )))
+    }
 }

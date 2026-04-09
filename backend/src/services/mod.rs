@@ -2,15 +2,39 @@
 // This layer sits between routes and kube clients
 
 pub mod auth_service;
+pub mod change_tracker;
 pub mod console_service;
+pub mod event_service;
+pub mod guest_agent_service;
+pub mod incident_service;
 pub mod metrics_service;
+pub mod migration_service;
+pub mod network_debug_service;
 pub mod network_service;
+pub mod root_cause_service;
+pub mod security_service;
+pub mod state_intelligence;
+pub mod storage_intelligence;
 pub mod storage_service;
+pub mod topology_service;
+pub mod plugin_service;
 pub mod vm_service;
 
 pub use auth_service::AuthService;
+pub use change_tracker::ChangeTracker;
 pub use console_service::ConsoleService;
+pub use event_service::EventService;
+pub use guest_agent_service::GuestAgentService;
+pub use incident_service::IncidentService;
 pub use metrics_service::MetricsService;
+pub use migration_service::MigrationService;
+pub use network_debug_service::NetworkDebugService;
 pub use network_service::NetworkService;
+pub use plugin_service::PluginService;
+pub use root_cause_service::RootCauseService;
+pub use security_service::SecurityService;
+pub use state_intelligence::StateIntelligenceService;
+pub use storage_intelligence::StorageIntelligenceService;
 pub use storage_service::StorageService;
+pub use topology_service::TopologyService;
 pub use vm_service::VmService;

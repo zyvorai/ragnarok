@@ -1,14 +1,15 @@
 import { useState, useMemo, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { Play, Square, Trash2, RefreshCw, Search } from "lucide-react";
+import { Play, Square, Trash2, RefreshCw, Search, Server } from "lucide-react";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
-import { startVm, stopVm, deleteVm } from "@/services/api";
+import { startVm, stopVm, deleteVm, bulkVmAction } from "@/services/api";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import BulkActionBar from "@/components/vm/BulkActionBar";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { useToastStore } from "@/stores/toast";
 import { useVmStore } from "@/stores/vm";
 import { usePolling } from "@/hooks/usePolling";
-import { getStatusDotColor } from "@/utils/vm";
+import { getStatusColor } from "@/utils/vm";
 import type { VirtualMachine } from "@/types";
 
 const STATUS_FILTERS = ["all", "running", "stopped", "starting", "failed"] as const;
@@ -21,6 +22,9 @@ export default function VmList() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [deleteTarget, setDeleteTarget] = useState<VirtualMachine | null>(null);
+  const [selectedVms, setSelectedVms] = useState<Set<string>>(new Set());
+  const [bulkLoading, setBulkLoading] = useState(false);
+  const [bulkConfirm, setBulkConfirm] = useState<string | null>(null);
   const addToast = useToastStore((s) => s.addToast);
   const error = actionError || storeError;
 
@@ -58,8 +62,10 @@ export default function VmList() {
       await startVm(vm.id);
       addToast(`${vm.name} is starting`, "success");
       await fetchVms(true);
-    } catch {
-      addToast(`Failed to start "${vm.name}"`, "error");
+    } catch (err: unknown) {
+      const detail = (err as { response?: { data?: { message?: string } }; message?: string })?.response?.data?.message
+        || (err as { message?: string })?.message || "Unknown error";
+      addToast(`Failed to start "${vm.name}": ${detail}`, "error");
     } finally {
       setActionLoading(null);
     }
@@ -71,8 +77,10 @@ export default function VmList() {
       await stopVm(vm.id);
       addToast(`${vm.name} is stopping`, "success");
       await fetchVms(true);
-    } catch {
-      addToast(`Failed to stop "${vm.name}"`, "error");
+    } catch (err: unknown) {
+      const detail = (err as { response?: { data?: { message?: string } }; message?: string })?.response?.data?.message
+        || (err as { message?: string })?.message || "Unknown error";
+      addToast(`Failed to stop "${vm.name}": ${detail}`, "error");
     } finally {
       setActionLoading(null);
     }
@@ -86,33 +94,61 @@ export default function VmList() {
       await deleteVm(deleteTarget.id);
       addToast(`${deleteTarget.name} deleted`, "success");
       await fetchVms(true);
-    } catch {
-      addToast(`Failed to delete "${deleteTarget.name}"`, "error");
+    } catch (err: unknown) {
+      const detail = (err as { response?: { data?: { message?: string } }; message?: string })?.response?.data?.message
+        || (err as { message?: string })?.message || "Unknown error";
+      addToast(`Failed to delete "${deleteTarget.name}": ${detail}`, "error");
     } finally {
       setActionLoading(null);
     }
   };
 
 
+  const handleBulkAction = async (action: string) => {
+    if (action === "delete") {
+      setBulkConfirm(action);
+      return;
+    }
+    executeBulkAction(action);
+  };
+
+  const executeBulkAction = async (action: string) => {
+    setBulkLoading(true);
+    setBulkConfirm(null);
+    try {
+      const result = await bulkVmAction({ vm_ids: Array.from(selectedVms), action });
+      addToast(`${result.succeeded}/${result.total} VMs ${action}ed successfully`, result.failed > 0 ? "error" : "success");
+      setSelectedVms(new Set());
+      await fetchVms(true);
+    } catch {
+      addToast(`Failed to ${action} VMs`, "error");
+    } finally {
+      setBulkLoading(false);
+    }
+  };
+
   if (loading) {
     return <LoadingSpinner message="Loading virtual machines..." />;
   }
 
   return (
-    <div>
+    <div className="animate-fade-in">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-3xl font-bold text-white">Virtual Machines</h2>
-        <div className="flex items-center gap-3">
+        <div>
+          <h2 className="text-2xl font-bold text-white">Virtual Machines</h2>
+          <p className="text-sm text-slate-500 mt-0.5">{vms.length} total</p>
+        </div>
+        <div className="flex items-center gap-2">
           <button
             onClick={() => fetchVms(true)}
-            className="px-4 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-600 transition-colors"
+            className="p-2 text-slate-400 hover:text-primary-400 hover:bg-surface-100 rounded-md transition-colors"
             aria-label="Refresh VM list"
           >
             <RefreshCw className="h-4 w-4" />
           </button>
           <Link
             to="/vms/create"
-            className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-500 text-white text-sm rounded-md hover:bg-primary-600 transition-colors font-medium"
           >
             Create VM
           </Link>
@@ -123,16 +159,16 @@ export default function VmList() {
 
       {/* Search and Filter Bar */}
       {vms.length > 0 && (
-        <div className="flex items-center gap-4 mb-4">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+        <div className="flex items-center gap-3 mb-4">
+          <div className="relative flex-1 max-w-sm">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by name, namespace, IP, or image..."
+              placeholder="Search VMs..."
               aria-label="Search virtual machines"
-              className="w-full pl-10 pr-4 py-2 bg-slate-700 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500"
+              className="w-full pl-9 pr-3 py-1.5 bg-surface-100 border border-primary-700/20 rounded-md text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500"
             />
           </div>
           <div className="flex items-center gap-1">
@@ -141,16 +177,16 @@ export default function VmList() {
                 key={s}
                 onClick={() => setStatusFilter(s)}
                 aria-pressed={statusFilter === s}
-                className={`px-3 py-1.5 text-xs rounded-full capitalize transition-colors ${
+                className={`px-2.5 py-1 text-xs rounded-md capitalize transition-colors ${
                   statusFilter === s
-                    ? "bg-primary-600 text-white"
-                    : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+                    ? "bg-primary-500/20 text-primary-400 font-medium"
+                    : "text-slate-500 hover:text-slate-300 hover:bg-surface-100"
                 }`}
               >
                 {s}
                 {statusCounts[s] !== undefined && (
-                  <span className="ml-1 opacity-70">
-                    ({statusCounts[s] || 0})
+                  <span className="ml-1 opacity-60">
+                    {statusCounts[s] || 0}
                   </span>
                 )}
               </button>
@@ -160,20 +196,21 @@ export default function VmList() {
       )}
 
       {vms.length === 0 ? (
-        <div className="bg-slate-800 rounded-lg p-12 border border-slate-700 text-center">
-          <p className="text-slate-400 text-lg mb-4">
+        <div className="bg-surface-100 rounded-lg p-12 border border-primary-700/20 text-center">
+          <Server className="h-8 w-8 text-slate-600 mx-auto mb-3" />
+          <p className="text-slate-400 text-sm mb-4">
             No virtual machines found
           </p>
           <Link
             to="/vms/create"
-            className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+            className="px-3 py-1.5 bg-primary-500 text-white text-sm rounded-md hover:bg-primary-600 transition-colors"
           >
             Create your first VM
           </Link>
         </div>
       ) : filteredVms.length === 0 ? (
-        <div className="bg-slate-800 rounded-lg p-12 border border-slate-700 text-center">
-          <p className="text-slate-400 text-lg">
+        <div className="bg-surface-100 rounded-lg p-12 border border-primary-700/20 text-center">
+          <p className="text-slate-500 text-sm">
             No VMs match your search
           </p>
           <button
@@ -181,97 +218,123 @@ export default function VmList() {
               setSearch("");
               setStatusFilter("all");
             }}
-            className="mt-3 px-4 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-600 transition-colors"
+            className="mt-3 px-3 py-1.5 bg-surface-50 text-slate-300 text-sm rounded-md hover:bg-surface-100 transition-colors"
           >
             Clear filters
           </button>
         </div>
       ) : (
-        <div className="bg-slate-800 rounded-lg border border-slate-700 overflow-hidden">
+        <div className="glass-card rounded-lg overflow-hidden">
           <table className="w-full">
-            <thead className="bg-slate-700/50">
-              <tr>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+            <thead>
+              <tr className="border-b border-primary-700/20 bg-surface-200/50">
+                <th scope="col" className="px-2 py-2.5 w-10">
+                  <input
+                    type="checkbox"
+                    checked={selectedVms.size === filteredVms.length && filteredVms.length > 0}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedVms(new Set(filteredVms.map(v => v.id)));
+                      } else {
+                        setSelectedVms(new Set());
+                      }
+                    }}
+                    className="rounded border-primary-700/30 bg-surface-50 text-primary-500 focus:ring-primary-500/50"
+                  />
+                </th>
+                <th scope="col" className="px-4 py-2.5 text-left text-[10px] font-medium text-primary-400/70 uppercase tracking-widest">
                   Name
                 </th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                <th scope="col" className="px-4 py-2.5 text-left text-[10px] font-medium text-primary-400/70 uppercase tracking-widest">
                   Status
                 </th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                <th scope="col" className="px-4 py-2.5 text-left text-[10px] font-medium text-primary-400/70 uppercase tracking-widest">
                   CPU
                 </th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                <th scope="col" className="px-4 py-2.5 text-left text-[10px] font-medium text-primary-400/70 uppercase tracking-widest">
                   Memory
                 </th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                <th scope="col" className="px-4 py-2.5 text-left text-[10px] font-medium text-primary-400/70 uppercase tracking-widest">
                   IP Address
                 </th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                <th scope="col" className="px-4 py-2.5 text-left text-[10px] font-medium text-primary-400/70 uppercase tracking-widest">
                   Actions
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-700">
+            <tbody className="divide-y divide-primary-700/10">
               {filteredVms.map((vm) => (
                 <tr
                   key={vm.id}
-                  className="hover:bg-slate-700/30 transition-colors"
+                  className="table-row-hover group"
                 >
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td className="px-2 py-2.5 w-10">
+                    <input
+                      type="checkbox"
+                      checked={selectedVms.has(vm.id)}
+                      onChange={(e) => {
+                        const next = new Set(selectedVms);
+                        if (e.target.checked) next.add(vm.id);
+                        else next.delete(vm.id);
+                        setSelectedVms(next);
+                      }}
+                      className="rounded border-primary-700/30 bg-surface-50 text-primary-500 focus:ring-primary-500/50"
+                    />
+                  </td>
+                  <td className="px-4 py-2.5 whitespace-nowrap">
                     <Link
                       to={`/vms/${vm.id}`}
-                      className="text-primary-400 hover:text-primary-300"
+                      className="text-sm text-slate-200 hover:text-primary-400 font-medium transition-colors"
                     >
                       {vm.name}
                     </Link>
+                    <span className="block text-[10px] text-slate-600 font-mono">{vm.namespace}</span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className="flex items-center gap-2">
-                      <span
-                        className={`h-2 w-2 rounded-full ${getStatusDotColor(vm.status)}`}
-                      />
-                      <span className="text-slate-300 capitalize">
+                  <td className="px-4 py-2.5 whitespace-nowrap">
+                    <span className="flex items-center gap-2" title={vm.state_intelligence?.reason}>
+                      <span className={`status-dot-${vm.status === 'running' ? 'running' : vm.status === 'failed' ? 'failed' : vm.status === 'starting' ? 'starting' : 'stopped'}`} />
+                      <span className={`text-xs font-medium capitalize ${getStatusColor(vm.status)}`}>
                         {vm.status}
                       </span>
                     </span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-slate-300">
+                  <td className="px-4 py-2.5 whitespace-nowrap text-xs text-cpu font-mono">
                     {vm.cpu} cores
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-slate-300">
+                  <td className="px-4 py-2.5 whitespace-nowrap text-xs text-memory font-mono">
                     {vm.memory}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-slate-300">
-                    {vm.ip_address || "-"}
+                  <td className="px-4 py-2.5 whitespace-nowrap text-xs text-network font-mono">
+                    {vm.ip_address || "—"}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center gap-2">
+                  <td className="px-4 py-2.5 whitespace-nowrap">
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       {vm.status !== "running" ? (
                         <button
                           onClick={() => handleStart(vm)}
                           disabled={actionLoading === vm.id}
-                          className="p-2 text-green-400 hover:text-green-300 hover:bg-slate-600 rounded transition-colors disabled:opacity-50"
+                          className="p-1.5 text-success hover:bg-success/10 rounded transition-colors disabled:opacity-50"
                           aria-label={`Start ${vm.name}`}
                         >
-                          <Play className="h-4 w-4" />
+                          <Play className="h-3.5 w-3.5" />
                         </button>
                       ) : (
                         <button
                           onClick={() => handleStop(vm)}
                           disabled={actionLoading === vm.id}
-                          className="p-2 text-yellow-400 hover:text-yellow-300 hover:bg-slate-600 rounded transition-colors disabled:opacity-50"
+                          className="p-1.5 text-warning hover:bg-warning/10 rounded transition-colors disabled:opacity-50"
                           aria-label={`Stop ${vm.name}`}
                         >
-                          <Square className="h-4 w-4" />
+                          <Square className="h-3.5 w-3.5" />
                         </button>
                       )}
                       <button
                         onClick={() => setDeleteTarget(vm)}
                         disabled={actionLoading === vm.id}
-                        className="p-2 text-red-400 hover:text-red-300 hover:bg-slate-600 rounded transition-colors disabled:opacity-50"
+                        className="p-1.5 text-danger hover:bg-danger/10 rounded transition-colors disabled:opacity-50"
                         aria-label={`Delete ${vm.name}`}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </td>
@@ -282,6 +345,16 @@ export default function VmList() {
         </div>
       )}
 
+      {selectedVms.size > 0 && (
+        <BulkActionBar
+          selectedCount={selectedVms.size}
+          selectedIds={Array.from(selectedVms)}
+          onAction={handleBulkAction}
+          onClear={() => setSelectedVms(new Set())}
+          loading={bulkLoading}
+        />
+      )}
+
       <ConfirmDialog
         open={!!deleteTarget}
         title="Delete Virtual Machine"
@@ -290,6 +363,16 @@ export default function VmList() {
         destructive
         onConfirm={confirmDelete}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={!!bulkConfirm}
+        title={`Bulk ${bulkConfirm}`}
+        message={`Are you sure you want to ${bulkConfirm} ${selectedVms.size} virtual machines? This action cannot be undone.`}
+        confirmLabel={bulkConfirm || "Confirm"}
+        destructive
+        onConfirm={() => executeBulkAction(bulkConfirm!)}
+        onCancel={() => setBulkConfirm(null)}
       />
     </div>
   );

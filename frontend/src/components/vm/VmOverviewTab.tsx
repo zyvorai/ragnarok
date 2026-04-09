@@ -7,7 +7,7 @@ interface VmOverviewTabProps {
 export default function VmOverviewTab({ vm }: VmOverviewTabProps) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <div className="bg-slate-800 rounded-lg p-6 border border-slate-700">
+      <div className="bg-surface-100 rounded-lg p-6 border border-primary-700/20">
         <h3 className="text-lg font-semibold text-white mb-4">Details</h3>
         <dl className="space-y-3">
           {[
@@ -32,6 +32,19 @@ export default function VmOverviewTab({ vm }: VmOverviewTabProps) {
           ))}
         </dl>
       </div>
+      {vm.state_intelligence && vm.state_intelligence.contributing_factors.length > 0 && (
+        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 mt-4">
+          <h3 className="text-white font-medium text-sm mb-3">State Analysis</h3>
+          <div className="space-y-2">
+            {vm.state_intelligence.contributing_factors.map((factor, i) => (
+              <div key={i} className="flex items-start gap-2 text-sm">
+                <span className="text-primary-400/70 text-xs uppercase font-mono w-16 shrink-0">{factor.source}</span>
+                <span className="text-slate-400">{factor.message}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

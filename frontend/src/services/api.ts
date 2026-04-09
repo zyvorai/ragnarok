@@ -7,10 +7,33 @@ import type {
   Volume,
   VmMetrics,
   ClusterMetrics,
+  StateIntelligence,
+  RootCauseAnalysis,
+  TopologyGraph,
+  MigrationDetail,
+  MigrationSummary,
+  ChangeHistory,
+  DriftReport,
+  BulkActionRequest,
+  BulkActionResult,
+  SecurityReport,
+  ClusterSecurityReport,
+  VmYamlResponse,
+  VmPodDetails,
+  CapacityForecast,
+  IncidentReport,
+  GuestInfo,
+  NetworkDiagnostics,
+  StorageIntelligence,
+  PluginListResponse,
+  Plugin,
+  PluginRegistration,
 } from "@/types";
 import { AUTH_STORAGE_KEY, useAuthStore } from "@/stores/auth";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
+// Use relative URL by default so requests go through the nginx reverse proxy.
+// Override with VITE_API_URL for local development (e.g., VITE_API_URL=http://localhost:8080).
+const API_URL = import.meta.env.VITE_API_URL || "";
 
 const api = axios.create({
   baseURL: `${API_URL}/api/v1`,
@@ -25,12 +48,14 @@ api.interceptors.request.use((config) => {
   const stored = localStorage.getItem(AUTH_STORAGE_KEY);
   if (stored) {
     try {
-      const { state } = JSON.parse(stored);
-      if (state?.token) {
-        config.headers.Authorization = `Bearer ${state.token}`;
+      const parsed = JSON.parse(stored);
+      const token = parsed?.state?.token;
+      if (typeof token === "string" && token) {
+        config.headers.Authorization = `Bearer ${token}`;
       }
     } catch {
-      // ignore parse errors
+      // Corrupted storage -- remove it so we don't retry on every request
+      localStorage.removeItem(AUTH_STORAGE_KEY);
     }
   }
   return config;
@@ -86,9 +111,17 @@ api.interceptors.response.use(
         isRefreshing = true;
 
         try {
-          const res = await api.post("/auth/refresh", {
+          const refreshPromise = api.post("/auth/refresh", {
             refresh_token: refreshToken,
           });
+          // Add a timeout so a hung refresh endpoint doesn't block all requests indefinitely
+          let timeoutId: ReturnType<typeof setTimeout>;
+          const timeoutPromise = new Promise<never>((_, reject) => {
+            timeoutId = setTimeout(() => reject(new Error("Token refresh timed out")), 10000);
+          });
+          const res = await Promise.race([refreshPromise, timeoutPromise]).finally(() =>
+            clearTimeout(timeoutId),
+          );
           const newToken = res.data.token;
 
           // Update stored token in both localStorage and Zustand store
@@ -107,9 +140,9 @@ api.interceptors.response.use(
           originalRequest.headers.Authorization = `Bearer ${newToken}`;
           processQueue(null, newToken);
           return api(originalRequest);
-        } catch {
-          processQueue(error, null);
-          localStorage.removeItem(AUTH_STORAGE_KEY);
+        } catch (refreshError) {
+          processQueue(refreshError, null);
+          useAuthStore.getState().logout();
           if (window.location.pathname !== "/login") {
             window.location.href = "/login";
           }
@@ -118,7 +151,7 @@ api.interceptors.response.use(
         }
       } else {
         // No refresh token available
-        localStorage.removeItem(AUTH_STORAGE_KEY);
+        useAuthStore.getState().logout();
         if (window.location.pathname !== "/login") {
           window.location.href = "/login";
         }
@@ -225,6 +258,146 @@ export const getVmMetrics = async (id: string): Promise<VmMetrics> => {
 
 export const getClusterMetrics = async (): Promise<ClusterMetrics> => {
   const response = await api.get("/metrics/cluster");
+  return response.data;
+};
+
+// State Intelligence & Root Cause
+export const getVmState = async (id: string): Promise<StateIntelligence> => {
+  const response = await api.get(`/vms/${id}/state`);
+  return response.data;
+};
+
+export const getRootCause = async (id: string): Promise<RootCauseAnalysis> => {
+  const response = await api.get(`/vms/${id}/root-cause`);
+  return response.data;
+};
+
+// Topology
+export const getVmTopology = async (id: string): Promise<TopologyGraph> => {
+  const response = await api.get(`/vms/${id}/topology`);
+  return response.data;
+};
+
+export const getClusterTopology = async (): Promise<TopologyGraph> => {
+  const response = await api.get("/topology");
+  return response.data;
+};
+
+// Migrations
+export const migrateVm = async (id: string): Promise<MigrationDetail> => {
+  const response = await api.post(`/vms/${id}/migrate`);
+  return response.data;
+};
+
+export const getMigrations = async (): Promise<MigrationSummary[]> => {
+  const response = await api.get("/migrations");
+  return response.data;
+};
+
+export const getMigration = async (name: string): Promise<MigrationDetail> => {
+  const response = await api.get(`/migrations/${name}`);
+  return response.data;
+};
+
+export const cancelMigration = async (name: string): Promise<void> => {
+  await api.delete(`/migrations/${name}`);
+};
+
+// Change Tracking
+export const getVmChanges = async (id: string): Promise<ChangeHistory> => {
+  const response = await api.get(`/vms/${id}/changes`);
+  return response.data;
+};
+
+export const getVmDrift = async (id: string): Promise<DriftReport> => {
+  const response = await api.get(`/vms/${id}/drift`);
+  return response.data;
+};
+
+export const setVmBaseline = async (id: string): Promise<void> => {
+  await api.post(`/vms/${id}/baseline`);
+};
+
+// Bulk Operations
+export const bulkVmAction = async (data: BulkActionRequest): Promise<BulkActionResult> => {
+  const response = await api.post("/vms/bulk", data);
+  return response.data;
+};
+
+// Security
+export const getVmSecurity = async (id: string): Promise<SecurityReport> => {
+  const response = await api.get(`/vms/${id}/security`);
+  return response.data;
+};
+
+export const getClusterSecurity = async (): Promise<ClusterSecurityReport> => {
+  const response = await api.get("/security/report");
+  return response.data;
+};
+
+// Dev mode
+export const getVmYaml = async (id: string): Promise<VmYamlResponse> => {
+  const response = await api.get(`/vms/${id}/yaml`);
+  return response.data;
+};
+
+export const getVmPod = async (id: string): Promise<VmPodDetails> => {
+  const response = await api.get(`/vms/${id}/pod`);
+  return response.data;
+};
+
+// Capacity Planning
+export const getCapacityForecast = async (): Promise<CapacityForecast> => {
+  const response = await api.get("/metrics/capacity");
+  return response.data;
+};
+
+// Incidents
+export const getIncidents = async (): Promise<IncidentReport> => {
+  const response = await api.get("/incidents");
+  return response.data;
+};
+
+// Guest Agent
+export const getVmGuestInfo = async (id: string): Promise<GuestInfo> => {
+  const response = await api.get(`/vms/${id}/guest`);
+  return response.data;
+};
+
+// Network Debug
+export const getVmNetworkDebug = async (id: string): Promise<NetworkDiagnostics> => {
+  const response = await api.get(`/vms/${id}/network-debug`);
+  return response.data;
+};
+
+// Storage Intelligence
+export const getVmStorageIntelligence = async (id: string): Promise<StorageIntelligence> => {
+  const response = await api.get(`/vms/${id}/storage-intelligence`);
+  return response.data;
+};
+
+// Plugins
+export const getPlugins = async (): Promise<PluginListResponse> => {
+  const response = await api.get("/plugins");
+  return response.data;
+};
+
+export const getPlugin = async (id: string): Promise<Plugin> => {
+  const response = await api.get(`/plugins/${id}`);
+  return response.data;
+};
+
+export const registerPlugin = async (data: PluginRegistration): Promise<Plugin> => {
+  const response = await api.post("/plugins", data);
+  return response.data;
+};
+
+export const unregisterPlugin = async (id: string): Promise<void> => {
+  await api.delete(`/plugins/${id}`);
+};
+
+export const togglePlugin = async (id: string, enabled: boolean): Promise<Plugin> => {
+  const response = await api.post(`/plugins/${id}/toggle`, { enabled });
   return response.data;
 };
 

@@ -5,6 +5,8 @@ use axum::{
 
 use crate::error::AppError;
 use crate::models::{ClusterMetrics, VmMetrics};
+use crate::services::incident_service::{IncidentReport, IncidentService};
+use crate::services::metrics_service::CapacityForecast;
 use crate::AppState;
 
 /// Get metrics for a specific VM
@@ -12,6 +14,8 @@ pub async fn get_vm_metrics(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Json<VmMetrics>, AppError> {
+    // Validate VM identifier format before passing to metrics service
+    let (_namespace, _name) = crate::routes::parse_vm_id(&id, &state.config.default_namespace)?;
     let metrics = state.metrics_service.get_vm_metrics(&id).await?;
 
     Ok(Json(metrics))
@@ -24,4 +28,26 @@ pub async fn get_cluster_metrics(
     let metrics = state.metrics_service.get_cluster_metrics().await?;
 
     Ok(Json(metrics))
+}
+
+/// Get capacity forecast for planning
+pub async fn get_capacity_forecast(
+    State(state): State<AppState>,
+) -> Result<Json<CapacityForecast>, AppError> {
+    let forecast = state
+        .metrics_service
+        .get_capacity_forecast(&state.config.default_namespace)
+        .await?;
+    Ok(Json(forecast))
+}
+
+/// Get active incident report
+pub async fn get_incidents(
+    State(state): State<AppState>,
+) -> Result<Json<IncidentReport>, AppError> {
+    let svc = IncidentService::new().await?;
+    let report = svc
+        .detect_incidents(&state.config.default_namespace)
+        .await?;
+    Ok(Json(report))
 }

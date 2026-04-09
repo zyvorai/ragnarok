@@ -451,3 +451,142 @@ pub async fn unpause_vm(client: Client, namespace: &str, name: &str) -> Result<(
         .map_err(|e| anyhow::anyhow!("Failed to unpause VM: {}", e))?;
     Ok(())
 }
+
+// ─── VirtualMachineInstanceMigration CRD ────────────────────────────────────
+
+/// VirtualMachineInstanceMigration CRD for live migration tracking
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VirtualMachineInstanceMigration {
+    #[serde(default = "VirtualMachineInstanceMigration::api_version_default")]
+    pub api_version: String,
+    #[serde(default = "VirtualMachineInstanceMigration::kind_default")]
+    pub kind: String,
+    pub metadata: ObjectMeta,
+    pub spec: VmiMigrationSpec,
+    #[serde(default)]
+    pub status: Option<VmiMigrationStatus>,
+}
+
+impl VirtualMachineInstanceMigration {
+    fn api_version_default() -> String {
+        "kubevirt.io/v1".to_string()
+    }
+    fn kind_default() -> String {
+        "VirtualMachineInstanceMigration".to_string()
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VmiMigrationSpec {
+    pub vmi_name: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VmiMigrationStatus {
+    #[serde(default)]
+    pub phase: Option<String>,
+    #[serde(default)]
+    pub migration_state: Option<MigrationState>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MigrationState {
+    #[serde(default)]
+    pub start_timestamp: Option<String>,
+    #[serde(default)]
+    pub end_timestamp: Option<String>,
+    #[serde(default)]
+    pub target_node: Option<String>,
+    #[serde(default)]
+    pub source_node: Option<String>,
+    #[serde(default)]
+    pub target_pod: Option<String>,
+    #[serde(default)]
+    pub target_node_address: Option<String>,
+    #[serde(default)]
+    pub completed: Option<bool>,
+    #[serde(default)]
+    pub failed: Option<bool>,
+    #[serde(default)]
+    pub abort_requested: Option<bool>,
+    #[serde(default)]
+    pub migration_uid: Option<String>,
+}
+
+impl k8s_openapi::Resource for VirtualMachineInstanceMigration {
+    const GROUP: &'static str = "kubevirt.io";
+    const KIND: &'static str = "VirtualMachineInstanceMigration";
+    const VERSION: &'static str = "v1";
+    const API_VERSION: &'static str = "kubevirt.io/v1";
+    const URL_PATH_SEGMENT: &'static str = "virtualmachineinstancemigrations";
+    type Scope = k8s_openapi::NamespaceResourceScope;
+}
+
+impl k8s_openapi::Metadata for VirtualMachineInstanceMigration {
+    type Ty = ObjectMeta;
+
+    fn metadata(&self) -> &Self::Ty {
+        &self.metadata
+    }
+
+    fn metadata_mut(&mut self) -> &mut Self::Ty {
+        &mut self.metadata
+    }
+}
+
+/// List all VirtualMachineInstanceMigrations in a namespace
+pub async fn list_migrations(
+    client: Client,
+    namespace: &str,
+) -> Result<Vec<VirtualMachineInstanceMigration>> {
+    let api: Api<VirtualMachineInstanceMigration> = Api::namespaced(client, namespace);
+    let lp = ListParams::default();
+    let migrations = api.list(&lp).await?;
+    Ok(migrations.items)
+}
+
+/// Get a specific VirtualMachineInstanceMigration
+pub async fn get_migration(
+    client: Client,
+    namespace: &str,
+    name: &str,
+) -> Result<VirtualMachineInstanceMigration> {
+    let api: Api<VirtualMachineInstanceMigration> = Api::namespaced(client, namespace);
+    Ok(api.get(name).await?)
+}
+
+/// Create a VirtualMachineInstanceMigration to trigger live migration
+pub async fn create_migration(
+    client: Client,
+    namespace: &str,
+    vmi_name: &str,
+) -> Result<VirtualMachineInstanceMigration> {
+    let api: Api<VirtualMachineInstanceMigration> = Api::namespaced(client, namespace);
+    let migration = VirtualMachineInstanceMigration {
+        api_version: "kubevirt.io/v1".to_string(),
+        kind: "VirtualMachineInstanceMigration".to_string(),
+        metadata: ObjectMeta {
+            generate_name: Some(format!("{}-migration-", vmi_name)),
+            namespace: Some(namespace.to_string()),
+            ..Default::default()
+        },
+        spec: VmiMigrationSpec {
+            vmi_name: vmi_name.to_string(),
+        },
+        status: None,
+    };
+    let pp = PostParams::default();
+    let created = api.create(&pp, &migration).await?;
+    Ok(created)
+}
+
+/// Delete (cancel) a VirtualMachineInstanceMigration
+pub async fn cancel_migration(client: Client, namespace: &str, name: &str) -> Result<()> {
+    let api: Api<VirtualMachineInstanceMigration> = Api::namespaced(client, namespace);
+    api.delete(name, &DeleteParams::default()).await?;
+    Ok(())
+}

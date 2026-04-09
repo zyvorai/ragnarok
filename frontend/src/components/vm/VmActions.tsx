@@ -6,6 +6,7 @@ import {
   Trash2,
   Camera,
   Copy,
+  ArrowRightLeft,
 } from "lucide-react";
 import type { VirtualMachine } from "@/types";
 
@@ -18,6 +19,7 @@ interface VmActionsProps {
   onPause: () => Promise<void>;
   onResume: () => Promise<void>;
   onRestart: () => Promise<void>;
+  onMigrate: () => Promise<void>;
   onSnapshot: () => void;
   onClone: () => void;
   onDelete: () => void;
@@ -32,6 +34,7 @@ export default function VmActions({
   onPause,
   onResume,
   onRestart,
+  onMigrate,
   onSnapshot,
   onClone,
   onDelete,
@@ -45,7 +48,7 @@ export default function VmActions({
         <button
           onClick={() => onAction(onStart, `${vm.name} is starting`, `Failed to start ${vm.name}`)}
           disabled={actionLoading}
-          className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-success text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors"
         >
           <Play className="h-4 w-4" />
           Start
@@ -55,7 +58,7 @@ export default function VmActions({
         <button
           onClick={() => onAction(onStop, `${vm.name} is stopping`, `Failed to stop ${vm.name}`)}
           disabled={actionLoading}
-          className="flex items-center gap-2 px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 disabled:opacity-50 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-warning text-white rounded-lg hover:bg-yellow-700 disabled:opacity-50 transition-colors"
         >
           <Square className="h-4 w-4" />
           Stop
@@ -65,7 +68,7 @@ export default function VmActions({
         <button
           onClick={() => onAction(onPause, `${vm.name} paused`, `Failed to pause ${vm.name}`)}
           disabled={actionLoading}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 transition-colors"
         >
           <Pause className="h-4 w-4" />
           Pause
@@ -75,7 +78,7 @@ export default function VmActions({
         <button
           onClick={() => onAction(onResume, `${vm.name} resumed`, `Failed to resume ${vm.name}`)}
           disabled={actionLoading}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 transition-colors"
         >
           <Play className="h-4 w-4" />
           Resume
@@ -84,15 +87,25 @@ export default function VmActions({
       <button
         onClick={() => onAction(onRestart, `${vm.name} is restarting`, `Failed to restart ${vm.name}`)}
         disabled={actionLoading || (!isRunning && !isPaused)}
-        className="flex items-center gap-2 px-4 py-2 bg-slate-600 text-white rounded-lg hover:bg-slate-500 disabled:opacity-50 transition-colors"
+        className="flex items-center gap-2 px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-50 disabled:opacity-50 transition-colors"
       >
         <RotateCcw className="h-4 w-4" />
         Restart
       </button>
+      {isRunning && (
+        <button
+          onClick={() => onAction(onMigrate, "Migration initiated", "Failed to migrate VM")}
+          disabled={actionLoading}
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-info/10 text-info text-sm rounded-md hover:bg-info/20 transition-colors disabled:opacity-50"
+        >
+          <ArrowRightLeft className="h-3.5 w-3.5" />
+          Migrate
+        </button>
+      )}
       <button
         onClick={onSnapshot}
         disabled={actionLoading}
-        className="flex items-center gap-2 px-4 py-2 bg-slate-600 text-white rounded-lg hover:bg-slate-500 disabled:opacity-50 transition-colors"
+        className="flex items-center gap-2 px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-50 disabled:opacity-50 transition-colors"
       >
         <Camera className="h-4 w-4" />
         Snapshot
@@ -100,7 +113,7 @@ export default function VmActions({
       <button
         onClick={onClone}
         disabled={actionLoading}
-        className="flex items-center gap-2 px-4 py-2 bg-slate-600 text-white rounded-lg hover:bg-slate-500 disabled:opacity-50 transition-colors"
+        className="flex items-center gap-2 px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-50 disabled:opacity-50 transition-colors"
       >
         <Copy className="h-4 w-4" />
         Clone
@@ -108,7 +121,7 @@ export default function VmActions({
       <button
         onClick={onDelete}
         disabled={actionLoading}
-        className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors"
+        className="flex items-center gap-2 px-4 py-2 bg-danger text-white rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors"
       >
         <Trash2 className="h-4 w-4" />
         Delete
