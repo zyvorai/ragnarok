@@ -79,6 +79,11 @@ async fn parse_nlp_request(
     State(app_state): State<crate::AppState>,
     Json(payload): Json<NlpParseRequest>,
 ) -> Result<Json<serde_json::Value>> {
+    if payload.prompt.trim().is_empty() {
+        return Err(AppError::ValidationError(
+            "Prompt cannot be empty".to_string(),
+        ));
+    }
     if payload.prompt.len() > 2000 {
         return Err(AppError::ValidationError(
             "Prompt must be 2000 characters or fewer".to_string(),

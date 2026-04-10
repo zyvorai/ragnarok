@@ -189,9 +189,9 @@ export default function Security() {
 
                       {isExpanded && vmReport.findings.length > 0 && (
                         <div className="px-4 pb-4 space-y-2 ml-8">
-                          {vmReport.findings.map((finding, idx) => (
+                          {vmReport.findings.map((finding) => (
                             <div
-                              key={idx}
+                              key={`${finding.category}-${finding.title}`}
                               className={`flex items-start gap-3 p-3 rounded border-l-2 ${getSeverityBorder(finding.severity)}`}
                             >
                               {getSeverityIcon(finding.severity)}

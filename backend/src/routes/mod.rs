@@ -71,3 +71,29 @@ pub fn validate_k8s_name(name: &str, field: &str) -> Result<()> {
     }
     Ok(())
 }
+
+/// Validate that a string is safe to use in K8s label/field selectors.
+/// Prevents selector injection by rejecting special characters.
+pub fn validate_selector_value(value: &str, field: &str) -> Result<()> {
+    if value.is_empty() {
+        return Err(AppError::ValidationError(format!(
+            "{} cannot be empty",
+            field
+        )));
+    }
+    if value.len() > 63 {
+        return Err(AppError::ValidationError(format!(
+            "{} must be 63 characters or fewer",
+            field
+        )));
+    }
+    // K8s label values: [a-z0-9A-Z]([a-z0-9A-Z._-]*[a-z0-9A-Z])?
+    // We use the stricter k8s name regex (lowercase only) which is safe for selectors
+    if !k8s_name_regex().is_match(value) {
+        return Err(AppError::ValidationError(format!(
+            "{} '{}' contains invalid characters for K8s selectors",
+            field, value
+        )));
+    }
+    Ok(())
+}

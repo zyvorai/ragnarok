@@ -16,27 +16,6 @@ const DEV_TABS = [
 
 type DevTabId = (typeof DEV_TABS)[number]["id"];
 
-function highlightYaml(yaml: string): string {
-  return yaml
-    .split("\n")
-    .map((line) => {
-      if (line.includes(":")) {
-        const colonIdx = line.indexOf(":");
-        const key = line.slice(0, colonIdx);
-        const value = line.slice(colonIdx + 1);
-        const escaped = (s: string) =>
-          s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        return `<span class="text-info">${escaped(key)}</span>:<span class="text-slate-300">${escaped(value)}</span>`;
-      }
-      const escaped = line
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-      return `<span class="text-slate-400">${escaped}</span>`;
-    })
-    .join("\n");
-}
-
 function YamlTab({ vmId }: { vmId: string }) {
   const [data, setData] = useState<VmYamlResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -95,10 +74,9 @@ function YamlTab({ vmId }: { vmId: string }) {
           )}
         </button>
       </div>
-      <pre
-        className="bg-surface-200 rounded-lg p-4 overflow-auto max-h-[600px] font-mono text-xs text-slate-300"
-        dangerouslySetInnerHTML={{ __html: highlightYaml(data.yaml) }}
-      />
+      <pre className="text-xs font-mono text-slate-300 whitespace-pre overflow-auto max-h-[600px] bg-surface-200 rounded-lg p-4">
+        {data.yaml}
+      </pre>
     </div>
   );
 }

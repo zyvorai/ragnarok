@@ -127,9 +127,8 @@ impl NlpProvisioner {
         static MEM_PATTERNS: OnceLock<Vec<(regex::Regex, &str)>> = OnceLock::new();
         let patterns = MEM_PATTERNS.get_or_init(|| {
             vec![
-                (regex::Regex::new(r"(\d+)\s*gb").unwrap(), "Gi"),
                 (regex::Regex::new(r"(\d+)\s*gi").unwrap(), "Gi"),
-                (regex::Regex::new(r"(\d+)gb").unwrap(), "Gi"),
+                (regex::Regex::new(r"(\d+)\s*gb").unwrap(), "Gi"),
             ]
         });
 
@@ -153,12 +152,25 @@ impl NlpProvisioner {
     }
 
     fn extract_storage(&self, text: &str) -> Option<String> {
-        if text.contains("100") && text.contains("gb") {
-            return Some("100Gi".to_string());
+        use std::sync::OnceLock;
+        // Look for patterns like "100GB", "50 gb", "200Gi" in disk/storage context
+        static STORAGE_RE: OnceLock<regex::Regex> = OnceLock::new();
+        let re = STORAGE_RE
+            .get_or_init(|| regex::Regex::new(r"(\d+)\s*(?:gb|gi)").unwrap());
+
+        // Find all numeric+gb matches and pick the largest (likely disk, not memory)
+        let matches: Vec<u64> = re
+            .captures_iter(text)
+            .filter_map(|caps| caps.get(1)?.as_str().parse::<u64>().ok())
+            .collect();
+
+        // Return the largest value if it looks like a disk size (>= 10Gi)
+        if let Some(&max_val) = matches.iter().max() {
+            if max_val >= 10 {
+                return Some(format!("{}Gi", max_val));
+            }
         }
-        if text.contains("50") && text.contains("gb") {
-            return Some("50Gi".to_string());
-        }
+
         None
     }
 

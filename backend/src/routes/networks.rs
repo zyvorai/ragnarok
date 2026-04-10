@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 
 use crate::error::AppError;
 use crate::models::{AttachNetworkRequest, Network};
-use crate::routes::parse_vm_id;
+use crate::routes::{parse_vm_id, validate_k8s_name};
 use crate::AppState;
 
 /// List all available networks
@@ -27,6 +27,8 @@ pub async fn attach_network(
     Json(payload): Json<AttachNetworkRequest>,
 ) -> Result<Json<Value>, AppError> {
     tracing::info!("Attaching network {} to VM {}", payload.network_name, id);
+
+    validate_k8s_name(&payload.network_name, "Network name")?;
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
 
@@ -56,6 +58,8 @@ pub async fn detach_network(
     Path((id, network_name)): Path<(String, String)>,
 ) -> Result<StatusCode, AppError> {
     tracing::info!("Detaching network {} from VM {}", network_name, id);
+
+    validate_k8s_name(&network_name, "Network name")?;
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
 

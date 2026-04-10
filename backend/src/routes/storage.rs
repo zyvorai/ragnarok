@@ -71,6 +71,8 @@ pub async fn attach_volume(
 ) -> Result<Json<Value>, AppError> {
     tracing::info!("Attaching volume {} to VM {}", payload.volume_name, id);
 
+    validate_k8s_name(&payload.volume_name, "Volume name")?;
+
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
 
     state
@@ -105,6 +107,8 @@ pub async fn detach_volume(
     Path((id, volume_name)): Path<(String, String)>,
 ) -> Result<StatusCode, AppError> {
     tracing::info!("Detaching volume {} from VM {}", volume_name, id);
+
+    validate_k8s_name(&volume_name, "Volume name")?;
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
 
