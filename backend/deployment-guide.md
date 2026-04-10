@@ -89,14 +89,26 @@ rules:
 - apiGroups: ["kubevirt.io"]
   resources: ["virtualmachines", "virtualmachineinstances"]
   verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+- apiGroups: ["kubevirt.io"]
+  resources: ["virtualmachineinstancemigrations"]
+  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
 - apiGroups: ["snapshot.kubevirt.io"]
   resources: ["virtualmachinesnapshots"]
   verbs: ["get", "list", "create", "delete"]
 - apiGroups: ["subresources.kubevirt.io"]
-  resources: ["virtualmachineinstances/vnc", "virtualmachineinstances/console"]
+  resources: ["virtualmachineinstances/vnc", "virtualmachineinstances/console", "virtualmachineinstances/guestosinfo", "virtualmachineinstances/filesystemlist", "virtualmachineinstances/userlist"]
   verbs: ["get"]
 - apiGroups: [""]
   resources: ["persistentvolumeclaims", "namespaces"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["events"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["pods", "nodes"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["storage.k8s.io"]
+  resources: ["storageclasses"]
   verbs: ["get", "list", "watch"]
 
 ---
@@ -281,8 +293,13 @@ openssl rand -base64 32
 The service account needs these permissions:
 - VirtualMachine: CRUD operations
 - VirtualMachineInstance: Read + console access
+- VirtualMachineInstanceMigration: Full CRUD (live migration)
 - VirtualMachineSnapshot: Create/Delete
 - PersistentVolumeClaim: Read
+- StorageClasses: Read (storage intelligence)
+- Events: Read (state intelligence, root cause analysis, incident detection)
+- Pods: Read (virt-launcher details, topology, dev mode)
+- Nodes: Read (topology, capacity planning, incident detection)
 - Namespaces: Read
 
 ### 3. Network Security
@@ -533,6 +550,55 @@ kubectl -n kubevm-studio rollout undo deployment/kubevm-studio-backend --to-revi
 - [ ] Load testing completed
 - [ ] Security audit completed
 - [ ] Set up CI/CD pipeline
+
+## Plugin System
+
+KubeVM Studio v0.3.0 includes an extensible plugin system. Plugins are managed via the REST API and stored in an in-memory registry.
+
+### Managing Plugins
+```bash
+# List registered plugins
+curl http://localhost:8080/api/v1/plugins \
+  -H "Authorization: Bearer $TOKEN"
+
+# Register a new plugin
+curl -X POST http://localhost:8080/api/v1/plugins \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "id": "custom-metrics",
+    "name": "Custom Metrics Provider",
+    "version": "1.0.0",
+    "description": "Custom metrics collection plugin",
+    "enabled": true
+  }'
+
+# Toggle plugin enabled/disabled
+curl -X POST http://localhost:8080/api/v1/plugins/custom-metrics/toggle \
+  -H "Authorization: Bearer $TOKEN"
+
+# Unregister a plugin
+curl -X DELETE http://localhost:8080/api/v1/plugins/custom-metrics \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Notes
+- Plugins are stored in-memory and do not persist across restarts
+- Built-in providers are registered automatically on startup
+- Plugin state can be managed dynamically via the API
+
+## New RBAC Requirements (v0.3.0)
+
+The following additional RBAC permissions are required for the new features:
+
+| Resource | Verbs | Used By |
+|----------|-------|---------|
+| `events` | get, list, watch | State Intelligence, Root Cause, Incidents |
+| `pods` | get, list, watch | Dev Mode, Topology, State Intelligence |
+| `nodes` | get, list, watch | Topology, Capacity Planning, Incidents |
+| `storageclasses` | get, list, watch | Storage Intelligence |
+| `virtualmachineinstancemigrations` | full CRUD | Live Migration |
+| Guest agent subresources | get | Guest Agent Insights |
 
 ## Support
 

@@ -36,8 +36,10 @@ KubeVM Studio is built as a modern, cloud-native application with a clear separa
           │           KubeVirt Resources               │
           │  - VirtualMachines                         │
           │  - VirtualMachineInstances                 │
+          │  - VirtualMachineInstanceMigrations         │
           │  - DataVolumes                             │
           │  - NetworkAttachmentDefinitions            │
+          │  - Events, Pods, Nodes, StorageClasses     │
           └────────────────────────────────────────────┘
 ```
 
@@ -81,12 +83,17 @@ frontend/src/
 - SQLx for database access
 
 **Key Responsibilities:**
-1. **API Gateway**: REST API for all VM operations
-2. **Kubernetes Client**: Interact with KubeVirt CRDs
+1. **API Gateway**: REST API for all VM operations (60+ endpoints)
+2. **Kubernetes Client**: Interact with KubeVirt CRDs including VmiMigration
 3. **WebSocket Proxy**: Tunnel VM console connections
 4. **Authentication**: JWT-based auth
-5. **Metrics Aggregation**: Query Prometheus
+5. **Metrics Aggregation**: Query Prometheus + capacity planning
 6. **Business Logic**: VM lifecycle management
+7. **State Intelligence**: VM state reasoning and root cause analysis
+8. **Migration Management**: Live migration with phase tracking
+9. **Security Scanning**: Heuristic security checks and compliance
+10. **Plugin System**: Extensible plugin registry
+11. **Incident Detection**: Node/storage failure correlation
 
 **File Structure:**
 ```
@@ -99,9 +106,27 @@ backend/src/
 │   └── console.rs
 ├── kube/          # Kubernetes client logic
 │   ├── client.rs
-│   └── virt.rs
+│   └── virt.rs          # KubeVirt CRDs (incl. VmiMigration)
 ├── models/        # Data models
-├── services/      # Business logic
+├── services/      # Business logic (19 services)
+│   ├── vm_service.rs
+│   ├── network_service.rs
+│   ├── storage_service.rs
+│   ├── metrics_service.rs
+│   ├── auth_service.rs
+│   ├── console_service.rs
+│   ├── event_service.rs
+│   ├── state_intelligence.rs
+│   ├── root_cause.rs
+│   ├── topology_service.rs
+│   ├── migration_service.rs
+│   ├── change_tracker.rs
+│   ├── security_service.rs
+│   ├── guest_agent_service.rs
+│   ├── network_debug.rs
+│   ├── storage_intelligence.rs
+│   ├── incident_service.rs
+│   └── plugin_service.rs
 ├── middleware/    # Auth, logging, etc.
 └── config/        # Configuration
 ```
@@ -110,10 +135,13 @@ backend/src/
 
 **Components:**
 - **KubeVirt**: VM orchestration
+- **KubeVirt Migrations**: VirtualMachineInstanceMigration CRD
 - **Cilium**: Advanced networking (optional)
 - **CSI Driver**: Persistent storage
 - **Prometheus**: Metrics collection
 - **Multus**: Multi-network support (optional)
+- **K8s Events**: Event queries for state intelligence
+- **QEMU Guest Agent**: Guest OS information (optional)
 
 ## Data Flow
 
@@ -183,6 +211,106 @@ Backend /metrics endpoint
     │ REST API
     ▼
 Frontend Charts
+```
+
+### 4. State Intelligence Flow
+
+```
+K8s Events API + Pod API + Node API
+    │
+    │ Query events, conditions
+    ▼
+EventService
+    │
+    │ Correlate events
+    ▼
+StateIntelligenceService
+    │
+    │ Reason about state
+    ▼
+Backend /vms/{id}/state endpoint
+    │
+    │ REST API
+    ▼
+Frontend State Panel
+```
+
+### 5. Root Cause Analysis Flow
+
+```
+VM is in error state
+    │
+    │ Query events, pod, node, storage
+    ▼
+RootCauseService
+    │
+    │ Build event chain
+    │ Diagnose pod/node/storage
+    ▼
+Root cause + recommendations
+    │
+    │ REST API
+    ▼
+Frontend Root Cause Panel
+```
+
+### 6. Live Migration Flow
+
+```
+User triggers migration
+    │
+    │ POST /vms/{id}/migrate
+    ▼
+MigrationService
+    │
+    │ Create VirtualMachineInstanceMigration CR
+    ▼
+KubeVirt Migration Controller
+    │
+    │ Phase transitions (Pending → Scheduling → Scheduled → Running → Succeeded)
+    ▼
+Backend polls migration status
+    │
+    │ GET /migrations/{name}
+    ▼
+Frontend Migration Tracker
+```
+
+### 7. Topology Flow
+
+```
+TopologyService
+    │
+    │ Query VMs, Pods, Nodes, PVCs
+    ▼
+Build relationship graph
+    │
+    │ Nodes: VMs, Pods, Nodes, Volumes
+    │ Edges: runs_as, scheduled_on, uses
+    ▼
+Backend /topology endpoint
+    │
+    │ REST API
+    ▼
+Frontend Interactive Graph
+```
+
+### 8. Incident Detection Flow
+
+```
+IncidentService
+    │
+    │ Monitor node conditions, storage, VM failures
+    ▼
+Correlate failures
+    │
+    │ Detect: node failure, storage issues, mass failures
+    ▼
+Active incidents list
+    │
+    │ GET /incidents
+    ▼
+Frontend Incident Panel
 ```
 
 ## Security Architecture
@@ -256,6 +384,36 @@ User → JWT Token → Backend Middleware → Namespace Scope Check → K8s RBAC
 - Distributed tracing support
 - Integration with OpenTelemetry (future)
 
+## Recently Added Architecture Components (v0.3.0)
+
+1. **State Intelligence Layer**
+   - EventService queries K8s Events API
+   - StateIntelligenceService correlates events with pod/node conditions
+   - RootCauseService builds event chains and diagnoses failures
+
+2. **Migration Layer**
+   - MigrationService manages VirtualMachineInstanceMigration CRDs
+   - Phase tracking with Prometheus metrics integration
+   - Migration cancellation support
+
+3. **Security Layer**
+   - SecurityService performs heuristic security scanning
+   - Per-VM scoring and cluster-wide security reports
+   - Compliance checking against best practices
+
+4. **Plugin Architecture**
+   - PluginService provides an in-memory plugin registry
+   - Built-in providers for extensibility
+   - Enable/disable plugin management via API
+
+5. **Observability Enhancements**
+   - TopologyService builds VM relationship graphs
+   - IncidentService detects and correlates failures
+   - ChangeTracker tracks configuration drift
+   - StorageIntelligenceService analyzes volume health
+   - NetworkDebugService provides interface diagnostics
+   - GuestAgentService integrates with QEMU guest agent
+
 ## Future Architecture Enhancements
 
 1. **Multi-Cluster Support**
@@ -268,15 +426,10 @@ User → JWT Token → Backend Middleware → Namespace Scope Check → K8s RBAC
    - Git as source of truth
    - Automated reconciliation
 
-3. **AI/ML Features**
-   - Resource recommendation engine
-   - Anomaly detection
-   - Predictive scaling
-
-4. **Advanced Networking**
+3. **Advanced Networking**
    - Service mesh integration
    - Traffic mirroring
-   - Network observability
+   - Network observability (partially done via NetworkDebugService)
 
 ## Performance Considerations
 

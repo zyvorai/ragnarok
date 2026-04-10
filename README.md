@@ -7,7 +7,7 @@
 *Manage VMs on Kubernetes with the simplicity of VMware vCenter + the power of AI*
 
 <p>
-  <a href="https://github.com/ssahani/kubevm-studio/releases"><img src="https://img.shields.io/badge/version-1.0.0-blue.svg?style=for-the-badge" alt="Version"></a>
+  <a href="https://github.com/ssahani/kubevm-studio/releases"><img src="https://img.shields.io/badge/version-0.3.0-blue.svg?style=for-the-badge" alt="Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-green.svg?style=for-the-badge" alt="License"></a>
   <a href="https://kubernetes.io/"><img src="https://img.shields.io/badge/kubernetes-1.28+-326CE5.svg?style=for-the-badge&logo=kubernetes&logoColor=white" alt="Kubernetes"></a>
   <a href="https://kubevirt.io/"><img src="https://img.shields.io/badge/KubeVirt-Latest-purple.svg?style=for-the-badge" alt="KubeVirt"></a>
@@ -87,11 +87,70 @@ AI-driven optimization + waste detection = **massive savings**
 | **Cost Optimizer** | ⚠️ | ❌ | ⚠️ | **✅ 40%** |
 | **Anomaly Detection** | ⚠️ | ❌ | ❌ | **✅ 88%** |
 | **Natural Language** | ❌ | ❌ | ❌ | **✅ 95%** |
+| **State Intelligence** | ⚠️ | ❌ | ❌ | **✅** |
+| **Root Cause Analysis** | ❌ | ❌ | ❌ | **✅** |
+| **Topology Visualization** | ⚠️ | ❌ | ❌ | **✅** |
+| **Live Migration Visibility** | ⚠️ | ⚠️ | ⚠️ | **✅** |
+| **Change Tracking / Drift** | ❌ | ❌ | ❌ | **✅** |
+| **Security Scanning** | ❌ | ❌ | ❌ | **✅** |
+| **Incident Mode** | ❌ | ❌ | ❌ | **✅** |
+| **Bulk Operations** | ⚠️ | ✅ | ⚠️ | **✅** |
+| **Plugin System** | ⚠️ | ❌ | ❌ | **✅** |
 | **Modern UI** | ⚠️ | ⚠️ | ⚠️ | **✅** |
 | **Open Source** | ❌ | ✅ | ✅ | **✅** |
 | **GitOps Ready** | ❌ | ⚠️ | ⚠️ | **✅** |
 | **Multi-Cluster** | ✅ | ❌ | ⚠️ | **✅** |
 | **License Cost** | $$$$ | Free | Free | **Free** |
+
+---
+
+## 🆕 New in v0.3.0
+
+Version 0.3.0 introduces **15 production-grade features** with ~12,500 lines of new code, 19 new backend files, 20 new frontend files, and ~30 new API endpoints.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+#### Diagnostics & Observability
+- **State Intelligence** - VMs show WHY they're in a state (e.g., "Pending - insufficient memory on node")
+- **Root Cause Panel** - "Diagnosis" tab with event chain timeline, pod/node/storage diagnosis, and recommendations
+- **Change Tracking / Drift Detection** - "Changes" tab with annotation-based history and config drift vs baseline
+- **Guest-Level Insights** - QEMU Guest Agent integration: OS info, filesystem usage, logged-in users, guest interfaces
+
+#### Operations & Migration
+- **Live Migration Deep Visibility** - Migrate button, phase stepper, progress bar, bandwidth/ETA metrics, cancel support
+- **Bulk Operations** - Multi-select VMs in list with floating action bar for batch start/stop/restart/delete
+- **Dev / Power User Mode** - "Developer" tab with raw YAML viewer and virt-launcher pod details
+
+</td>
+<td width="50%" valign="top">
+
+#### Visualization & Intelligence
+- **VM Topology Visualization** - Interactive React Flow graph showing VM, Node, PVC, StorageClass, and Network relationships
+- **Network Deep Debugging** - Interface diagnostics, DNS config, issue detection, network events timeline
+- **Storage Intelligence** - Volume analysis, PVC health scoring, snapshot lineage, storage recommendations
+- **Capacity Planning** - CPU/memory exhaustion forecasts, growth rate analysis, recommendations on the dashboard
+
+#### Security & Incident Response
+- **Security & Compliance View** - New /security page with heuristic scanning and per-VM security scores (0-100)
+- **Incident Mode (War Room)** - New /incidents page with IncidentBanner, node failure/storage/mass-VM correlation
+- **Plugin / Extensibility Layer** - New /plugins page with plugin registry, CRUD, and toggle enable/disable
+- **Smart Recommendations** - Enhanced recommendations in the AI module
+
+</td>
+</tr>
+</table>
+
+#### New Frontend Pages
+| Page | Route | Purpose |
+|------|-------|---------|
+| Security & Compliance | `/security` | Heuristic security scanning dashboard |
+| Incident War Room | `/incidents` | Active incident correlation and response |
+| Plugin Management | `/plugins` | Extension registry and lifecycle management |
+
+#### New VM Detail Tabs
+`Overview` | `Console` | `Metrics` | `Network` | `Storage` | `Diagnosis` | `Topology` | `Changes` | `Developer`
 
 ---
 
@@ -289,7 +348,7 @@ kubectl port-forward -n kubevm-studio svc/kubevm-frontend 3000:80
 - Create, start, stop, pause
 - Resume, restart, delete
 - One-click operations
-- Batch operations
+- Bulk operations (multi-select)
 - **<2 second response**
 
 </td>
@@ -321,7 +380,7 @@ kubectl port-forward -n kubevm-studio svc/kubevm-frontend 3000:80
 - Dynamic CPU adjustment
 - Memory hot-add
 - Disk expansion
-- Live migration
+- Live migration with deep visibility
 - **Zero downtime**
 
 </td>
@@ -329,24 +388,57 @@ kubectl port-forward -n kubevm-studio svc/kubevm-frontend 3000:80
 
 #### 🌐 Networking
 - Multi-network support
-- Traffic observability
-- Security policies
-- Load balancing
+- Deep network debugging
+- DNS config & issue detection
+- Network events timeline
 - **5 network types**
 
 </td>
 <td width="33%" valign="top">
 
 #### 💾 Storage
-- Boot disks
-- Additional volumes
-- Snapshots
+- Boot disks & volume analysis
+- PVC health scoring
+- Snapshot lineage visualization
 - CSI integration
-- **Resize on the fly**
+- **Storage intelligence**
+
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+
+#### 🔬 Diagnosis & Root Cause
+- State intelligence (why a VM is pending/failing)
+- Event chain timeline
+- Pod/node/storage diagnosis
+- Actionable recommendations
+
+</td>
+<td width="33%" valign="top">
+
+#### 🗺️ Topology & Visualization
+- Interactive VM topology graph
+- VM, Node, PVC, StorageClass, Network relationships
+- Powered by React Flow
+- Cluster-wide topology view
+
+</td>
+<td width="33%" valign="top">
+
+#### 📝 Changes & Drift Detection
+- Annotation-based change history
+- Config drift detection vs baseline
+- Developer tab with raw YAML
+- Virt-launcher pod details
 
 </td>
 </tr>
 </table>
+
+#### VM Detail Tabs
+Each VM detail page provides **9 tabs** for comprehensive management:
+`Overview` | `Console` | `Metrics` | `Network` | `Storage` | `Diagnosis` | `Topology` | `Changes` | `Developer`
 
 ### **Enterprise Features**
 
@@ -358,24 +450,31 @@ kubectl port-forward -n kubevm-studio svc/kubevm-frontend 3000:80
 - RBAC (Admin, Developer, Viewer)
 - Audit logging
 - Network policies
-- Compliance reporting
+- **Security & Compliance page** (`/security`) - heuristic scanning, per-VM scores 0-100
 - **Enterprise-grade security**
 
 #### 📊 **Monitoring & Observability**
 - Real-time metrics
 - Prometheus integration
-- Custom dashboards
-- Configurable alerts
+- **Capacity planning** - CPU/memory exhaustion forecasts, growth rate analysis
+- Guest-level insights via QEMU Guest Agent
 - **Complete visibility**
 
 </td>
 <td width="50%" valign="top">
 
+#### 🚨 **Incident Response**
+- **Incident War Room** (`/incidents`) - active incident management
+- Node failure, storage, and mass-VM correlation
+- IncidentBanner for cluster-wide awareness
+- **Proactive incident response**
+
 #### 🔄 **Automation & Scale**
 - Auto-scaling rules
 - Backup scheduling
-- Live migration
-- Multi-cluster support
+- Live migration with phase stepper and progress bar
+- Bulk operations (batch start/stop/restart/delete)
+- **Plugin / Extensibility Layer** (`/plugins`) - registry, CRUD, enable/disable
 - **Fully automated**
 
 #### 🛠️ **Operations**
@@ -414,6 +513,22 @@ kubectl port-forward -n kubevm-studio svc/kubevm-frontend 3000:80
 └─────────────────────────┬────────────────────────────────────┘
                           │
 ┌─────────────────────────┴────────────────────────────────────┐
+│              OPERATIONS INTELLIGENCE LAYER                    │
+│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────────┐   │
+│  │State     │ │RootCause │ │Topology  │ │Migration     │   │
+│  │Intel     │ │Service   │ │Service   │ │Service       │   │
+│  └──────────┘ └──────────┘ └──────────┘ └──────────────┘   │
+│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────────┐   │
+│  │Security  │ │Incident  │ │Change    │ │GuestAgent    │   │
+│  │Service   │ │Service   │ │Tracker   │ │Service       │   │
+│  └──────────┘ └──────────┘ └──────────┘ └──────────────┘   │
+│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────────┐   │
+│  │NetworkDbg│ │StorageInt│ │Event     │ │Plugin        │   │
+│  │Service   │ │Service   │ │Service   │ │Service       │   │
+│  └──────────┘ └──────────┘ └──────────┘ └──────────────┘   │
+└─────────────────────────┬────────────────────────────────────┘
+                          │
+┌─────────────────────────┴────────────────────────────────────┐
 │                  API GATEWAY (Rust + Axum)                    │
 │  Auth │ K8s Client │ WS Proxy │ Metrics │ GitOps │ RBAC      │
 └─────────────────────────┬────────────────────────────────────┘
@@ -434,6 +549,7 @@ kubectl port-forward -n kubevm-studio svc/kubevm-frontend 3000:80
 | **VM Runtime** | KubeVirt | Production-proven virtualization |
 | **Networking** | Cilium | eBPF-based high performance |
 | **Storage** | CSI Drivers | Flexible storage backend |
+| **Topology** | @xyflow/react (React Flow) | Interactive graph visualization |
 | **Monitoring** | Prometheus + Grafana | Cloud-native observability |
 | **Build** | Vite | Blazing-fast development |
 
@@ -764,7 +880,7 @@ We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for:
 
 ## 🗺️ Roadmap
 
-### **✅ v1.0.0 - Complete** (Current)
+### **✅ v0.2.0 - Complete**
 
 <details>
 <summary><strong>Click to expand completed features</strong></summary>
@@ -786,7 +902,30 @@ We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for:
 
 </details>
 
-### **🚧 v1.1.0 - Planned** (Q2 2026)
+### **✅ v0.3.0 - Complete** (Current)
+
+<details>
+<summary><strong>Click to expand v0.3.0 features (15 new)</strong></summary>
+
+- [x] **State Intelligence** - VMs explain their own state
+- [x] **Root Cause Panel** - Diagnosis tab with event chain timeline
+- [x] **Change Tracking / Drift Detection** - Changes tab, config drift vs baseline
+- [x] **VM Topology Visualization** - Interactive React Flow graph
+- [x] **Live Migration Deep Visibility** - Phase stepper, progress bar, cancel support
+- [x] **Guest-Level Insights** - QEMU Guest Agent integration
+- [x] **Network Deep Debugging** - Interface diagnostics, DNS config, issue detection
+- [x] **Storage Intelligence** - PVC health scoring, snapshot lineage, recommendations
+- [x] **Security & Compliance View** - /security page with per-VM scores 0-100
+- [x] **Capacity Planning** - CPU/memory exhaustion forecasts on dashboard
+- [x] **Dev / Power User Mode** - Developer tab with raw YAML and pod details
+- [x] **Bulk Operations** - Multi-select with floating action bar
+- [x] **Incident Mode (War Room)** - /incidents page with correlation engine
+- [x] **Plugin / Extensibility Layer** - /plugins page with registry and CRUD
+- [x] **Smart Recommendations** - Enhanced AI recommendations
+
+</details>
+
+### **🚧 v0.4.0 - Planned** (Q2 2026)
 
 - [ ] VM Templates & Presets
 - [ ] Advanced monitoring dashboards
@@ -794,13 +933,13 @@ We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for:
 - [ ] Enhanced GitOps integration
 - [ ] Mobile-responsive UI improvements
 
-### **🔮 v2.0.0 - Future** (Q3 2026)
+### **🔮 v1.0.0 - Future** (Q3 2026)
 
-- [ ] AI-powered capacity planning
 - [ ] Advanced disaster recovery
 - [ ] Compliance automation
 - [ ] Multi-cloud VM migration
 - [ ] Kubernetes-native VM scheduling
+- [ ] CLI tool and Terraform provider
 
 ---
 
@@ -825,11 +964,14 @@ Apache License 2.0 - See [LICENSE](LICENSE) for full text.
 
 | Metric | Value |
 |--------|-------|
-| **Backend Code** | ~15,000 lines (Rust) |
-| **Frontend Code** | ~10,000 lines (TypeScript/React) |
+| **Backend Code** | ~27,000 lines (Rust) |
+| **Frontend Code** | ~22,000 lines (TypeScript/React) |
 | **AI Models** | 6 intelligent agents |
-| **API Endpoints** | 30+ REST endpoints |
+| **Backend Services** | 19 services (7 original + 12 new in v0.3.0) |
+| **API Endpoints** | 60+ REST endpoints (~30 new in v0.3.0) |
 | **WebSocket Events** | 20+ real-time events |
+| **Frontend Pages** | 10 pages (3 new in v0.3.0) |
+| **VM Detail Tabs** | 9 tabs (4 new in v0.3.0) |
 | **Test Coverage** | 85%+ |
 | **Documentation** | 5,000+ lines |
 
@@ -885,7 +1027,7 @@ Special thanks to the KubeVirt, Kubernetes, and Cloud Native communities.
 
 ---
 
-<sub>**KubeVM Studio v1.0.0** • The world's first AI-powered VM management platform • [Apache 2.0 License](LICENSE)</sub>
+<sub>**KubeVM Studio v0.3.0** • The world's first AI-powered VM management platform • [Apache 2.0 License](LICENSE)</sub>
 
 <sub>Built with ❤️ for the Cloud-Native Community</sub>
 

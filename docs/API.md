@@ -257,6 +257,594 @@ Content-Type: application/json
 }
 ```
 
+## State Intelligence
+
+### Get VM State Analysis
+
+```http
+GET /vms/{id}/state
+```
+
+Returns full state analysis including events, pod conditions, and node conditions.
+
+**Response:**
+```json
+{
+  "vm_name": "ubuntu-dev",
+  "state": "Running",
+  "reason": "VM is healthy and running normally",
+  "events": [
+    {
+      "type": "Normal",
+      "reason": "Started",
+      "message": "VirtualMachineInstance started",
+      "timestamp": "2024-01-15T10:30:00Z"
+    }
+  ],
+  "pod_conditions": [
+    {
+      "type": "Ready",
+      "status": "True"
+    }
+  ],
+  "node_conditions": [
+    {
+      "type": "Ready",
+      "status": "True"
+    }
+  ],
+  "recommendations": []
+}
+```
+
+### Get Root Cause Analysis
+
+```http
+GET /vms/{id}/root-cause
+```
+
+Performs root cause analysis with event chain reconstruction and recommendations.
+
+**Response:**
+```json
+{
+  "vm_name": "ubuntu-dev",
+  "root_cause": "OOMKilled: Container exceeded memory limit",
+  "confidence": 0.92,
+  "event_chain": [
+    {
+      "timestamp": "2024-01-15T10:25:00Z",
+      "event": "Memory usage exceeded 95%"
+    },
+    {
+      "timestamp": "2024-01-15T10:30:00Z",
+      "event": "OOMKilled by kubelet"
+    }
+  ],
+  "recommendations": [
+    "Increase memory limit to 8Gi",
+    "Enable memory balloon driver",
+    "Review application memory usage"
+  ]
+}
+```
+
+## Change Tracking & Drift
+
+### Get Change History
+
+```http
+GET /vms/{id}/changes
+```
+
+Returns annotation-based change history timeline.
+
+**Response:**
+```json
+{
+  "vm_name": "ubuntu-dev",
+  "changes": [
+    {
+      "timestamp": "2024-01-15T10:00:00Z",
+      "field": "spec.template.spec.domain.resources.requests.memory",
+      "old_value": "2Gi",
+      "new_value": "4Gi",
+      "user": "admin"
+    }
+  ]
+}
+```
+
+### Get Drift Detection
+
+```http
+GET /vms/{id}/drift
+```
+
+Detects drift from baseline configuration.
+
+**Response:**
+```json
+{
+  "vm_name": "ubuntu-dev",
+  "has_drift": true,
+  "drifted_fields": [
+    {
+      "field": "cpu",
+      "baseline_value": "2",
+      "current_value": "4"
+    }
+  ],
+  "baseline_timestamp": "2024-01-10T00:00:00Z"
+}
+```
+
+### Set Baseline
+
+```http
+POST /vms/{id}/baseline
+```
+
+Sets the current configuration as the drift detection baseline.
+
+**Response:**
+```json
+{
+  "vm_name": "ubuntu-dev",
+  "baseline_set": true,
+  "timestamp": "2024-01-15T12:00:00Z"
+}
+```
+
+## Topology
+
+### Get VM Topology
+
+```http
+GET /vms/{id}/topology
+```
+
+Returns the VM relationship graph (pod, node, volumes, networks).
+
+**Response:**
+```json
+{
+  "vm_name": "ubuntu-dev",
+  "nodes": [
+    {"id": "vm-ubuntu-dev", "type": "vm", "label": "ubuntu-dev"},
+    {"id": "pod-virt-launcher-ubuntu-dev", "type": "pod", "label": "virt-launcher-ubuntu-dev"},
+    {"id": "node-worker-1", "type": "node", "label": "worker-1"}
+  ],
+  "edges": [
+    {"from": "vm-ubuntu-dev", "to": "pod-virt-launcher-ubuntu-dev", "relation": "runs_as"},
+    {"from": "pod-virt-launcher-ubuntu-dev", "to": "node-worker-1", "relation": "scheduled_on"}
+  ]
+}
+```
+
+### Get Cluster Topology
+
+```http
+GET /topology
+```
+
+Returns cluster-wide topology graph for all VMs.
+
+## Live Migration
+
+### Trigger Migration
+
+```http
+POST /vms/{id}/migrate
+Content-Type: application/json
+
+{
+  "target_node": "worker-2"
+}
+```
+
+**Response:**
+```json
+{
+  "migration_name": "migration-ubuntu-dev-1705312800",
+  "vm_name": "ubuntu-dev",
+  "status": "Pending",
+  "created_at": "2024-01-15T12:00:00Z"
+}
+```
+
+### List Migrations
+
+```http
+GET /migrations
+```
+
+**Response:**
+```json
+{
+  "migrations": [
+    {
+      "name": "migration-ubuntu-dev-1705312800",
+      "vm_name": "ubuntu-dev",
+      "phase": "Succeeded",
+      "source_node": "worker-1",
+      "target_node": "worker-2",
+      "created_at": "2024-01-15T12:00:00Z",
+      "completed_at": "2024-01-15T12:01:30Z"
+    }
+  ]
+}
+```
+
+### Get Migration Detail
+
+```http
+GET /migrations/{name}
+```
+
+Returns detailed migration information including phase history and metrics.
+
+### Cancel Migration
+
+```http
+DELETE /migrations/{name}
+```
+
+Cancels an in-progress migration.
+
+## Security & Compliance
+
+### Per-VM Security Scan
+
+```http
+GET /vms/{id}/security
+```
+
+**Response:**
+```json
+{
+  "vm_name": "ubuntu-dev",
+  "score": 78,
+  "grade": "C",
+  "findings": [
+    {
+      "severity": "high",
+      "category": "resource_limits",
+      "message": "No CPU limit set",
+      "recommendation": "Set CPU limits to prevent noisy neighbor issues"
+    },
+    {
+      "severity": "medium",
+      "category": "network",
+      "message": "VM accessible from all namespaces",
+      "recommendation": "Apply NetworkPolicy to restrict access"
+    }
+  ]
+}
+```
+
+### Cluster Security Report
+
+```http
+GET /security/report
+```
+
+Returns aggregated security report across all VMs.
+
+**Response:**
+```json
+{
+  "total_vms": 15,
+  "average_score": 72,
+  "critical_findings": 3,
+  "high_findings": 8,
+  "medium_findings": 12,
+  "low_findings": 20,
+  "top_issues": [
+    "Missing resource limits (8 VMs)",
+    "No NetworkPolicy applied (5 VMs)"
+  ]
+}
+```
+
+## Dev Mode
+
+### Get VM YAML
+
+```http
+GET /vms/{id}/yaml
+```
+
+Returns the raw KubeVirt YAML spec for the VM.
+
+**Response:**
+```yaml
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: ubuntu-dev
+  namespace: default
+spec:
+  running: true
+  template:
+    spec:
+      domain:
+        resources:
+          requests:
+            memory: 4Gi
+            cpu: "2"
+```
+
+### Get Virt-Launcher Pod
+
+```http
+GET /vms/{id}/pod
+```
+
+Returns details of the virt-launcher pod running the VM.
+
+**Response:**
+```json
+{
+  "pod_name": "virt-launcher-ubuntu-dev-abc123",
+  "namespace": "default",
+  "node": "worker-1",
+  "status": "Running",
+  "ip": "10.244.0.5",
+  "containers": [
+    {
+      "name": "compute",
+      "image": "registry.kubevirt.io/virt-launcher:v1.1.0",
+      "state": "Running",
+      "resources": {
+        "requests": {"cpu": "100m", "memory": "256Mi"},
+        "limits": {"cpu": "2", "memory": "4Gi"}
+      }
+    }
+  ],
+  "volumes": ["cloudinit", "rootdisk"]
+}
+```
+
+## Guest Agent
+
+### Get Guest Info
+
+```http
+GET /vms/{id}/guest
+```
+
+Returns guest OS information from the QEMU guest agent.
+
+**Response:**
+```json
+{
+  "vm_name": "ubuntu-dev",
+  "os": {
+    "name": "Ubuntu",
+    "version": "22.04",
+    "kernel": "5.15.0-91-generic"
+  },
+  "hostname": "ubuntu-dev",
+  "filesystems": [
+    {
+      "mount_point": "/",
+      "filesystem_type": "ext4",
+      "total_bytes": 21474836480,
+      "used_bytes": 5368709120
+    }
+  ],
+  "users": [
+    {"name": "root", "login_time": "2024-01-15T10:30:00Z"}
+  ]
+}
+```
+
+## Network Debug
+
+### Network Diagnostics
+
+```http
+GET /vms/{id}/network-debug
+```
+
+**Response:**
+```json
+{
+  "vm_name": "ubuntu-dev",
+  "interfaces": [
+    {
+      "name": "eth0",
+      "mac": "52:54:00:12:34:56",
+      "ip_addresses": ["10.244.0.5"],
+      "state": "up"
+    }
+  ],
+  "dns": {
+    "nameservers": ["10.96.0.10"],
+    "search_domains": ["default.svc.cluster.local"]
+  },
+  "issues": []
+}
+```
+
+## Storage Intelligence
+
+### Storage Analysis
+
+```http
+GET /vms/{id}/storage-intelligence
+```
+
+**Response:**
+```json
+{
+  "vm_name": "ubuntu-dev",
+  "volumes": [
+    {
+      "name": "rootdisk",
+      "pvc_name": "ubuntu-dev-rootdisk",
+      "storage_class": "local-path",
+      "capacity": "20Gi",
+      "used": "5Gi",
+      "health": "healthy"
+    }
+  ],
+  "snapshots": [
+    {
+      "name": "snapshot-1",
+      "created_at": "2024-01-14T00:00:00Z",
+      "size": "5Gi"
+    }
+  ],
+  "snapshot_lineage": ["snapshot-1 → current"]
+}
+```
+
+## Capacity Planning
+
+### Capacity Forecast
+
+```http
+GET /metrics/capacity
+```
+
+**Response:**
+```json
+{
+  "cpu": {
+    "current_usage_percent": 65.2,
+    "trend": "increasing",
+    "exhaustion_estimate": "2024-02-15T00:00:00Z",
+    "days_remaining": 31
+  },
+  "memory": {
+    "current_usage_percent": 78.5,
+    "trend": "stable",
+    "exhaustion_estimate": null,
+    "days_remaining": null
+  },
+  "recommendations": [
+    "Consider adding nodes before CPU exhaustion in ~31 days"
+  ]
+}
+```
+
+## Incidents
+
+### Active Incidents
+
+```http
+GET /incidents
+```
+
+**Response:**
+```json
+{
+  "incidents": [
+    {
+      "id": "inc-001",
+      "type": "node_failure",
+      "severity": "critical",
+      "affected_vms": ["vm-1", "vm-2", "vm-3"],
+      "node": "worker-3",
+      "detected_at": "2024-01-15T11:00:00Z",
+      "message": "Node worker-3 is NotReady, 3 VMs affected"
+    }
+  ],
+  "total": 1
+}
+```
+
+## Bulk Operations
+
+### Batch VM Action
+
+```http
+POST /vms/bulk
+Content-Type: application/json
+
+{
+  "action": "restart",
+  "vm_names": ["vm-1", "vm-2", "vm-3"]
+}
+```
+
+Supported actions: `start`, `stop`, `restart`, `delete`, `migrate`
+
+**Response:**
+```json
+{
+  "action": "restart",
+  "total": 3,
+  "succeeded": 3,
+  "failed": 0,
+  "results": [
+    {"vm_name": "vm-1", "status": "success"},
+    {"vm_name": "vm-2", "status": "success"},
+    {"vm_name": "vm-3", "status": "success"}
+  ]
+}
+```
+
+## Plugins
+
+### List Plugins
+
+```http
+GET /plugins
+```
+
+**Response:**
+```json
+{
+  "plugins": [
+    {
+      "id": "backup-provider",
+      "name": "Backup Provider",
+      "version": "1.0.0",
+      "enabled": true,
+      "description": "Automated VM backup plugin"
+    }
+  ]
+}
+```
+
+### Get Plugin
+
+```http
+GET /plugins/{id}
+```
+
+### Register Plugin
+
+```http
+POST /plugins
+Content-Type: application/json
+
+{
+  "id": "custom-metrics",
+  "name": "Custom Metrics Provider",
+  "version": "1.0.0",
+  "description": "Custom metrics collection plugin",
+  "enabled": true
+}
+```
+
+### Unregister Plugin
+
+```http
+DELETE /plugins/{id}
+```
+
+### Toggle Plugin
+
+```http
+POST /plugins/{id}/toggle
+```
+
+Enables or disables a registered plugin.
+
 ## Health
 
 ### Health Check

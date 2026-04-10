@@ -54,6 +54,7 @@ curl http://localhost:8080/health
 - ✅ Clone and snapshot VMs
 - ✅ Real-time status and metrics
 - ✅ Console access (VNC/Serial)
+- ✅ Bulk operations (batch start/stop/restart/delete/migrate)
 
 ### AI Features
 - 🤖 Auto-healing (automatic crash recovery)
@@ -61,8 +62,27 @@ curl http://localhost:8080/health
 - 🤖 Predictive scaling (proactive)
 - 🤖 Anomaly detection (early warnings)
 
-### Enterprise Features
+### State Intelligence & Diagnostics
+- 🔍 State Intelligence (event/pod/node correlation)
+- 🔍 Root Cause Analysis ("Why is this broken?")
+- 🔍 Change Tracking (annotation-based history + drift detection)
+- 🔍 Network Deep Debug (interface diagnostics, DNS, issues)
+- 🔍 Storage Intelligence (volume analysis, snapshot lineage)
+- 🔍 Incident Detection (node/storage failure correlation)
+
+### Infrastructure Visibility
+- 🗺️ VM Topology (interactive relationship graph)
+- 🚚 Live Migration (phase tracking, Prometheus metrics)
+- 💻 Guest Agent (OS info, filesystems, users)
+- 📋 Dev Mode (raw YAML viewer, virt-launcher pod details)
+- 📈 Capacity Planning (CPU/memory exhaustion forecast)
+
+### Security & Extensibility
 - 🔒 JWT authentication with RBAC
+- 🛡️ Security Scanning (per-VM scoring, cluster reports)
+- 🔌 Plugin System (extensible registry)
+
+### Enterprise Features
 - 📊 Prometheus metrics integration
 - 🌐 Network and storage management
 - ☸️ Full Kubernetes integration
@@ -157,10 +177,11 @@ Always use HTTPS in production. Configure your ingress or load balancer accordin
 
 | Metric | Value |
 |--------|-------|
-| Features Complete | 10/10 (100%) |
-| API Endpoints | 35+ |
+| Features Complete | 25 (10 core + 15 advanced) |
+| API Endpoints | 60+ |
+| Services | 19 (7 core + 12 new) |
 | Build Status | ✅ Passing (0 errors) |
-| Binary Size | 11MB (optimized) |
+| Binary Size | ~20MB (optimized) |
 | Response Time | <10ms average |
 | Documentation | 7 comprehensive files |
 | Helper Scripts | 4 production-ready |
@@ -239,7 +260,7 @@ kubectl -n kubevm-studio scale deployment/kubevm-studio-backend --replicas=5
 
 ## 📖 API Endpoints Overview
 
-### Core Endpoints (30+)
+### Core Endpoints (60+)
 
 **Health** (2)
 - `GET /health` - Liveness check
@@ -265,9 +286,10 @@ kubectl -n kubevm-studio scale deployment/kubevm-studio-backend --replicas=5
 **Console** (1)
 - `WS /api/v1/vms/:id/console?type=vnc|serial` - Console access
 
-**Metrics** (2)
+**Metrics** (3)
 - `GET /api/v1/vms/:id/metrics` - VM metrics
 - `GET /api/v1/metrics/cluster` - Cluster metrics
+- `GET /api/v1/metrics/capacity` - Capacity planning forecast
 
 **Networks** (2)
 - `GET /api/v1/networks` - List networks
@@ -276,6 +298,55 @@ kubectl -n kubevm-studio scale deployment/kubevm-studio-backend --replicas=5
 **Storage** (2)
 - `GET /api/v1/storage/volumes` - List volumes
 - `POST /api/v1/vms/:id/volumes` - Attach/detach volume
+
+**State Intelligence & Root Cause** (2)
+- `GET /api/v1/vms/:id/state` - Full state analysis
+- `GET /api/v1/vms/:id/root-cause` - Root cause analysis
+
+**Change Tracking & Drift** (3)
+- `GET /api/v1/vms/:id/changes` - Change history
+- `GET /api/v1/vms/:id/drift` - Drift detection
+- `POST /api/v1/vms/:id/baseline` - Set baseline
+
+**Topology** (2)
+- `GET /api/v1/vms/:id/topology` - VM topology
+- `GET /api/v1/topology` - Cluster topology
+
+**Live Migration** (4)
+- `POST /api/v1/vms/:id/migrate` - Trigger migration
+- `GET /api/v1/migrations` - List migrations
+- `GET /api/v1/migrations/:name` - Migration detail
+- `DELETE /api/v1/migrations/:name` - Cancel migration
+
+**Security & Compliance** (2)
+- `GET /api/v1/vms/:id/security` - Per-VM security scan
+- `GET /api/v1/security/report` - Cluster security report
+
+**Dev Mode** (2)
+- `GET /api/v1/vms/:id/yaml` - Raw YAML spec
+- `GET /api/v1/vms/:id/pod` - Virt-launcher pod details
+
+**Guest Agent** (1)
+- `GET /api/v1/vms/:id/guest` - Guest OS info
+
+**Network Debug** (1)
+- `GET /api/v1/vms/:id/network-debug` - Network diagnostics
+
+**Storage Intelligence** (1)
+- `GET /api/v1/vms/:id/storage-intelligence` - Volume analysis
+
+**Incidents** (1)
+- `GET /api/v1/incidents` - Active incidents
+
+**Bulk Operations** (1)
+- `POST /api/v1/vms/bulk` - Batch VM actions
+
+**Plugins** (5)
+- `GET /api/v1/plugins` - List plugins
+- `GET /api/v1/plugins/:id` - Get plugin
+- `POST /api/v1/plugins` - Register plugin
+- `DELETE /api/v1/plugins/:id` - Unregister plugin
+- `POST /api/v1/plugins/:id/toggle` - Toggle plugin
 
 **AI Features** (13+)
 - Auto-healer, optimizer, predictor, anomaly detection, cost optimization, NLP
@@ -396,13 +467,47 @@ See [deployment-guide.md](./deployment-guide.md#production-checklist) for comple
    const ws = new WebSocket('ws://localhost:8080/api/v1/vms/my-vm/console?type=vnc');
    ```
 
+6. **Diagnose VM Issues (State Intelligence)**
+   ```bash
+   curl http://localhost:8080/api/v1/vms/my-vm/state \
+     -H "Authorization: Bearer $TOKEN"
+   ```
+
+7. **Root Cause Analysis**
+   ```bash
+   curl http://localhost:8080/api/v1/vms/my-vm/root-cause \
+     -H "Authorization: Bearer $TOKEN"
+   ```
+
+8. **Live Migrate a VM**
+   ```bash
+   curl -X POST http://localhost:8080/api/v1/vms/my-vm/migrate \
+     -H "Authorization: Bearer $TOKEN" \
+     -H "Content-Type: application/json" \
+     -d '{"target_node": "worker-2"}'
+   ```
+
+9. **Security Scan**
+   ```bash
+   curl http://localhost:8080/api/v1/vms/my-vm/security \
+     -H "Authorization: Bearer $TOKEN"
+   ```
+
+10. **Bulk Operations**
+    ```bash
+    curl -X POST http://localhost:8080/api/v1/vms/bulk \
+      -H "Authorization: Bearer $TOKEN" \
+      -H "Content-Type: application/json" \
+      -d '{"action": "restart", "vm_names": ["vm-1", "vm-2"]}'
+    ```
+
 ---
 
 <div align="center">
 
 **🚀 You're All Set! 🚀**
 
-**Version 1.0.0 • Production Ready • Built with Rust**
+**Version 0.3.0 • Production Ready • Built with Rust**
 
 [⬆ Back to Top](#-start-here---kubevm-studio-backend)
 

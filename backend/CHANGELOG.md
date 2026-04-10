@@ -5,6 +5,75 @@ All notable changes to the KubeVM Studio Backend project are documented in this 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-04-10
+
+### Added
+
+#### State Intelligence & Root Cause Analysis
+- **State Intelligence**: VM state reasoning with event/pod/node correlation via `GET /api/v1/vms/{id}/state`
+- **Root Cause Analysis**: "Why is this broken?" with event chains and recommendations via `GET /api/v1/vms/{id}/root-cause`
+- **EventService**: K8s Events API integration for state reasoning and incident detection
+
+#### Change Tracking & Drift Detection
+- **Change Tracking**: Annotation-based change history timeline via `GET /api/v1/vms/{id}/changes`
+- **Drift Detection**: Drift detection vs baseline via `GET /api/v1/vms/{id}/drift`
+- **Baseline Management**: Set drift detection baseline via `POST /api/v1/vms/{id}/baseline`
+
+#### VM Topology
+- **VM Topology**: Interactive graph visualization of VM relationships via `GET /api/v1/vms/{id}/topology`
+- **Cluster Topology**: Cluster-wide topology view via `GET /api/v1/topology`
+
+#### Live Migration
+- **Live Migration**: Deep visibility with phase tracking and Prometheus metrics
+- **Trigger Migration**: `POST /api/v1/vms/{id}/migrate`
+- **List Migrations**: `GET /api/v1/migrations`
+- **Migration Detail**: `GET /api/v1/migrations/{name}` with metrics
+- **Cancel Migration**: `DELETE /api/v1/migrations/{name}`
+- **VirtualMachineInstanceMigration CRD** support added to `kube/virt.rs`
+
+#### Guest Agent Integration
+- **Guest Agent**: QEMU guest agent integration for OS/filesystem/user info via `GET /api/v1/vms/{id}/guest`
+
+#### Network Debugging
+- **Network Debug**: Interface diagnostics, DNS config, issue detection via `GET /api/v1/vms/{id}/network-debug`
+
+#### Storage Intelligence
+- **Storage Intelligence**: Volume analysis, PVC health, snapshot lineage via `GET /api/v1/vms/{id}/storage-intelligence`
+
+#### Security & Compliance
+- **Security Scanning**: Heuristic security checks with per-VM scoring via `GET /api/v1/vms/{id}/security`
+- **Security Report**: Cluster-wide security report via `GET /api/v1/security/report`
+
+#### Capacity Planning
+- **Capacity Planning**: CPU/memory exhaustion forecasting via `GET /api/v1/metrics/capacity`
+
+#### Dev Mode
+- **YAML Viewer**: Raw KubeVirt YAML spec via `GET /api/v1/vms/{id}/yaml`
+- **Pod Details**: Virt-launcher pod details via `GET /api/v1/vms/{id}/pod`
+
+#### Bulk Operations
+- **Bulk Operations**: Batch start/stop/restart/delete/migrate with parallel execution via `POST /api/v1/vms/bulk`
+
+#### Incident Detection
+- **Incident Detection**: Node failure, storage issue, mass-failure correlation via `GET /api/v1/incidents`
+
+#### Plugin System
+- **Plugin Registry**: Extensible plugin system with built-in providers
+- **List Plugins**: `GET /api/v1/plugins`
+- **Get Plugin**: `GET /api/v1/plugins/{id}`
+- **Register Plugin**: `POST /api/v1/plugins`
+- **Unregister Plugin**: `DELETE /api/v1/plugins/{id}`
+- **Toggle Plugin**: `POST /api/v1/plugins/{id}/toggle`
+
+#### Infrastructure
+- ~30 new API endpoints (60+ total)
+- 12 new backend services (19 total)
+- `serde_yaml` dependency for YAML serialization
+- K8s Events API integration
+- VirtualMachineInstanceMigration CRD support
+
+---
+
 ## [1.0.0] - 2026-02-17
 
 ### 🎉 Initial Release - Production Ready
@@ -221,6 +290,14 @@ Potential enhancements for v2.0.0:
 ---
 
 ## Version History
+
+- **v0.3.0** (2026-04-10) - Advanced features release
+  - 15 new production-grade features
+  - ~30 new API endpoints (60+ total)
+  - 12 new backend services (19 total)
+  - State intelligence, root cause analysis, live migration, security scanning
+  - Plugin system, bulk operations, incident detection, capacity planning
+  - Guest agent, network debug, storage intelligence, change tracking, topology, dev mode
 
 - **v1.0.0** (2026-02-17) - Initial production release
   - All 10 core features implemented

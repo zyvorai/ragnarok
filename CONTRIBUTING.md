@@ -35,12 +35,93 @@ make dev
 
 ```
 kubevm-studio/
-├── backend/          # Rust backend
-├── frontend/         # React frontend
-├── k8s/             # Kubernetes manifests
-├── docs/            # Documentation
-├── scripts/         # Build and deploy scripts
-└── .github/         # GitHub Actions workflows
+├── backend/                        # Rust backend (Axum)
+│   └── src/
+│       ├── main.rs                 # Application entrypoint
+│       ├── config/                 # Configuration module
+│       ├── middleware/             # Auth middleware
+│       ├── models/                 # Data models and CRD types
+│       ├── routes/                 # API route handlers
+│       │   ├── ai.rs               # AI endpoints (NLP, recommendations, anomalies, cost, healing, scaling)
+│       │   ├── auth.rs             # Authentication endpoints
+│       │   ├── console.rs          # WebSocket console proxy
+│       │   ├── metrics.rs          # Prometheus metrics + capacity planning
+│       │   ├── vms.rs              # VM lifecycle endpoints
+│       │   ├── networks.rs         # Network management
+│       │   ├── storage.rs          # Storage management
+│       │   ├── state.rs            # State intelligence endpoints
+│       │   ├── root_cause.rs       # Root cause analysis endpoints
+│       │   ├── changes.rs          # Change tracking / drift detection endpoints
+│       │   ├── topology.rs         # VM topology graph endpoints
+│       │   ├── migration.rs        # Live migration endpoints
+│       │   ├── security.rs         # Security scanning endpoints
+│       │   ├── developer.rs        # Developer mode (YAML, pod details) endpoints
+│       │   ├── guest.rs            # Guest agent endpoints
+│       │   ├── network_debug.rs    # Network deep debugging endpoints
+│       │   ├── storage_intel.rs    # Storage intelligence endpoints
+│       │   ├── incidents.rs        # Incident management endpoints
+│       │   ├── bulk.rs             # Bulk operations endpoint
+│       │   └── plugins.rs          # Plugin registry endpoints
+│       └── services/               # Business logic services
+│           ├── vm_service.rs
+│           ├── auth_service.rs
+│           ├── metrics_service.rs
+│           ├── event_service.rs            # Kubernetes event aggregation
+│           ├── state_intelligence.rs       # VM state explanation
+│           ├── root_cause_service.rs       # Root cause analysis
+│           ├── topology_service.rs         # Topology graph building
+│           ├── migration_service.rs        # Live migration management
+│           ├── change_tracker.rs           # Change history & drift detection
+│           ├── security_service.rs         # Security scanning & scoring
+│           ├── guest_agent_service.rs      # QEMU Guest Agent integration
+│           ├── network_debug_service.rs    # Network diagnostics
+│           ├── storage_intelligence.rs     # Volume analysis & health scoring
+│           ├── incident_service.rs         # Incident correlation
+│           └── plugin_service.rs           # Plugin lifecycle management
+├── frontend/                       # React + TypeScript frontend
+│   └── src/
+│       ├── components/
+│       │   ├── ai/                 # AI feature components
+│       │   ├── ui/                 # Reusable UI components
+│       │   ├── vm/                 # VM-specific components
+│       │   │   ├── VmOverviewTab.tsx
+│       │   │   ├── VmMetricsTab.tsx
+│       │   │   ├── VmNetworkTab.tsx
+│       │   │   ├── VmStorageTab.tsx
+│       │   │   ├── VmDiagnosisTab.tsx      # Root cause & state intelligence
+│       │   │   ├── VmTopologyTab.tsx        # Interactive topology graph
+│       │   │   ├── VmChangesTab.tsx         # Change history & drift
+│       │   │   ├── VmDeveloperTab.tsx       # Raw YAML & pod details
+│       │   │   └── VmActions.tsx
+│       │   ├── VmConsole.tsx
+│       │   ├── VmCreateWizard.tsx
+│       │   ├── IncidentBanner.tsx           # Cluster-wide incident alert
+│       │   └── Layout.tsx
+│       ├── pages/
+│       │   ├── Dashboard.tsx
+│       │   ├── VmList.tsx                   # With bulk operations
+│       │   ├── VmDetail.tsx                 # 9 tabs
+│       │   ├── Networks.tsx
+│       │   ├── Storage.tsx
+│       │   ├── Metrics.tsx
+│       │   ├── AiDashboard.tsx
+│       │   ├── Login.tsx
+│       │   ├── Security.tsx                 # Security & Compliance
+│       │   ├── Incidents.tsx                # Incident War Room
+│       │   ├── Plugins.tsx                  # Plugin Management
+│       │   └── NotFound.tsx
+│       ├── services/
+│       │   └── api.ts                       # API client (60+ endpoints)
+│       └── utils/
+│           └── vm.ts
+├── charts/                         # Helm charts
+│   └── kubevm-studio/
+├── k8s/                            # Kubernetes manifests
+│   ├── base/
+│   └── overlays/
+├── docs/                           # Documentation
+├── scripts/                        # Build and deploy scripts
+└── .github/                        # GitHub Actions workflows
 ```
 
 ## Coding Standards
@@ -220,8 +301,8 @@ Include:
 
 3. Create release tag:
    ```bash
-   git tag -a v0.2.0 -m "Release v0.2.0"
-   git push origin v0.2.0
+   git tag -a v0.3.0 -m "Release v0.3.0"
+   git push origin v0.3.0
    ```
 
 4. GitHub Actions will build and publish images

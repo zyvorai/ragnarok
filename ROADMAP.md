@@ -1,16 +1,18 @@
 # KubeVM Studio Roadmap
 
-## Current Version: 0.1.0 (MVP)
+## Current Version: 0.3.0
 
 ### Completed
 - ✅ Project structure and architecture
 - ✅ Rust backend with Axum
 - ✅ React frontend with Tailwind
-- ✅ Basic VM lifecycle API skeleton
+- ✅ Full VM lifecycle management
 - ✅ KubeVirt CRD definitions
 - ✅ Docker and K8s deployment configs
 - ✅ CI/CD pipelines
 - ✅ Documentation
+- ✅ AI features (6 intelligent agents)
+- ✅ 15 production-grade features (v0.3.0)
 
 ---
 
@@ -22,146 +24,165 @@
 - [x] Basic architecture
 - [x] Development environment
 
-### v0.2.0 - Basic VM Management
-**Target: Week 3**
+### v0.2.0 - Basic VM Management ✅
+**Completed**
 
-- [ ] Implement KubeVirt VM creation
-- [ ] VM start/stop/restart functionality
-- [ ] VM list with real data
-- [ ] VM detail page
-- [ ] Basic error handling
-- [ ] Health checks and monitoring
+- [x] Implement KubeVirt VM creation
+- [x] VM start/stop/restart functionality
+- [x] VM list with real data
+- [x] VM detail page
+- [x] Basic error handling
+- [x] Health checks and monitoring
+- [x] Console access (WebSocket proxy, VNC, serial, xterm.js)
+- [x] Console authentication and session management
+- [x] AI features (NLP provisioning, resource optimizer, anomaly detection, cost optimizer, auto-healer, predictive scaler)
+- [x] JWT authentication and RBAC
+- [x] Network management
+- [x] Storage management
+- [x] Metrics and Prometheus integration
 
 **Deliverables:**
 - Users can create, start, stop, and list VMs
 - Working connection to Kubernetes cluster
-- Basic UI for VM management
+- Full UI for VM management with console access
+- AI-powered natural language VM provisioning
 
-### v0.3.0 - Console Access
-**Target: Week 6**
+### v0.3.0 - Production-Grade Intelligence ✅
+**Completed**
 
-- [ ] WebSocket proxy implementation
-- [ ] VNC console integration
-- [ ] Serial console support
-- [ ] xterm.js integration
-- [ ] Console authentication
-- [ ] Session management
+- [x] State intelligence - VMs explain their own state
+- [x] Root cause analysis - Diagnosis tab with event chain timeline
+- [x] Change tracking / drift detection - Changes tab with config drift vs baseline
+- [x] VM topology visualization - Interactive React Flow graph
+- [x] Live migration deep visibility - Phase stepper, progress bar, cancel support
+- [x] Guest-level insights - QEMU Guest Agent integration
+- [x] Network deep debugging - Interface diagnostics, DNS config, issue detection
+- [x] Storage intelligence - PVC health scoring, snapshot lineage, recommendations
+- [x] Security & compliance view - /security page with per-VM scores 0-100
+- [x] Capacity planning - CPU/memory exhaustion forecasts on dashboard
+- [x] Dev / power user mode - Developer tab with raw YAML and pod details
+- [x] Bulk operations - Multi-select with floating action bar
+- [x] Incident mode (war room) - /incidents page with correlation engine
+- [x] Plugin / extensibility layer - /plugins page with registry and CRUD
+- [x] Smart recommendations - Enhanced AI recommendations
+
+**New Backend Services (12):**
+EventService, StateIntelligenceService, RootCauseService, TopologyService, MigrationService, ChangeTracker, SecurityService, GuestAgentService, NetworkDebugService, StorageIntelligenceService, IncidentService, PluginService
+
+**New API Endpoints (~30):**
+State analysis, root cause, change history, drift detection, topology, migration, security scanning, YAML/pod inspection, guest agent, network debugging, storage intelligence, capacity forecast, incidents, bulk operations, plugin management
+
+**New Frontend Pages (3):**
+/security, /incidents, /plugins
+
+**New VM Detail Tabs (4):**
+Diagnosis, Topology, Changes, Developer
+
+**New Dependencies:**
+- serde_yaml 0.9 (backend - YAML handling)
+- @xyflow/react (frontend - topology visualization)
+
+**Stats:**
+- 19 new backend files, 20 new frontend files
+- ~12,500 lines added
 
 **Deliverables:**
-- Web-based VM console access
-- Both VNC and serial console options
-- Secure WebSocket connections
+- Deep VM diagnostics and root cause analysis
+- Interactive topology visualization
+- Live migration with full visibility and cancel support
+- Security scanning and compliance scoring
+- Incident correlation and war room
+- Plugin system for extensibility
+- Bulk operations for fleet management
 
 ---
 
 ## Phase 2: Essential Features (v0.4.0 - v0.6.0)
 **Timeline: Weeks 7-14**
 
-### v0.4.0 - Networking
-**Target: Week 9**
+### v0.4.0 - Templates & Advanced Networking
+**Target: Q2 2026**
 
-- [ ] Network listing and management
-- [ ] Multi-network support
-- [ ] Cilium integration
-- [ ] Network policy UI
-- [ ] Traffic metrics
-- [ ] IP address management
-
-**Deliverables:**
-- Attach VMs to multiple networks
-- View network topology
-- Configure network policies
-
-### v0.5.0 - Storage Management
-**Target: Week 11**
-
-- [ ] Volume listing
-- [ ] Volume creation/deletion
-- [ ] Attach/detach volumes
-- [ ] Disk resize functionality
-- [ ] Storage class support
-- [ ] CSI integration
+- [ ] VM templates and presets library
+- [ ] Advanced network policy UI
+- [ ] Service mesh integration
+- [ ] Network observability dashboards
+- [ ] IP address management improvements
+- [ ] Multi-cluster management UI
 
 **Deliverables:**
-- Manage VM storage through UI
-- Support for multiple CSI drivers
-- Dynamic volume provisioning
+- Template-based VM provisioning
+- Advanced network visualization
+- Multi-cluster support in the UI
 
-### v0.6.0 - Metrics & Monitoring
-**Target: Week 14**
+### v0.5.0 - Advanced Storage & Backup
+**Target: Q2 2026**
 
-- [ ] Prometheus integration
-- [ ] Real-time metrics dashboard
-- [ ] Historical metrics graphs
-- [ ] Resource usage alerts
-- [ ] Custom dashboards
-- [ ] Grafana embedding
-
-**Deliverables:**
-- Live CPU, memory, network, disk metrics
-- Customizable dashboards
-- Alert configuration
-
----
-
-## Phase 3: Enterprise Features (v0.7.0 - v1.0.0)
-**Timeline: Weeks 15-24**
-
-### v0.7.0 - Authentication & RBAC
-**Target: Week 17**
-
-- [ ] JWT authentication
-- [ ] OIDC/LDAP integration
-- [ ] Role-based access control
-- [ ] User management UI
-- [ ] Audit logging
-- [ ] Permission management
-
-**Deliverables:**
-- Secure authentication
-- Fine-grained permissions
-- Complete audit trail
-
-### v0.8.0 - Backup & Recovery
-**Target: Week 19**
-
-- [ ] VM snapshots
-- [ ] Snapshot scheduling
 - [ ] Backup to S3/MinIO
+- [ ] Backup scheduling and retention policies
 - [ ] One-click restore
-- [ ] Snapshot management UI
-- [ ] Backup retention policies
+- [ ] Advanced snapshot management
+- [ ] Storage class recommendations
 
 **Deliverables:**
 - Automated VM backups
 - Point-in-time recovery
 - Disaster recovery capabilities
 
-### v0.9.0 - Advanced Features
-**Target: Week 21**
+### v0.6.0 - Enhanced Monitoring & GitOps
+**Target: Q3 2026**
 
-- [ ] VM templates
-- [ ] Clone VMs
-- [ ] VM migration (node-to-node)
-- [ ] Resource recommendations
-- [ ] Auto-scaling policies
-- [ ] Scheduled operations
+- [ ] Advanced monitoring dashboards
+- [ ] Grafana embedding
+- [ ] ArgoCD/Flux integration
+- [ ] Git as source of truth for VM definitions
+- [ ] Automated reconciliation
+- [ ] Mobile-responsive UI improvements
 
 **Deliverables:**
-- VM templates library
-- Live migration support
-- Intelligent resource management
+- Customizable dashboards
+- Full GitOps workflow
+- Mobile-friendly interface
+
+---
+
+## Phase 3: Enterprise Features (v0.7.0 - v1.0.0)
+**Timeline: Weeks 15-24**
+
+### v0.7.0 - Advanced Authentication
+**Target: Q3 2026**
+
+- [ ] OIDC/LDAP integration
+- [ ] User management UI
+- [ ] Fine-grained permission management
+- [ ] SSO support
+
+**Deliverables:**
+- Enterprise authentication
+- Advanced RBAC
+
+### v0.8.0 - Developer Experience
+**Target: Q3 2026**
+
+- [ ] CLI tool
+- [ ] VS Code extension
+- [ ] API client libraries (Go, Python, JS)
+- [ ] Terraform provider
+- [ ] Ansible modules
+
+**Deliverables:**
+- Developer tooling ecosystem
+- Infrastructure as Code support
 
 ### v1.0.0 - Production Ready
-**Target: Week 24**
+**Target: Q4 2026**
 
-- [ ] Multi-cluster support
+- [ ] Multi-cluster support (full)
 - [ ] High availability setup
 - [ ] Performance optimization
 - [ ] Security hardening
 - [ ] Production documentation
 - [ ] Migration guides
-- [ ] Helm chart
 - [ ] Operator pattern
 
 **Deliverables:**
@@ -173,57 +194,39 @@
 ---
 
 ## Phase 4: Advanced Capabilities (v1.1.0+)
-**Timeline: Month 7+**
+**Timeline: 2027+**
 
-### v1.1.0 - GitOps Integration
-- [ ] ArgoCD/Flux integration
-- [ ] Git as source of truth
-- [ ] Declarative VM management
-- [ ] Automated reconciliation
-- [ ] Version control for VMs
+### v1.1.0 - Advanced AI
+- [ ] LSTM for time series prediction
+- [ ] Transformer models for NLP
+- [ ] Reinforcement learning for auto-healing
+- [ ] Cross-cluster resource optimization
+- [ ] Federated learning
 
-### v1.2.0 - AI-Powered Features
-- [ ] Resource recommendation engine
-- [ ] Anomaly detection
-- [ ] Predictive scaling
-- [ ] Cost optimization
-- [ ] Natural language VM provisioning
+### v1.2.0 - Multi-Cloud
+- [ ] AWS EC2 integration
+- [ ] Azure VM integration
+- [ ] GCP Compute integration
+- [ ] Unified control plane
+- [ ] Multi-cloud VM migration
 
 ### v1.3.0 - Advanced Networking
-- [ ] Service mesh integration
-- [ ] Network observability
 - [ ] Traffic mirroring
 - [ ] Advanced load balancing
 - [ ] Multi-region networking
 
-### v1.4.0 - Developer Experience
-- [ ] CLI tool
-- [ ] VS Code extension
-- [ ] API client libraries
-- [ ] Terraform provider
-- [ ] Ansible modules
-
-### v1.5.0 - Marketplace & Ecosystem
+### v1.4.0 - Marketplace & Ecosystem
 - [ ] VM template marketplace
-- [ ] Plugin system
-- [ ] Custom integrations
 - [ ] Community templates
-- [ ] Extension API
+- [ ] Plugin marketplace (extending the v0.3.0 plugin system)
 
 ---
 
 ## Long-Term Vision (v2.0.0+)
 
-### Multi-Cloud Support
-- AWS EC2 integration
-- Azure VM integration
-- GCP Compute integration
-- Unified control plane
-
 ### Advanced Security
 - Intrusion detection
-- Security scanning
-- Compliance reporting
+- Advanced compliance automation
 - Zero-trust networking
 
 ### AI/ML Workloads
@@ -242,18 +245,17 @@
 
 ## Release Schedule
 
-| Version | Target Date | Focus |
-|---------|-------------|-------|
-| v0.1.0 | Week 1 | ✅ Foundation |
-| v0.2.0 | Week 3 | VM Management |
-| v0.3.0 | Week 6 | Console Access |
-| v0.4.0 | Week 9 | Networking |
-| v0.5.0 | Week 11 | Storage |
-| v0.6.0 | Week 14 | Metrics |
-| v0.7.0 | Week 17 | Auth & RBAC |
-| v0.8.0 | Week 19 | Backup |
-| v0.9.0 | Week 21 | Advanced |
-| v1.0.0 | Week 24 | Production Ready |
+| Version | Target Date | Focus | Status |
+|---------|-------------|-------|--------|
+| v0.1.0 | Week 1 | Foundation | ✅ Complete |
+| v0.2.0 | Week 3 | VM Management + AI + Console | ✅ Complete |
+| v0.3.0 | Week 6 | 15 Production-Grade Features | ✅ Complete |
+| v0.4.0 | Q2 2026 | Templates & Advanced Networking | Planned |
+| v0.5.0 | Q2 2026 | Advanced Storage & Backup | Planned |
+| v0.6.0 | Q3 2026 | Monitoring & GitOps | Planned |
+| v0.7.0 | Q3 2026 | Advanced Auth | Planned |
+| v0.8.0 | Q3 2026 | Developer Experience | Planned |
+| v1.0.0 | Q4 2026 | Production Ready | Planned |
 
 ---
 
@@ -285,5 +287,5 @@ We follow Semantic Versioning (SemVer):
 
 ---
 
-**Last Updated:** 2024-01-15
-**Next Review:** 2024-02-01
+**Last Updated:** 2026-04-09
+**Next Review:** 2026-05-01

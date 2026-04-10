@@ -135,6 +135,147 @@ VITE_WS_URL=ws://localhost:8080
      }'
    ```
 
+## Exploring Advanced Features (v0.3.0)
+
+Once you have a VM running, try the new advanced features.
+
+### State Intelligence
+
+Check why a VM is in a particular state:
+```bash
+curl http://localhost:8080/api/v1/vms/my-first-vm/state \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Root Cause Analysis
+
+When a VM is unhealthy, get automated diagnostics:
+```bash
+curl http://localhost:8080/api/v1/vms/my-first-vm/root-cause \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### VM Topology
+
+See how your VM relates to pods, nodes, and volumes:
+```bash
+curl http://localhost:8080/api/v1/vms/my-first-vm/topology \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Live Migration
+
+Migrate a running VM to another node:
+```bash
+curl -X POST http://localhost:8080/api/v1/vms/my-first-vm/migrate \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"target_node": "worker-2"}'
+
+# Track migration progress
+curl http://localhost:8080/api/v1/migrations \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Security Scan
+
+Run a security scan on your VM:
+```bash
+curl http://localhost:8080/api/v1/vms/my-first-vm/security \
+  -H "Authorization: Bearer $TOKEN"
+
+# Get cluster-wide security report
+curl http://localhost:8080/api/v1/security/report \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Guest Agent Info
+
+Get guest OS details (requires QEMU guest agent installed in the VM):
+```bash
+curl http://localhost:8080/api/v1/vms/my-first-vm/guest \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Network Debug
+
+Diagnose network issues:
+```bash
+curl http://localhost:8080/api/v1/vms/my-first-vm/network-debug \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Change Tracking & Drift
+
+Set a baseline and detect configuration drift:
+```bash
+# Set baseline
+curl -X POST http://localhost:8080/api/v1/vms/my-first-vm/baseline \
+  -H "Authorization: Bearer $TOKEN"
+
+# Check for drift later
+curl http://localhost:8080/api/v1/vms/my-first-vm/drift \
+  -H "Authorization: Bearer $TOKEN"
+
+# View change history
+curl http://localhost:8080/api/v1/vms/my-first-vm/changes \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Dev Mode
+
+View raw YAML and virt-launcher pod details:
+```bash
+# Raw KubeVirt YAML
+curl http://localhost:8080/api/v1/vms/my-first-vm/yaml \
+  -H "Authorization: Bearer $TOKEN"
+
+# Virt-launcher pod details
+curl http://localhost:8080/api/v1/vms/my-first-vm/pod \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Bulk Operations
+
+Perform actions on multiple VMs at once:
+```bash
+curl -X POST http://localhost:8080/api/v1/vms/bulk \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"action": "restart", "vm_names": ["vm-1", "vm-2", "vm-3"]}'
+```
+
+### Capacity Planning
+
+Check cluster capacity forecasts:
+```bash
+curl http://localhost:8080/api/v1/metrics/capacity \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Incidents
+
+View active incidents (node failures, storage issues):
+```bash
+curl http://localhost:8080/api/v1/incidents \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Plugin System
+
+Manage plugins:
+```bash
+# List plugins
+curl http://localhost:8080/api/v1/plugins \
+  -H "Authorization: Bearer $TOKEN"
+
+# Register a custom plugin
+curl -X POST http://localhost:8080/api/v1/plugins \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"id": "my-plugin", "name": "My Plugin", "version": "1.0.0", "enabled": true}'
+```
+
 ## Next Steps
 
 - [Architecture Overview](ARCHITECTURE.md)

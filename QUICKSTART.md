@@ -152,6 +152,144 @@ kubectl get vms -A
 kubectl describe vm <vm-name>
 ```
 
+## Explore New v0.3.0 Features
+
+### State Intelligence - Understand VM States
+```bash
+# Find out WHY a VM is pending, failing, or stuck
+curl http://localhost:8080/api/v1/vms/test-vm/state
+# Returns: state explanation, contributing events, and recommendations
+```
+
+### Root Cause Analysis
+```bash
+# Get deep diagnosis with event chain timeline
+curl http://localhost:8080/api/v1/vms/test-vm/root-cause
+# Returns: event chain, pod diagnosis, node diagnosis, storage diagnosis
+```
+
+### Security Scanning
+```bash
+# Check a single VM's security score (0-100)
+curl http://localhost:8080/api/v1/vms/test-vm/security
+
+# Get cluster-wide security report
+curl http://localhost:8080/api/v1/security/report
+```
+
+Or visit **http://localhost:3000/security** in the UI for the full Security & Compliance dashboard.
+
+### VM Topology Visualization
+```bash
+# Get VM relationship graph (VM → Node → PVC → StorageClass → Network)
+curl http://localhost:8080/api/v1/vms/test-vm/topology
+
+# Get cluster-wide topology
+curl http://localhost:8080/api/v1/topology
+```
+
+In the UI, navigate to any VM and open the **Topology** tab for an interactive React Flow graph.
+
+### Live Migration
+```bash
+# Trigger a live migration
+curl -X POST http://localhost:8080/api/v1/vms/test-vm/migrate
+
+# Check migration status (phase, progress, bandwidth, ETA)
+curl http://localhost:8080/api/v1/migrations
+
+# Cancel a migration
+curl -X DELETE http://localhost:8080/api/v1/migrations/migration-name
+```
+
+### Change Tracking & Drift Detection
+```bash
+# View change history
+curl http://localhost:8080/api/v1/vms/test-vm/changes
+
+# Set a baseline for drift detection
+curl -X POST http://localhost:8080/api/v1/vms/test-vm/baseline
+
+# Check for configuration drift
+curl http://localhost:8080/api/v1/vms/test-vm/drift
+```
+
+### Guest Agent Info
+```bash
+# Get OS info, filesystem usage, logged-in users (requires QEMU Guest Agent)
+curl http://localhost:8080/api/v1/vms/test-vm/guest
+```
+
+### Network Deep Debugging
+```bash
+# Interface diagnostics, DNS config, issue detection
+curl http://localhost:8080/api/v1/vms/test-vm/network-debug
+```
+
+### Storage Intelligence
+```bash
+# Volume analysis, PVC health scoring, snapshot lineage
+curl http://localhost:8080/api/v1/vms/test-vm/storage-intelligence
+```
+
+### Capacity Planning
+```bash
+# CPU/memory exhaustion forecasts and growth rate analysis
+curl http://localhost:8080/api/v1/metrics/capacity
+```
+
+### Bulk Operations
+```bash
+# Batch start/stop/restart/delete multiple VMs
+curl -X POST http://localhost:8080/api/v1/vms/bulk \
+  -H "Content-Type: application/json" \
+  -d '{
+    "action": "stop",
+    "vm_ids": ["vm-1", "vm-2", "vm-3"]
+  }'
+```
+
+In the UI, use multi-select checkboxes on the VM list page and the floating action bar.
+
+### Incident War Room
+```bash
+# List active incidents with correlation
+curl http://localhost:8080/api/v1/incidents
+```
+
+Visit **http://localhost:3000/incidents** for the full Incident War Room UI.
+
+### Plugin Management
+```bash
+# List plugins
+curl http://localhost:8080/api/v1/plugins
+
+# Register a plugin
+curl -X POST http://localhost:8080/api/v1/plugins \
+  -H "Content-Type: application/json" \
+  -d '{"name": "my-plugin", "version": "1.0.0", "description": "My custom plugin"}'
+
+# Toggle enable/disable
+curl -X POST http://localhost:8080/api/v1/plugins/plugin-id/toggle
+```
+
+Visit **http://localhost:3000/plugins** for the Plugin Management UI.
+
+### Developer Mode
+In the UI, navigate to any VM and open the **Developer** tab to view:
+- Raw YAML spec of the VirtualMachine resource
+- Virt-launcher pod details and logs
+
+```bash
+# Get raw VM YAML
+curl http://localhost:8080/api/v1/vms/test-vm/yaml
+
+# Get virt-launcher pod details
+curl http://localhost:8080/api/v1/vms/test-vm/pod
+```
+
+---
+
 ## What's Next?
 
 - [Complete Documentation](docs/GETTING_STARTED.md)
@@ -167,6 +305,9 @@ kubectl describe vm <vm-name>
 | Backend API | http://localhost:8080 | REST API |
 | Health Check | http://localhost:8080/health | Backend health |
 | Metrics | http://localhost:8080/api/v1/metrics/cluster | Cluster metrics |
+| Security | http://localhost:3000/security | Security & Compliance dashboard |
+| Incidents | http://localhost:3000/incidents | Incident War Room |
+| Plugins | http://localhost:3000/plugins | Plugin Management |
 
 ## Authentication Setup
 
@@ -209,7 +350,12 @@ See [Deployment Guide](docs/DEPLOYMENT.md) for full security setup.
 2. ✅ Create a test VM
 3. ✅ Try the web console
 4. ✅ Check the metrics
-5. ✅ Read the architecture docs
-6. ✅ Set up CI/CD for your environment
+5. ✅ View VM topology (Topology tab)
+6. ✅ Run a security scan (/security page)
+7. ✅ Explore the Diagnosis tab for root cause analysis
+8. ✅ Try bulk operations on the VM list page
+9. ✅ Check capacity planning forecasts on the dashboard
+10. ✅ Read the architecture docs
+11. ✅ Set up CI/CD for your environment
 
 Happy VM managing! 🚀
