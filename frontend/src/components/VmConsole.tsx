@@ -138,7 +138,9 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
     return () => {
       disposable.dispose();
       disposableRef.current = null;
-      ws.close();
+      if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+        ws.close();
+      }
       wsRef.current = null;
     };
   }, [vmId, connectKey]);

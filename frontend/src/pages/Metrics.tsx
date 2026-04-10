@@ -59,8 +59,11 @@ export default function Metrics() {
   // Load per-VM metrics with tab-aware polling
   const loadVmMetrics = useCallback(async () => {
     if (!selectedVm) return;
+    const currentVm = selectedVm;
     try {
-      const m = await getVmMetrics(selectedVm);
+      const m = await getVmMetrics(currentVm);
+      // Guard: only update if still viewing the same VM
+      if (currentVm !== selectedVm) return;
       setVmMetrics(m);
       const now = new Date();
       const point = {

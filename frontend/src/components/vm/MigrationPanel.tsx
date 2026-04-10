@@ -56,10 +56,13 @@ export default function MigrationPanel({
         if (detail.completed || detail.failed) {
           onMigrationComplete?.();
         }
-      } else if (migration && (migration.completed || migration.failed)) {
-        // Already in terminal state, keep showing it
       } else {
         // No active migration found, check if there is a recent completed one
+        setMigration((prev) => {
+          if (prev && (prev.completed || prev.failed)) return prev; // keep terminal state
+          const recent = migrations.find((m) => m.vmi_name === vmName);
+          return recent ? prev : null; // clear if no migration found at all
+        });
         const recent = migrations.find((m) => m.vmi_name === vmName);
         if (recent) {
           const detail = await getMigration(recent.name);
@@ -69,7 +72,7 @@ export default function MigrationPanel({
     } catch {
       setError("Failed to fetch migration status");
     }
-  }, [vmName, migration, onMigrationComplete]);
+  }, [vmName, onMigrationComplete]);
 
   useEffect(() => {
     fetchMigration();
