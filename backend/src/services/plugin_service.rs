@@ -82,7 +82,7 @@ impl PluginService {
                 status: PluginStatus::Enabled,
                 config: serde_json::json!({"provider": "kubevirt-native"}),
                 capabilities: vec!["snapshot".to_string(), "restore".to_string()],
-                author: Some("KubeVM Studio".to_string()),
+                author: Some("Ragnarok".to_string()),
                 homepage: None,
                 registered_at: Utc::now(),
             },
@@ -99,7 +99,7 @@ impl PluginService {
                     "alerts".to_string(),
                     "dashboards".to_string(),
                 ],
-                author: Some("KubeVM Studio".to_string()),
+                author: Some("Ragnarok".to_string()),
                 homepage: None,
                 registered_at: Utc::now(),
             },
@@ -118,7 +118,7 @@ impl PluginService {
                     "sr-iov".to_string(),
                     "bridge".to_string(),
                 ],
-                author: Some("KubeVM Studio".to_string()),
+                author: Some("Ragnarok".to_string()),
                 homepage: None,
                 registered_at: Utc::now(),
             },
@@ -160,15 +160,13 @@ impl PluginService {
     pub async fn register_plugin(&self, reg: PluginRegistration) -> Result<Plugin, AppError> {
         let id = reg.name.to_lowercase().replace(' ', "-");
 
-        // Check for duplicate
-        {
-            let plugins = self.plugins.read().await;
-            if plugins.contains_key(&id) {
-                return Err(AppError::Conflict(format!(
-                    "Plugin '{}' already registered",
-                    id
-                )));
-            }
+        // Use a single write lock for both duplicate check and insert to prevent TOCTOU race
+        let mut plugins = self.plugins.write().await;
+        if plugins.contains_key(&id) {
+            return Err(AppError::Conflict(format!(
+                "Plugin '{}' already registered",
+                id
+            )));
         }
 
         let plugin = Plugin {
@@ -185,7 +183,6 @@ impl PluginService {
             registered_at: Utc::now(),
         };
 
-        let mut plugins = self.plugins.write().await;
         plugins.insert(id, plugin.clone());
         Ok(plugin)
     }

@@ -14,9 +14,9 @@ pub async fn get_vm_metrics(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Json<VmMetrics>, AppError> {
-    // Validate VM identifier format before passing to metrics service
-    let (_namespace, _name) = crate::routes::parse_vm_id(&id, &state.config.default_namespace)?;
-    let metrics = state.metrics_service.get_vm_metrics(&id).await?;
+    // Validate VM identifier format and use the validated name for metrics lookup
+    let (_namespace, name) = crate::routes::parse_vm_id(&id, &state.config.default_namespace)?;
+    let metrics = state.metrics_service.get_vm_metrics(&name).await?;
 
     Ok(Json(metrics))
 }

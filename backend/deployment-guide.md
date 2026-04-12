@@ -1,4 +1,4 @@
-# KubeVM Studio Backend - Production Deployment Guide
+# Ragnarok Backend - Production Deployment Guide
 
 ## Quick Deploy
 
@@ -6,25 +6,25 @@
 
 ```bash
 # Copy binary to server
-scp target/release/kubevm-studio-backend server:/usr/local/bin/
+scp target/release/ragnarok-backend server:/usr/local/bin/
 
 # Create systemd service
-sudo tee /etc/systemd/system/kubevm-studio.service << 'SERVICE'
+sudo tee /etc/systemd/system/ragnarok.service << 'SERVICE'
 [Unit]
-Description=KubeVM Studio Backend
+Description=Ragnarok Backend
 After=network.target
 
 [Service]
 Type=simple
-User=kubevm
-Group=kubevm
-WorkingDirectory=/opt/kubevm-studio
-ExecStart=/usr/local/bin/kubevm-studio-backend
+User=ragnarok
+Group=ragnarok
+WorkingDirectory=/opt/ragnarok
+ExecStart=/usr/local/bin/ragnarok-backend
 Environment=ENVIRONMENT=production
 Environment=PORT=8080
 Environment=JWT_SECRET=change-this-secret
 Environment=PROMETHEUS_URL=http://prometheus.monitoring:9090
-Environment=RUST_LOG=info,kubevm_studio_backend=debug
+Environment=RUST_LOG=info,ragnarok_backend=debug
 Restart=always
 RestartSec=10
 
@@ -34,9 +34,9 @@ SERVICE
 
 # Start service
 sudo systemctl daemon-reload
-sudo systemctl enable kubevm-studio
-sudo systemctl start kubevm-studio
-sudo systemctl status kubevm-studio
+sudo systemctl enable ragnarok
+sudo systemctl start ragnarok
+sudo systemctl status ragnarok
 ```
 
 ### 2. Docker Deployment
@@ -44,24 +44,24 @@ sudo systemctl status kubevm-studio
 ```dockerfile
 # Dockerfile
 FROM scratch
-COPY target/release/kubevm-studio-backend /app
+COPY target/release/ragnarok-backend /app
 EXPOSE 8080
 ENTRYPOINT ["/app"]
 ```
 
 ```bash
 # Build
-docker build -t kubevm-studio:1.0.0 .
+docker build -t ragnarok:1.0.0 .
 
 # Run
 docker run -d \
-  --name kubevm-studio \
+  --name ragnarok \
   -p 8080:8080 \
   -e ENVIRONMENT=production \
   -e JWT_SECRET=your-secret-key \
   -e PROMETHEUS_URL=http://prometheus:9090 \
   -v ~/.kube/config:/root/.kube/config:ro \
-  kubevm-studio:1.0.0
+  ragnarok:1.0.0
 ```
 
 ### 3. Kubernetes Deployment
@@ -71,20 +71,20 @@ docker run -d \
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: kubevm-studio
+  name: ragnarok
 
 ---
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: kubevm-studio
-  namespace: kubevm-studio
+  name: ragnarok
+  namespace: ragnarok
 
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: kubevm-studio
+  name: ragnarok
 rules:
 - apiGroups: ["kubevirt.io"]
   resources: ["virtualmachines", "virtualmachineinstances"]
@@ -115,22 +115,22 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: kubevm-studio
+  name: ragnarok
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: kubevm-studio
+  name: ragnarok
 subjects:
 - kind: ServiceAccount
-  name: kubevm-studio
-  namespace: kubevm-studio
+  name: ragnarok
+  namespace: ragnarok
 
 ---
 apiVersion: v1
 kind: Secret
 metadata:
-  name: kubevm-studio-secrets
-  namespace: kubevm-studio
+  name: ragnarok-secrets
+  namespace: ragnarok
 type: Opaque
 stringData:
   jwt-secret: "change-this-to-a-secure-random-string"
@@ -139,27 +139,27 @@ stringData:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: kubevm-studio-backend
-  namespace: kubevm-studio
+  name: ragnarok-backend
+  namespace: ragnarok
   labels:
-    app: kubevm-studio
+    app: ragnarok
     component: backend
 spec:
   replicas: 3
   selector:
     matchLabels:
-      app: kubevm-studio
+      app: ragnarok
       component: backend
   template:
     metadata:
       labels:
-        app: kubevm-studio
+        app: ragnarok
         component: backend
     spec:
-      serviceAccountName: kubevm-studio
+      serviceAccountName: ragnarok
       containers:
       - name: backend
-        image: kubevm-studio:1.0.0
+        image: ragnarok:1.0.0
         imagePullPolicy: IfNotPresent
         ports:
         - name: http
@@ -173,12 +173,12 @@ spec:
         - name: JWT_SECRET
           valueFrom:
             secretKeyRef:
-              name: kubevm-studio-secrets
+              name: ragnarok-secrets
               key: jwt-secret
         - name: PROMETHEUS_URL
           value: "http://prometheus-operated.monitoring:9090"
         - name: RUST_LOG
-          value: "info,kubevm_studio_backend=debug"
+          value: "info,ragnarok_backend=debug"
         livenessProbe:
           httpGet:
             path: /health
@@ -203,10 +203,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: kubevm-studio-backend
-  namespace: kubevm-studio
+  name: ragnarok-backend
+  namespace: ragnarok
   labels:
-    app: kubevm-studio
+    app: ragnarok
     component: backend
 spec:
   type: ClusterIP
@@ -216,41 +216,41 @@ spec:
     protocol: TCP
     name: http
   selector:
-    app: kubevm-studio
+    app: ragnarok
     component: backend
 
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: kubevm-studio
-  namespace: kubevm-studio
+  name: ragnarok
+  namespace: ragnarok
   annotations:
     cert-manager.io/cluster-issuer: "letsencrypt-prod"
     nginx.ingress.kubernetes.io/proxy-body-size: "0"
-    nginx.ingress.kubernetes.io/websocket-services: "kubevm-studio-backend"
+    nginx.ingress.kubernetes.io/websocket-services: "ragnarok-backend"
 spec:
   ingressClassName: nginx
   tls:
   - hosts:
-    - kubevm.example.com
-    secretName: kubevm-studio-tls
+    - ragnarok.example.com
+    secretName: ragnarok-tls
   rules:
-  - host: kubevm.example.com
+  - host: ragnarok.example.com
     http:
       paths:
       - path: /api
         pathType: Prefix
         backend:
           service:
-            name: kubevm-studio-backend
+            name: ragnarok-backend
             port:
               name: http
       - path: /health
         pathType: Prefix
         backend:
           service:
-            name: kubevm-studio-backend
+            name: ragnarok-backend
             port:
               name: http
 ```
@@ -260,11 +260,11 @@ spec:
 kubectl apply -f deployment.yaml
 
 # Check status
-kubectl -n kubevm-studio get pods
-kubectl -n kubevm-studio logs -l app=kubevm-studio
+kubectl -n ragnarok get pods
+kubectl -n ragnarok logs -l app=ragnarok
 
 # Test the deployment
-kubectl -n kubevm-studio port-forward svc/kubevm-studio-backend 8080:8080
+kubectl -n ragnarok port-forward svc/ragnarok-backend 8080:8080
 curl http://localhost:8080/health
 ```
 
@@ -308,12 +308,12 @@ The service account needs these permissions:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: kubevm-studio-backend
-  namespace: kubevm-studio
+  name: ragnarok-backend
+  namespace: ragnarok
 spec:
   podSelector:
     matchLabels:
-      app: kubevm-studio
+      app: ragnarok
   policyTypes:
   - Ingress
   - Egress
@@ -369,12 +369,12 @@ readinessProbe:
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
-  name: kubevm-studio
-  namespace: kubevm-studio
+  name: ragnarok
+  namespace: ragnarok
 spec:
   selector:
     matchLabels:
-      app: kubevm-studio
+      app: ragnarok
   endpoints:
   - port: http
     path: /metrics
@@ -397,13 +397,13 @@ spec:
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: kubevm-studio-backend
-  namespace: kubevm-studio
+  name: ragnarok-backend
+  namespace: ragnarok
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: kubevm-studio-backend
+    name: ragnarok-backend
   minReplicas: 3
   maxReplicas: 10
   metrics:
@@ -426,13 +426,13 @@ spec:
 ### Check Logs
 ```bash
 # Kubernetes
-kubectl -n kubevm-studio logs -l app=kubevm-studio --tail=100 -f
+kubectl -n ragnarok logs -l app=ragnarok --tail=100 -f
 
 # Systemd
-sudo journalctl -u kubevm-studio -f
+sudo journalctl -u ragnarok -f
 
 # Docker
-docker logs -f kubevm-studio
+docker logs -f ragnarok
 ```
 
 ### Common Issues
@@ -440,7 +440,7 @@ docker logs -f kubevm-studio
 #### 1. Cannot connect to Kubernetes API
 ```bash
 # Check service account permissions
-kubectl auth can-i get virtualmachines --as=system:serviceaccount:kubevm-studio:kubevm-studio
+kubectl auth can-i get virtualmachines --as=system:serviceaccount:ragnarok:ragnarok
 
 # Check kubeconfig
 kubectl config view
@@ -452,7 +452,7 @@ kubectl config view
 curl http://prometheus-operated.monitoring:9090/api/v1/query?query=up
 
 # Check network connectivity
-kubectl -n kubevm-studio exec -it <pod> -- wget -O- http://prometheus-operated.monitoring:9090/api/v1/status/config
+kubectl -n ragnarok exec -it <pod> -- wget -O- http://prometheus-operated.monitoring:9090/api/v1/status/config
 ```
 
 #### 3. Authentication failing
@@ -463,7 +463,7 @@ curl -X POST http://localhost:8080/api/v1/auth/login \
   -d '{"username":"admin","password":"admin"}'
 
 # Verify JWT_SECRET is set correctly
-kubectl -n kubevm-studio get secret kubevm-studio-secrets -o yaml
+kubectl -n ragnarok get secret ragnarok-secrets -o yaml
 ```
 
 ## Performance Tuning
@@ -486,27 +486,27 @@ postgresql://user:pass@host/db?pool_size=20&max_lifetime=1800
 ```
 
 ### 3. Logging Level
-Production: `RUST_LOG=info,kubevm_studio_backend=info`
-Debug: `RUST_LOG=debug,kubevm_studio_backend=trace`
+Production: `RUST_LOG=info,ragnarok_backend=info`
+Debug: `RUST_LOG=debug,ragnarok_backend=trace`
 
 ## Backup & Disaster Recovery
 
 ### Database Backup (if using PostgreSQL)
 ```bash
 # Backup
-pg_dump -h localhost -U kubevm kubevm > backup.sql
+pg_dump -h localhost -U ragnarok ragnarok > backup.sql
 
 # Restore
-psql -h localhost -U kubevm kubevm < backup.sql
+psql -h localhost -U ragnarok ragnarok < backup.sql
 ```
 
 ### Configuration Backup
 ```bash
 # Export secrets
-kubectl -n kubevm-studio get secret kubevm-studio-secrets -o yaml > secrets-backup.yaml
+kubectl -n ragnarok get secret ragnarok-secrets -o yaml > secrets-backup.yaml
 
 # Export deployment
-kubectl -n kubevm-studio get deployment kubevm-studio-backend -o yaml > deployment-backup.yaml
+kubectl -n ragnarok get deployment ragnarok-backend -o yaml > deployment-backup.yaml
 ```
 
 ## Updates & Upgrades
@@ -517,23 +517,23 @@ kubectl -n kubevm-studio get deployment kubevm-studio-backend -o yaml > deployme
 cargo build --release
 
 # Build Docker image
-docker build -t kubevm-studio:1.1.0 .
+docker build -t ragnarok:1.1.0 .
 
 # Update Kubernetes deployment
-kubectl -n kubevm-studio set image deployment/kubevm-studio-backend \
-  backend=kubevm-studio:1.1.0
+kubectl -n ragnarok set image deployment/ragnarok-backend \
+  backend=ragnarok:1.1.0
 
 # Monitor rollout
-kubectl -n kubevm-studio rollout status deployment/kubevm-studio-backend
+kubectl -n ragnarok rollout status deployment/ragnarok-backend
 ```
 
 ### Rollback
 ```bash
 # Rollback to previous version
-kubectl -n kubevm-studio rollout undo deployment/kubevm-studio-backend
+kubectl -n ragnarok rollout undo deployment/ragnarok-backend
 
 # Rollback to specific revision
-kubectl -n kubevm-studio rollout undo deployment/kubevm-studio-backend --to-revision=2
+kubectl -n ragnarok rollout undo deployment/ragnarok-backend --to-revision=2
 ```
 
 ## Production Checklist
@@ -553,7 +553,7 @@ kubectl -n kubevm-studio rollout undo deployment/kubevm-studio-backend --to-revi
 
 ## Plugin System
 
-KubeVM Studio v0.3.0 includes an extensible plugin system. Plugins are managed via the REST API and stored in an in-memory registry.
+Ragnarok v0.3.0 includes an extensible plugin system. Plugins are managed via the REST API and stored in an in-memory registry.
 
 ### Managing Plugins
 ```bash

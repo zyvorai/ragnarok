@@ -3,7 +3,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny-all
-  namespace: kubevm-studio
+  namespace: ragnarok
 spec:
   podSelector: {}
   policyTypes:
@@ -15,11 +15,11 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-frontend
-  namespace: kubevm-studio
+  namespace: ragnarok
 spec:
   podSelector:
     matchLabels:
-      app: kubevm-frontend
+      app: ragnarok-frontend
   policyTypes:
   - Ingress
   - Egress
@@ -41,7 +41,7 @@ spec:
   - to:
     - podSelector:
         matchLabels:
-          app: kubevm-backend
+          app: ragnarok-backend
     ports:
     - protocol: TCP
       port: 8080
@@ -51,11 +51,11 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-backend
-  namespace: kubevm-studio
+  namespace: ragnarok
 spec:
   podSelector:
     matchLabels:
-      app: kubevm-backend
+      app: ragnarok-backend
   policyTypes:
   - Ingress
   - Egress
@@ -107,7 +107,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-postgresql
-  namespace: kubevm-studio
+  namespace: ragnarok
 spec:
   podSelector:
     matchLabels:
@@ -119,7 +119,7 @@ spec:
   - from:
     - podSelector:
         matchLabels:
-          app: kubevm-backend
+          app: ragnarok-backend
     ports:
     - protocol: TCP
       port: 5432

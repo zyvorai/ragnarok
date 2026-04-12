@@ -67,6 +67,12 @@ impl LoginRateLimiter {
         entry.push(now);
         Ok(())
     }
+
+    /// Remove rate limit entries for an IP on successful authentication
+    pub async fn record_success(&self, key: &str) {
+        let mut attempts = self.attempts.lock().await;
+        attempts.remove(key);
+    }
 }
 
 impl Default for LoginRateLimiter {
@@ -82,6 +88,18 @@ pub async fn login(
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
     Json(payload): Json<LoginRequest>,
 ) -> Result<Json<LoginResponse>, AppError> {
+    // Validate input lengths to prevent abuse
+    if payload.username.is_empty() || payload.username.len() > 256 {
+        return Err(AppError::ValidationError(
+            "Username must be between 1 and 256 characters".to_string(),
+        ));
+    }
+    if payload.password.is_empty() || payload.password.len() > 1024 {
+        return Err(AppError::ValidationError(
+            "Password must be between 1 and 1024 characters".to_string(),
+        ));
+    }
+
     let client_ip = addr.ip().to_string();
 
     // Rate limit check
@@ -100,14 +118,28 @@ pub async fn login(
 
     tracing::info!("User {} logged in successfully", payload.username);
 
+    // Clear rate limit on success so legitimate users aren't penalized
+    state
+        .login_rate_limiter
+        .record_success(&client_ip)
+        .await;
+
     Ok(Json(login_response))
 }
 
 /// Token refresh endpoint
 pub async fn refresh_token(
     State(state): State<AppState>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
     Json(payload): Json<RefreshTokenRequest>,
 ) -> Result<Json<Value>, AppError> {
+    // Rate limit refresh attempts (reuse login rate limiter)
+    let client_ip = addr.ip().to_string();
+    state
+        .login_rate_limiter
+        .check_rate_limit(&format!("refresh:{}", client_ip))
+        .await?;
+
     // Refresh the access token
     let new_token = state.auth_service.refresh(&payload.refresh_token).await?;
     tracing::info!("Token refreshed successfully");

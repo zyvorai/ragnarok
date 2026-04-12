@@ -8,4 +8,4 @@ scripts/
 docker-compose.yml
 prometheus-config.yml
 prometheus-rules.yml
-kubevm-studio.service
+ragnarok.service

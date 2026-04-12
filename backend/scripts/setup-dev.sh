@@ -1,9 +1,9 @@
 #!/bin/bash
-# KubeVM Studio Backend - Development Environment Setup
+# Ragnarok Backend - Development Environment Setup
 
 set -e
 
-echo "🚀 Setting up KubeVM Studio Backend development environment..."
+echo "🚀 Setting up Ragnarok Backend development environment..."
 
 # Check prerequisites
 echo "📋 Checking prerequisites..."
@@ -41,12 +41,12 @@ ENVIRONMENT=development
 PORT=8080
 # JWT_SECRET auto-generates in dev mode if unset
 PROMETHEUS_URL=http://prometheus-operated.monitoring:9090
-KUBEVM_LOG_LEVEL=debug
+RAGNAROK_LOG_LEVEL=debug
 
 # Authentication: Generate a bcrypt hash for your password:
 #   htpasswd -nbBC 12 '' 'your-password' | cut -d: -f2
 # Then set:
-# KUBEVM_ADMIN_PASSWORD_HASH=$2b$12$...
+# RAGNAROK_ADMIN_PASSWORD_HASH=$2b$12$...
 EOF
 
 echo "✅ Created .env.dev file"

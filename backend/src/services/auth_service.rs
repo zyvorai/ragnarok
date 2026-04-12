@@ -40,17 +40,17 @@ impl AuthService {
     }
 
     /// Initialize users from environment variables.
-    /// Format: KUBEVM_USERS="username:bcrypt_hash:email:role,..."
-    /// Falls back to KUBEVM_ADMIN_PASSWORD_HASH for single-admin setup.
+    /// Format: RAGNAROK_USERS="username:bcrypt_hash:email:role,..."
+    /// Falls back to RAGNAROK_ADMIN_PASSWORD_HASH for single-admin setup.
     pub async fn load_users_from_env(&self) -> Result<()> {
         let mut users = self.users.write().await;
 
-        if let Ok(users_csv) = std::env::var("KUBEVM_USERS") {
+        if let Ok(users_csv) = std::env::var("RAGNAROK_USERS") {
             for entry in users_csv.split(',') {
-                let parts: Vec<&str> = entry.trim().split(':').collect();
-                if parts.len() < 4 {
+                let parts: Vec<&str> = entry.trim().splitn(4, ':').collect();
+                if parts.len() != 4 {
                     tracing::warn!(
-                        "Skipping malformed KUBEVM_USERS entry (expected user:hash:email:role)"
+                        "Skipping malformed RAGNAROK_USERS entry (expected user:hash:email:role)"
                     );
                     continue;
                 }
@@ -69,22 +69,22 @@ impl AuthService {
                     },
                 );
             }
-            tracing::info!("Loaded {} users from KUBEVM_USERS", users.len());
-        } else if let Ok(hash) = std::env::var("KUBEVM_ADMIN_PASSWORD_HASH") {
+            tracing::info!("Loaded {} users from RAGNAROK_USERS", users.len());
+        } else if let Ok(hash) = std::env::var("RAGNAROK_ADMIN_PASSWORD_HASH") {
             // Simple single-admin setup
             users.insert(
                 "admin".to_string(),
                 UserRecord {
                     id: uuid::Uuid::new_v4().to_string(),
                     password_hash: hash,
-                    email: "admin@kubevm-studio.local".to_string(),
+                    email: "admin@ragnarok.local".to_string(),
                     role: Role::Admin,
                 },
             );
-            tracing::info!("Loaded admin user from KUBEVM_ADMIN_PASSWORD_HASH");
+            tracing::info!("Loaded admin user from RAGNAROK_ADMIN_PASSWORD_HASH");
         } else {
             tracing::warn!(
-                "No user credentials configured. Set KUBEVM_USERS or KUBEVM_ADMIN_PASSWORD_HASH. \
+                "No user credentials configured. Set RAGNAROK_USERS or RAGNAROK_ADMIN_PASSWORD_HASH. \
                  Authentication will reject all logins."
             );
         }
@@ -114,7 +114,15 @@ impl AuthService {
         Ok(token)
     }
 
-    pub fn validate_token(&self, token: &str) -> Result<Claims> {
+    pub fn validate_access_token(&self, token: &str) -> Result<Claims> {
+        let claims = self.decode_token(token)?;
+        if claims.token_type != "access" {
+            return Err(AppError::AuthError("Invalid token type: expected access token".to_string()));
+        }
+        Ok(claims)
+    }
+
+    fn decode_token(&self, token: &str) -> Result<Claims> {
         let result = decode::<Claims>(
             token,
             &DecodingKey::from_secret(self.jwt_secret.as_bytes()),
@@ -151,32 +159,45 @@ impl AuthService {
     }
 
     pub async fn authenticate(&self, username: &str, password: &str) -> Result<LoginResponse> {
-        let users = self.users.read().await;
-        let record = users.get(username);
-
-        // Constant-time-ish: always run bcrypt to prevent timing-based username enumeration
-        let valid = match record {
-            Some(rec) => bcrypt::verify(password, &rec.password_hash).unwrap_or(false),
-            None => {
-                let _ = bcrypt::verify(
-                    password,
-                    "$2b$12$000000000000000000000uGBylt/bJEqHOGHFNzPMa6bezOI8MXGG",
-                );
-                false
+        // Clone data out of the lock so we don't hold it across bcrypt
+        let (hash_to_verify, user_data) = {
+            let users = self.users.read().await;
+            match users.get(username) {
+                Some(rec) => (
+                    rec.password_hash.clone(),
+                    Some((rec.id.clone(), rec.email.clone(), rec.role.clone())),
+                ),
+                None => (
+                    // Dummy hash for timing-safe comparison
+                    "$2b$12$000000000000000000000uGBylt/bJEqHOGHFNzPMa6bezOI8MXGG".to_string(),
+                    None,
+                ),
             }
+            // RwLock guard is dropped here
         };
+
+        let password_owned = password.to_string();
+        let username_owned = username.to_string();
+        let valid = tokio::task::spawn_blocking(move || {
+            bcrypt::verify(password_owned, &hash_to_verify).unwrap_or_else(|e| {
+                tracing::warn!("bcrypt verification error for user '{}': {}", username_owned, e);
+                false
+            })
+        })
+        .await
+        .map_err(|e| AppError::Internal(format!("bcrypt task failed: {}", e)))?;
 
         if !valid {
             return Err(AppError::AuthError("Invalid credentials".to_string()));
         }
 
-        let rec = record
+        let (id, email, role) = user_data
             .ok_or_else(|| AppError::Internal("authentication state inconsistency".to_string()))?;
         let user = User {
-            id: rec.id.clone(),
+            id,
             username: username.to_string(),
-            email: rec.email.clone(),
-            role: rec.role.clone(),
+            email,
+            role,
             created_at: Utc::now(),
         };
 
@@ -191,7 +212,7 @@ impl AuthService {
     }
 
     pub async fn refresh(&self, refresh_token: &str) -> Result<String> {
-        let claims = self.validate_token(refresh_token)?;
+        let claims = self.decode_token(refresh_token)?;
 
         if claims.token_type != "refresh" {
             return Err(AppError::AuthError(
@@ -199,22 +220,21 @@ impl AuthService {
             ));
         }
 
-        // Look up the original user record to preserve email
+        // Verify user still exists and use their CURRENT role (not stale JWT role)
         let users = self.users.read().await;
-        let email = users
-            .get(&claims.username)
-            .map(|rec| rec.email.clone())
-            .unwrap_or_else(|| format!("{}@kubevm-studio.local", claims.username));
+        let record = users.get(&claims.username).ok_or_else(|| {
+            AppError::AuthError("User no longer exists".to_string())
+        })?;
+        let email = record.email.clone();
+        let current_role = record.role.clone();
+        drop(users);
 
         let user = User {
             id: claims.sub.clone(),
             username: claims.username.clone(),
             email,
-            role: match claims.role.as_str() {
-                "Admin" => Role::Admin,
-                "Developer" => Role::Developer,
-                _ => Role::Viewer,
-            },
+            role: current_role,
+            // This is the refresh time, not the original user creation time
             created_at: Utc::now(),
         };
 

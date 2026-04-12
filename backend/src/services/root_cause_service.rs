@@ -105,6 +105,7 @@ impl RootCauseService {
 
         // 3. Fetch virt-launcher pod
         let pod_api: Api<Pod> = Api::namespaced(self.client.clone(), namespace);
+        crate::routes::validate_selector_value(vm_name, "VM name")?;
         let lp =
             ListParams::default().labels(&format!("kubevirt.io/domain={}", vm_name));
         let pods = match pod_api.list(&lp).await {
@@ -168,7 +169,8 @@ impl RootCauseService {
             &storage_diagnosis,
         );
 
-        // Deduplicate recommendations
+        // Deduplicate recommendations (sort first — dedup only removes consecutive duplicates)
+        recommendations.sort();
         recommendations.dedup();
 
         Ok(RootCauseAnalysis {

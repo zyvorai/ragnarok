@@ -60,7 +60,7 @@ export default function AiDashboard() {
 
       // Fetch anomalies for VMs in a single batch request
       if (vmList.status === "fulfilled" && Array.isArray(vmList.value)) {
-        const names = vmList.value.slice(0, 5).map((vm) => vm.name).join(",");
+        const names = vmList.value.slice(0, 50).map((vm: { name: string }) => vm.name).join(",");
         if (names) {
           const res = await api.get("/ai/anomalies", { params: { vm_names: names } });
           setAnomalies(res.data.anomalies || []);

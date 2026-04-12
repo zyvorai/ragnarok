@@ -6,8 +6,6 @@ use k8s_openapi::api::core::v1::{Event, Node, PersistentVolumeClaim};
 use kube::api::ListParams;
 use kube::{Api, Client};
 use serde::{Deserialize, Serialize};
-use std::collections::hash_map::DefaultHasher;
-use std::hash::{Hash, Hasher};
 // tracing::warn available if needed for future diagnostics
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -49,14 +47,23 @@ impl IncidentService {
         Ok(Self { client })
     }
 
-    /// Generate a deterministic incident ID from type and affected resources
+    /// Generate a deterministic incident ID from type and affected resources.
+    /// Uses a fixed-seed hasher for stability across Rust versions and restarts.
     fn incident_id(incident_type: &str, resources: &[String]) -> String {
-        let mut hasher = DefaultHasher::new();
-        incident_type.hash(&mut hasher);
-        for r in resources {
-            r.hash(&mut hasher);
+        // Use DefaultHasher with a fixed initial state via manual SipHash seeding
+        // For cross-version stability, we build a simple deterministic hash
+        let mut hash: u64 = 0xcbf29ce484222325; // FNV offset basis
+        for byte in incident_type.as_bytes() {
+            hash ^= *byte as u64;
+            hash = hash.wrapping_mul(0x100000001b3); // FNV prime
         }
-        format!("inc-{:016x}", hasher.finish())
+        for r in resources {
+            for byte in r.as_bytes() {
+                hash ^= *byte as u64;
+                hash = hash.wrapping_mul(0x100000001b3);
+            }
+        }
+        format!("inc-{:016x}", hash)
     }
 
     pub async fn detect_incidents(&self, namespace: &str) -> Result<IncidentReport> {

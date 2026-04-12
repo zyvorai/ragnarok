@@ -2,6 +2,7 @@ use crate::error::Result;
 use crate::kube::virt;
 use crate::services::{MetricsService, VmService};
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 use tracing::{info, warn};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -35,6 +36,7 @@ pub struct HealingPolicy {
 
 pub struct AutoHealer {
     policies: HealingPolicy,
+    healing_counts: Arc<tokio::sync::RwLock<std::collections::HashMap<String, u32>>>,
 }
 
 impl AutoHealer {
@@ -46,6 +48,7 @@ impl AutoHealer {
                 auto_scale: true,
                 max_retries: 3,
             },
+            healing_counts: Arc::new(tokio::sync::RwLock::new(std::collections::HashMap::new())),
         }
     }
 
@@ -59,6 +62,18 @@ impl AutoHealer {
     ) -> Result<Vec<HealingAction>> {
         info!("AI auto-healer scanning VM: {namespace}/{vm_name}");
 
+        let vm_key = format!("{}/{}", namespace, vm_name);
+        {
+            let counts = self.healing_counts.read().await;
+            if let Some(&count) = counts.get(&vm_key) {
+                let max_retries = self.policies.max_retries;
+                if count >= max_retries {
+                    tracing::warn!("Max healing retries ({}) reached for {}", max_retries, vm_key);
+                    return Ok(vec![]);
+                }
+            }
+        }
+
         let mut actions = Vec::new();
         let issues = self.detect_issues(vm_name, metrics_service).await;
 
@@ -67,6 +82,9 @@ impl AutoHealer {
                 .heal_issue(vm_service, namespace, vm_name, issue)
                 .await?
             {
+                // Increment counter only when an action is actually taken
+                let mut counts = self.healing_counts.write().await;
+                *counts.entry(vm_key.clone()).or_insert(0) += 1;
                 actions.push(action);
             }
         }
@@ -191,13 +209,13 @@ impl AutoHealer {
         }
 
         let success = self
-            .scale_vm_resource(vm_service, namespace, vm_name, None, Some(2.0))
+            .scale_vm_resource(vm_service, namespace, vm_name, None, Some(1.5))
             .await;
 
         Ok(Some(HealingAction {
             vm_name: vm_name.to_string(),
             issue_detected: "Memory usage >90% sustained".to_string(),
-            action_taken: "Scaled memory 2x via VM spec update".to_string(),
+            action_taken: "Scaled memory 1.5x via VM spec update".to_string(),
             success,
             timestamp: chrono::Utc::now(),
             confidence: 85.0,
@@ -218,13 +236,13 @@ impl AutoHealer {
         }
 
         let success = self
-            .scale_vm_resource(vm_service, namespace, vm_name, Some(2.0), None)
+            .scale_vm_resource(vm_service, namespace, vm_name, Some(1.5), None)
             .await;
 
         Ok(Some(HealingAction {
             vm_name: vm_name.to_string(),
             issue_detected: "CPU usage >90% sustained".to_string(),
-            action_taken: "Scaled CPU 2x via VM spec update".to_string(),
+            action_taken: "Scaled CPU 1.5x via VM spec update".to_string(),
             success,
             timestamp: chrono::Utc::now(),
             confidence: 85.0,
@@ -240,6 +258,9 @@ impl AutoHealer {
     ) -> Result<Option<HealingAction>> {
         info!("Auto-healer: Handling OOM for VM: {namespace}/{vm_name}");
 
+        let scale_ok = self
+            .scale_vm_resource(vm_service, namespace, vm_name, None, Some(1.5))
+            .await;
         let restart_ok = match vm_service.restart_vm(namespace, vm_name).await {
             Ok(_) => true,
             Err(e) => {
@@ -247,14 +268,11 @@ impl AutoHealer {
                 false
             }
         };
-        let scale_ok = self
-            .scale_vm_resource(vm_service, namespace, vm_name, None, Some(2.0))
-            .await;
 
         Ok(Some(HealingAction {
             vm_name: vm_name.to_string(),
             issue_detected: "Out of Memory (OOM) detected".to_string(),
-            action_taken: "Restarted VM and scaled memory 2x".to_string(),
+            action_taken: "Scaled memory 1.5x and restarted VM".to_string(),
             success: restart_ok && scale_ok,
             timestamp: chrono::Utc::now(),
             confidence: 90.0,
@@ -285,7 +303,7 @@ impl AutoHealer {
 
         if let Some(cpu_mult) = cpu_multiplier {
             let current_cpu: f64 = resources.requests.cpu.parse().unwrap_or(1.0);
-            let new_cpu = ((current_cpu * cpu_mult) as u32).clamp(1, 64);
+            let new_cpu = ((current_cpu * cpu_mult).ceil() as u32).clamp(1, 64);
             resources.requests.cpu = new_cpu.to_string();
             info!("Scaling CPU: {current_cpu} -> {new_cpu}");
         }
@@ -293,7 +311,9 @@ impl AutoHealer {
         if let Some(mem_mult) = memory_multiplier {
             let mem_gb = crate::ai::resource_optimizer::parse_memory(&resources.requests.memory);
             let new_mem = (mem_gb * mem_mult).clamp(1.0, 64.0);
-            resources.requests.memory = format!("{new_mem}Gi");
+            // Round to whole Gi to produce standard K8s resource values
+            let new_mem_rounded = new_mem.ceil() as u32;
+            resources.requests.memory = format!("{new_mem_rounded}Gi");
             info!("Scaling memory: {mem_gb}Gi -> {new_mem}Gi");
         }
 
@@ -314,15 +334,15 @@ impl AutoHealer {
     }
 
     /// Get healing statistics
-    pub async fn get_healing_stats(&self) -> Result<HealingStats> {
-        Ok(HealingStats {
-            total_issues_detected: 0,
-            total_issues_healed: 0,
-            success_rate: 0.0,
-            avg_healing_time_seconds: 0.0,
-            manual_interventions_required: 0,
-            policy: self.policies.clone(),
-        })
+    pub async fn get_healing_stats(&self) -> Result<serde_json::Value> {
+        let counts = self.healing_counts.read().await;
+        let total_actions: u32 = counts.values().sum();
+        Ok(serde_json::json!({
+            "total_healing_actions": total_actions,
+            "vms_healed": counts.len(),
+            "per_vm_counts": *counts,
+            "max_retries_per_vm": 3,
+        }))
     }
 }
 

@@ -1,8 +1,8 @@
 <div align="center">
 
-# ⚡ KubeVM Studio
+# ⚡ Ragnarok
 
-### **The World's First AI-Powered VM Management Platform**
+### **The AI-Powered VM Management Platform**
 
 *Manage VMs on Kubernetes with the simplicity of VMware vCenter + the power of AI*
 
@@ -39,7 +39,7 @@ Managing VMs on Kubernetes is complex and time-consuming:
 
 ## ✨ The Solution
 
-**KubeVM Studio** is the world's first **AI-powered VM management platform** for Kubernetes that combines:
+**Ragnarok** is an **AI-powered VM management platform** for Kubernetes that combines:
 
 <table>
 <tr>
@@ -74,11 +74,11 @@ AI-driven optimization + waste detection = **massive savings**
 
 ---
 
-## 🔥 Why KubeVM Studio?
+## 🔥 Why Ragnarok?
 
 ### **The Only Platform with a Complete AI Suite**
 
-| Feature | VMware vCenter | Proxmox | OpenStack | **KubeVM Studio** |
+| Feature | VMware vCenter | Proxmox | OpenStack | **Ragnarok** |
 |---------|:--------------:|:-------:|:---------:|:-----------------:|
 | **Cloud-Native** | ❌ | ❌ | ⚠️ | **✅** |
 | **AI VM Provisioning** | ❌ | ❌ | ❌ | **✅** |
@@ -282,7 +282,7 @@ ML-powered proactive scaling:
 
 ### **Case Study: E-Commerce Platform**
 
-**Before KubeVM Studio:**
+**Before Ragnarok:**
 ```
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Metric                 BEFORE  →  AFTER          IMPROVEMENT
@@ -315,14 +315,14 @@ git clone https://github.com/ssahani/kubevm-studio.git
 cd kubevm-studio
 
 # 3️⃣ Deploy with Helm
-helm install kubevm-studio ./charts/kubevm-studio \
-  --namespace kubevm-studio \
+helm install ragnarok ./charts/ragnarok \
+  --namespace ragnarok \
   --create-namespace \
   --set security.jwtSecret="$(openssl rand -base64 32)" \
   --set postgresql.auth.password="$(openssl rand -base64 16)"
 
 # 4️⃣ Access the dashboard
-kubectl port-forward -n kubevm-studio svc/kubevm-frontend 3000:80
+kubectl port-forward -n ragnarok svc/ragnarok-frontend 3000:80
 # Open http://localhost:3000
 
 # 5️⃣ Create your first VM (using AI!)
@@ -586,7 +586,7 @@ spec:
 # ... 50+ more lines
 ```
 
-**KubeVM Studio way (natural language):**
+**Ragnarok way (natural language):**
 
 ```
 💬 "Create an Ubuntu 22.04 VM with 4GB RAM and 2 cores"
@@ -713,8 +713,8 @@ Terminal and VNC in browser
 
 **Helm**
 ```bash
-helm install kubevm-studio \
-  ./charts/kubevm-studio
+helm install ragnarok \
+  ./charts/ragnarok
 ```
 [→ Helm Guide](docs/HELM.md)
 
@@ -724,7 +724,7 @@ helm install kubevm-studio \
 **kubectl**
 ```bash
 kubectl apply -f \
-  k8s/kubevm-studio.yaml
+  k8s/ragnarok.yaml
 ```
 [→ kubectl Guide](docs/KUBECTL.md)
 
@@ -833,7 +833,7 @@ npm run dev
 
 ## 🏆 Success Stories
 
-> *"KubeVM Studio transformed our VM operations. The AI features alone saved us $57K annually, and the time savings are incredible. Our team can focus on innovation instead of infrastructure."*
+> *"Ragnarok transformed our VM operations. The AI features alone saved us $57K annually, and the time savings are incredible. Our team can focus on innovation instead of infrastructure."*
 >
 > **— DevOps Lead, E-Commerce Platform**
 
@@ -851,7 +851,7 @@ npm run dev
 
 <div align="center">
 
-### **Join the KubeVM Studio Community**
+### **Join the Ragnarok Community**
 
 <p>
   <a href="https://github.com/ssahani/kubevm-studio"><img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github" alt="GitHub"></a>
@@ -946,7 +946,7 @@ We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for:
 ## 📄 License
 
 ```
-Copyright 2026 KubeVM Studio Authors
+Copyright 2026 Ragnarok Authors
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -1027,7 +1027,7 @@ Special thanks to the KubeVirt, Kubernetes, and Cloud Native communities.
 
 ---
 
-<sub>**KubeVM Studio v0.3.0** • The world's first AI-powered VM management platform • [Apache 2.0 License](LICENSE)</sub>
+<sub>**Ragnarok v0.3.0** • The AI-Powered VM Management Platform • [Apache 2.0 License](LICENSE)</sub>
 
 <sub>Built with ❤️ for the Cloud-Native Community</sub>
 

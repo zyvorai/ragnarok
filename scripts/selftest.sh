@@ -1,8 +1,8 @@
 #!/bin/bash
 # ============================================================================
-# selftest.sh — KubeVM Studio post-installation verification
+# selftest.sh — Ragnarok post-installation verification
 # ============================================================================
-# Validates that KubeVM Studio is correctly built and operational.
+# Validates that Ragnarok is correctly built and operational.
 #
 # Usage:
 #   ./scripts/selftest.sh          # full test
@@ -23,14 +23,14 @@ REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 echo ""
 echo "  ╔══════════════════════════════════════════════════╗"
-echo "  ║     🧪 KubeVM Studio — Self Test                 ║"
+echo "  ║     🧪 Ragnarok — Self Test                 ║"
 echo "  ╚══════════════════════════════════════════════════╝"
 echo ""
 
 # ── Backend binary ──
 echo "  ── Backend ──"
 
-BACKEND_BIN="$REPO_DIR/backend/target/release/kubevm-studio-backend"
+BACKEND_BIN="$REPO_DIR/backend/target/release/ragnarok-backend"
 if [ -f "$BACKEND_BIN" ]; then
     ok "Binary exists: $(ls -lh "$BACKEND_BIN" | awk '{print $5}')"
 else
@@ -97,7 +97,7 @@ echo "  ── Config & Manifests ──"
 
 for f in k8s/base/backend-deployment.yaml k8s/base/frontend-deployment.yaml \
          k8s/base/namespace.yaml k8s/base/rbac.yaml k8s/base/network-policies.yaml \
-         charts/kubevm-studio/Chart.yaml charts/kubevm-studio/values.yaml; do
+         charts/ragnarok/Chart.yaml charts/ragnarok/values.yaml; do
     if [ -f "$REPO_DIR/$f" ]; then
         ok "$f"
     else
@@ -110,7 +110,7 @@ echo ""
 echo "  ── Scripts ──"
 
 for s in scripts/install-deps.sh scripts/deploy-remote.sh scripts/deploy.sh \
-         scripts/kubevm.sh scripts/doctor.sh scripts/selftest.sh; do
+         scripts/ragnarok.sh scripts/doctor.sh scripts/selftest.sh; do
     if [ -f "$REPO_DIR/$s" ] && [ -r "$REPO_DIR/$s" ]; then
         ok "$s"
     else
@@ -127,14 +127,14 @@ if [ "$QUICK" != "--quick" ] && command -v kubectl &>/dev/null; then
         ok "Cluster connected"
 
         # Check namespace
-        if kubectl get namespace kubevm-studio &>/dev/null 2>&1; then
-            ok "Namespace kubevm-studio exists"
+        if kubectl get namespace ragnarok &>/dev/null 2>&1; then
+            ok "Namespace ragnarok exists"
 
             # Check deployments
-            for dep in kubevm-backend kubevm-frontend; do
-                if kubectl get deployment "$dep" -n kubevm-studio &>/dev/null 2>&1; then
-                    replicas=$(kubectl get deployment "$dep" -n kubevm-studio -o jsonpath='{.status.readyReplicas}' 2>/dev/null || echo "0")
-                    desired=$(kubectl get deployment "$dep" -n kubevm-studio -o jsonpath='{.spec.replicas}' 2>/dev/null || echo "?")
+            for dep in ragnarok-backend ragnarok-frontend; do
+                if kubectl get deployment "$dep" -n ragnarok &>/dev/null 2>&1; then
+                    replicas=$(kubectl get deployment "$dep" -n ragnarok -o jsonpath='{.status.readyReplicas}' 2>/dev/null || echo "0")
+                    desired=$(kubectl get deployment "$dep" -n ragnarok -o jsonpath='{.spec.replicas}' 2>/dev/null || echo "?")
                     if [ "${replicas:-0}" -gt 0 ]; then
                         ok "$dep: $replicas/$desired ready"
                     else
@@ -146,15 +146,15 @@ if [ "$QUICK" != "--quick" ] && command -v kubectl &>/dev/null; then
             done
 
             # Check secrets
-            if kubectl get secret kubevm-secrets -n kubevm-studio &>/dev/null 2>&1; then
-                ok "Secret kubevm-secrets exists"
+            if kubectl get secret ragnarok-secrets -n ragnarok &>/dev/null 2>&1; then
+                ok "Secret ragnarok-secrets exists"
             else
-                fail "Secret kubevm-secrets missing"
+                fail "Secret ragnarok-secrets missing"
             fi
 
             # Health endpoint via port-forward
             pf_port=19090
-            kubectl port-forward -n kubevm-studio svc/kubevm-backend "${pf_port}:8080" &>/dev/null &
+            kubectl port-forward -n ragnarok svc/ragnarok-backend "${pf_port}:8080" &>/dev/null &
             pf_pid=$!
             sleep 2
             health=$(curl -sf "http://localhost:${pf_port}/health" 2>/dev/null || echo "")
@@ -166,7 +166,7 @@ if [ "$QUICK" != "--quick" ] && command -v kubectl &>/dev/null; then
                 fail "Backend /health: unreachable"
             fi
         else
-            skip "Namespace kubevm-studio not deployed"
+            skip "Namespace ragnarok not deployed"
         fi
     else
         skip "Kubernetes cluster not connected"

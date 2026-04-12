@@ -51,6 +51,12 @@ pub async fn bulk_vm_action(
         ));
     }
 
+    if payload.vm_ids.len() > 100 {
+        return Err(AppError::ValidationError(
+            "Bulk actions are limited to 100 VMs per request".to_string(),
+        ));
+    }
+
     let force = payload.force.unwrap_or(false);
     let default_ns = state.config.default_namespace.clone();
 

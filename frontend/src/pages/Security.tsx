@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import ErrorAlert from "@/components/ui/ErrorAlert";
+import { usePolling } from "@/hooks/usePolling";
 import SecurityBadge from "@/components/vm/SecurityBadge";
 import { getClusterSecurity } from "@/services/api";
 import type { ClusterSecurityReport, SecurityFinding } from "@/types";
@@ -63,6 +64,8 @@ export default function Security() {
     fetchReport();
   }, [fetchReport]);
 
+  usePolling(fetchReport, 30000);
+
   const toggleVm = (vmKey: string) => {
     setExpandedVm((prev) => (prev === vmKey ? null : vmKey));
   };
@@ -80,7 +83,7 @@ export default function Security() {
         </div>
         <button
           onClick={fetchReport}
-          className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-50 transition-colors"
+          className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 transition-colors"
           aria-label="Refresh security report"
         >
           <RefreshCw className="h-4 w-4" />

@@ -1,21 +1,21 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: kubevm-frontend
-  namespace: kubevm-studio
+  name: ragnarok-frontend
+  namespace: ragnarok
   labels:
-    app: kubevm-frontend
+    app: ragnarok-frontend
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: kubevm-frontend
+      app: ragnarok-frontend
   template:
     metadata:
       labels:
-        app: kubevm-frontend
+        app: ragnarok-frontend
     spec:
-      serviceAccountName: kubevm-studio
+      serviceAccountName: ragnarok
       securityContext:
         runAsNonRoot: true
         runAsUser: 1001
@@ -23,11 +23,11 @@ spec:
           type: RuntimeDefault
       containers:
       - name: frontend
-        image: kubevm-studio-frontend:0.2.0
+        image: ragnarok-frontend:0.2.0
         imagePullPolicy: IfNotPresent
         env:
         - name: BACKEND_HOST
-          value: "kubevm-backend"
+          value: "ragnarok-backend"
         ports:
         - containerPort: 8080
           name: http

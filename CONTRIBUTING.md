@@ -1,8 +1,8 @@
 
 
-# Contributing to KubeVM Studio
+# Contributing to Ragnarok
 
-Thank you for your interest in contributing to KubeVM Studio! This document provides guidelines and instructions for contributing.
+Thank you for your interest in contributing to Ragnarok! This document provides guidelines and instructions for contributing.
 
 ## Code of Conduct
 
@@ -11,7 +11,7 @@ Be respectful, inclusive, and professional in all interactions.
 ## Getting Started
 
 1. Fork the repository
-2. Clone your fork: `git clone https://github.com/your-username/kubevm-studio.git`
+2. Clone your fork: `git clone https://github.com/your-username/ragnarok.git`
 3. Create a branch: `git checkout -b feature/your-feature-name`
 4. Make your changes
 5. Test thoroughly
@@ -21,8 +21,8 @@ Be respectful, inclusive, and professional in all interactions.
 
 ```bash
 # Clone the repo
-git clone https://github.com/your-org/kubevm-studio.git
-cd kubevm-studio
+git clone https://github.com/your-org/ragnarok.git
+cd ragnarok
 
 # Run setup
 make setup
@@ -34,7 +34,7 @@ make dev
 ## Project Structure
 
 ```
-kubevm-studio/
+ragnarok/
 ├── backend/                        # Rust backend (Axum)
 │   └── src/
 │       ├── main.rs                 # Application entrypoint
@@ -115,7 +115,7 @@ kubevm-studio/
 │       └── utils/
 │           └── vm.ts
 ├── charts/                         # Helm charts
-│   └── kubevm-studio/
+│   └── ragnarok/
 ├── k8s/                            # Kubernetes manifests
 │   ├── base/
 │   └── overlays/
@@ -275,7 +275,7 @@ Memory was displayed in MB instead of GB. Fixed conversion factor.
 ## Bug Reports
 
 Include:
-- KubeVM Studio version
+- Ragnarok version
 - Kubernetes version
 - KubeVirt version
 - Steps to reproduce
@@ -321,4 +321,4 @@ By contributing, you agree that your contributions will be licensed under Apache
 
 Feel free to ask questions in GitHub Discussions or open an issue!
 
-Thank you for contributing to KubeVM Studio!
+Thank you for contributing to Ragnarok!

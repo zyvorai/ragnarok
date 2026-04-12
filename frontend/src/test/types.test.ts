@@ -4,7 +4,7 @@ import { useToastStore } from "@/stores/toast";
 
 describe("Auth store", () => {
   beforeEach(() => {
-    localStorage.clear();
+    sessionStorage.clear();
     // Reset store to initial state
     useAuthStore.setState({
       token: null,
@@ -55,21 +55,21 @@ describe("Auth store", () => {
     expect(state.user?.username).toBe("admin");
   });
 
-  it("persists to localStorage with correct key", () => {
+  it("persists to sessionStorage with correct key", () => {
     const user = { id: "1", username: "admin", email: "admin@test.com", role: "Admin" };
     useAuthStore.getState().login("jwt-token", "refresh-token", user);
 
-    const stored = localStorage.getItem(AUTH_STORAGE_KEY);
+    const stored = sessionStorage.getItem(AUTH_STORAGE_KEY);
     expect(stored).not.toBeNull();
     const parsed = JSON.parse(stored!);
     expect(parsed.state.token).toBe("jwt-token");
   });
 
-  it("does not persist functions to localStorage", () => {
+  it("does not persist functions to sessionStorage", () => {
     const user = { id: "1", username: "admin", email: "admin@test.com", role: "Admin" };
     useAuthStore.getState().login("jwt-token", "refresh-token", user);
 
-    const stored = localStorage.getItem(AUTH_STORAGE_KEY);
+    const stored = sessionStorage.getItem(AUTH_STORAGE_KEY);
     const parsed = JSON.parse(stored!);
     expect(parsed.state.login).toBeUndefined();
     expect(parsed.state.logout).toBeUndefined();

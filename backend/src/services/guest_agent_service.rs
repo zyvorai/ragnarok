@@ -57,6 +57,10 @@ impl GuestAgentService {
     /// conditions, then queries the KubeVirt subresource APIs for OS info,
     /// filesystem list, and user list.
     pub async fn get_guest_info(&self, namespace: &str, name: &str) -> Result<GuestInfo> {
+        // Validate inputs before URL interpolation
+        crate::routes::validate_k8s_name(namespace, "Namespace")?;
+        crate::routes::validate_k8s_name(name, "VM name")?;
+
         // 1. Get the VMI and check if guest agent is connected
         let vmi = virt::get_vmi(self.client.clone(), namespace, name).await?;
 

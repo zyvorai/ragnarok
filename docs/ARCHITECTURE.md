@@ -1,8 +1,8 @@
-# KubeVM Studio Architecture
+# Ragnarok Architecture
 
 ## Overview
 
-KubeVM Studio is built as a modern, cloud-native application with a clear separation between frontend, backend, and infrastructure layers.
+Ragnarok is built as a modern, cloud-native application with a clear separation between frontend, backend, and infrastructure layers.
 
 ## System Architecture
 
@@ -461,7 +461,7 @@ docker-compose → All-in-one local environment
 ### Staging/Production
 ```
 Kubernetes Cluster
-├── Namespace: kubevm-studio
+├── Namespace: ragnarok
 │   ├── Frontend Deployment (2+ replicas)
 │   ├── Backend Deployment (2+ replicas)
 │   └── PostgreSQL StatefulSet

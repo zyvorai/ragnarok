@@ -55,11 +55,11 @@ struct BaselineSpec {
 }
 
 // Annotation keys
-const ANN_LAST_CHANGE_BY: &str = "kubevm-studio.io/last-change-by";
-const ANN_LAST_CHANGE_AT: &str = "kubevm-studio.io/last-change-at";
-const ANN_LAST_CHANGE_ACTION: &str = "kubevm-studio.io/last-change-action";
-const ANN_CHANGE_HISTORY: &str = "kubevm-studio.io/change-history";
-const ANN_BASELINE_SPEC: &str = "kubevm-studio.io/baseline-spec";
+const ANN_LAST_CHANGE_BY: &str = "ragnarok.io/last-change-by";
+const ANN_LAST_CHANGE_AT: &str = "ragnarok.io/last-change-at";
+const ANN_LAST_CHANGE_ACTION: &str = "ragnarok.io/last-change-action";
+const ANN_CHANGE_HISTORY: &str = "ragnarok.io/change-history";
+const ANN_BASELINE_SPEC: &str = "ragnarok.io/baseline-spec";
 
 /// Maximum number of change records kept in the annotation history.
 const MAX_HISTORY_LEN: usize = 20;
@@ -126,7 +126,7 @@ impl ChangeTracker {
 
         api.patch(
             vm_name,
-            &PatchParams::apply("kubevm-studio"),
+            &PatchParams::apply("ragnarok"),
             &kube::api::Patch::Merge(patch),
         )
         .await?;
@@ -281,7 +281,7 @@ impl ChangeTracker {
 
         api.patch(
             vm_name,
-            &PatchParams::apply("kubevm-studio"),
+            &PatchParams::apply("ragnarok"),
             &kube::api::Patch::Merge(patch),
         )
         .await?;

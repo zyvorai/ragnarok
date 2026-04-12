@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# deploy-remote.sh — Full KubeVM Studio deployment to a remote server
+# deploy-remote.sh — Full Ragnarok deployment to a remote server
 # ============================================================================
 # One command to fully set up a remote server:
 #   1. Rsync repo to remote
@@ -24,7 +24,7 @@
 #   DEPLOY_HOST=185.165.240.5
 #   DEPLOY_USER=root
 #   DEPLOY_PASS=mypassword
-#   DEPLOY_DIR=/root/kubevm-studio
+#   DEPLOY_DIR=/root/ragnarok
 # ============================================================================
 
 set -euo pipefail
@@ -52,7 +52,7 @@ for arg in "$@"; do
             echo "  --quick       Skip system deps (rsync + build + redeploy)"
             echo "  --deps-only   Only install dependencies, don't build"
             echo "  --build-only  Only rsync + build (deps already installed)"
-            echo "  --uninstall   Remove KubeVM Studio from remote server"
+            echo "  --uninstall   Remove Ragnarok from remote server"
             echo ""
             echo "Full mode: install deps + build + container images + deploy to k3s"
             exit 0
@@ -64,15 +64,15 @@ done
 HOST="${POSITIONAL[0]:-${DEPLOY_HOST:-}}"
 USER="${POSITIONAL[1]:-${DEPLOY_USER:-root}}"
 PASS="${POSITIONAL[2]:-${DEPLOY_PASS:-}}"
-REMOTE_DIR="${DEPLOY_DIR:-/root/kubevm-studio}"
+REMOTE_DIR="${DEPLOY_DIR:-/root/ragnarok}"
 
 [ -z "$HOST" ] && error "Usage: $0 <host> [user] [password] [--quick]"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-[ -d "$REPO_DIR/backend" ] || error "Not in kubevm-studio repo: $REPO_DIR"
-[ -d "$REPO_DIR/frontend" ] || error "Not in kubevm-studio repo: $REPO_DIR"
+[ -d "$REPO_DIR/backend" ] || error "Not in ragnarok repo: $REPO_DIR"
+[ -d "$REPO_DIR/frontend" ] || error "Not in ragnarok repo: $REPO_DIR"
 
 # ── SSH/rsync wrappers (SSHPASS env var — no password in ps) ──
 _ssh() {
@@ -107,35 +107,35 @@ fi
 if $UNINSTALL_MODE; then
     echo ""
     echo "  ╔══════════════════════════════════════════════════╗"
-    echo "  ║     🗑️  KubeVM Studio Remote Uninstall            ║"
+    echo "  ║     🗑️  Ragnarok Remote Uninstall            ║"
     echo "  ╚══════════════════════════════════════════════════╝"
     echo ""
     echo "  Host: ${USER}@${HOST}"
     echo ""
 
-    step "Uninstalling KubeVM Studio"
+    step "Uninstalling Ragnarok"
     _ssh "
         # Stop and remove k8s resources
-        kubectl delete namespace kubevm-studio 2>/dev/null || true
-        kubectl delete clusterrole kubevm-studio 2>/dev/null || true
-        kubectl delete clusterrolebinding kubevm-studio 2>/dev/null || true
+        kubectl delete namespace ragnarok 2>/dev/null || true
+        kubectl delete clusterrole ragnarok 2>/dev/null || true
+        kubectl delete clusterrolebinding ragnarok 2>/dev/null || true
 
         # Remove binaries
-        rm -f /usr/local/bin/kubevm-studio-backend 2>/dev/null || true
+        rm -f /usr/local/bin/ragnarok-backend 2>/dev/null || true
 
         # Remove repo
         rm -rf ${REMOTE_DIR}
 
         echo 'Done'
     " 2>&1
-    info "KubeVM Studio removed from ${HOST}"
+    info "Ragnarok removed from ${HOST}"
     exit 0
 fi
 
 # ── Banner ──
 echo ""
 echo "  ╔══════════════════════════════════════════════════╗"
-echo "  ║     🚀 KubeVM Studio Remote Deployment           ║"
+echo "  ║     🚀 Ragnarok Remote Deployment           ║"
 echo "  ╚══════════════════════════════════════════════════╝"
 echo ""
 echo "  Host:     ${USER}@${HOST}"
@@ -218,7 +218,7 @@ _ssh "
     source \$HOME/.cargo/env 2>/dev/null || true
     cd ${REMOTE_DIR}/backend
     cargo build --release 2>&1 | tail -5
-    ls -lh target/release/kubevm-studio-backend 2>/dev/null || echo 'Binary not found'
+    ls -lh target/release/ragnarok-backend 2>/dev/null || echo 'Binary not found'
 " 2>&1 | tail -5
 info "Backend built"
 
@@ -236,7 +236,7 @@ if $BUILD_ONLY; then
     step "✅ Build complete"
     _ssh "
         source \$HOME/.cargo/env 2>/dev/null || true
-        echo \"  Backend:  \$(ls -lh ${REMOTE_DIR}/backend/target/release/kubevm-studio-backend 2>/dev/null | awk '{print \$5}') binary\"
+        echo \"  Backend:  \$(ls -lh ${REMOTE_DIR}/backend/target/release/ragnarok-backend 2>/dev/null | awk '{print \$5}') binary\"
         echo \"  Frontend: \$(ls ${REMOTE_DIR}/frontend/dist/ 2>/dev/null | wc -l) files\"
     " 2>&1
     echo ""
@@ -283,34 +283,34 @@ _ssh "
     # Uses the already-compiled release binary instead of compiling inside
     # the container, which avoids CNI/network issues with podman
     echo 'Building backend container image...'
-    mkdir -p /tmp/kubevm-build-backend
-    cp ${REMOTE_DIR}/backend/target/release/kubevm-studio-backend /tmp/kubevm-build-backend/
-    cat > /tmp/kubevm-build-backend/Dockerfile << 'IMGEOF'
+    mkdir -p /tmp/ragnarok-build-backend
+    cp ${REMOTE_DIR}/backend/target/release/ragnarok-backend /tmp/ragnarok-build-backend/
+    cat > /tmp/ragnarok-build-backend/Dockerfile << 'IMGEOF'
 FROM debian:bookworm-slim
 WORKDIR /app
 RUN apt-get update && apt-get install -y ca-certificates libssl3 && rm -rf /var/lib/apt/lists/*
-COPY kubevm-studio-backend /app/kubevm-studio-backend
-RUN chmod +x /app/kubevm-studio-backend && useradd -m -u 1000 kubevm && chown -R kubevm:kubevm /app
-USER kubevm
+COPY ragnarok-backend /app/ragnarok-backend
+RUN chmod +x /app/ragnarok-backend && useradd -m -u 1000 ragnarok && chown -R ragnarok:ragnarok /app
+USER ragnarok
 EXPOSE 8080
-CMD [\"/app/kubevm-studio-backend\"]
+CMD [\"/app/ragnarok-backend\"]
 IMGEOF
-    \$CTR_CMD build --net=host -t kubevm-studio-backend:0.2.0 /tmp/kubevm-build-backend/ 2>&1 | tail -3
-    rm -rf /tmp/kubevm-build-backend
+    \$CTR_CMD build --net=host -t ragnarok-backend:0.2.0 /tmp/ragnarok-build-backend/ 2>&1 | tail -3
+    rm -rf /tmp/ragnarok-build-backend
     echo 'Backend image ready'
 
     # ── Build frontend container image ──
     echo 'Building frontend container image...'
-    \$CTR_CMD build --net=host -t kubevm-studio-frontend:0.2.0 ${REMOTE_DIR}/frontend/ 2>&1 | tail -3
+    \$CTR_CMD build --net=host -t ragnarok-frontend:0.2.0 ${REMOTE_DIR}/frontend/ 2>&1 | tail -3
     echo 'Frontend image ready'
 
     # ── Import images into k3s containerd ──
     echo 'Importing images into k3s containerd...'
-    \$CTR_CMD save kubevm-studio-backend:0.2.0 | k3s ctr -n k8s.io images import - 2>&1
-    \$CTR_CMD save kubevm-studio-frontend:0.2.0 | k3s ctr -n k8s.io images import - 2>&1
+    \$CTR_CMD save ragnarok-backend:0.2.0 | k3s ctr -n k8s.io images import - 2>&1
+    \$CTR_CMD save ragnarok-frontend:0.2.0 | k3s ctr -n k8s.io images import - 2>&1
     # Tag so k8s finds them with default docker.io/library/ prefix
-    k3s ctr -n k8s.io images tag localhost/kubevm-studio-backend:0.2.0 docker.io/library/kubevm-studio-backend:0.2.0 2>/dev/null || true
-    k3s ctr -n k8s.io images tag localhost/kubevm-studio-frontend:0.2.0 docker.io/library/kubevm-studio-frontend:0.2.0 2>/dev/null || true
+    k3s ctr -n k8s.io images tag localhost/ragnarok-backend:0.2.0 docker.io/library/ragnarok-backend:0.2.0 2>/dev/null || true
+    k3s ctr -n k8s.io images tag localhost/ragnarok-frontend:0.2.0 docker.io/library/ragnarok-frontend:0.2.0 2>/dev/null || true
     echo 'Images imported'
 
     # ── Apply Kubernetes manifests ──
@@ -324,7 +324,7 @@ IMGEOF
 
     # Secrets (delete and recreate to ensure password matches)
     export ADMIN_PASS=\"\${ADMIN_PASS:-\$(openssl rand -base64 12)}\"
-    kubectl delete secret kubevm-secrets -n kubevm-studio 2>/dev/null || true
+    kubectl delete secret ragnarok-secrets -n ragnarok 2>/dev/null || true
     JWT_SECRET=\$(openssl rand -base64 32)
     if command -v htpasswd &>/dev/null; then
         ADMIN_HASH=\$(htpasswd -nbBC 12 '' \"\$ADMIN_PASS\" | cut -d: -f2)
@@ -334,11 +334,11 @@ IMGEOF
         pip3 install bcrypt --quiet --break-system-packages 2>/dev/null || pip3 install bcrypt --quiet 2>/dev/null || true
         ADMIN_HASH=\$(python3 -c \"import bcrypt; print(bcrypt.hashpw(b'\$ADMIN_PASS', bcrypt.gensalt(12)).decode())\")
     fi
-    kubectl create secret generic kubevm-secrets \
+    kubectl create secret generic ragnarok-secrets \
         --from-literal=jwt-secret=\"\$JWT_SECRET\" \
         --from-literal=admin-password-hash=\"\$ADMIN_HASH\" \
-        --from-literal=database-url='postgres://localhost/kubevm' \
-        -n kubevm-studio
+        --from-literal=database-url='postgres://localhost/ragnarok' \
+        -n ragnarok
 
     # Deployments and Services (NodePort on 30061/30062)
     kubectl apply -f k8s/base/backend-deployment.yaml
@@ -347,7 +347,7 @@ IMGEOF
     kubectl apply -f k8s/base/frontend-service.yaml
 
     # Force pods to pick up new images
-    kubectl rollout restart deploy/kubevm-backend deploy/kubevm-frontend -n kubevm-studio 2>/dev/null || true
+    kubectl rollout restart deploy/ragnarok-backend deploy/ragnarok-frontend -n ragnarok 2>/dev/null || true
 
     echo \"Admin password: \$ADMIN_PASS\"
     echo 'Manifests applied'
@@ -360,14 +360,14 @@ _ssh "
     echo ''
     echo '⏳ Waiting for pods to be ready...'
     kubectl wait --for=condition=available --timeout=120s \
-        deployment/kubevm-backend deployment/kubevm-frontend \
-        -n kubevm-studio 2>/dev/null && echo '  All deployments ready' || echo '  ⚠️ Deployments not ready yet'
+        deployment/ragnarok-backend deployment/ragnarok-frontend \
+        -n ragnarok 2>/dev/null && echo '  All deployments ready' || echo '  ⚠️ Deployments not ready yet'
     echo ''
     echo '📊 Pod status:'
-    kubectl get pods -n kubevm-studio -o wide 2>/dev/null || echo '  No pods found'
+    kubectl get pods -n ragnarok -o wide 2>/dev/null || echo '  No pods found'
     echo ''
     echo '🔗 Services:'
-    kubectl get svc -n kubevm-studio 2>/dev/null || echo '  No services found'
+    kubectl get svc -n ragnarok 2>/dev/null || echo '  No services found'
     echo ''
 
     # Smoke test
@@ -397,7 +397,7 @@ echo "  🔗 SSH access:"
 echo "    ssh ${USER}@${HOST}"
 echo ""
 echo "  📊 Check status:"
-echo "    kubectl get pods -n kubevm-studio"
+echo "    kubectl get pods -n ragnarok"
 echo ""
 echo "  🩺 Run diagnostics:"
 echo "    cd ${REMOTE_DIR} && bash scripts/doctor.sh"

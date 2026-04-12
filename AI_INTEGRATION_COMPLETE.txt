@@ -556,11 +556,11 @@
 🚀 NEXT STEPS FOR USERS:
 
    1. Deploy the Platform:
-      $ helm install kubevm-studio ./charts/kubevm-studio \
-          --namespace kubevm-studio --create-namespace
+      $ helm install ragnarok ./charts/ragnarok \
+          --namespace ragnarok --create-namespace
 
    2. Access the UI:
-      $ kubectl port-forward -n kubevm-studio svc/kubevm-frontend 3000:80
+      $ kubectl port-forward -n ragnarok svc/ragnarok-frontend 3000:80
       $ open http://localhost:3000
 
    3. Navigate to AI Intelligence:
@@ -608,7 +608,7 @@
 
                    🎉 AI INTEGRATION COMPLETE! 🎉
 
-   KubeVM Studio is now the world's FIRST open-source VM platform
+   Ragnarok is now an open-source VM platform
    with complete AI integration from backend to frontend!
 
    ✅ 6 AI modules implemented

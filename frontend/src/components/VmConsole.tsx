@@ -63,7 +63,7 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
       || `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`;
 
     let token = "";
-    const stored = localStorage.getItem(AUTH_STORAGE_KEY);
+    const stored = sessionStorage.getItem(AUTH_STORAGE_KEY);
     if (stored) {
       try {
         token = JSON.parse(stored).state?.token || "";
@@ -97,7 +97,11 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
           if (msg.status === "connected") {
             setConnected(true);
             setError(null);
-            term.writeln(`\x1b[32mConsole ready: ${msg.vm}\x1b[0m`);
+            // Sanitize VM name to prevent ANSI escape sequence injection
+            const safeVmName = typeof msg.vm === 'string'
+              ? msg.vm.replace(/[\x00-\x1f\x7f-\x9f]/g, '')
+              : '';
+            term.writeln(`\x1b[32mConsole ready: ${safeVmName}\x1b[0m`);
             term.writeln("");
           } else if (msg.status === "error") {
             setError(msg.message);
@@ -174,7 +178,7 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
           {!connected && (
             <button
               onClick={handleReconnect}
-              className="px-3 py-1 text-xs bg-surface-50 text-white rounded hover:bg-surface-50 transition-colors"
+              className="px-3 py-1 text-xs bg-surface-50 text-white rounded hover:bg-surface-100 transition-colors"
             >
               Reconnect
             </button>

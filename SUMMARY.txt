@@ -1,6 +1,6 @@
 ╔══════════════════════════════════════════════════════════════════════════╗
 ║                                                                          ║
-║                     🚀 KUBEVM STUDIO PROJECT READY! 🚀                  ║
+║                     🚀 RAGNAROK PROJECT READY! 🚀                  ║
 ║                                                                          ║
 ║            Enterprise VM Management for Kubernetes - v0.1.0             ║
 ║                                                                          ║
@@ -51,7 +51,7 @@
 🎯 IMMEDIATE NEXT STEPS:
 
    1. Review the documentation:
-      cd kubevm-studio
+      cd ragnarok
       cat README.md         # Project overview
       cat QUICKSTART.md     # 5-minute setup
       cat NEXT_STEPS.md     # Detailed next steps
@@ -97,14 +97,14 @@
 🚀 DEPLOYMENT OPTIONS:
 
    OPTION 1: Local Development (Docker Compose)
-   $ cd kubevm-studio
+   $ cd ragnarok
    $ make dev
    $ open http://localhost:3000
 
    OPTION 2: Kubernetes Cluster
-   $ cd kubevm-studio
+   $ cd ragnarok
    $ make deploy-dev
-   $ kubectl port-forward -n kubevm-studio svc/kubevm-frontend 3000:80
+   $ kubectl port-forward -n ragnarok svc/ragnarok-frontend 3000:80
 
 🎓 TECH STACK:
 
@@ -134,7 +134,7 @@
 ╚══════════════════════════════════════════════════════════════════════════╝
 
 Quick start:
-   cd kubevm-studio
+   cd ragnarok
    make setup && make dev
    open http://localhost:3000
 

@@ -1,26 +1,23 @@
--- Initial database schema for KubeVM Studio
+-- Initial database schema for Ragnarok
 
 -- Users table
 CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     username VARCHAR(255) UNIQUE NOT NULL,
     email VARCHAR(255) UNIQUE NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,
-    role VARCHAR(50) NOT NULL DEFAULT 'viewer',
+    password_hash TEXT NOT NULL,
+    role VARCHAR(50) NOT NULL DEFAULT 'viewer' CHECK (role IN ('admin', 'developer', 'viewer')),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     last_login TIMESTAMP WITH TIME ZONE
 );
-
-CREATE INDEX idx_users_username ON users(username);
-CREATE INDEX idx_users_email ON users(email);
 
 -- VM metadata table (cache for quick queries)
 CREATE TABLE IF NOT EXISTS vm_metadata (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(255) NOT NULL,
     namespace VARCHAR(255) NOT NULL,
-    status VARCHAR(50) NOT NULL,
+    status VARCHAR(50) NOT NULL CHECK (status IN ('running', 'stopped', 'paused', 'migrating', 'error', 'unknown')),
     cpu INTEGER NOT NULL,
     memory VARCHAR(50) NOT NULL,
     disk VARCHAR(50),
@@ -82,7 +79,7 @@ CREATE TABLE IF NOT EXISTS api_tokens (
 );
 
 CREATE INDEX idx_api_tokens_user_id ON api_tokens(user_id);
-CREATE INDEX idx_api_tokens_token_hash ON api_tokens(token_hash);
+CREATE INDEX idx_api_tokens_expires_at ON api_tokens(expires_at);
 
 -- Cluster configurations (for multi-cluster support)
 CREATE TABLE IF NOT EXISTS clusters (
@@ -90,11 +87,13 @@ CREATE TABLE IF NOT EXISTS clusters (
     name VARCHAR(255) UNIQUE NOT NULL,
     description TEXT,
     api_server_url VARCHAR(255) NOT NULL,
-    kubeconfig TEXT, -- encrypted
+    kubeconfig TEXT,                               -- MUST be encrypted at application level before storage
     is_default BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
+
+CREATE UNIQUE INDEX idx_clusters_single_default ON clusters(is_default) WHERE is_default = TRUE;
 
 -- Function to update updated_at timestamp
 CREATE OR REPLACE FUNCTION update_updated_at_column()

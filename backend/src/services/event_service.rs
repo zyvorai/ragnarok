@@ -61,6 +61,7 @@ impl EventService {
         namespace: &str,
         name: &str,
     ) -> Result<Vec<K8sEvent>> {
+        crate::routes::validate_selector_value(name, "Resource name")?;
         let api: Api<Event> = Api::namespaced(self.client.clone(), namespace);
         let lp = ListParams::default()
             .fields(&format!("involvedObject.name={}", name));
@@ -81,6 +82,7 @@ impl EventService {
         let api: Api<Event> = Api::namespaced(self.client.clone(), namespace);
         let lp = match involved_kind {
             Some(kind) => {
+                crate::routes::validate_selector_value(kind, "Event kind")?;
                 ListParams::default().fields(&format!("involvedObject.kind={}", kind))
             }
             None => ListParams::default(),
@@ -100,6 +102,7 @@ impl EventService {
         namespace: &str,
         pod_name: &str,
     ) -> Result<Vec<K8sEvent>> {
+        crate::routes::validate_selector_value(pod_name, "Pod name")?;
         let api: Api<Event> = Api::namespaced(self.client.clone(), namespace);
         let lp = ListParams::default()
             .fields(&format!(
@@ -118,6 +121,7 @@ impl EventService {
         &self,
         node_name: &str,
     ) -> Result<Vec<K8sEvent>> {
+        crate::routes::validate_selector_value(node_name, "Node name")?;
         // Node events are in the default namespace or all namespaces
         let api: Api<Event> = Api::all(self.client.clone());
         let lp = ListParams::default()

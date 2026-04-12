@@ -37,7 +37,7 @@ export default class ErrorBoundary extends Component<Props, State> {
             <div className="flex gap-3 justify-center">
               <button
                 onClick={() => this.setState({ hasError: false, error: null })}
-                className="px-6 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-50 transition-colors"
+                className="px-6 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 transition-colors"
               >
                 Try Again
               </button>

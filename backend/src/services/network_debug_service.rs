@@ -340,6 +340,9 @@ impl NetworkDebugService {
     /// Extract DNS configuration from the virt-launcher pod.
     async fn get_dns_status(&self, namespace: &str, vm_name: &str) -> Option<DnsStatus> {
         let pod_api: Api<Pod> = Api::namespaced(self.client.clone(), namespace);
+        if crate::routes::validate_selector_value(vm_name, "VM name").is_err() {
+            return None;
+        }
         let lp = ListParams::default().labels(&format!("kubevirt.io/domain={}", vm_name));
 
         let pods = match pod_api.list(&lp).await {

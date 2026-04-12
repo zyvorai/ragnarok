@@ -13,6 +13,7 @@ use crate::error::{AppError, Result};
 use std::sync::OnceLock;
 
 static K8S_NAME_RE: OnceLock<regex::Regex> = OnceLock::new();
+static MEMORY_FORMAT_RE: OnceLock<regex::Regex> = OnceLock::new();
 
 fn k8s_name_regex() -> &'static regex::Regex {
     K8S_NAME_RE.get_or_init(|| {
@@ -68,6 +69,20 @@ pub fn validate_k8s_name(name: &str, field: &str) -> Result<()> {
             "{} '{}' must be lowercase alphanumeric with hyphens, 1-63 chars",
             field, name
         )));
+    }
+    Ok(())
+}
+
+/// Validate a memory format string (e.g., "4Gi", "512Mi").
+pub fn validate_memory_format(memory: &str) -> Result<()> {
+    let re = MEMORY_FORMAT_RE.get_or_init(|| {
+        regex::Regex::new(r"^\d+(\.\d+)?(Ki|Mi|Gi|Ti)$")
+            .expect("Memory format regex is valid")
+    });
+    if !re.is_match(memory) {
+        return Err(AppError::ValidationError(
+            "Memory must be in format like '4Gi', '512Mi', etc.".to_string(),
+        ));
     }
     Ok(())
 }

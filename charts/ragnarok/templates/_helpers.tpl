@@ -1,14 +1,14 @@
 {{/*
 Expand the name of the chart.
 */}}
-{{- define "kubevm-studio.name" -}}
+{{- define "ragnarok.name" -}}
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
 {{/*
 Create a default fully qualified app name.
 */}}
-{{- define "kubevm-studio.fullname" -}}
+{{- define "ragnarok.fullname" -}}
 {{- if .Values.fullnameOverride }}
 {{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
 {{- else }}
@@ -24,16 +24,16 @@ Create a default fully qualified app name.
 {{/*
 Create chart name and version as used by the chart label.
 */}}
-{{- define "kubevm-studio.chart" -}}
+{{- define "ragnarok.chart" -}}
 {{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
 {{/*
 Common labels
 */}}
-{{- define "kubevm-studio.labels" -}}
-helm.sh/chart: {{ include "kubevm-studio.chart" . }}
-{{ include "kubevm-studio.selectorLabels" . }}
+{{- define "ragnarok.labels" -}}
+helm.sh/chart: {{ include "ragnarok.chart" . }}
+{{ include "ragnarok.selectorLabels" . }}
 {{- if .Chart.AppVersion }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 {{- end }}
@@ -43,17 +43,17 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{/*
 Selector labels
 */}}
-{{- define "kubevm-studio.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "kubevm-studio.name" . }}
+{{- define "ragnarok.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "ragnarok.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{/*
 Create the name of the service account to use
 */}}
-{{- define "kubevm-studio.serviceAccountName" -}}
+{{- define "ragnarok.serviceAccountName" -}}
 {{- if .Values.rbac.serviceAccount.create }}
-{{- default (include "kubevm-studio.fullname" .) .Values.rbac.serviceAccount.name }}
+{{- default (include "ragnarok.fullname" .) .Values.rbac.serviceAccount.name }}
 {{- else }}
 {{- default "default" .Values.rbac.serviceAccount.name }}
 {{- end }}

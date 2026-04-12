@@ -54,6 +54,7 @@ pub async fn create_vm(
     State(state): State<AppState>,
     Json(payload): Json<CreateVmRequest>,
 ) -> Result<(StatusCode, Json<VirtualMachine>), AppError> {
+    validate_k8s_name(&payload.name, "VM name")?;
     tracing::info!("Creating VM: {}", payload.name);
 
     let vm = state
@@ -313,10 +314,16 @@ pub async fn get_vm_drift(
 pub async fn set_vm_baseline(
     State(state): State<AppState>,
     Path(id): Path<String>,
+    req: axum::extract::Request,
 ) -> Result<Json<serde_json::Value>, AppError> {
+    let username = req
+        .extensions()
+        .get::<crate::services::auth_service::Claims>()
+        .map(|c| c.username.clone())
+        .unwrap_or_else(|| "unknown".to_string());
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
     let tracker = ChangeTracker::new().await?;
-    tracker.set_baseline(&namespace, &name, "admin").await?;
+    tracker.set_baseline(&namespace, &name, &username).await?;
     Ok(Json(serde_json::json!({"status": "baseline_set", "vm": name})))
 }
 
@@ -413,10 +420,10 @@ pub async fn get_vm_pod(
             .and_then(|s| s.phase.clone())
             .unwrap_or_default();
         let node = pod
-            .status
+            .spec
             .as_ref()
-            .and_then(|s| s.nominated_node_name.clone())
-            .or_else(|| pod.spec.as_ref().and_then(|s| s.node_name.clone()));
+            .and_then(|s| s.node_name.clone())
+            .or_else(|| pod.status.as_ref().and_then(|s| s.nominated_node_name.clone()));
         let containers: Vec<serde_json::Value> = pod
             .status
             .as_ref()

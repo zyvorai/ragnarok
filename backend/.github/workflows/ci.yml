@@ -1,4 +1,4 @@
-# KubeVM Studio Backend - GitHub Actions CI/CD Pipeline
+# Ragnarok Backend - GitHub Actions CI/CD Pipeline
 
 name: CI/CD
 
@@ -97,8 +97,8 @@ jobs:
       - name: Upload binary artifact
         uses: actions/upload-artifact@v3
         with:
-          name: kubevm-studio-backend
-          path: target/release/kubevm-studio-backend
+          name: ragnarok-backend
+          path: target/release/ragnarok-backend
           retention-days: 7
 
   # Security audit
@@ -148,7 +148,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ secrets.DOCKER_USERNAME }}/kubevm-studio
+          images: ${{ secrets.DOCKER_USERNAME }}/ragnarok
           tags: |
             type=ref,event=branch
             type=semver,pattern={{version}}
@@ -189,15 +189,15 @@ jobs:
       - name: Create release archive
         run: |
           mkdir -p dist
-          cp target/release/kubevm-studio-backend dist/
+          cp target/release/ragnarok-backend dist/
           cp README.md CHANGELOG.md START_HERE.md dist/
-          tar -czf kubevm-studio-backend-${{ github.ref_name }}-linux-x64.tar.gz -C dist .
+          tar -czf ragnarok-backend-${{ github.ref_name }}-linux-x64.tar.gz -C dist .
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
           files: |
-            kubevm-studio-backend-${{ github.ref_name }}-linux-x64.tar.gz
+            ragnarok-backend-${{ github.ref_name }}-linux-x64.tar.gz
           generate_release_notes: true
           draft: false
           prerelease: false

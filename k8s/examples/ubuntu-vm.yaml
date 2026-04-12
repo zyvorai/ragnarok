@@ -2,7 +2,7 @@ apiVersion: kubevirt.io/v1
 kind: VirtualMachine
 metadata:
   name: ubuntu-vm-example
-  namespace: kubevm-studio-vms
+  namespace: ragnarok-vms
   labels:
     app: ubuntu
 spec:

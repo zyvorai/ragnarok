@@ -1,7 +1,7 @@
 .PHONY: help dev build test clean deploy
 
 help:
-	@echo "KubeVM Studio - Development Commands"
+	@echo "Ragnarok - Development Commands"
 	@echo ""
 	@echo "  make dev        - Start development environment"
 	@echo "  make build      - Build Docker images"
@@ -21,8 +21,8 @@ dev-down:
 	docker-compose down
 
 build:
-	docker build -t kubevm-studio-backend:latest ./backend
-	docker build -t kubevm-studio-frontend:latest ./frontend
+	docker build -t ragnarok-backend:latest ./backend
+	docker build -t ragnarok-frontend:latest ./frontend
 
 test:
 	@echo "Running backend tests..."

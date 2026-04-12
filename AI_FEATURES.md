@@ -1,8 +1,8 @@
-# 🤖 KubeVM Studio - AI Features Documentation
+# 🤖 Ragnarok - AI Features Documentation
 
 ## Revolutionary AI-Powered VM Management
 
-KubeVM Studio now includes **cutting-edge AI capabilities** that make it the most intelligent VM management platform available.
+Ragnarok now includes **cutting-edge AI capabilities** that make it the most intelligent VM management platform available.
 
 ---
 
@@ -386,7 +386,7 @@ GET /api/v1/metrics/capacity
 
 ---
 
-## 🚀 How AI Makes KubeVM Studio Innovative
+## 🚀 How AI Makes Ragnarok Innovative
 
 ### Traditional VM Management:
 - ❌ Manual resource allocation
@@ -395,7 +395,7 @@ GET /api/v1/metrics/capacity
 - ❌ Manual cost optimization
 - ❌ Downtime during issues
 
-### KubeVM Studio AI:
+### Ragnarok AI:
 - ✅ **Intelligent** resource recommendations
 - ✅ **Proactive** issue detection and healing
 - ✅ **Natural language** VM creation
@@ -603,7 +603,7 @@ Historical data storage for ML:
 
 ## 🎉 Conclusion
 
-KubeVM Studio's AI features represent the **future of VM management**:
+Ragnarok's AI features represent the **future of VM management**:
 - Smarter resource allocation
 - Proactive issue resolution
 - Natural user interfaces

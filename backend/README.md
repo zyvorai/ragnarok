@@ -1,4 +1,4 @@
-# KubeVM Studio Backend
+# Ragnarok Backend
 
 <div align="center">
 
@@ -19,9 +19,9 @@ Built with Rust for performance, safety, and reliability.
 
 ## 🎯 Overview
 
-KubeVM Studio Backend is a complete, production-ready REST API for managing KubeVirt virtual machines on Kubernetes. It provides comprehensive VM lifecycle management, real-time metrics, AI-powered automation, and secure authentication—all built with modern Rust for maximum performance and reliability.
+Ragnarok Backend is a complete, production-ready REST API for managing KubeVirt virtual machines on Kubernetes. It provides comprehensive VM lifecycle management, real-time metrics, AI-powered automation, and secure authentication—all built with modern Rust for maximum performance and reliability.
 
-### Why KubeVM Studio?
+### Why Ragnarok?
 
 - **🚀 Production Ready** - Zero compilation errors, comprehensive testing, complete documentation
 - **🔒 Secure by Default** - JWT authentication, RBAC, Kubernetes-native security
@@ -249,7 +249,7 @@ curl http://localhost:8080/health
 ./scripts/deploy-k8s.sh
 
 # Port-forward to access locally
-kubectl -n kubevm-studio port-forward svc/kubevm-studio-backend 8080:8080
+kubectl -n ragnarok port-forward svc/ragnarok-backend 8080:8080
 
 # Test the deployment
 curl http://localhost:8080/health
@@ -475,18 +475,18 @@ cp .env.example .env
 ENVIRONMENT=production
 PORT=8080
 JWT_SECRET=$(openssl rand -base64 32)              # Required in production
-DATABASE_URL=postgres://user:pass@host:5432/kubevm  # Required in production
+DATABASE_URL=postgres://user:pass@host:5432/ragnarok  # Required in production
 
 # Authentication (one of these is required):
-KUBEVM_ADMIN_PASSWORD_HASH='$2b$12$...'             # Single admin user (bcrypt hash)
+RAGNAROK_ADMIN_PASSWORD_HASH='$2b$12$...'             # Single admin user (bcrypt hash)
 # Or for multiple users:
-KUBEVM_USERS='admin:$2b$12$...:admin@co.com:Admin,dev:$2b$12$...:dev@co.com:Developer'
+RAGNAROK_USERS='admin:$2b$12$...:admin@co.com:Admin,dev:$2b$12$...:dev@co.com:Developer'
 ```
 
 **Optional Variables:**
 ```bash
 PROMETHEUS_URL=http://prometheus:9090
-KUBEVM_LOG_LEVEL=info           # or RUST_LOG=info,kubevm_studio_backend=debug
+RAGNAROK_LOG_LEVEL=info           # or RUST_LOG=info,ragnarok_backend=debug
 DEFAULT_NAMESPACE=default
 TOKEN_EXPIRY=3600
 CORS_ORIGINS=https://your-domain.com
@@ -500,7 +500,7 @@ CORS_ORIGINS=https://your-domain.com
 cargo build --release
 
 # Copy to server
-scp target/release/kubevm-studio-backend server:/usr/local/bin/
+scp target/release/ragnarok-backend server:/usr/local/bin/
 
 # Create systemd service (see deployment-guide.md)
 ```
@@ -511,11 +511,11 @@ scp target/release/kubevm-studio-backend server:/usr/local/bin/
 docker-compose up -d
 
 # Or build manually
-docker build -t kubevm-studio:latest .
+docker build -t ragnarok:latest .
 docker run -p 8080:8080 \
   -e JWT_SECRET="$(openssl rand -base64 32)" \
-  -e KUBEVM_ADMIN_PASSWORD_HASH='$2b$12$...' \
-  kubevm-studio:latest
+  -e RAGNAROK_ADMIN_PASSWORD_HASH='$2b$12$...' \
+  ragnarok:latest
 ```
 
 #### 3. Kubernetes Deployment
@@ -706,6 +706,6 @@ Future enhancements planned for v2.0.0:
 
 **Powered by KubeVirt • Ready for Production**
 
-[⬆ Back to Top](#kubevm-studio-backend)
+[⬆ Back to Top](#ragnarok-backend)
 
 </div>

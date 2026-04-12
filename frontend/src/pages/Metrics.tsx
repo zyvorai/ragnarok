@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { RefreshCw } from "lucide-react";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { getClusterMetrics, getVmMetrics } from "@/services/api";
@@ -20,20 +20,23 @@ export default function Metrics() {
   >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const selectedVmRef = useRef(selectedVm);
+  useEffect(() => {
+    selectedVmRef.current = selectedVm;
+  }, [selectedVm]);
 
   const fetchData = useCallback(async () => {
-    try {
+    const [clusterRes] = await Promise.allSettled([
+      getClusterMetrics(),
+      fetchVms(),
+    ]);
+    if (clusterRes.status === "fulfilled") {
+      setMetrics(clusterRes.value);
       setError(null);
-      const [clusterRes] = await Promise.allSettled([
-        getClusterMetrics(),
-        fetchVms(),
-      ]);
-      if (clusterRes.status === "fulfilled") setMetrics(clusterRes.value);
-    } catch {
+    } else {
       setError("Failed to load metrics");
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   }, [fetchVms]);
 
   useEffect(() => {
@@ -47,8 +50,8 @@ export default function Metrics() {
     }
   }, [vms, selectedVm]);
 
-  // Auto-refresh every 15 seconds, pausing when tab is hidden
-  usePolling(fetchData, 15000);
+  // Auto-refresh cluster metrics every 30 seconds (VM metrics have their own 15s poll)
+  usePolling(fetchData, 30000);
 
   // Reset chart data when VM selection changes
   useEffect(() => {
@@ -63,7 +66,7 @@ export default function Metrics() {
     try {
       const m = await getVmMetrics(currentVm);
       // Guard: only update if still viewing the same VM
-      if (currentVm !== selectedVm) return;
+      if (currentVm !== selectedVmRef.current) return;
       setVmMetrics(m);
       const now = new Date();
       const point = {
@@ -96,7 +99,7 @@ export default function Metrics() {
         <h2 className="text-3xl font-bold text-white">Cluster Metrics</h2>
         <button
           onClick={fetchData}
-          className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-50 transition-colors"
+          className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 transition-colors"
           aria-label="Refresh metrics"
         >
           <RefreshCw className="h-4 w-4" />

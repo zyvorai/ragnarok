@@ -43,9 +43,13 @@ const api = axios.create({
   },
 });
 
-// Inject auth token into every request
+// Inject auth token into every request (except refresh, which doesn't need it)
 api.interceptors.request.use((config) => {
-  const stored = localStorage.getItem(AUTH_STORAGE_KEY);
+  // Don't inject (potentially expired) token into refresh requests
+  if (config.url?.includes("/auth/refresh")) {
+    return config;
+  }
+  const stored = sessionStorage.getItem(AUTH_STORAGE_KEY);
   if (stored) {
     try {
       const parsed = JSON.parse(stored);
@@ -55,7 +59,7 @@ api.interceptors.request.use((config) => {
       }
     } catch {
       // Corrupted storage -- remove it so we don't retry on every request
-      localStorage.removeItem(AUTH_STORAGE_KEY);
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
     }
   }
   return config;
@@ -67,6 +71,8 @@ let failedQueue: Array<{
   resolve: (token: string) => void;
   reject: (error: unknown) => void;
 }> = [];
+let lastRefreshTime = 0;
+let refreshAttempts = 0;
 
 const processQueue = (error: unknown, token: string | null) => {
   failedQueue.forEach((prom) => {
@@ -83,7 +89,7 @@ api.interceptors.response.use(
 
     if (error.response?.status === 401 && !originalRequest._retry) {
       // Try to refresh the token
-      const stored = localStorage.getItem(AUTH_STORAGE_KEY);
+      const stored = sessionStorage.getItem(AUTH_STORAGE_KEY);
       let refreshToken: string | null = null;
       if (stored) {
         try {
@@ -100,12 +106,28 @@ api.interceptors.response.use(
             failedQueue.push({
               resolve: (token: string) => {
                 originalRequest.headers.Authorization = `Bearer ${token}`;
+                originalRequest._retry = true;
                 resolve(api(originalRequest));
               },
               reject,
             });
           });
         }
+
+        // Rate-limit refresh attempts to prevent infinite loops
+        const now = Date.now();
+        if (now - lastRefreshTime < 30000) {
+          refreshAttempts++;
+          if (refreshAttempts > 2) {
+            // Too many refresh attempts, force logout
+            useAuthStore.getState().logout();
+            window.location.href = '/login';
+            return Promise.reject(error);
+          }
+        } else {
+          refreshAttempts = 0;
+        }
+        lastRefreshTime = now;
 
         originalRequest._retry = true;
         isRefreshing = true;
@@ -124,16 +146,16 @@ api.interceptors.response.use(
           );
           const newToken = res.data.token;
 
-          // Update stored token in both localStorage and Zustand store
+          // Update stored token in both sessionStorage and Zustand store
           try {
             const current = JSON.parse(stored ?? "{}");
             if (current.state) {
               current.state.token = newToken;
-              localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(current));
+              sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(current));
             }
           } catch {
             // Storage was corrupted, clear it
-            localStorage.removeItem(AUTH_STORAGE_KEY);
+            sessionStorage.removeItem(AUTH_STORAGE_KEY);
           }
           useAuthStore.getState().setToken(newToken);
 
@@ -171,8 +193,8 @@ export const login = async (
 };
 
 // VMs
-export const getVms = async (): Promise<VmListResponse> => {
-  const response = await api.get("/vms");
+export const getVms = async (signal?: AbortSignal): Promise<VmListResponse> => {
+  const response = await api.get("/vms", { signal });
   return response.data;
 };
 

@@ -1,4 +1,4 @@
-# KubeVM Studio Backend - Quick Start
+# Ragnarok Backend - Quick Start
 
 ## 🚀 Fastest Way to Run
 
@@ -6,7 +6,7 @@
 
 ```bash
 # 1. Run the binary
-./target/release/kubevm-studio-backend
+./target/release/ragnarok-backend
 
 # 2. Test it
 curl http://localhost:8080/health
@@ -20,7 +20,7 @@ curl http://localhost:8080/health
 docker run -p 8080:8080 \
   -e JWT_SECRET=my-secret \
   -v ~/.kube/config:/root/.kube/config:ro \
-  kubevm-studio:latest
+  ragnarok:latest
 ```
 
 ### Option 3: Kubernetes (Production)
@@ -30,7 +30,7 @@ docker run -p 8080:8080 \
 ./scripts/deploy-k8s.sh
 
 # Access the service
-kubectl -n kubevm-studio port-forward svc/kubevm-studio-backend 8080:8080
+kubectl -n ragnarok port-forward svc/ragnarok-backend 8080:8080
 ```
 
 ## 📚 Full Documentation

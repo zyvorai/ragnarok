@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRightLeft,
   X,
@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { usePolling } from "@/hooks/usePolling";
 import { getMigrations, getMigration, cancelMigration } from "@/services/api";
+import { formatBytes } from "@/utils/format";
 import type { MigrationDetail } from "@/types";
 
 interface MigrationPanelProps {
@@ -18,13 +19,6 @@ interface MigrationPanelProps {
 
 const MIGRATION_PHASES = ["Pending", "Scheduling", "TargetReady", "Running", "Succeeded"];
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-}
-
 function formatEta(seconds: number): string {
   if (seconds < 60) return `${Math.ceil(seconds)}s`;
   const mins = Math.floor(seconds / 60);
@@ -33,10 +27,15 @@ function formatEta(seconds: number): string {
 }
 
 export default function MigrationPanel({
-  vmId: _vmId,
+  vmId,
   vmName,
   onMigrationComplete,
 }: MigrationPanelProps) {
+  const onCompleteRef = useRef(onMigrationComplete);
+  onCompleteRef.current = onMigrationComplete;
+  // vmId available for future use (e.g., filtering migrations by VM ID)
+  void vmId;
+
   const [migration, setMigration] = useState<MigrationDetail | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +53,7 @@ export default function MigrationPanel({
         const detail = await getMigration(active.name);
         setMigration(detail);
         if (detail.completed || detail.failed) {
-          onMigrationComplete?.();
+          onCompleteRef.current?.();
         }
       } else {
         // No active migration found, check if there is a recent completed one
@@ -72,7 +71,7 @@ export default function MigrationPanel({
     } catch {
       setError("Failed to fetch migration status");
     }
-  }, [vmName, onMigrationComplete]);
+  }, [vmName]);
 
   useEffect(() => {
     fetchMigration();

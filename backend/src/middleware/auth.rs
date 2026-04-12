@@ -80,11 +80,7 @@ pub async fn require_auth(
     let token = extract_token(&req)
         .ok_or_else(|| AppError::AuthError("Missing authentication credentials".to_string()))?;
 
-    let claims = state.auth_service.validate_token(&token)?;
-
-    if claims.token_type != "access" {
-        return Err(AppError::AuthError("Invalid token type".to_string()));
-    }
+    let claims = state.auth_service.validate_access_token(&token)?;
 
     req.extensions_mut().insert(claims);
 

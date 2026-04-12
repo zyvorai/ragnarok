@@ -15,6 +15,10 @@ export function getStatusSymbol(status: VmStatus): string {
       return "✗";
     case "paused":
       return "⏸";
+    case "stopping":
+      return "⟳";
+    case "unknown":
+      return "?";
     default:
       return "?";
   }
@@ -33,6 +37,10 @@ export function getStatusColor(status: VmStatus): string {
       return "text-warning";       // #FFC800
     case "failed":
       return "text-danger";        // #DC322F
+    case "stopping":
+      return "text-warning";
+    case "unknown":
+      return "text-slate-500";
     default:
       return "text-slate-500";
   }
@@ -51,6 +59,10 @@ export function getStatusDotColor(status: VmStatus): string {
       return "bg-warning";
     case "failed":
       return "bg-danger";
+    case "stopping":
+      return "bg-warning";
+    case "unknown":
+      return "bg-slate-500";
     default:
       return "bg-slate-500";
   }

@@ -4,6 +4,8 @@ import type { VirtualMachine } from "@/types";
 
 const DEDUP_MS = 2000;
 
+let currentController: AbortController | null = null;
+
 interface VmState {
   vms: VirtualMachine[];
   loading: boolean;
@@ -23,12 +25,24 @@ export const useVmStore = create<VmState>((set, get) => ({
     if (!force && now - state.lastFetch < DEDUP_MS && state.vms.length > 0) {
       return state.vms;
     }
+
+    // Cancel previous in-flight request
+    if (currentController) {
+      currentController.abort();
+    }
+    currentController = new AbortController();
+    const controller = currentController;
+
     try {
-      const data = await getVms();
-      set({ vms: data.vms, error: null, lastFetch: Date.now(), loading: false });
+      const data = await getVms(controller.signal);
+      if (!controller.signal.aborted) {
+        set({ vms: data.vms, error: null, lastFetch: Date.now(), loading: false });
+      }
       return data.vms;
     } catch {
-      set({ error: "Failed to fetch virtual machines", loading: false });
+      if (!controller.signal.aborted) {
+        set({ error: "Failed to fetch virtual machines", loading: false });
+      }
       return get().vms;
     }
   },

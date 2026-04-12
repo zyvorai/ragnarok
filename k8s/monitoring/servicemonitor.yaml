@@ -1,14 +1,14 @@
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
-  name: kubevm-studio-backend
-  namespace: kubevm-studio
+  name: ragnarok-backend
+  namespace: ragnarok
   labels:
-    app: kubevm-studio
+    app: ragnarok
 spec:
   selector:
     matchLabels:
-      app: kubevm-backend
+      app: ragnarok-backend
   endpoints:
   - port: http
     path: /metrics
@@ -18,14 +18,14 @@ spec:
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
-  name: kubevm-studio-frontend
-  namespace: kubevm-studio
+  name: ragnarok-frontend
+  namespace: ragnarok
   labels:
-    app: kubevm-studio
+    app: ragnarok
 spec:
   selector:
     matchLabels:
-      app: kubevm-frontend
+      app: ragnarok-frontend
   endpoints:
   - port: http
     path: /metrics

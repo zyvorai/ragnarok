@@ -60,7 +60,7 @@ export default function Storage() {
         <div className="flex items-center gap-3">
           <button
             onClick={fetchVolumes}
-            className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-50 transition-colors"
+            className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 transition-colors"
             aria-label="Refresh volumes"
           >
             <RefreshCw className="h-4 w-4" />
@@ -151,7 +151,7 @@ export default function Storage() {
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
-                className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-50 transition-colors"
+                className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 transition-colors"
               >
                 Cancel
               </button>

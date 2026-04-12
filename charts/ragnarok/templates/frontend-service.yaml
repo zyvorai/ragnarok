@@ -2,9 +2,9 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "kubevm-studio.fullname" . }}-frontend
+  name: {{ include "ragnarok.fullname" . }}-frontend
   labels:
-    {{- include "kubevm-studio.labels" . | nindent 4 }}
+    {{- include "ragnarok.labels" . | nindent 4 }}
     app.kubernetes.io/component: frontend
 spec:
   type: {{ .Values.frontend.service.type }}
@@ -14,6 +14,6 @@ spec:
     protocol: TCP
     name: http
   selector:
-    {{- include "kubevm-studio.selectorLabels" . | nindent 4 }}
+    {{- include "ragnarok.selectorLabels" . | nindent 4 }}
     app.kubernetes.io/component: frontend
 {{- end }}

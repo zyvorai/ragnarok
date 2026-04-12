@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# doctor.sh — KubeVM Studio system readiness diagnostics
+# doctor.sh — Ragnarok system readiness diagnostics
 # ============================================================================
 # Checks all prerequisites and reports status.
 #
@@ -21,7 +21,7 @@ hdr()  { echo ""; echo "  ── $* ──"; }
 
 echo ""
 echo "  ╔══════════════════════════════════════════════════╗"
-echo "  ║     🩺 KubeVM Studio — System Diagnostics        ║"
+echo "  ║     🩺 Ragnarok — System Diagnostics        ║"
 echo "  ╚══════════════════════════════════════════════════╝"
 echo ""
 
@@ -168,14 +168,14 @@ if [ "$QUICK" != "--quick" ]; then
             skip "KubeVirt: not installed (install with: ./scripts/install-deps.sh --kubevirt)"
         fi
 
-        # KubeVM Studio namespace
-        if kubectl get namespace kubevm-studio &>/dev/null 2>&1; then
-            pass "kubevm-studio namespace: exists"
-            pods=$(kubectl get pods -n kubevm-studio --no-headers 2>/dev/null | wc -l)
-            running=$(kubectl get pods -n kubevm-studio --no-headers 2>/dev/null | grep -c "Running" || echo 0)
+        # Ragnarok namespace
+        if kubectl get namespace ragnarok &>/dev/null 2>&1; then
+            pass "ragnarok namespace: exists"
+            pods=$(kubectl get pods -n ragnarok --no-headers 2>/dev/null | wc -l)
+            running=$(kubectl get pods -n ragnarok --no-headers 2>/dev/null | grep -c "Running" || echo 0)
             pass "Pods: $running/$pods running"
         else
-            skip "kubevm-studio namespace: not deployed yet"
+            skip "ragnarok namespace: not deployed yet"
         fi
     else
         skip "Kubernetes cluster: not connected"
@@ -200,8 +200,8 @@ else
     fail "Frontend package.json not found"
 fi
 
-if [ -f "$REPO_DIR/backend/target/release/kubevm-studio-backend" ]; then
-    local_size=$(ls -lh "$REPO_DIR/backend/target/release/kubevm-studio-backend" | awk '{print $5}')
+if [ -f "$REPO_DIR/backend/target/release/ragnarok-backend" ]; then
+    local_size=$(ls -lh "$REPO_DIR/backend/target/release/ragnarok-backend" | awk '{print $5}')
     pass "Backend binary: $local_size"
 else
     skip "Backend binary: not built (run: cd backend && cargo build --release)"

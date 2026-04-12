@@ -60,7 +60,8 @@ export default function VmDetail() {
 
   const [vm, setVm] = useState<VirtualMachine | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [vmError, setVmError] = useState<string | null>(null);
+  const [metricsError, setMetricsError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("overview");
   const [actionLoading, setActionLoading] = useState(false);
   const [activeMigration, setActiveMigration] = useState<string | null>(null);
@@ -84,7 +85,7 @@ export default function VmDetail() {
     try {
       setVm(await getVm(vmId));
     } catch {
-      setError("Failed to fetch VM details");
+      setVmError("Failed to fetch VM details");
     } finally {
       setLoading(false);
     }
@@ -124,7 +125,7 @@ export default function VmDetail() {
   const fetchMetrics = useCallback(() => {
     if (!id) return;
     getVmMetrics(id).then((metrics) => {
-      setError(null);
+      setMetricsError(null);
       setMetricsEstimated(!!metrics.is_estimated);
       const now = new Date();
       const point = {
@@ -135,7 +136,7 @@ export default function VmDetail() {
           : 0,
       };
       setMetricsData((prev) => [...prev.slice(-(MAX_CHART_POINTS - 1)), point]);
-    }).catch(() => setError("Failed to load metrics"));
+    }).catch(() => setMetricsError("Failed to load metrics"));
   }, [id]);
 
   // Load tab-specific data on tab change
@@ -185,8 +186,14 @@ export default function VmDetail() {
     }
   };
 
+  const NAME_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+
   const handleSnapshotOrClone = async (isSnapshot: boolean) => {
     if (!id || !inputName.trim()) return;
+    if (!NAME_REGEX.test(inputName.trim())) {
+      addToast("Name must be lowercase alphanumeric with hyphens, 1-63 characters", "error");
+      return;
+    }
     const action = isSnapshot
       ? () => snapshotVm(id, inputName.trim()).then(() => {})
       : () => cloneVm(id, inputName.trim()).then(() => {});
@@ -208,7 +215,7 @@ export default function VmDetail() {
   if (!vm) {
     return (
       <ErrorAlert
-        message={error || "VM not found. It may have been deleted or you may not have access."}
+        message={vmError || "VM not found. It may have been deleted or you may not have access."}
         onDismiss={() => navigate("/vms")}
       />
     );
@@ -244,12 +251,16 @@ export default function VmDetail() {
           onSnapshot={() => {
             setShowSnapshot(true);
             setShowClone(false);
-            setInputName(`${vm.name}-snap-${Date.now()}`);
+            const ts = Date.now().toString().slice(-8);
+            const maxPrefix = 63 - 6 - 8; // -snap- (6) + ts (8)
+            const prefix = vm.name.slice(0, Math.max(1, maxPrefix));
+            setInputName(`${prefix}-snap-${ts}`);
           }}
           onClone={() => {
             setShowClone(true);
             setShowSnapshot(false);
-            setInputName(`${vm.name}-clone`);
+            const maxClonePrefix = 63 - 6; // "-clone" is 6 chars
+            setInputName(`${vm.name.slice(0, Math.max(1, maxClonePrefix))}-clone`);
           }}
           onDelete={() => setShowDeleteConfirm(true)}
         />
@@ -266,7 +277,7 @@ export default function VmDetail() {
         />
       )}
 
-      {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
+      {vmError && <ErrorAlert message={vmError} onDismiss={() => setVmError(null)} />}
 
       {/* Snapshot/Clone inline dialog */}
       {(showSnapshot || showClone) && (
@@ -292,7 +303,7 @@ export default function VmDetail() {
             </button>
             <button
               onClick={() => { setShowSnapshot(false); setShowClone(false); }}
-              className="px-4 py-1.5 bg-surface-50 text-white rounded hover:bg-surface-50 text-sm"
+              className="px-4 py-1.5 bg-surface-50 text-white rounded hover:bg-surface-100 text-sm"
             >
               Cancel
             </button>
@@ -332,7 +343,12 @@ export default function VmDetail() {
           </>
         )}
         {activeTab === "console" && id && <VmConsole vmId={id} />}
-        {activeTab === "metrics" && <VmMetricsTab data={metricsData} isEstimated={metricsEstimated} />}
+        {activeTab === "metrics" && (
+          <>
+            {metricsError && <ErrorAlert message={metricsError} onDismiss={() => setMetricsError(null)} />}
+            <VmMetricsTab data={metricsData} isEstimated={metricsEstimated} />
+          </>
+        )}
         {activeTab === "network" && (
           tabLoading ? <LoadingSpinner /> : (
             <>

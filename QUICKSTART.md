@@ -1,6 +1,6 @@
-# KubeVM Studio - Quick Start Guide
+# Ragnarok - Quick Start Guide
 
-Get KubeVM Studio running in 5 minutes!
+Get Ragnarok running in 5 minutes!
 
 ## Prerequisites Check
 
@@ -16,8 +16,8 @@ node --version   # Optional for local frontend dev
 
 ```bash
 # 1. Clone and setup
-git clone https://github.com/your-org/kubevm-studio.git
-cd kubevm-studio
+git clone https://github.com/your-org/ragnarok.git
+cd ragnarok
 make setup
 
 # 2. Start everything
@@ -27,7 +27,7 @@ make dev
 # Open http://localhost:3000 in your browser
 ```
 
-That's it! You now have KubeVM Studio running locally with a connection to your Kubernetes cluster.
+That's it! You now have Ragnarok running locally with a connection to your Kubernetes cluster.
 
 ## Option 2: Deploy to Kubernetes
 
@@ -40,21 +40,21 @@ kubectl get kubevirt -A
 # kubectl apply -f https://github.com/kubevirt/kubevirt/releases/download/${RELEASE}/kubevirt-cr.yaml
 
 # 2. Clone and configure
-git clone https://github.com/your-org/kubevm-studio.git
-cd kubevm-studio
+git clone https://github.com/your-org/ragnarok.git
+cd ragnarok
 
 # 3. Create secrets (no defaults shipped — you must set real values)
-kubectl create namespace kubevm-studio
-kubectl create secret generic kubevm-secrets \
+kubectl create namespace ragnarok
+kubectl create secret generic ragnarok-secrets \
   --from-literal=jwt-secret="$(openssl rand -base64 32)" \
   --from-literal=admin-password-hash="$(htpasswd -nbBC 12 '' 'changeme' | cut -d: -f2)" \
-  -n kubevm-studio
+  -n ragnarok
 
 # 4. Deploy (includes NetworkPolicies and namespace-scoped RBAC)
 make deploy-dev
 
 # 5. Access via port-forward
-kubectl port-forward -n kubevm-studio svc/kubevm-frontend 3000:80  # service port 80 maps to container 8080
+kubectl port-forward -n ragnarok svc/ragnarok-frontend 3000:80  # service port 80 maps to container 8080
 
 # Open http://localhost:3000
 ```
@@ -311,7 +311,7 @@ curl http://localhost:8080/api/v1/vms/test-vm/pod
 
 ## Authentication Setup
 
-KubeVM Studio requires explicit credential configuration — no default passwords are shipped.
+Ragnarok requires explicit credential configuration — no default passwords are shipped.
 
 ### Development (quick start)
 ```bash
@@ -319,14 +319,14 @@ KubeVM Studio requires explicit credential configuration — no default password
 HASH=$(htpasswd -nbBC 12 '' 'your-password' | cut -d: -f2)
 
 # Set in .env or export directly
-export KUBEVM_ADMIN_PASSWORD_HASH="$HASH"
+export RAGNAROK_ADMIN_PASSWORD_HASH="$HASH"
 export JWT_SECRET=$(openssl rand -base64 32)
 ```
 
 ### Production
 ```bash
 # Multiple users (comma-separated: user:bcrypt_hash:email:role)
-export KUBEVM_USERS="admin:$2b$12$...:admin@example.com:Admin,dev:$2b$12$...:dev@example.com:Developer"
+export RAGNAROK_USERS="admin:$2b$12$...:admin@example.com:Admin,dev:$2b$12$...:dev@example.com:Developer"
 export JWT_SECRET=$(openssl rand -base64 32)
 ```
 

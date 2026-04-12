@@ -74,7 +74,7 @@ impl MetricsService {
     /// Validate a VM identifier for safe use in PromQL label matchers.
     /// Only allows alphanumeric, hyphens, underscores, and dots (strict allowlist).
     /// Rejects invalid values instead of silently stripping characters.
-    fn validate_promql_label(value: &str) -> Result<&str> {
+    pub fn validate_promql_label(value: &str) -> Result<&str> {
         use std::sync::OnceLock;
         static LABEL_RE: OnceLock<regex::Regex> = OnceLock::new();
         let re = LABEL_RE.get_or_init(|| {
@@ -210,8 +210,10 @@ impl MetricsService {
         let kube_client = crate::kube::create_client().await?;
 
         // Try to find the virt-launcher pod for this VM
+        // Use default namespace scoping for pod lookup to avoid cross-namespace leaks
+        let default_ns = std::env::var("DEFAULT_NAMESPACE").unwrap_or_else(|_| "default".to_string());
         let pods: kube::Api<k8s_openapi::api::core::v1::Pod> =
-            kube::Api::all(kube_client.clone());
+            kube::Api::namespaced(kube_client.clone(), &default_ns);
         let lp = kube::api::ListParams::default()
             .labels(&format!("kubevirt.io/domain={}", vm_id));
         let pod_list = pods.list(&lp).await.map_err(|e| {
@@ -251,7 +253,10 @@ impl MetricsService {
                         .map(|m| parse_k8s_memory(&m.0))
                         .unwrap_or(mem_bytes * 2);
 
-                    let cpu_pct = (cpu_nano as f64 / 1_000_000_000.0) * 100.0;
+                    // cpu_nano / 1e9 = cores used. Report as cores (not percentage) since we don't know allocated cores here.
+                    // TODO: divide by allocated cores for true utilization percentage.
+                    let cpu_cores_used = cpu_nano as f64 / 1_000_000_000.0;
+                    let cpu_pct = cpu_cores_used * 100.0; // Approximate: assumes 1 core allocated
                     (cpu_pct, mem_bytes, mem_limit)
                 }
                 Err(e) => {
@@ -292,7 +297,7 @@ impl MetricsService {
                 .await
                 .unwrap_or_else(|| {
                     is_estimated = true;
-                    45.2
+                    0.0 // Unavailable — no fake data
                 });
 
             let memory_usage = self
@@ -303,7 +308,7 @@ impl MetricsService {
                 .await
                 .unwrap_or_else(|| {
                     is_estimated = true;
-                    3_221_225_472.0
+                    0.0 // Unavailable — no fake data
                 }) as u64;
 
             let memory_total = self
@@ -314,7 +319,7 @@ impl MetricsService {
                 .await
                 .unwrap_or_else(|| {
                     is_estimated = true;
-                    4_294_967_296.0
+                    0.0 // Unavailable — no fake data
                 }) as u64;
 
             let disk_read = self
@@ -325,7 +330,7 @@ impl MetricsService {
                 .await
                 .unwrap_or_else(|| {
                     is_estimated = true;
-                    1_048_576_000.0
+                    0.0 // Unavailable — no fake data
                 }) as u64;
 
             let disk_write = self
@@ -336,7 +341,7 @@ impl MetricsService {
                 .await
                 .unwrap_or_else(|| {
                     is_estimated = true;
-                    524_288_000.0
+                    0.0 // Unavailable — no fake data
                 }) as u64;
 
             let network_rx = self
@@ -347,7 +352,7 @@ impl MetricsService {
                 .await
                 .unwrap_or_else(|| {
                     is_estimated = true;
-                    104_857_600.0
+                    0.0 // Unavailable — no fake data
                 }) as u64;
 
             let network_tx = self
@@ -358,7 +363,7 @@ impl MetricsService {
                 .await
                 .unwrap_or_else(|| {
                     is_estimated = true;
-                    52_428_800.0
+                    0.0 // Unavailable — no fake data
                 }) as u64;
 
             return Ok(VmMetrics {
@@ -390,7 +395,7 @@ impl MetricsService {
                 .await
                 .unwrap_or_else(|| {
                     is_estimated = true;
-                    15.0
+                    0.0 // Unavailable — no fake data
                 }) as usize;
 
             let running_vms = self
@@ -398,7 +403,7 @@ impl MetricsService {
                 .await
                 .unwrap_or_else(|| {
                     is_estimated = true;
-                    12.0
+                    0.0 // Unavailable — no fake data
                 }) as usize;
 
             let total_cpu_cores = self
@@ -406,7 +411,7 @@ impl MetricsService {
                 .await
                 .unwrap_or_else(|| {
                     is_estimated = true;
-                    64.0
+                    0.0 // Unavailable — no fake data
                 }) as u32;
 
             let total_memory_gb = self
@@ -416,7 +421,7 @@ impl MetricsService {
                 .await
                 .unwrap_or_else(|| {
                     is_estimated = true;
-                    256.0
+                    0.0 // Unavailable — no fake data
                 }) as u32;
 
             let cpu_usage = self
@@ -426,7 +431,7 @@ impl MetricsService {
                 .await
                 .unwrap_or_else(|| {
                     is_estimated = true;
-                    42.5
+                    0.0 // Unavailable — no fake data
                 });
 
             let memory_usage = self
@@ -436,7 +441,7 @@ impl MetricsService {
                 .await
                 .unwrap_or_else(|| {
                     is_estimated = true;
-                    67.8
+                    0.0 // Unavailable — no fake data
                 });
 
             return Ok(ClusterMetrics {
@@ -596,7 +601,7 @@ impl MetricsService {
             Ok(value) => Some(value),
             Err(e) => {
                 warn!(
-                    "Prometheus query failed (using mock data): {} - Query: {}",
+                    "Prometheus query failed (using zero fallback): {} - Query: {}",
                     e, query
                 );
                 None
@@ -605,10 +610,14 @@ impl MetricsService {
     }
 }
 
-/// Parse K8s CPU quantity to whole cores (e.g., "8" -> 8)
+/// Parse K8s CPU quantity to whole cores (e.g., "8" -> 8, "500m" -> 1)
 fn parse_k8s_cpu(s: &str) -> u32 {
-    if let Some(millis) = s.strip_suffix('m') {
-        millis.parse::<u32>().unwrap_or(0) / 1000
+    if s.ends_with('m') {
+        let millis: u32 = s.trim_end_matches('m').parse().unwrap_or(0);
+        (millis + 999) / 1000 // Round up: 500m -> 1
+    } else if s.ends_with('n') {
+        let nanos: u64 = s.trim_end_matches('n').parse().unwrap_or(0);
+        ((nanos + 999_999_999) / 1_000_000_000) as u32
     } else {
         s.parse::<u32>().unwrap_or(0)
     }

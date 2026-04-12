@@ -21,6 +21,9 @@ pub async fn get_plugin(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Json<Plugin>, AppError> {
+    if id.is_empty() || id.len() > 253 {
+        return Err(AppError::ValidationError("Invalid plugin ID".to_string()));
+    }
     let plugin = state.plugin_service.get_plugin(&id).await?;
     Ok(Json(plugin))
 }
@@ -39,6 +42,9 @@ pub async fn unregister_plugin(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, AppError> {
+    if id.is_empty() || id.len() > 253 {
+        return Err(AppError::ValidationError("Invalid plugin ID".to_string()));
+    }
     state.plugin_service.unregister_plugin(&id).await?;
     Ok(Json(
         serde_json::json!({"status": "unregistered", "plugin": id}),
@@ -56,6 +62,9 @@ pub async fn toggle_plugin(
     Path(id): Path<String>,
     Json(payload): Json<ToggleRequest>,
 ) -> Result<Json<Plugin>, AppError> {
+    if id.is_empty() || id.len() > 253 {
+        return Err(AppError::ValidationError("Invalid plugin ID".to_string()));
+    }
     let plugin = state
         .plugin_service
         .toggle_plugin(&id, payload.enabled)

@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 # ============================================================================
-# KubeVM Studio — Install all dependencies
+# Ragnarok — Install all dependencies
 # ============================================================================
 # Production-grade installer for Rust, Node.js, kubectl, k3s, KubeVirt,
 # and all build/runtime dependencies.
@@ -27,7 +27,7 @@ trap 'echo -e "\n[FATAL] install-deps failed at line $LINENO"; exit 1' ERR
 
 # ── Config ──
 DRY_RUN="${DRY_RUN:-false}"
-LOG_FILE="${LOG_FILE:-/var/log/kubevm-studio-install.log}"
+LOG_FILE="${LOG_FILE:-/var/log/ragnarok-install.log}"
 START_TIME=$(date +%s)
 
 # Rust version (minimum)
@@ -66,7 +66,7 @@ elapsed() {
 
 # ── Logging ──
 setup_logging() {
-    mkdir -p "$(dirname "$LOG_FILE")" 2>/dev/null || LOG_FILE="/tmp/kubevm-studio-install.log"
+    mkdir -p "$(dirname "$LOG_FILE")" 2>/dev/null || LOG_FILE="/tmp/ragnarok-install.log"
     exec > >(tee -a "$LOG_FILE") 2>&1
 }
 
@@ -418,7 +418,7 @@ main() {
     if [ $# -eq 0 ] || [ "${1:-}" = "--all" ]; then
         echo ""
         echo "  ╔══════════════════════════════════════════════════╗"
-        echo "  ║     KubeVM Studio — Dependency Installer         ║"
+        echo "  ║     Ragnarok — Dependency Installer         ║"
         echo "  ╚══════════════════════════════════════════════════╝"
         echo ""
         install_build_deps

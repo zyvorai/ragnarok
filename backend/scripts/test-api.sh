@@ -1,12 +1,12 @@
 #!/bin/bash
-# KubeVM Studio Backend - API Testing Script
+# Ragnarok Backend - API Testing Script
 
 set -e
 
 BASE_URL="${BASE_URL:-http://localhost:8080}"
 TOKEN=""
 
-echo "🧪 KubeVM Studio Backend API Tests"
+echo "🧪 Ragnarok Backend API Tests"
 echo "Base URL: $BASE_URL"
 echo ""
 

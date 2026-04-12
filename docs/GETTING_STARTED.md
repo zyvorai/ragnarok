@@ -1,6 +1,6 @@
-# Getting Started with KubeVM Studio
+# Getting Started with Ragnarok
 
-This guide will help you get KubeVM Studio up and running in your environment.
+This guide will help you get Ragnarok up and running in your environment.
 
 ## Prerequisites
 
@@ -22,8 +22,8 @@ This guide will help you get KubeVM Studio up and running in your environment.
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/your-org/kubevm-studio.git
-   cd kubevm-studio
+   git clone https://github.com/your-org/ragnarok.git
+   cd ragnarok
    ```
 
 2. **Run setup script**
@@ -51,21 +51,21 @@ This guide will help you get KubeVM Studio up and running in your environment.
 
 2. **Create secrets** (no defaults shipped — must set real values)
    ```bash
-   kubectl create namespace kubevm-studio
-   kubectl create secret generic kubevm-secrets \
+   kubectl create namespace ragnarok
+   kubectl create secret generic ragnarok-secrets \
      --from-literal=jwt-secret="$(openssl rand -base64 32)" \
      --from-literal=admin-password-hash="$(htpasswd -nbBC 12 '' 'changeme' | cut -d: -f2)" \
-     -n kubevm-studio
+     -n ragnarok
    ```
 
-3. **Deploy KubeVM Studio**
+3. **Deploy Ragnarok**
    ```bash
    make deploy-dev
    ```
 
 4. **Access the application**
    ```bash
-   kubectl port-forward -n kubevm-studio svc/kubevm-frontend 3000:80  # port 80 maps to container 8080
+   kubectl port-forward -n ragnarok svc/ragnarok-frontend 3000:80  # port 80 maps to container 8080
    ```
    Open http://localhost:3000
 
@@ -85,10 +85,10 @@ Required environment variables:
 ENVIRONMENT=production              # "development" or "production"
 PORT=8080
 JWT_SECRET=                         # Required: openssl rand -base64 32
-KUBEVM_ADMIN_PASSWORD_HASH=         # Required: bcrypt hash of admin password
+RAGNAROK_ADMIN_PASSWORD_HASH=         # Required: bcrypt hash of admin password
 # Or for multiple users:
-# KUBEVM_USERS=admin:$2b$12$...:admin@co.com:Admin,dev:$2b$12$...:dev@co.com:Developer
-DATABASE_URL=postgres://user:pass@host:5432/kubevm  # Required in production
+# RAGNAROK_USERS=admin:$2b$12$...:admin@co.com:Admin,dev:$2b$12$...:dev@co.com:Developer
+DATABASE_URL=postgres://user:pass@host:5432/ragnarok  # Required in production
 KUBE_CONFIG_PATH=/path/to/kubeconfig                # Optional, inferred if omitted
 PROMETHEUS_URL=http://prometheus:9090
 ```
@@ -302,5 +302,5 @@ curl -X POST http://localhost:8080/api/v1/plugins \
 
 ## Support
 
-- GitHub Issues: https://github.com/your-org/kubevm-studio/issues
-- Documentation: https://github.com/your-org/kubevm-studio/docs
+- GitHub Issues: https://github.com/your-org/ragnarok/issues
+- Documentation: https://github.com/your-org/ragnarok/docs

@@ -1,10 +1,10 @@
 [package]
-name = "kubevm-studio-backend"
+name = "ragnarok"
 version = "0.2.0"
 edition = "2021"
-authors = ["KubeVM Studio Team"]
+authors = ["Ragnarok Team"]
 license = "Apache-2.0"
-description = "Enterprise VM management backend for Kubernetes"
+description = "Ragnarok - Enterprise VM management backend for Kubernetes"
 
 [dependencies]
 # Web framework

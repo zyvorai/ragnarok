@@ -1,10 +1,10 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: kubevm-backend
-  namespace: kubevm-studio
+  name: ragnarok-backend
+  namespace: ragnarok
   labels:
-    app: kubevm-backend
+    app: ragnarok-backend
 spec:
   type: NodePort
   ports:
@@ -14,4 +14,4 @@ spec:
     protocol: TCP
     name: http
   selector:
-    app: kubevm-backend
+    app: ragnarok-backend

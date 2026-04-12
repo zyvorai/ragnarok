@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import ErrorAlert from "@/components/ui/ErrorAlert";
+import { usePolling } from "@/hooks/usePolling";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { useToastStore } from "@/stores/toast";
 import {
@@ -103,6 +104,8 @@ export default function Plugins() {
     fetchPlugins();
   }, [fetchPlugins]);
 
+  usePolling(fetchPlugins, 30000);
+
   const handleToggle = async (plugin: Plugin) => {
     try {
       const enabled = plugin.status !== "enabled";
@@ -166,10 +169,6 @@ export default function Plugins() {
     );
   }
 
-  if (error) {
-    return <ErrorAlert message={error} />;
-  }
-
   const plugins = data?.plugins ?? [];
   const enabledCount = plugins.filter((p) => p.status === "enabled").length;
   const disabledCount = plugins.filter((p) => p.status !== "enabled").length;
@@ -179,6 +178,8 @@ export default function Plugins() {
 
   return (
     <div>
+      {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
+
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -356,8 +357,7 @@ export default function Plugins() {
         <div className="text-center py-16">
           <Puzzle className="h-12 w-12 text-slate-600 mx-auto mb-4" />
           <p className="text-slate-400 text-sm">
-            No plugins registered. Register your first plugin to extend KubeVM
-            Studio.
+            No plugins registered. Register your first plugin to extend Ragnarok.
           </p>
         </div>
       ) : (

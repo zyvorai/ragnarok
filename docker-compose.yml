@@ -8,12 +8,12 @@ services:
     env_file:
       - .env
     environment:
-      - RUST_LOG=info,kubevm_studio_backend=debug
+      - RUST_LOG=info,ragnarok_backend=debug
       - ENVIRONMENT=development
       - PORT=8080
-      - DATABASE_URL=postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-kubevm}
+      - DATABASE_URL=postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-ragnarok}
       - TOKEN_EXPIRY=3600
-      - DEFAULT_NAMESPACE=kubevm-studio-vms
+      - DEFAULT_NAMESPACE=ragnarok-vms
       - CORS_ORIGINS=http://localhost:3000
       - KUBE_CONFIG_PATH=/app/.kube/config
     volumes:
@@ -43,7 +43,7 @@ services:
     environment:
       - POSTGRES_USER=${POSTGRES_USER:-postgres}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
-      - POSTGRES_DB=${POSTGRES_DB:-kubevm}
+      - POSTGRES_DB=${POSTGRES_DB:-ragnarok}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:

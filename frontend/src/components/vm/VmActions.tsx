@@ -42,12 +42,16 @@ export default function VmActions({
   const isRunning = vm.status === "running";
   const isPaused = vm.status === "paused";
 
+  const handleDelete = () => {
+    onDelete();
+  };
+
   return (
     <div className="flex items-center gap-2">
       {!isRunning && !isPaused && (
         <button
           onClick={() => onAction(onStart, `${vm.name} is starting`, `Failed to start ${vm.name}`)}
-          disabled={actionLoading}
+          disabled={actionLoading || vm.status === 'starting'}
           className="flex items-center gap-2 px-4 py-2 bg-success text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors"
         >
           <Play className="h-4 w-4" />
@@ -57,7 +61,7 @@ export default function VmActions({
       {(isRunning || isPaused) && (
         <button
           onClick={() => onAction(onStop, `${vm.name} is stopping`, `Failed to stop ${vm.name}`)}
-          disabled={actionLoading}
+          disabled={actionLoading || vm.status === 'stopping'}
           className="flex items-center gap-2 px-4 py-2 bg-warning text-white rounded-lg hover:bg-yellow-700 disabled:opacity-50 transition-colors"
         >
           <Square className="h-4 w-4" />
@@ -68,7 +72,7 @@ export default function VmActions({
         <button
           onClick={() => onAction(onPause, `${vm.name} paused`, `Failed to pause ${vm.name}`)}
           disabled={actionLoading}
-          className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors"
         >
           <Pause className="h-4 w-4" />
           Pause
@@ -78,7 +82,7 @@ export default function VmActions({
         <button
           onClick={() => onAction(onResume, `${vm.name} resumed`, `Failed to resume ${vm.name}`)}
           disabled={actionLoading}
-          className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors"
         >
           <Play className="h-4 w-4" />
           Resume
@@ -87,7 +91,7 @@ export default function VmActions({
       <button
         onClick={() => onAction(onRestart, `${vm.name} is restarting`, `Failed to restart ${vm.name}`)}
         disabled={actionLoading || (!isRunning && !isPaused)}
-        className="flex items-center gap-2 px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-50 disabled:opacity-50 transition-colors"
+        className="flex items-center gap-2 px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 disabled:opacity-50 transition-colors"
       >
         <RotateCcw className="h-4 w-4" />
         Restart
@@ -105,7 +109,7 @@ export default function VmActions({
       <button
         onClick={onSnapshot}
         disabled={actionLoading}
-        className="flex items-center gap-2 px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-50 disabled:opacity-50 transition-colors"
+        className="flex items-center gap-2 px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 disabled:opacity-50 transition-colors"
       >
         <Camera className="h-4 w-4" />
         Snapshot
@@ -113,13 +117,13 @@ export default function VmActions({
       <button
         onClick={onClone}
         disabled={actionLoading}
-        className="flex items-center gap-2 px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-50 disabled:opacity-50 transition-colors"
+        className="flex items-center gap-2 px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 disabled:opacity-50 transition-colors"
       >
         <Copy className="h-4 w-4" />
         Clone
       </button>
       <button
-        onClick={onDelete}
+        onClick={handleDelete}
         disabled={actionLoading}
         className="flex items-center gap-2 px-4 py-2 bg-danger text-white rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors"
       >

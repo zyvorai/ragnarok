@@ -1,6 +1,6 @@
-# 🚀 START HERE - KubeVM Studio Backend
+# 🚀 START HERE - Ragnarok Backend
 
-Welcome to **KubeVM Studio Backend v1.0.0** - your production-ready Kubernetes VM management API!
+Welcome to **Ragnarok Backend v1.0.0** - your production-ready Kubernetes VM management API!
 
 ---
 
@@ -9,7 +9,7 @@ Welcome to **KubeVM Studio Backend v1.0.0** - your production-ready Kubernetes V
 ### Option 1: Run Locally (Fastest for Testing)
 ```bash
 cargo build --release
-./target/release/kubevm-studio-backend
+./target/release/ragnarok-backend
 curl http://localhost:8080/health
 ```
 
@@ -23,7 +23,7 @@ curl http://localhost:8080/health
 ### Option 3: Deploy to Kubernetes (Production)
 ```bash
 ./scripts/deploy-k8s.sh
-kubectl -n kubevm-studio port-forward svc/kubevm-studio-backend 8080:8080
+kubectl -n ragnarok port-forward svc/ragnarok-backend 8080:8080
 curl http://localhost:8080/health
 ```
 
@@ -244,16 +244,16 @@ docker-compose down
 ./scripts/deploy-k8s.sh
 
 # Check status
-kubectl -n kubevm-studio get pods
+kubectl -n ragnarok get pods
 
 # View logs
-kubectl -n kubevm-studio logs -f -l app=kubevm-studio
+kubectl -n ragnarok logs -f -l app=ragnarok
 
 # Port forward
-kubectl -n kubevm-studio port-forward svc/kubevm-studio-backend 8080:8080
+kubectl -n ragnarok port-forward svc/ragnarok-backend 8080:8080
 
 # Scale
-kubectl -n kubevm-studio scale deployment/kubevm-studio-backend --replicas=5
+kubectl -n ragnarok scale deployment/ragnarok-backend --replicas=5
 ```
 
 ---
@@ -509,6 +509,6 @@ See [deployment-guide.md](./deployment-guide.md#production-checklist) for comple
 
 **Version 0.3.0 • Production Ready • Built with Rust**
 
-[⬆ Back to Top](#-start-here---kubevm-studio-backend)
+[⬆ Back to Top](#-start-here---ragnarok-backend)
 
 </div>

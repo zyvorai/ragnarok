@@ -1,4 +1,5 @@
 use axum::{
+    extract::DefaultBodyLimit,
     http::{header, HeaderValue, Method, StatusCode},
     middleware as axum_mw,
     response::Json,
@@ -9,7 +10,7 @@ use std::net::SocketAddr;
 use tower_http::{compression::CompressionLayer, cors::CorsLayer, trace::TraceLayer};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-use kubevm_studio_backend::{config, error, kube, middleware, routes, services, AppState};
+use ragnarok::{config, error, kube, middleware, routes, services, AppState};
 
 use config::Config;
 use error::Result;
@@ -26,10 +27,10 @@ async fn main() -> Result<()> {
     let config = Config::from_env()?;
 
     // Initialize tracing with configured log level
-    // Priority: RUST_LOG env (raw) > KUBEVM_LOG_LEVEL / RUST_LOG (via config)
+    // Priority: RUST_LOG env (raw) > RAGNAROK_LOG_LEVEL / RUST_LOG (via config)
     let env_filter = tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| {
         format!(
-            "kubevm_studio_backend={},tower_http={}",
+            "ragnarok={},tower_http={}",
             config.log_level,
             if config.log_level == "debug" || config.log_level == "trace" {
                 "debug"
@@ -46,11 +47,11 @@ async fn main() -> Result<()> {
         .init();
 
     tracing::info!("================================================");
-    tracing::info!(" KubeVM Studio Backend v{}", env!("CARGO_PKG_VERSION"));
+    tracing::info!(" Ragnarok v{}", env!("CARGO_PKG_VERSION"));
     tracing::info!("================================================");
     tracing::info!("Environment: {}", config.environment);
     tracing::info!("Log level: {}", config.log_level);
-    tracing::info!("Hint: set KUBEVM_LOG_LEVEL=debug for verbose output");
+    tracing::info!("Hint: set RAGNAROK_LOG_LEVEL=debug for verbose output");
 
     tracing::debug!("Config: {:?}", config);
 
@@ -98,7 +99,10 @@ async fn main() -> Result<()> {
             .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE, header::ACCEPT]);
 
         if config.cors_origins.iter().any(|o| o == "*") {
-            cors = cors.allow_origin(tower_http::cors::Any);
+            tracing::warn!("CORS: Using wildcard origin '*' (development only)");
+            cors = cors
+                .allow_origin(tower_http::cors::Any)
+                .allow_credentials(false);
         } else {
             let origins: Vec<HeaderValue> = config
                 .cors_origins
@@ -120,6 +124,7 @@ async fn main() -> Result<()> {
         .layer(TraceLayer::new_for_http())
         .layer(CompressionLayer::new())
         .layer(cors)
+        .layer(DefaultBodyLimit::max(1024 * 1024)) // 1MB
         .with_state(app_state);
 
     // Bind server
@@ -140,6 +145,9 @@ async fn main() -> Result<()> {
 }
 
 fn api_v1_routes(app_state: AppState) -> Router<AppState> {
+    // AI routes - split into read and write
+    let (ai_read_routes, ai_write_routes) = routes::ai::ai_routes();
+
     // Write routes - require Admin or Developer role
     let write_routes = Router::new()
         .route("/vms", post(routes::vms::create_vm))
@@ -184,6 +192,7 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             "/plugins/{id}/toggle",
             post(routes::plugins::toggle_plugin),
         )
+        .nest("/ai", ai_write_routes)
         .route_layer(axum_mw::from_fn(middleware::require_write_access));
 
     // Read routes - any authenticated user
@@ -231,16 +240,13 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             get(routes::vms::get_vm_storage_intelligence),
         )
         .route("/plugins", get(routes::plugins::list_plugins))
-        .route("/plugins/{id}", get(routes::plugins::get_plugin));
-
-    // AI routes - nested with their own auth
-    let ai_routes = routes::ai::ai_routes();
+        .route("/plugins/{id}", get(routes::plugins::get_plugin))
+        .nest("/ai", ai_read_routes);
 
     // All protected routes require authentication
     let protected = Router::new()
         .merge(write_routes)
         .merge(read_routes)
-        .nest("/ai", ai_routes)
         .route_layer(axum_mw::from_fn_with_state(
             app_state,
             middleware::require_auth,

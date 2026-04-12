@@ -140,32 +140,48 @@ impl NlpProvisioner {
             }
         }
 
-        // Keyword-based extraction
-        if text.contains("16") && (text.contains("gb") || text.contains("memory")) {
-            return Some("16Gi".to_string());
-        }
-        if text.contains("8") && (text.contains("gb") || text.contains("memory")) {
-            return Some("8Gi".to_string());
-        }
-
         None
     }
 
     fn extract_storage(&self, text: &str) -> Option<String> {
         use std::sync::OnceLock;
-        // Look for patterns like "100GB", "50 gb", "200Gi" in disk/storage context
+        // Look for patterns like "100GB disk", "50 gb storage" — context-aware
+        static STORAGE_CONTEXT_RE: OnceLock<regex::Regex> = OnceLock::new();
+        let context_re = STORAGE_CONTEXT_RE.get_or_init(|| {
+            regex::Regex::new(r"(\d+)\s*(?:gb|gi)\s*(?:disk|storage|ssd|hdd|nvme|volume)")
+                .unwrap()
+        });
+
+        // First: try context-aware match (number near disk/storage keywords)
+        if let Some(caps) = context_re.captures(text) {
+            if let Some(val) = caps.get(1).and_then(|m| m.as_str().parse::<u64>().ok()) {
+                return Some(format!("{}Gi", val));
+            }
+        }
+
+        // Fallback: find all numeric+gb matches and pick the largest (>= 10Gi)
+        // but exclude values that appear near memory/ram keywords
         static STORAGE_RE: OnceLock<regex::Regex> = OnceLock::new();
         let re = STORAGE_RE
             .get_or_init(|| regex::Regex::new(r"(\d+)\s*(?:gb|gi)").unwrap());
 
-        // Find all numeric+gb matches and pick the largest (likely disk, not memory)
-        let matches: Vec<u64> = re
-            .captures_iter(text)
-            .filter_map(|caps| caps.get(1)?.as_str().parse::<u64>().ok())
-            .collect();
+        let mut candidates: Vec<u64> = Vec::new();
+        for caps in re.captures_iter(text) {
+            if let Some(m) = caps.get(0) {
+                let start = m.start().saturating_sub(15);
+                let end = (m.end() + 15).min(text.len());
+                let context = &text[start..end];
+                // Skip values in memory/ram context
+                if context.contains("memory") || context.contains("ram") || context.contains("mem ") {
+                    continue;
+                }
+                if let Some(val) = caps.get(1).and_then(|c| c.as_str().parse::<u64>().ok()) {
+                    candidates.push(val);
+                }
+            }
+        }
 
-        // Return the largest value if it looks like a disk size (>= 10Gi)
-        if let Some(&max_val) = matches.iter().max() {
+        if let Some(&max_val) = candidates.iter().max() {
             if max_val >= 10 {
                 return Some(format!("{}Gi", max_val));
             }
@@ -202,21 +218,37 @@ impl NlpProvisioner {
 
     fn extract_name(&self, text: &str) -> Option<String> {
         // Look for "named" or "called" patterns
-        if let Some(pos) = text.find("named") {
-            return text[pos + 5..]
+        let raw_name = if let Some(pos) = text.find("named") {
+            text[pos + 5..]
                 .split_whitespace()
                 .next()
                 .map(|s| s.trim_matches(|c: char| !c.is_alphanumeric() && c != '-'))
-                .map(String::from);
-        }
-        if let Some(pos) = text.find("called") {
-            return text[pos + 6..]
+                .map(String::from)
+        } else if let Some(pos) = text.find("called") {
+            text[pos + 6..]
                 .split_whitespace()
                 .next()
                 .map(|s| s.trim_matches(|c: char| !c.is_alphanumeric() && c != '-'))
-                .map(String::from);
-        }
-        None
+                .map(String::from)
+        } else {
+            None
+        };
+
+        // Sanitize to valid K8s name
+        raw_name.and_then(|name| {
+            let name: String = name
+                .to_lowercase()
+                .chars()
+                .filter(|c| c.is_alphanumeric() || *c == '-')
+                .collect::<String>()
+                .trim_matches('-')
+                .to_string();
+            if name.is_empty() || name.len() > 63 {
+                None
+            } else {
+                Some(name)
+            }
+        })
     }
 
     fn calculate_confidence(&self, prompt: &str, request: &CreateVmRequest) -> f64 {
@@ -275,10 +307,15 @@ impl NlpProvisioner {
     }
 
     fn generate_cli_equivalent(&self, prompt: &str) -> String {
+        // Strip control characters from prompt before embedding
+        let sanitized_prompt: String = prompt.chars()
+            .filter(|c| !c.is_control() || *c == '\n')
+            .take(200)  // Limit length in output
+            .collect();
         // Generate equivalent kubectl/virtctl command
         format!(
             "# AI interpreted your request:\n# '{}'\n# You could also use:\nvirtctl create vm ...",
-            prompt
+            sanitized_prompt
         )
     }
 

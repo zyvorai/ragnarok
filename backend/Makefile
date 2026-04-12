@@ -1,4 +1,4 @@
-# KubeVM Studio Backend - Makefile
+# Ragnarok Backend - Makefile
 # Simplifies common development and deployment tasks
 
 .PHONY: help setup build test run clean docker-build docker-run k8s-deploy lint format check release install
@@ -7,11 +7,11 @@
 .DEFAULT_GOAL := help
 
 # Variables
-BINARY_NAME := kubevm-studio-backend
+BINARY_NAME := ragnarok-backend
 VERSION ?= 1.0.0
-DOCKER_IMAGE := kubevm-studio
+DOCKER_IMAGE := ragnarok
 DOCKER_TAG ?= latest
-NAMESPACE := kubevm-studio
+NAMESPACE := ragnarok
 
 # Colors for output
 BLUE := \033[0;34m
@@ -23,7 +23,7 @@ NC := \033[0m # No Color
 ##@ Help
 
 help: ## Display this help message
-	@echo "$(BLUE)KubeVM Studio Backend - Available Commands$(NC)"
+	@echo "$(BLUE)Ragnarok Backend - Available Commands$(NC)"
 	@echo ""
 	@awk 'BEGIN {FS = ":.*##"; printf ""} /^[a-zA-Z_-]+:.*?##/ { printf "  $(GREEN)%-15s$(NC) %s\n", $$1, $$2 } /^##@/ { printf "\n$(YELLOW)%s$(NC)\n", substr($$0, 5) } ' $(MAKEFILE_LIST)
 	@echo ""
@@ -135,11 +135,11 @@ k8s-status: ## Check Kubernetes deployment status
 
 k8s-logs: ## View Kubernetes logs
 	@echo "$(BLUE)Streaming logs...$(NC)"
-	@kubectl -n $(NAMESPACE) logs -f -l app=kubevm-studio
+	@kubectl -n $(NAMESPACE) logs -f -l app=ragnarok
 
 k8s-port-forward: ## Port-forward service to localhost
 	@echo "$(BLUE)Port-forwarding to localhost:8080...$(NC)"
-	@kubectl -n $(NAMESPACE) port-forward svc/kubevm-studio-backend 8080:8080
+	@kubectl -n $(NAMESPACE) port-forward svc/ragnarok-backend 8080:8080
 
 k8s-delete: ## Delete Kubernetes deployment
 	@echo "$(RED)Deleting Kubernetes deployment...$(NC)"
@@ -148,8 +148,8 @@ k8s-delete: ## Delete Kubernetes deployment
 
 k8s-restart: ## Restart Kubernetes deployment
 	@echo "$(BLUE)Restarting deployment...$(NC)"
-	@kubectl -n $(NAMESPACE) rollout restart deployment/kubevm-studio-backend
-	@kubectl -n $(NAMESPACE) rollout status deployment/kubevm-studio-backend
+	@kubectl -n $(NAMESPACE) rollout restart deployment/ragnarok-backend
+	@kubectl -n $(NAMESPACE) rollout status deployment/ragnarok-backend
 
 ##@ Release
 
@@ -226,7 +226,7 @@ health: ## Check if service is running
 	@curl -f http://localhost:8080/health || echo "$(RED)✗ Service not running$(NC)"
 
 version: ## Display version information
-	@echo "$(BLUE)KubeVM Studio Backend$(NC)"
+	@echo "$(BLUE)Ragnarok Backend$(NC)"
 	@echo "Version: $(VERSION)"
 	@echo "Binary: $(BINARY_NAME)"
 	@echo "Docker Image: $(DOCKER_IMAGE):$(DOCKER_TAG)"

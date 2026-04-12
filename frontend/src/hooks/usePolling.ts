@@ -21,17 +21,29 @@ export function usePolling(
   useEffect(() => {
     if (!enabled) return;
 
-    let intervalId: ReturnType<typeof setInterval> | null = null;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    let cancelled = false;
 
-    const start = () => {
-      if (intervalId) return;
-      intervalId = setInterval(() => savedCallback.current(), intervalMs);
+    const poll = async () => {
+      try {
+        await savedCallback.current();
+      } catch {
+        // Swallow polling errors
+      }
+      if (!cancelled) {
+        timeoutId = setTimeout(poll, intervalMs);
+      }
+    };
+
+    const start = (immediate = false) => {
+      if (timeoutId) return;
+      timeoutId = setTimeout(poll, immediate ? 0 : intervalMs);
     };
 
     const stop = () => {
-      if (intervalId) {
-        clearInterval(intervalId);
-        intervalId = null;
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
       }
     };
 
@@ -39,20 +51,27 @@ export function usePolling(
       if (document.hidden) {
         stop();
       } else {
-        // Immediately fetch on return, then restart interval
-        savedCallback.current();
-        start();
+        // Fetch on return, then restart polling chain after completion
+        stop();
+        const run = async () => {
+          try { await savedCallback.current(); } catch { /* swallow */ }
+          if (!cancelled) {
+            timeoutId = setTimeout(poll, intervalMs);
+          }
+        };
+        run();
       }
     };
 
-    // Start polling if tab is visible
+    // Start polling if tab is visible — fire first poll immediately
     if (!document.hidden) {
-      start();
+      start(true);
     }
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
+      cancelled = true;
       stop();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };

@@ -1,101 +1,101 @@
-# KubeVM Studio Backend - Prometheus Alerting Rules
+# Ragnarok Backend - Prometheus Alerting Rules
 # Add these rules to your Prometheus configuration
 
 groups:
-  - name: kubevm_studio_alerts
+  - name: ragnarok_alerts
     interval: 30s
     rules:
       # Service availability
-      - alert: KubeVMStudioDown
-        expr: up{job="kubevm-studio"} == 0
+      - alert: RagnarokDown
+        expr: up{job="ragnarok"} == 0
         for: 2m
         labels:
           severity: critical
           component: backend
         annotations:
-          summary: "KubeVM Studio Backend is down"
-          description: "KubeVM Studio Backend has been down for more than 2 minutes on {{ $labels.instance }}"
+          summary: "Ragnarok Backend is down"
+          description: "Ragnarok Backend has been down for more than 2 minutes on {{ $labels.instance }}"
 
       # High error rate
-      - alert: KubeVMStudioHighErrorRate
+      - alert: RagnarokHighErrorRate
         expr: |
-          rate(http_requests_total{job="kubevm-studio",status=~"5.."}[5m]) /
-          rate(http_requests_total{job="kubevm-studio"}[5m]) > 0.05
+          rate(http_requests_total{job="ragnarok",status=~"5.."}[5m]) /
+          rate(http_requests_total{job="ragnarok"}[5m]) > 0.05
         for: 5m
         labels:
           severity: warning
           component: backend
         annotations:
-          summary: "High error rate in KubeVM Studio"
+          summary: "High error rate in Ragnarok"
           description: "Error rate is above 5% (current: {{ $value | humanizePercentage }})"
 
       # High response time
-      - alert: KubeVMStudioHighLatency
+      - alert: RagnarokHighLatency
         expr: |
           histogram_quantile(0.95,
-            rate(http_request_duration_seconds_bucket{job="kubevm-studio"}[5m])
+            rate(http_request_duration_seconds_bucket{job="ragnarok"}[5m])
           ) > 1.0
         for: 10m
         labels:
           severity: warning
           component: backend
         annotations:
-          summary: "High latency in KubeVM Studio"
+          summary: "High latency in Ragnarok"
           description: "95th percentile latency is above 1s (current: {{ $value }}s)"
 
       # Memory usage
-      - alert: KubeVMStudioHighMemory
+      - alert: RagnarokHighMemory
         expr: |
-          process_resident_memory_bytes{job="kubevm-studio"} /
-          kube_pod_container_resource_limits{pod=~"kubevm-studio-backend.*",resource="memory"} > 0.9
+          process_resident_memory_bytes{job="ragnarok"} /
+          kube_pod_container_resource_limits{pod=~"ragnarok-backend.*",resource="memory"} > 0.9
         for: 5m
         labels:
           severity: warning
           component: backend
         annotations:
-          summary: "High memory usage in KubeVM Studio"
+          summary: "High memory usage in Ragnarok"
           description: "Memory usage is above 90% of limit (current: {{ $value | humanizePercentage }})"
 
       # CPU usage
-      - alert: KubeVMStudioHighCPU
+      - alert: RagnarokHighCPU
         expr: |
-          rate(process_cpu_seconds_total{job="kubevm-studio"}[5m]) > 0.8
+          rate(process_cpu_seconds_total{job="ragnarok"}[5m]) > 0.8
         for: 10m
         labels:
           severity: warning
           component: backend
         annotations:
-          summary: "High CPU usage in KubeVM Studio"
+          summary: "High CPU usage in Ragnarok"
           description: "CPU usage is above 80% (current: {{ $value | humanizePercentage }})"
 
       # Pod restarts
-      - alert: KubeVMStudioFrequentRestarts
+      - alert: RagnarokFrequentRestarts
         expr: |
-          rate(kube_pod_container_status_restarts_total{pod=~"kubevm-studio-backend.*"}[15m]) > 0
+          rate(kube_pod_container_status_restarts_total{pod=~"ragnarok-backend.*"}[15m]) > 0
         for: 5m
         labels:
           severity: warning
           component: backend
         annotations:
-          summary: "KubeVM Studio pods restarting frequently"
+          summary: "Ragnarok pods restarting frequently"
           description: "Pod {{ $labels.pod }} has restarted {{ $value }} times in the last 15 minutes"
 
       # Kubernetes API connectivity
-      - alert: KubeVMStudioK8sConnectivityIssue
+      - alert: RagnarokK8sConnectivityIssue
         expr: |
-          kubevm_studio_k8s_api_errors_total > 10
+          ragnarok_k8s_api_errors_total > 10
         for: 5m
         labels:
           severity: critical
           component: backend
         annotations:
-          summary: "KubeVM Studio unable to connect to Kubernetes API"
+          summary: "Ragnarok unable to connect to Kubernetes API"
           description: "More than 10 Kubernetes API errors detected in the last 5 minutes"
 
       # VM creation failures
-      - alert: KubeVMStudioVMCreationFailures
+      - alert: RagnarokVMCreationFailures
         expr: |
-          rate(kubevm_studio_vm_operations_total{operation="create",status="failure"}[10m]) > 0.1
+          rate(ragnarok_vm_operations_total{operation="create",status="failure"}[10m]) > 0.1
         for: 5m
         labels:
           severity: warning
@@ -105,9 +105,9 @@ groups:
           description: "VM creation failure rate is {{ $value }} per second"
 
       # Authentication failures
-      - alert: KubeVMStudioAuthFailures
+      - alert: RagnarokAuthFailures
         expr: |
-          rate(kubevm_studio_auth_failures_total[5m]) > 1
+          rate(ragnarok_auth_failures_total[5m]) > 1
         for: 5m
         labels:
           severity: warning
@@ -117,9 +117,9 @@ groups:
           description: "Authentication failures: {{ $value }} per second. Possible brute force attack."
 
       # AI auto-healer issues
-      - alert: KubeVMStudioAutoHealerFailures
+      - alert: RagnarokAutoHealerFailures
         expr: |
-          rate(kubevm_studio_autohealer_failures_total[15m]) > 0.5
+          rate(ragnarok_autohealer_failures_total[15m]) > 0.5
         for: 5m
         labels:
           severity: warning
@@ -129,23 +129,23 @@ groups:
           description: "Auto-healer failure rate: {{ $value }} per second"
 
       # Database connectivity (if using PostgreSQL)
-      - alert: KubeVMStudioDatabaseDown
-        expr: kubevm_studio_database_up == 0
+      - alert: RagnarokDatabaseDown
+        expr: ragnarok_database_up == 0
         for: 2m
         labels:
           severity: critical
           component: database
         annotations:
           summary: "Database connectivity lost"
-          description: "KubeVM Studio cannot connect to the database"
+          description: "Ragnarok cannot connect to the database"
 
       # Prometheus connectivity
-      - alert: KubeVMStudioPrometheusDown
-        expr: kubevm_studio_prometheus_up == 0
+      - alert: RagnarokPrometheusDown
+        expr: ragnarok_prometheus_up == 0
         for: 10m
         labels:
           severity: warning
           component: monitoring
         annotations:
           summary: "Prometheus connectivity lost"
-          description: "KubeVM Studio cannot connect to Prometheus (falling back to mock data)"
+          description: "Ragnarok cannot connect to Prometheus (falling back to mock data)"

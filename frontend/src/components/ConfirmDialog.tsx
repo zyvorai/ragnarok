@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useId, useRef, useCallback } from "react";
 import { AlertTriangle } from "lucide-react";
 
 interface ConfirmDialogProps {
@@ -21,11 +21,33 @@ export default function ConfirmDialog({
   destructive = false,
 }: ConfirmDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const uniqueId = useId();
+  const titleId = `confirm-title-${uniqueId}`;
+  const messageId = `confirm-message-${uniqueId}`;
+
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onCancel();
+        return;
+      }
+      // Focus trap: cycle between cancel and confirm buttons
+      if (e.key === "Tab") {
+        const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        if (!focusable || focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     },
     [onCancel],
@@ -35,8 +57,14 @@ export default function ConfirmDialog({
     if (!open) return;
     // Focus the cancel button when dialog opens
     cancelRef.current?.focus();
+    // Prevent body scrolling while modal is open
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, [open, handleKeyDown]);
 
   if (!open) return null;
@@ -47,10 +75,11 @@ export default function ConfirmDialog({
       onClick={onCancel}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="confirm-title"
-      aria-describedby="confirm-message"
+      aria-labelledby={titleId}
+      aria-describedby={messageId}
     >
       <div
+        ref={dialogRef}
         className="bg-surface-100 border border-primary-700/20 rounded-lg p-6 max-w-md w-full mx-4 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
@@ -61,12 +90,12 @@ export default function ConfirmDialog({
           />
           <div>
             <h3
-              id="confirm-title"
+              id={titleId}
               className="text-lg font-semibold text-white"
             >
               {title}
             </h3>
-            <p id="confirm-message" className="text-slate-400 text-sm mt-1">
+            <p id={messageId} className="text-slate-400 text-sm mt-1">
               {message}
             </p>
           </div>
@@ -75,7 +104,7 @@ export default function ConfirmDialog({
           <button
             ref={cancelRef}
             onClick={onCancel}
-            className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-50 transition-colors"
+            className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 transition-colors"
           >
             Cancel
           </button>

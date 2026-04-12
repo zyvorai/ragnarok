@@ -48,6 +48,8 @@ impl NetworkService {
 
     /// Try to list NetworkAttachmentDefinition CRDs (Multus)
     async fn list_net_attach_defs(&self, namespace: &str) -> anyhow::Result<Vec<Network>> {
+        crate::routes::validate_k8s_name(namespace, "Namespace")
+            .map_err(|_| anyhow::anyhow!("Invalid namespace: {}", namespace))?;
         // NetworkAttachmentDefinition is a CRD from Multus
         let url = format!(
             "/apis/k8s.cni.cncf.io/v1/namespaces/{}/network-attachment-definitions",
@@ -169,6 +171,12 @@ impl NetworkService {
             "Detaching network {} from VM {}/{}",
             network_name, namespace, vm_name
         );
+
+        if network_name == "default" {
+            return Err(AppError::ValidationError(
+                "Cannot detach the default pod network".to_string(),
+            ));
+        }
 
         let mut vm = virt::get_vm(self.client.clone(), namespace, vm_name).await?;
 

@@ -1,6 +1,6 @@
 services:
   backend:
-    image: kubevm-studio:0.2.0
+    image: ragnarok:0.2.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -12,10 +12,10 @@ services:
       # WARNING: Set JWT_SECRET to a strong random value. Never use this default in production.
       - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET env var before running}
       - PROMETHEUS_URL=${PROMETHEUS_URL:-http://prometheus:9090}
-      - RUST_LOG=${RUST_LOG:-info,kubevm_studio_backend=debug}
+      - RUST_LOG=${RUST_LOG:-info,ragnarok_backend=debug}
     volumes:
       # Mount kubeconfig for Kubernetes access
-      - ${HOME}/.kube/config:/home/kubevm/.kube/config:ro
+      - ${HOME}/.kube/config:/home/ragnarok/.kube/config:ro
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health || exit 1"]
@@ -24,23 +24,23 @@ services:
       retries: 3
       start_period: 10s
     networks:
-      - kubevm-network
+      - ragnarok-network
 
   # Optional: PostgreSQL for user management (future enhancement)
   # postgres:
   #   image: postgres:16-alpine
   #   environment:
-  #     - POSTGRES_DB=kubevm_studio
-  #     - POSTGRES_USER=kubevm
+  #     - POSTGRES_DB=ragnarok_studio
+  #     - POSTGRES_USER=ragnarok
   #     - POSTGRES_PASSWORD=changeme
   #   volumes:
   #     - postgres-data:/var/lib/postgresql/data
   #   ports:
   #     - "5432:5432"
   #   networks:
-  #     - kubevm-network
+  #     - ragnarok-network
   #   healthcheck:
-  #     test: ["CMD-SHELL", "pg_isready -U kubevm"]
+  #     test: ["CMD-SHELL", "pg_isready -U ragnarok"]
   #     interval: 10s
   #     timeout: 5s
   #     retries: 5
@@ -57,10 +57,10 @@ services:
   #     - '--config.file=/etc/prometheus/prometheus.yml'
   #     - '--storage.tsdb.path=/prometheus'
   #   networks:
-  #     - kubevm-network
+  #     - ragnarok-network
 
 networks:
-  kubevm-network:
+  ragnarok-network:
     driver: bridge
 
 # volumes:

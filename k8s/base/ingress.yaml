@@ -1,34 +1,34 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: kubevm-studio
-  namespace: kubevm-studio
+  name: ragnarok
+  namespace: ragnarok
   annotations:
     cert-manager.io/cluster-issuer: "letsencrypt-prod"
     nginx.ingress.kubernetes.io/proxy-body-size: "0"
-    nginx.ingress.kubernetes.io/websocket-services: "kubevm-backend"
+    nginx.ingress.kubernetes.io/websocket-services: "ragnarok-backend"
 spec:
-  # IMPORTANT: Replace kubevm.example.com with your actual domain before deploying to production
+  # IMPORTANT: Replace ragnarok.example.com with your actual domain before deploying to production
   ingressClassName: nginx
   tls:
   - hosts:
-    - kubevm.example.com
-    secretName: kubevm-tls
+    - ragnarok.example.com
+    secretName: ragnarok-tls
   rules:
-  - host: kubevm.example.com
+  - host: ragnarok.example.com
     http:
       paths:
       - path: /api
         pathType: Prefix
         backend:
           service:
-            name: kubevm-backend
+            name: ragnarok-backend
             port:
               number: 8080
       - path: /
         pathType: Prefix
         backend:
           service:
-            name: kubevm-frontend
+            name: ragnarok-frontend
             port:
               number: 80

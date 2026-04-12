@@ -1,20 +1,20 @@
-# KubeVM Studio Backend - Prometheus Scrape Configuration
+# Ragnarok Backend - Prometheus Scrape Configuration
 # Add this to your Prometheus configuration
 
-# Prometheus scrape config for KubeVM Studio Backend
+# Prometheus scrape config for Ragnarok Backend
 scrape_configs:
-  # KubeVM Studio Backend (Kubernetes deployment)
-  - job_name: 'kubevm-studio'
+  # Ragnarok Backend (Kubernetes deployment)
+  - job_name: 'ragnarok'
     kubernetes_sd_configs:
       - role: pod
         namespaces:
           names:
-            - kubevm-studio
+            - ragnarok
     relabel_configs:
-      # Only scrape pods with the app=kubevm-studio label
+      # Only scrape pods with the app=ragnarok label
       - source_labels: [__meta_kubernetes_pod_label_app]
         action: keep
-        regex: kubevm-studio
+        regex: ragnarok
 
       # Only scrape pods with the component=backend label
       - source_labels: [__meta_kubernetes_pod_label_component]
@@ -43,8 +43,8 @@ scrape_configs:
     # Metrics path (adjust if using custom path)
     metrics_path: /metrics
 
-  # KubeVM Studio Backend (Docker or standalone)
-  - job_name: 'kubevm-studio-standalone'
+  # Ragnarok Backend (Docker or standalone)
+  - job_name: 'ragnarok-standalone'
     static_configs:
       - targets: ['localhost:8080']
         labels:
@@ -59,15 +59,15 @@ scrape_configs:
 # apiVersion: monitoring.coreos.com/v1
 # kind: ServiceMonitor
 # metadata:
-#   name: kubevm-studio-backend
-#   namespace: kubevm-studio
+#   name: ragnarok-backend
+#   namespace: ragnarok
 #   labels:
-#     app: kubevm-studio
+#     app: ragnarok
 #     component: backend
 # spec:
 #   selector:
 #     matchLabels:
-#       app: kubevm-studio
+#       app: ragnarok
 #       component: backend
 #   endpoints:
 #     - port: http
@@ -75,19 +75,19 @@ scrape_configs:
 #       interval: 30s
 #       scrapeTimeout: 10s
 
-# Example metrics exposed by KubeVM Studio Backend:
+# Example metrics exposed by Ragnarok Backend:
 #
 # - http_requests_total{method, path, status}
 # - http_request_duration_seconds{method, path}
-# - kubevm_studio_vm_total{status}
-# - kubevm_studio_vm_operations_total{operation, status}
-# - kubevm_studio_auth_requests_total{status}
-# - kubevm_studio_auth_failures_total
-# - kubevm_studio_autohealer_operations_total{result}
-# - kubevm_studio_k8s_api_calls_total{operation, status}
-# - kubevm_studio_k8s_api_errors_total
-# - kubevm_studio_prometheus_up
-# - kubevm_studio_database_up
+# - ragnarok_vm_total{status}
+# - ragnarok_vm_operations_total{operation, status}
+# - ragnarok_auth_requests_total{status}
+# - ragnarok_auth_failures_total
+# - ragnarok_autohealer_operations_total{result}
+# - ragnarok_k8s_api_calls_total{operation, status}
+# - ragnarok_k8s_api_errors_total
+# - ragnarok_prometheus_up
+# - ragnarok_database_up
 # - process_cpu_seconds_total
 # - process_resident_memory_bytes
 # - process_open_fds

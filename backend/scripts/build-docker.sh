@@ -1,13 +1,13 @@
 #!/bin/bash
-# KubeVM Studio Backend - Docker Build Script
+# Ragnarok Backend - Docker Build Script
 
 set -e
 
 VERSION="${VERSION:-0.2.0}"
-IMAGE_NAME="${IMAGE_NAME:-kubevm-studio}"
+IMAGE_NAME="${IMAGE_NAME:-ragnarok}"
 REGISTRY="${REGISTRY:-}"
 
-echo "🐳 Building KubeVM Studio Backend Docker Image"
+echo "🐳 Building Ragnarok Backend Docker Image"
 echo "Version: $VERSION"
 echo "Image: $IMAGE_NAME:$VERSION"
 echo ""
@@ -16,12 +16,12 @@ echo ""
 echo "📦 Building release binary..."
 cargo build --release
 
-if [ ! -f "target/release/kubevm-studio-backend" ]; then
-    echo "❌ Binary not found at target/release/kubevm-studio-backend"
+if [ ! -f "target/release/ragnarok-backend" ]; then
+    echo "❌ Binary not found at target/release/ragnarok-backend"
     exit 1
 fi
 
-echo "✅ Binary built: $(ls -lh target/release/kubevm-studio-backend | awk '{print $5}')"
+echo "✅ Binary built: $(ls -lh target/release/ragnarok-backend | awk '{print $5}')"
 echo ""
 
 # Create Dockerfile
@@ -35,19 +35,19 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 # Copy the binary
-COPY target/release/kubevm-studio-backend /usr/local/bin/kubevm-studio-backend
+COPY target/release/ragnarok-backend /usr/local/bin/ragnarok-backend
 
 # Create non-root user
-RUN useradd -r -u 1000 -s /sbin/nologin kubevm
+RUN useradd -r -u 1000 -s /sbin/nologin ragnarok
 
 # Set permissions
-RUN chmod +x /usr/local/bin/kubevm-studio-backend
+RUN chmod +x /usr/local/bin/ragnarok-backend
 
-USER kubevm
+USER ragnarok
 
 EXPOSE 8080
 
-ENTRYPOINT ["/usr/local/bin/kubevm-studio-backend"]
+ENTRYPOINT ["/usr/local/bin/ragnarok-backend"]
 EOF
 
 echo "✅ Dockerfile created"
@@ -83,8 +83,8 @@ echo ""
 echo "🚀 Run the image:"
 echo "   docker run -p 8080:8080 \\"
 echo "     -e JWT_SECRET=\"\$(openssl rand -base64 32)\" \\"
-echo "     -e KUBEVM_ADMIN_PASSWORD_HASH='\$2b\$12\$...' \\"
-echo "     -v ~/.kube/config:/home/kubevm/.kube/config:ro \\"
+echo "     -e RAGNAROK_ADMIN_PASSWORD_HASH='\$2b\$12\$...' \\"
+echo "     -v ~/.kube/config:/home/ragnarok/.kube/config:ro \\"
 echo "     $IMAGE_NAME:$VERSION"
 echo ""
 

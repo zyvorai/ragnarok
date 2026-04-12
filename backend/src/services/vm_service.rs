@@ -37,7 +37,9 @@ impl VmService {
         &self.client
     }
 
-    /// List all VMs across all namespaces (or specific namespace)
+    /// List all VMs in a specific namespace.
+    /// Falls back to "default" namespace if none is provided.
+    /// Note: callers should pass the configured default namespace from AppConfig.
     pub async fn list_vms(&self, namespace: Option<&str>) -> Result<Vec<VirtualMachine>> {
         let ns = namespace.unwrap_or("default");
 
@@ -66,11 +68,8 @@ impl VmService {
         req: CreateVmRequest,
         default_namespace: &str,
     ) -> Result<VirtualMachine> {
-        let namespace = req
-            .namespace
-            .as_deref()
-            .unwrap_or(default_namespace)
-            .to_string();
+        // Enforce namespace scoping — always use default_namespace regardless of request
+        let namespace = default_namespace.to_string();
         info!("Creating VM: {}/{}", namespace, req.name);
 
         // Validate request
@@ -95,15 +94,17 @@ impl VmService {
     /// Stop a VM
     pub async fn stop_vm(&self, namespace: &str, name: &str, force: bool) -> Result<()> {
         info!("Stopping VM: {}/{} (force: {})", namespace, name, force);
+        if force {
+            tracing::warn!("Force stop requested for {}/{} — graceful shutdown used (force stop via VMI deletion not yet implemented)", namespace, name);
+        }
         virt::stop_vm(self.client.clone(), namespace, name).await?;
         Ok(())
     }
 
-    /// Restart a VM by setting running to false then true in a single update cycle.
+    /// Restart a VM via the KubeVirt restart subresource API (atomic operation).
     pub async fn restart_vm(&self, namespace: &str, name: &str) -> Result<()> {
         info!("Restarting VM: {}/{}", namespace, name);
-        virt::stop_vm(self.client.clone(), namespace, name).await?;
-        virt::start_vm(self.client.clone(), namespace, name).await?;
+        virt::restart_vm(self.client.clone(), namespace, name).await?;
         Ok(())
     }
 
@@ -165,14 +166,26 @@ impl VmService {
         // Get source VM
         let source_vm = virt::get_vm(self.client.clone(), namespace, name).await?;
 
-        // Create new VM with modified name
+        // Create new VM with modified name and clean metadata
         let mut cloned_vm = source_vm.clone();
-        if let Some(metadata) = &mut cloned_vm.metadata.name {
-            *metadata = new_name.to_string();
-        }
-        cloned_vm.metadata.uid = None;
-        cloned_vm.metadata.resource_version = None;
+        cloned_vm.metadata = kube::api::ObjectMeta {
+            name: Some(new_name.to_string()),
+            namespace: source_vm.metadata.namespace.clone(),
+            labels: Some(std::collections::BTreeMap::from([
+                ("app".to_string(), new_name.to_string()),
+                ("kubevirt.io/domain".to_string(), new_name.to_string()),
+                ("cloned-from".to_string(), name.to_string()),
+            ])),
+            ..Default::default()
+        };
         cloned_vm.spec.running = Some(false);
+
+        // Update template metadata labels if they exist
+        if let Some(ref mut template_meta) = cloned_vm.spec.template.metadata {
+            if let Some(ref mut labels) = template_meta.labels {
+                labels.insert("kubevirt.io/domain".to_string(), new_name.to_string());
+            }
+        }
 
         let created = virt::create_vm(self.client.clone(), namespace, cloned_vm).await?;
 
@@ -259,10 +272,10 @@ impl VmService {
             kind: "VirtualMachine".to_string(),
             metadata: ObjectMeta {
                 name: Some(req.name.clone()),
-                namespace: req.namespace.clone(),
+                namespace: None, // Namespace is set by the API URL, not metadata
                 labels: Some(std::collections::BTreeMap::from([
                     ("app".to_string(), req.name.clone()),
-                    ("managed-by".to_string(), "kubevm-studio".to_string()),
+                    ("managed-by".to_string(), "ragnarok".to_string()),
                 ])),
                 ..Default::default()
             },
@@ -434,7 +447,13 @@ impl VmService {
             name,
             namespace: ns,
             status,
-            cpu: cpu_str.parse().unwrap_or(1),
+            cpu: if cpu_str.ends_with('m') {
+                // Millicore format: "500m" -> 1 (round up)
+                let millis: u32 = cpu_str.trim_end_matches('m').parse().unwrap_or(1000);
+                (millis + 999) / 1000 // Round up
+            } else {
+                cpu_str.parse().unwrap_or(1)
+            },
             memory: memory_str,
             disk,
             ip_address,
@@ -467,7 +486,7 @@ impl VmService {
                     }
                 })
             })
-            .unwrap_or_else(|| "20Gi".to_string());
+            .unwrap_or_else(|| "unknown".to_string());
         result
     }
 

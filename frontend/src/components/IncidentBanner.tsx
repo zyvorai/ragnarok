@@ -60,6 +60,7 @@ export default function IncidentBanner() {
       <button
         onClick={() => setDismissed(true)}
         className="text-slate-500 hover:text-slate-300"
+        aria-label="Dismiss incident banner"
       >
         <X className="h-4 w-4" />
       </button>

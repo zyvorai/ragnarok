@@ -3,20 +3,20 @@ import { getStatusDotColor } from "@/utils/vm";
 import { AUTH_STORAGE_KEY } from "@/stores/auth";
 
 describe("getStatusDotColor utility", () => {
-  it("returns green for running", () => {
-    expect(getStatusDotColor("running")).toBe("bg-green-500");
+  it("returns success for running", () => {
+    expect(getStatusDotColor("running")).toBe("bg-success");
   });
 
-  it("returns red for failed", () => {
-    expect(getStatusDotColor("failed")).toBe("bg-red-500");
+  it("returns danger for failed", () => {
+    expect(getStatusDotColor("failed")).toBe("bg-danger");
   });
 
-  it("returns blue for starting", () => {
-    expect(getStatusDotColor("starting")).toBe("bg-blue-500");
+  it("returns warning for starting", () => {
+    expect(getStatusDotColor("starting")).toBe("bg-warning");
   });
 
-  it("returns yellow for paused", () => {
-    expect(getStatusDotColor("paused")).toBe("bg-yellow-500");
+  it("returns warning for paused", () => {
+    expect(getStatusDotColor("paused")).toBe("bg-warning");
   });
 
   it("returns slate for stopped", () => {
@@ -31,16 +31,16 @@ describe("getStatusDotColor utility", () => {
 
 describe("AUTH_STORAGE_KEY constant", () => {
   it("has the expected value", () => {
-    expect(AUTH_STORAGE_KEY).toBe("kubevm-auth");
+    expect(AUTH_STORAGE_KEY).toBe("ragnarok-auth");
   });
 });
 
 describe("Auth token storage integration", () => {
   beforeEach(() => {
-    localStorage.clear();
+    sessionStorage.clear();
   });
 
-  it("stores and retrieves auth data from localStorage", () => {
+  it("stores and retrieves auth data from sessionStorage", () => {
     const authData = {
       state: {
         token: "test-jwt-token",
@@ -51,8 +51,8 @@ describe("Auth token storage integration", () => {
       version: 0,
     };
 
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authData));
-    const stored = localStorage.getItem(AUTH_STORAGE_KEY);
+    sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authData));
+    const stored = sessionStorage.getItem(AUTH_STORAGE_KEY);
     expect(stored).not.toBeNull();
 
     const parsed = JSON.parse(stored!);
@@ -61,13 +61,13 @@ describe("Auth token storage integration", () => {
   });
 
   it("handles missing auth data gracefully", () => {
-    const stored = localStorage.getItem(AUTH_STORAGE_KEY);
+    const stored = sessionStorage.getItem(AUTH_STORAGE_KEY);
     expect(stored).toBeNull();
   });
 
   it("handles corrupted auth data", () => {
-    localStorage.setItem(AUTH_STORAGE_KEY, "not-valid-json");
-    const stored = localStorage.getItem(AUTH_STORAGE_KEY);
+    sessionStorage.setItem(AUTH_STORAGE_KEY, "not-valid-json");
+    const stored = sessionStorage.getItem(AUTH_STORAGE_KEY);
     expect(() => JSON.parse(stored!)).toThrow();
   });
 });

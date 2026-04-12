@@ -116,7 +116,7 @@ impl ResourceOptimizer {
         let cpu_utilization_ratio = if vm.cpu == 0 {
             1.0 // Treat as fully utilized if CPU is invalid
         } else {
-            usage.avg_cpu_usage / (vm.cpu as f64 * 100.0)
+            usage.avg_cpu_usage / 100.0
         };
         let recommended_cpu = if cpu_utilization_ratio < 0.3 {
             (vm.cpu / 2).max(1)
@@ -130,7 +130,7 @@ impl ResourceOptimizer {
         let memory_utilization_ratio = if memory_gb <= 0.0 {
             1.0 // Treat as fully utilized if memory is invalid
         } else {
-            usage.avg_memory_usage / (memory_gb * 100.0)
+            usage.avg_memory_usage / 100.0
         };
         let recommended_memory_gb = if memory_utilization_ratio < 0.3 {
             (memory_gb / 2.0).max(1.0)
@@ -231,24 +231,37 @@ impl Default for ResourceOptimizer {
 }
 
 pub fn parse_memory(memory_str: &str) -> f64 {
-    if let Some(val) = memory_str
-        .strip_suffix("Gi")
-        .or_else(|| memory_str.strip_suffix("G"))
-    {
-        val.parse().unwrap_or(4.0)
-    } else if let Some(val) = memory_str
-        .strip_suffix("Mi")
-        .or_else(|| memory_str.strip_suffix("M"))
-    {
-        val.parse::<f64>().unwrap_or(4096.0) / 1024.0
-    } else if let Some(val) = memory_str
-        .strip_suffix("Ki")
-        .or_else(|| memory_str.strip_suffix("K"))
-    {
-        val.parse::<f64>().unwrap_or(4_194_304.0) / 1_048_576.0
+    let s = memory_str.trim();
+    if let Some(val) = s.strip_suffix("Gi").or_else(|| s.strip_suffix("G")) {
+        val.parse().unwrap_or_else(|_| {
+            tracing::warn!("Failed to parse memory value '{}', defaulting to 4Gi", memory_str);
+            4.0
+        })
+    } else if let Some(val) = s.strip_suffix("Mi").or_else(|| s.strip_suffix("M")) {
+        val.parse::<f64>().unwrap_or_else(|_| {
+            tracing::warn!("Failed to parse memory value '{}', defaulting to 4Gi", memory_str);
+            4096.0
+        }) / 1024.0
+    } else if let Some(val) = s.strip_suffix("Ki").or_else(|| s.strip_suffix("K")) {
+        val.parse::<f64>().unwrap_or_else(|_| {
+            tracing::warn!("Failed to parse memory value '{}', defaulting to 4Gi", memory_str);
+            4_194_304.0
+        }) / 1_048_576.0
     } else {
-        memory_str.parse().unwrap_or(4.0)
+        s.parse().unwrap_or_else(|_| {
+            tracing::warn!("Failed to parse memory value '{}', defaulting to 4Gi", memory_str);
+            4.0
+        })
     }
+}
+
+/// Parse disk size strings (e.g., "20Gi", "100G"). Returns 0.0 for unknown/unparseable values.
+pub fn parse_disk_size(size_str: &str) -> f64 {
+    let s = size_str.trim();
+    if s == "unknown" || s.is_empty() {
+        return 0.0;
+    }
+    parse_memory(s) // Reuse memory parser — same K8s quantity format
 }
 
 pub fn calculate_savings(current_cpu: u32, rec_cpu: u32, current_mem: f64, rec_mem: f64) -> f64 {

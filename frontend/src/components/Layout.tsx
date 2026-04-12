@@ -58,7 +58,7 @@ export default function Layout() {
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-400 to-primary-700 flex items-center justify-center shadow-lg shadow-primary-500/20 group-hover:shadow-primary-500/40 transition-shadow">
                   <Server className="h-4 w-4 text-white" />
                 </div>
-                <h1 className="text-lg font-bold text-gradient tracking-tight">KubeVM Studio</h1>
+                <h1 className="text-lg font-bold text-gradient tracking-tight">Ragnarok</h1>
               </Link>
               <span className="text-[10px] text-primary-400/50 font-mono px-1.5 py-0.5 rounded bg-primary-700/10 border border-primary-700/20">v0.2.0</span>
             </div>
@@ -132,7 +132,7 @@ export default function Layout() {
           <div className="absolute bottom-0 w-56 p-3 border-t border-primary-700/20">
             <div className="flex items-center gap-2 text-[10px] text-slate-600 uppercase tracking-widest font-mono">
               <div className="w-2 h-2 rounded-full bg-success animate-glow-pulse" />
-              Cluster Connected
+              Cluster Status
             </div>
           </div>
         </aside>

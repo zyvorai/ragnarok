@@ -1,6 +1,6 @@
-# KubeVM Studio Backend - API Client Examples
+# Ragnarok Backend - API Client Examples
 
-This document provides practical examples for integrating with the KubeVM Studio Backend API in various programming languages.
+This document provides practical examples for integrating with the Ragnarok Backend API in various programming languages.
 
 ---
 
@@ -38,14 +38,14 @@ pip install requests websocket-client
 
 ```python
 #!/usr/bin/env python3
-"""KubeVM Studio Backend - Python Client Example"""
+"""Ragnarok Backend - Python Client Example"""
 
 import requests
 import json
 from typing import Optional, Dict, Any
 
-class KubeVMClient:
-    """Python client for KubeVM Studio Backend API"""
+class RagnarokClient:
+    """Python client for Ragnarok Backend API"""
 
     def __init__(self, base_url: str = "http://localhost:8080"):
         self.base_url = base_url
@@ -182,7 +182,7 @@ class KubeVMClient:
 # Example usage
 if __name__ == "__main__":
     # Create client
-    client = KubeVMClient("http://localhost:8080")
+    client = RagnarokClient("http://localhost:8080")
 
     # Login
     if client.login("admin", "admin"):
@@ -230,11 +230,11 @@ npm install axios ws
 ### Complete Example
 
 ```javascript
-// KubeVM Studio Backend - Node.js Client Example
+// Ragnarok Backend - Node.js Client Example
 const axios = require('axios');
 const WebSocket = require('ws');
 
-class KubeVMClient {
+class RagnarokClient {
   constructor(baseURL = 'http://localhost:8080') {
     this.baseURL = baseURL;
     this.accessToken = null;
@@ -347,7 +347,7 @@ class KubeVMClient {
 
 // Example usage
 (async () => {
-  const client = new KubeVMClient();
+  const client = new RagnarokClient();
 
   if (await client.login('admin', 'admin')) {
     // List VMs
@@ -402,21 +402,21 @@ import (
     "net/http"
 )
 
-type KubeVMClient struct {
+type RagnarokClient struct {
     BaseURL      string
     AccessToken  string
     RefreshToken string
     HTTPClient   *http.Client
 }
 
-func NewClient(baseURL string) *KubeVMClient {
-    return &KubeVMClient{
+func NewClient(baseURL string) *RagnarokClient {
+    return &RagnarokClient{
         BaseURL:    baseURL,
         HTTPClient: &http.Client{},
     }
 }
 
-func (c *KubeVMClient) Login(username, password string) error {
+func (c *RagnarokClient) Login(username, password string) error {
     url := fmt.Sprintf("%s/api/v1/auth/login", c.BaseURL)
     data := map[string]string{
         "username": username,
@@ -446,7 +446,7 @@ func (c *KubeVMClient) Login(username, password string) error {
     return nil
 }
 
-func (c *KubeVMClient) request(method, path string, body interface{}) (*http.Response, error) {
+func (c *RagnarokClient) request(method, path string, body interface{}) (*http.Response, error) {
     url := fmt.Sprintf("%s%s", c.BaseURL, path)
 
     var bodyReader io.Reader
@@ -468,7 +468,7 @@ func (c *KubeVMClient) request(method, path string, body interface{}) (*http.Res
     return c.HTTPClient.Do(req)
 }
 
-func (c *KubeVMClient) ListVMs() ([]map[string]interface{}, error) {
+func (c *RagnarokClient) ListVMs() ([]map[string]interface{}, error) {
     resp, err := c.request("GET", "/api/v1/vms", nil)
     if err != nil {
         return nil, err

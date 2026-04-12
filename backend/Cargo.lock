@@ -1585,37 +1585,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "kubevm-studio-backend"
-version = "0.2.0"
-dependencies = [
- "anyhow",
- "axum",
- "bcrypt",
- "chrono",
- "dotenvy",
- "futures-util",
- "http",
- "hyper",
- "jsonwebtoken",
- "k8s-openapi",
- "kube",
- "mockito",
- "regex",
- "reqwest",
- "serde",
- "serde_json",
- "serde_yaml",
- "sqlx",
- "tokio",
- "tokio-tungstenite 0.26.2",
- "tower",
- "tower-http",
- "tracing",
- "tracing-subscriber",
- "uuid",
-]
-
-[[package]]
 name = "lazy_static"
 version = "1.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2156,6 +2125,37 @@ name = "r-efi"
 version = "5.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "69cdb34c158ceb288df11e18b4bd39de994f6657d83847bdffdbd7f346754b0f"
+
+[[package]]
+name = "ragnarok"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "bcrypt",
+ "chrono",
+ "dotenvy",
+ "futures-util",
+ "http",
+ "hyper",
+ "jsonwebtoken",
+ "k8s-openapi",
+ "kube",
+ "mockito",
+ "regex",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "sqlx",
+ "tokio",
+ "tokio-tungstenite 0.26.2",
+ "tower",
+ "tower-http",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+]
 
 [[package]]
 name = "rand"

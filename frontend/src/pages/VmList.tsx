@@ -28,7 +28,15 @@ export default function VmList() {
   const addToast = useToastStore((s) => s.addToast);
   const error = actionError || storeError;
 
-  const pollVms = useCallback(() => { fetchVms(); }, [fetchVms]);
+  const pollVms = useCallback(() => {
+    fetchVms().then(() => {
+      setSelectedVms(prev => {
+        const currentIds = new Set(useVmStore.getState().vms.map((vm) => vm.id));
+        const filtered = new Set([...prev].filter(id => currentIds.has(id)));
+        return filtered.size === prev.size ? prev : filtered;
+      });
+    });
+  }, [fetchVms]);
   usePolling(pollVms, 10000);
 
   const filteredVms = useMemo(() => {
@@ -231,6 +239,7 @@ export default function VmList() {
                 <th scope="col" className="px-2 py-2.5 w-10">
                   <input
                     type="checkbox"
+                    aria-label="Select all VMs"
                     checked={selectedVms.size === filteredVms.length && filteredVms.length > 0}
                     onChange={(e) => {
                       if (e.target.checked) {
@@ -271,6 +280,7 @@ export default function VmList() {
                   <td className="px-2 py-2.5 w-10">
                     <input
                       type="checkbox"
+                      aria-label={`Select VM ${vm.name}`}
                       checked={selectedVms.has(vm.id)}
                       onChange={(e) => {
                         const next = new Set(selectedVms);
@@ -308,7 +318,7 @@ export default function VmList() {
                     {vm.ip_address || "—"}
                   </td>
                   <td className="px-4 py-2.5 whitespace-nowrap">
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                       {vm.status !== "running" ? (
                         <button
                           onClick={() => handleStart(vm)}

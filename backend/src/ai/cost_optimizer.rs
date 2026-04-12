@@ -185,7 +185,7 @@ impl CostOptimizer {
 
         for vm in vms {
             let mem_gb = parse_memory(&vm.memory);
-            let disk_gb = parse_memory(&vm.disk);
+            let disk_gb = crate::ai::resource_optimizer::parse_disk_size(&vm.disk);
             let vm_cost = (vm.cpu as f64 * self.cpu_rate_per_hour
                 + mem_gb * self.memory_rate_per_gb_hour)
                 * 730.0
@@ -223,6 +223,8 @@ impl CostOptimizer {
         }
         opportunities.push("Enable auto-shutdown for dev VMs".to_string());
 
+        // NOTE: Cost trends are simulated from current cost with assumed 3% monthly growth.
+        // In production, these should be computed from actual historical billing data.
         let now = chrono::Utc::now();
         let cost_trends: Vec<CostTrend> = (0..3)
             .map(|i| {
@@ -253,6 +255,8 @@ impl CostOptimizer {
     pub async fn forecast_costs(&self, months_ahead: u32) -> Result<Vec<CostTrend>> {
         info!("AI forecasting costs for next {months_ahead} months");
 
+        // NOTE: Using estimated base cost. In production, this should be computed
+        // from actual cluster resource usage and pricing data.
         let base_cost: f64 = 700.0;
         let growth_rate: f64 = 0.05;
         let now = chrono::Utc::now();

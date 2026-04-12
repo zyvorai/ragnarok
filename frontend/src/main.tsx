@@ -11,8 +11,8 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <ErrorBoundary>
       <BrowserRouter>
         <App />
+        <ToastContainer />
       </BrowserRouter>
-      <ToastContainer />
     </ErrorBoundary>
   </React.StrictMode>,
 );

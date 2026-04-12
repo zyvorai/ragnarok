@@ -64,7 +64,11 @@ impl IntoResponse for AppError {
                 "Kubernetes operation failed".to_string(),
                 "KUBE_ERROR",
             ),
-            AppError::VirtError(msg) => (StatusCode::BAD_REQUEST, msg.clone(), "VIRT_ERROR"),
+            AppError::VirtError(_) => (
+                StatusCode::BAD_REQUEST,
+                "KubeVirt operation failed".to_string(),
+                "VIRT_ERROR",
+            ),
             AppError::DatabaseError(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "Database operation failed".to_string(),

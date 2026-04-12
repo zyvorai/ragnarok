@@ -1,6 +1,6 @@
-# KubeVM Studio - Deployment Guide
+# Ragnarok - Deployment Guide
 
-This guide covers production deployment scenarios for KubeVM Studio.
+This guide covers production deployment scenarios for Ragnarok.
 
 ## Table of Contents
 
@@ -37,36 +37,36 @@ This guide covers production deployment scenarios for KubeVM Studio.
 
 ```bash
 # Add Helm repository (when published)
-helm repo add kubevm-studio https://charts.kubevm-studio.io
+helm repo add ragnarok https://charts.ragnarok.io
 helm repo update
 
 # Install with default values
-helm install kubevm-studio kubevm-studio/kubevm-studio \
-  --namespace kubevm-studio \
+helm install ragnarok ragnarok/ragnarok \
+  --namespace ragnarok \
   --create-namespace
 
 # Or install from local chart
-helm install kubevm-studio ./charts/kubevm-studio \
-  --namespace kubevm-studio \
+helm install ragnarok ./charts/ragnarok \
+  --namespace ragnarok \
   --create-namespace \
-  --values ./charts/kubevm-studio/values-production.yaml
+  --values ./charts/ragnarok/values-production.yaml
 ```
 
 ### Method 2: Kubernetes Manifests
 
 ```bash
 # Create namespace
-kubectl create namespace kubevm-studio
+kubectl create namespace ragnarok
 
 # Apply RBAC
 kubectl apply -f k8s/base/rbac.yaml
 
 # Create secrets (no defaults shipped — all values are required)
-kubectl create secret generic kubevm-secrets \
-  --from-literal=database-url="postgres://user:pass@host:5432/kubevm" \
+kubectl create secret generic ragnarok-secrets \
+  --from-literal=database-url="postgres://user:pass@host:5432/ragnarok" \
   --from-literal=jwt-secret="$(openssl rand -base64 32)" \
   --from-literal=admin-password-hash="$(htpasswd -nbBC 12 '' 'YOUR_PASSWORD' | cut -d: -f2)" \
-  -n kubevm-studio
+  -n ragnarok
 
 # Apply RBAC (namespace-scoped Role, not ClusterRole)
 kubectl apply -f k8s/base/rbac.yaml
@@ -105,16 +105,16 @@ postgresql:
 
 backend:
   env:
-    DATABASE_URL: "postgres://user:pass@production-db:5432/kubevm"
+    DATABASE_URL: "postgres://user:pass@production-db:5432/ragnarok"
 ```
 
 #### Managed PostgreSQL (Cloud)
 
 ```bash
 # AWS RDS, Google Cloud SQL, Azure Database
-helm install kubevm-studio ./charts/kubevm-studio \
+helm install ragnarok ./charts/ragnarok \
   --set postgresql.enabled=false \
-  --set backend.database.url="postgres://user:pass@rds-endpoint:5432/kubevm"
+  --set backend.database.url="postgres://user:pass@rds-endpoint:5432/ragnarok"
 ```
 
 ### 2. TLS Configuration
@@ -128,18 +128,18 @@ ingress:
   annotations:
     cert-manager.io/cluster-issuer: "letsencrypt-prod"
   tls:
-    - secretName: kubevm-studio-tls
+    - secretName: ragnarok-tls
       hosts:
-        - kubevm.your-domain.com
+        - ragnarok.your-domain.com
 ```
 
 #### Manual Certificates
 
 ```bash
-kubectl create secret tls kubevm-studio-tls \
+kubectl create secret tls ragnarok-tls \
   --cert=path/to/cert.pem \
   --key=path/to/key.pem \
-  -n kubevm-studio
+  -n ragnarok
 ```
 
 ### 3. Ingress Configuration
@@ -151,7 +151,7 @@ ingress:
   className: nginx
   annotations:
     nginx.ingress.kubernetes.io/proxy-body-size: "0"
-    nginx.ingress.kubernetes.io/websocket-services: "kubevm-studio-backend"
+    nginx.ingress.kubernetes.io/websocket-services: "ragnarok-backend"
     nginx.ingress.kubernetes.io/ssl-redirect: "true"
     nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
 ```
@@ -175,12 +175,12 @@ RBAC is **namespace-scoped by default** (Role + RoleBinding, not ClusterRole). T
 Review and customize permissions in `k8s/base/rbac.yaml`:
 
 ```yaml
-# Already scoped to kubevm-studio namespace
+# Already scoped to ragnarok namespace
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: kubevm-studio
-  namespace: kubevm-studio
+  name: ragnarok
+  namespace: ragnarok
 rules:
 - apiGroups: ["kubevirt.io"]
   resources: ["virtualmachines"]
@@ -237,20 +237,20 @@ kubectl apply -f sealed-secret.yaml
 apiVersion: external-secrets.io/v1beta1
 kind: ExternalSecret
 metadata:
-  name: kubevm-secrets
+  name: ragnarok-secrets
 spec:
   secretStoreRef:
     name: vault-backend
     kind: SecretStore
   target:
-    name: kubevm-secrets
+    name: ragnarok-secrets
   data:
   - secretKey: database-url
     remoteRef:
-      key: kubevm/database-url
+      key: ragnarok/database-url
   - secretKey: jwt-secret
     remoteRef:
-      key: kubevm/jwt-secret
+      key: ragnarok/jwt-secret
 ```
 
 ## High Availability
@@ -280,12 +280,12 @@ frontend:
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: kubevm-backend-pdb
+  name: ragnarok-backend-pdb
 spec:
   minAvailable: 2
   selector:
     matchLabels:
-      app: kubevm-backend
+      app: ragnarok-backend
 ```
 
 ### 3. Anti-Affinity Rules
@@ -301,7 +301,7 @@ affinity:
           - key: app.kubernetes.io/name
             operator: In
             values:
-            - kubevm-studio
+            - ragnarok
         topologyKey: kubernetes.io/hostname
 ```
 
@@ -326,11 +326,11 @@ postgresql:
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
-  name: kubevm-studio
+  name: ragnarok
 spec:
   selector:
     matchLabels:
-      app: kubevm-studio
+      app: ragnarok
   endpoints:
   - port: http
     path: /metrics
@@ -342,7 +342,7 @@ spec:
 Import the provided Grafana dashboards from `docs/grafana/`:
 
 ```bash
-kubectl create configmap kubevm-dashboard \
+kubectl create configmap ragnarok-dashboard \
   --from-file=docs/grafana/dashboard.json \
   -n monitoring
 ```
@@ -353,17 +353,17 @@ kubectl create configmap kubevm-dashboard \
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
-  name: kubevm-studio-alerts
+  name: ragnarok-alerts
 spec:
   groups:
-  - name: kubevm-studio
+  - name: ragnarok
     interval: 30s
     rules:
-    - alert: KubeVMStudioDown
-      expr: up{job="kubevm-studio"} == 0
+    - alert: RagnarokDown
+      expr: up{job="ragnarok"} == 0
       for: 5m
       annotations:
-        summary: "KubeVM Studio is down"
+        summary: "Ragnarok is down"
 ```
 
 ## Backup and Disaster Recovery
@@ -372,10 +372,10 @@ spec:
 
 ```bash
 # Using pg_dump
-kubectl exec -it postgresql-0 -- pg_dump -U postgres kubevm > backup.sql
+kubectl exec -it postgresql-0 -- pg_dump -U postgres ragnarok > backup.sql
 
 # Using Velero
-velero backup create kubevm-backup --include-namespaces kubevm-studio
+velero backup create ragnarok-backup --include-namespaces ragnarok
 ```
 
 ### 2. VM Snapshots
@@ -424,7 +424,7 @@ redis:
 
 backend:
   env:
-    REDIS_URL: "redis://kubevm-studio-redis-master:6379"
+    REDIS_URL: "redis://ragnarok-redis-master:6379"
     CACHE_TTL: "300"
 ```
 
@@ -436,10 +436,10 @@ backend:
 
 ```bash
 # Check RBAC permissions
-kubectl auth can-i get virtualmachines --as=system:serviceaccount:kubevm-studio:kubevm-studio
+kubectl auth can-i get virtualmachines --as=system:serviceaccount:ragnarok:ragnarok
 
 # Check service account
-kubectl get serviceaccount kubevm-studio -n kubevm-studio
+kubectl get serviceaccount ragnarok -n ragnarok
 ```
 
 #### 2. Database Connection Failures
@@ -447,10 +447,10 @@ kubectl get serviceaccount kubevm-studio -n kubevm-studio
 ```bash
 # Test database connectivity
 kubectl run -it --rm debug --image=postgres:16 --restart=Never -- \
-  psql postgres://user:pass@host:5432/kubevm
+  psql postgres://user:pass@host:5432/ragnarok
 
 # Check database logs
-kubectl logs -n kubevm-studio postgresql-0
+kubectl logs -n ragnarok postgresql-0
 ```
 
 #### 3. WebSocket Connection Issues
@@ -458,26 +458,26 @@ kubectl logs -n kubevm-studio postgresql-0
 Check ingress annotations for WebSocket support:
 
 ```yaml
-nginx.ingress.kubernetes.io/websocket-services: "kubevm-studio-backend"
+nginx.ingress.kubernetes.io/websocket-services: "ragnarok-backend"
 ```
 
 ### Debugging Commands
 
 ```bash
 # Check all resources
-kubectl get all -n kubevm-studio
+kubectl get all -n ragnarok
 
 # View logs
-kubectl logs -n kubevm-studio -l app=kubevm-backend --tail=100 -f
+kubectl logs -n ragnarok -l app=ragnarok-backend --tail=100 -f
 
 # Describe pod
-kubectl describe pod -n kubevm-studio kubevm-backend-xxx
+kubectl describe pod -n ragnarok ragnarok-backend-xxx
 
 # Execute into pod
-kubectl exec -it -n kubevm-studio kubevm-backend-xxx -- /bin/sh
+kubectl exec -it -n ragnarok ragnarok-backend-xxx -- /bin/sh
 
 # Check events
-kubectl get events -n kubevm-studio --sort-by='.lastTimestamp'
+kubectl get events -n ragnarok --sort-by='.lastTimestamp'
 ```
 
 ## Upgrade Guide
@@ -485,25 +485,25 @@ kubectl get events -n kubevm-studio --sort-by='.lastTimestamp'
 ### Helm Upgrade
 
 ```bash
-helm upgrade kubevm-studio ./charts/kubevm-studio \
-  --namespace kubevm-studio \
+helm upgrade ragnarok ./charts/ragnarok \
+  --namespace ragnarok \
   --values values-production.yaml
 ```
 
 ### Rolling Update
 
 ```bash
-kubectl set image deployment/kubevm-backend \
-  backend=kubevm-studio-backend:v0.2.0 \
-  -n kubevm-studio
+kubectl set image deployment/ragnarok-backend \
+  backend=ragnarok-backend:v0.2.0 \
+  -n ragnarok
 ```
 
 ### Database Migration
 
 ```bash
 # Run migrations
-kubectl exec -it kubevm-backend-xxx -- \
-  /app/kubevm-studio-backend migrate
+kubectl exec -it ragnarok-backend-xxx -- \
+  /app/ragnarok-backend migrate
 ```
 
 ## Next Steps

@@ -39,7 +39,7 @@ export default function Networks() {
         <h2 className="text-3xl font-bold text-white">Networks</h2>
         <button
           onClick={fetchNetworks}
-          className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-50 transition-colors"
+          className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 transition-colors"
           aria-label="Refresh networks"
         >
           <RefreshCw className="h-4 w-4" />

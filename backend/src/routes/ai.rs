@@ -44,12 +44,11 @@ impl Default for AiState {
     }
 }
 
-pub fn ai_routes() -> Router<crate::AppState> {
-    Router::new()
-        .route("/nlp/parse", post(parse_nlp_request))
+pub fn ai_routes() -> (Router<crate::AppState>, Router<crate::AppState>) {
+    let read_routes = Router::new()
+        .route("/nlp/parse", post(parse_nlp_request))  // parse is read-like, but POST for body
         .route("/recommendations/{vm_name}", get(get_vm_recommendations))
         .route("/recommendations/cluster", get(get_cluster_recommendations))
-        .route("/recommendations/apply", post(apply_recommendation))
         .route("/anomalies", get(get_batch_anomalies))
         .route("/anomalies/{vm_name}", get(get_vm_anomalies))
         .route("/anomalies/predict", get(predict_anomalies))
@@ -57,11 +56,16 @@ pub fn ai_routes() -> Router<crate::AppState> {
         .route("/cost/analyze/{vm_name}", get(analyze_vm_cost))
         .route("/cost/cluster-report", get(get_cluster_cost_report))
         .route("/cost/forecast/{months}", get(forecast_costs))
-        .route("/heal/{vm_name}", post(trigger_auto_heal))
         .route("/heal/stats", get(get_healing_stats))
         .route("/predict/{vm_name}", get(predict_scaling_needs))
-        .route("/predict/execute", post(execute_predictive_scaling))
-        .route("/predict/cluster-plan", get(get_cluster_scaling_plan))
+        .route("/predict/cluster-plan", get(get_cluster_scaling_plan));
+
+    let write_routes = Router::new()
+        .route("/recommendations/apply", post(apply_recommendation))
+        .route("/heal/{vm_name}", post(trigger_auto_heal))
+        .route("/predict/execute", post(execute_predictive_scaling));
+
+    (read_routes, write_routes)
 }
 
 fn parse_vm_path(path: &str, default_ns: &str) -> crate::error::Result<(String, String)> {
@@ -202,6 +206,8 @@ async fn apply_recommendation(
         ));
     }
 
+    crate::routes::validate_memory_format(&payload.new_memory)?;
+
     // Update the VM spec with new resource allocation
     let client = s.vm_service.client().clone();
     let api: kube::Api<crate::kube::virt::VirtualMachine> =
@@ -266,6 +272,13 @@ async fn get_batch_anomalies(
     let mut all_anomalies = Vec::new();
     let mut failed_vms: Vec<serde_json::Value> = Vec::new();
     for name in &vm_names {
+        if let Err(e) = crate::routes::validate_k8s_name(name, "VM name") {
+            failed_vms.push(serde_json::json!({
+                "vm_name": name,
+                "error": e.to_string(),
+            }));
+            continue;
+        }
         match s
             .ai_state
             .anomaly_detector
@@ -304,6 +317,7 @@ async fn get_vm_anomalies(
     State(s): State<crate::AppState>,
     Path(vm_name): Path<String>,
 ) -> Result<Json<serde_json::Value>> {
+    let _ = parse_vm_path(&vm_name, &s.config.default_namespace)?;
     tracing::debug!("AI anomaly detection for VM: {}", vm_name);
     let anomalies = s
         .ai_state
@@ -334,20 +348,36 @@ async fn predict_anomalies(State(s): State<crate::AppState>) -> Result<Json<serd
             "No VMs found to predict anomalies for".to_string(),
         ));
     }
-    let vm_name = vms[0].name.as_str();
-    tracing::debug!("Predicting anomalies for VM: {}", vm_name);
-    let predictions = s
-        .ai_state
-        .anomaly_detector
-        .predict_future_anomalies(vm_name, 24, &s.metrics_service)
-        .await?;
-    Ok(Json(serde_json::to_value(predictions)?))
+    let mut all_predictions = Vec::new();
+    for vm in &vms {
+        let vm_name = vm.name.as_str();
+        tracing::debug!("Predicting anomalies for VM: {}", vm_name);
+        match s
+            .ai_state
+            .anomaly_detector
+            .predict_future_anomalies(vm_name, 24, &s.metrics_service)
+            .await
+        {
+            Ok(predictions) => all_predictions.push(serde_json::json!({
+                "vm_name": vm_name,
+                "predictions": predictions,
+            })),
+            Err(e) => {
+                tracing::warn!("Anomaly prediction failed for VM '{}': {}", vm_name, e);
+            }
+        }
+    }
+    Ok(Json(serde_json::json!({
+        "predictions": all_predictions,
+        "analyzed_vms": vms.len(),
+    })))
 }
 
 async fn get_health_score(
     State(s): State<crate::AppState>,
     Path(vm_name): Path<String>,
 ) -> Result<Json<serde_json::Value>> {
+    let _ = parse_vm_path(&vm_name, &s.config.default_namespace)?;
     tracing::debug!("AI health score for VM: {}", vm_name);
     let score = s
         .ai_state
@@ -372,7 +402,7 @@ async fn analyze_vm_cost(
     let (namespace, name) = parse_vm_path(&vm_name, &s.config.default_namespace)?;
     let vm = s.vm_service.get_vm(&namespace, &name).await?;
     let memory_gb = crate::ai::resource_optimizer::parse_memory(&vm.memory);
-    let disk_gb = crate::ai::resource_optimizer::parse_memory(&vm.disk);
+    let disk_gb = crate::ai::resource_optimizer::parse_disk_size(&vm.disk);
     tracing::debug!(
         "Cost analysis inputs: cpu={} mem={:.1}Gi disk={:.1}Gi",
         vm.cpu,
@@ -464,7 +494,7 @@ async fn trigger_auto_heal(
 async fn get_healing_stats(State(s): State<crate::AppState>) -> Result<Json<serde_json::Value>> {
     tracing::debug!("AI healing stats requested");
     let stats = s.ai_state.auto_healer.get_healing_stats().await?;
-    Ok(Json(serde_json::to_value(stats)?))
+    Ok(Json(stats))
 }
 
 // ==================== Predictive Scaling ====================
@@ -473,11 +503,14 @@ async fn predict_scaling_needs(
     State(s): State<crate::AppState>,
     Path(vm_name): Path<String>,
 ) -> Result<Json<serde_json::Value>> {
+    let (namespace, name) = parse_vm_path(&vm_name, &s.config.default_namespace)?;
     tracing::debug!("AI scaling prediction for VM: {}", vm_name);
+    let vm = s.vm_service.get_vm(&namespace, &name).await?;
+    let memory_gi = crate::ai::resource_optimizer::parse_memory(&vm.memory);
     let prediction = s
         .ai_state
         .predictive_scaler
-        .predict_scaling_needs(&vm_name, &s.metrics_service)
+        .predict_scaling_needs(&vm_name, vm.cpu, memory_gi, &s.metrics_service)
         .await?;
     tracing::debug!(
         "Scaling prediction for {}: cpu={:.1}% mem={:.1}% confidence={:.1}% trigger={:?}",
@@ -519,7 +552,7 @@ async fn execute_predictive_scaling(
     if payload.new_memory_gi <= 0.0 || payload.new_memory_gi > 64.0 {
         tracing::debug!("Invalid memory value: {}Gi", payload.new_memory_gi);
         return Err(AppError::ValidationError(
-            "Memory must be between 0 and 64 Gi".to_string(),
+            "Memory must be greater than 0 and at most 64 Gi".to_string(),
         ));
     }
 
@@ -532,7 +565,13 @@ async fn execute_predictive_scaling(
         .map_err(|e| AppError::NotFound(format!("VM {}/{} not found: {}", namespace, name, e)))?;
 
     vm.spec.template.spec.domain.resources.requests.cpu = payload.new_cpu.to_string();
-    vm.spec.template.spec.domain.resources.requests.memory = format!("{}Gi", payload.new_memory_gi);
+    // Convert fractional Gi to Mi for valid K8s resource format
+    let memory_str = if payload.new_memory_gi.fract() == 0.0 {
+        format!("{}Gi", payload.new_memory_gi as u64)
+    } else {
+        format!("{}Mi", (payload.new_memory_gi * 1024.0).round() as u64)
+    };
+    vm.spec.template.spec.domain.resources.requests.memory = memory_str;
 
     api.replace(&name, &kube::api::PostParams::default(), &vm)
         .await?;
@@ -567,12 +606,18 @@ async fn get_cluster_scaling_plan(
         .list_vms(Some(&s.config.default_namespace))
         .await
         .unwrap_or_default();
-    let vm_names: Vec<String> = vms.iter().map(|v| v.name.clone()).collect();
-    tracing::debug!("Scaling plan for {} VMs: {:?}", vm_names.len(), vm_names);
+    let vm_data: Vec<(String, u32, f64)> = vms
+        .iter()
+        .map(|v| {
+            let mem_gi = crate::ai::resource_optimizer::parse_memory(&v.memory);
+            (v.name.clone(), v.cpu, mem_gi)
+        })
+        .collect();
+    tracing::debug!("Scaling plan for {} VMs", vm_data.len());
     let plan = s
         .ai_state
         .predictive_scaler
-        .get_cluster_scaling_plan(&vm_names, &s.metrics_service)
+        .get_cluster_scaling_plan(&vm_data, &s.metrics_service)
         .await?;
     Ok(Json(serde_json::to_value(plan)?))
 }

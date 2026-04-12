@@ -2,9 +2,9 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "kubevm-studio.fullname" . }}-frontend
+  name: {{ include "ragnarok.fullname" . }}-frontend
   labels:
-    {{- include "kubevm-studio.labels" . | nindent 4 }}
+    {{- include "ragnarok.labels" . | nindent 4 }}
     app.kubernetes.io/component: frontend
 spec:
   {{- if not .Values.frontend.autoscaling.enabled }}
@@ -12,15 +12,15 @@ spec:
   {{- end }}
   selector:
     matchLabels:
-      {{- include "kubevm-studio.selectorLabels" . | nindent 6 }}
+      {{- include "ragnarok.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: frontend
   template:
     metadata:
       labels:
-        {{- include "kubevm-studio.selectorLabels" . | nindent 8 }}
+        {{- include "ragnarok.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: frontend
     spec:
-      serviceAccountName: {{ include "kubevm-studio.serviceAccountName" . }}
+      serviceAccountName: {{ include "ragnarok.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.security.podSecurityContext | nindent 8 }}
       containers:
@@ -29,7 +29,7 @@ spec:
         imagePullPolicy: {{ .Values.frontend.image.pullPolicy }}
         env:
         - name: BACKEND_HOST
-          value: {{ include "kubevm-studio.fullname" . }}-backend
+          value: {{ include "ragnarok.fullname" . }}-backend
         ports:
         - name: http
           containerPort: 8080

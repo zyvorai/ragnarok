@@ -24,7 +24,7 @@ RUN addgroup -g 1001 -S appuser && \
     chown -R appuser:appuser /var/cache/nginx /var/log/nginx /var/run /etc/nginx/conf.d && \
     rm -f /etc/nginx/conf.d/default.conf
 
-# Backend host: "backend" for docker-compose, "kubevm-backend" for k8s
+# Backend host: "backend" for docker-compose, "ragnarok-backend" for k8s
 ENV BACKEND_HOST=backend
 
 # Copy nginx config as template (nginx image auto-runs envsubst on /etc/nginx/templates/*.template)

@@ -2,9 +2,9 @@
 set -e
 
 ENVIRONMENT=${1:-dev}
-NAMESPACE="kubevm-studio"
+NAMESPACE="ragnarok"
 
-echo "🚀 Deploying KubeVM Studio to ${ENVIRONMENT} environment..."
+echo "🚀 Deploying Ragnarok to ${ENVIRONMENT} environment..."
 
 # Create namespace
 kubectl apply -f k8s/base/namespace.yaml
@@ -15,10 +15,10 @@ kubectl apply -f k8s/base/rbac.yaml
 
 # Verify secrets exist
 echo "🔐 Checking secrets..."
-if ! kubectl get secret kubevm-secrets -n ${NAMESPACE} &>/dev/null; then
-    echo "⚠️  Secret 'kubevm-secrets' not found in namespace ${NAMESPACE}."
+if ! kubectl get secret ragnarok-secrets -n ${NAMESPACE} &>/dev/null; then
+    echo "⚠️  Secret 'ragnarok-secrets' not found in namespace ${NAMESPACE}."
     echo "   Create it with:"
-    echo "   kubectl create secret generic kubevm-secrets \\"
+    echo "   kubectl create secret generic ragnarok-secrets \\"
     echo "     --from-literal=jwt-secret=\"\$(openssl rand -base64 32)\" \\"
     echo "     --from-literal=admin-password-hash=\"\$(htpasswd -nbBC 12 '' 'YOUR_PASSWORD' | cut -d: -f2)\" \\"
     echo "     -n ${NAMESPACE}"
@@ -37,18 +37,18 @@ if [ "$BUILD_IMAGES" = "true" ]; then
     IMAGE_TAG="${IMAGE_TAG:-0.2.0}"
 
     # Backend
-    docker build -t "kubevm-studio-backend:${IMAGE_TAG}" ./backend || { echo "Backend build failed"; exit 1; }
+    docker build -t "ragnarok-backend:${IMAGE_TAG}" ./backend || { echo "Backend build failed"; exit 1; }
 
     # Frontend
-    docker build -t "kubevm-studio-frontend:${IMAGE_TAG}" ./frontend || { echo "Frontend build failed"; exit 1; }
+    docker build -t "ragnarok-frontend:${IMAGE_TAG}" ./frontend || { echo "Frontend build failed"; exit 1; }
 
     # If using a registry, push images
     if [ -n "$DOCKER_REGISTRY" ]; then
-        docker tag "kubevm-studio-backend:${IMAGE_TAG}" "${DOCKER_REGISTRY}/kubevm-studio-backend:${IMAGE_TAG}"
-        docker tag "kubevm-studio-frontend:${IMAGE_TAG}" "${DOCKER_REGISTRY}/kubevm-studio-frontend:${IMAGE_TAG}"
+        docker tag "ragnarok-backend:${IMAGE_TAG}" "${DOCKER_REGISTRY}/ragnarok-backend:${IMAGE_TAG}"
+        docker tag "ragnarok-frontend:${IMAGE_TAG}" "${DOCKER_REGISTRY}/ragnarok-frontend:${IMAGE_TAG}"
 
-        docker push "${DOCKER_REGISTRY}/kubevm-studio-backend:${IMAGE_TAG}"
-        docker push "${DOCKER_REGISTRY}/kubevm-studio-frontend:${IMAGE_TAG}"
+        docker push "${DOCKER_REGISTRY}/ragnarok-backend:${IMAGE_TAG}"
+        docker push "${DOCKER_REGISTRY}/ragnarok-frontend:${IMAGE_TAG}"
     fi
 fi
 
@@ -73,7 +73,7 @@ fi
 # Wait for deployments
 echo "⏳ Waiting for deployments to be ready..."
 kubectl wait --for=condition=available --timeout=300s \
-    deployment/kubevm-backend deployment/kubevm-frontend \
+    deployment/ragnarok-backend deployment/ragnarok-frontend \
     -n ${NAMESPACE}
 
 echo "✅ Deployment complete!"
@@ -82,5 +82,5 @@ echo "📊 Status:"
 kubectl get pods -n ${NAMESPACE}
 echo ""
 echo "🔗 Access the application:"
-echo "   kubectl port-forward -n ${NAMESPACE} svc/kubevm-frontend 3000:80  # port 80 → container 8080"
+echo "   kubectl port-forward -n ${NAMESPACE} svc/ragnarok-frontend 3000:80  # port 80 → container 8080"
 echo "   http://localhost:3000"

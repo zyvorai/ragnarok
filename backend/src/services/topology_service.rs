@@ -75,10 +75,11 @@ impl TopologyService {
             }),
         });
 
-        // 2. Get the VMI to find the node it runs on
+        // 2. Get the VMI to find the node it runs on (may be None for stopped VMs)
         let vmi = virt::get_vmi(self.client.clone(), namespace, name)
             .await
-            .map_err(|e| AppError::Internal(format!("Failed to get VMI {}: {}", name, e)))?;
+            .ok()
+            .flatten();
 
         if let Some(ref vmi_obj) = vmi {
             if let Some(ref status) = vmi_obj.status {
@@ -200,6 +201,7 @@ impl TopologyService {
 
         // 5. Find the virt-launcher pod
         let pods_api: Api<Pod> = Api::namespaced(self.client.clone(), namespace);
+        crate::routes::validate_selector_value(name, "VM name")?;
         let lp = ListParams::default().labels(&format!("kubevirt.io/domain={}", name));
         match pods_api.list(&lp).await {
             Ok(pod_list) => {

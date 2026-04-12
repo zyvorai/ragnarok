@@ -1,4 +1,4 @@
-# KubeVM Studio Roadmap
+# Ragnarok Roadmap
 
 ## Current Version: 0.3.0
 

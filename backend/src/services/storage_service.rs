@@ -214,7 +214,7 @@ impl StorageService {
                 "name": name,
                 "namespace": namespace,
                 "labels": {
-                    "managed-by": "kubevm-studio"
+                    "managed-by": "ragnarok"
                 }
             },
             "spec": {

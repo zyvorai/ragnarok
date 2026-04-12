@@ -1,4 +1,4 @@
-use kubevm_studio_backend::config::Config;
+use ragnarok::config::Config;
 use std::env;
 use std::sync::Mutex;
 

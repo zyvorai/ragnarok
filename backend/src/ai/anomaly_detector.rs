@@ -20,6 +20,7 @@ pub struct Anomaly {
 pub enum AnomalyType {
     CpuSpike,
     MemoryLeak,
+    HighMemoryUsage,
     DiskIoBottleneck,
     NetworkAnomaly,
     PerformanceDegradation,
@@ -65,7 +66,12 @@ impl AnomalyDetector {
         } else {
             0.0
         };
-        let disk_iops = (metrics.disk_read_bytes + metrics.disk_write_bytes) as f64 / 1_048_576.0; // MB/s
+        // NOTE: disk/network metrics from Prometheus are typically cumulative counters
+        // (total bytes since VM start). We convert to MB for threshold comparison.
+        // For true rate detection, callers should use Prometheus rate() queries
+        // and pass rate-based metrics. These thresholds are calibrated for the
+        // estimated per-interval delta values returned by the metrics service.
+        let disk_throughput_mb = (metrics.disk_read_bytes + metrics.disk_write_bytes) as f64 / 1_048_576.0;
         let net_mbps = (metrics.network_rx_bytes + metrics.network_tx_bytes) as f64 / 1_048_576.0;
 
         if let Some(a) = self.detect_cpu_anomaly(vm_name, cpu) {
@@ -74,7 +80,7 @@ impl AnomalyDetector {
         if let Some(a) = self.detect_memory_anomaly(vm_name, mem_pct) {
             anomalies.push(a);
         }
-        if let Some(a) = self.detect_disk_anomaly(vm_name, disk_iops) {
+        if let Some(a) = self.detect_disk_anomaly(vm_name, disk_throughput_mb) {
             anomalies.push(a);
         }
         if let Some(a) = self.detect_network_anomaly(vm_name, net_mbps) {
@@ -125,7 +131,7 @@ impl AnomalyDetector {
         if current > 85.0 {
             Some(Anomaly {
                 vm_name: vm_name.to_string(),
-                anomaly_type: AnomalyType::MemoryLeak,
+                anomaly_type: AnomalyType::HighMemoryUsage,
                 severity: if current > 95.0 {
                     Severity::Critical
                 } else {
@@ -181,7 +187,7 @@ impl AnomalyDetector {
             Some(Anomaly {
                 vm_name: vm_name.to_string(),
                 anomaly_type: AnomalyType::NetworkAnomaly,
-                severity: Severity::Info,
+                severity: Severity::Warning,
                 detected_at: chrono::Utc::now(),
                 description: format!(
                     "Unusual network traffic: {current_mbps:.1} Mbps (normal ~{normal:.1} Mbps)"

@@ -37,14 +37,14 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy binary from builder
-COPY --from=builder /app/target/release/kubevm-studio-backend /app/kubevm-studio-backend
+COPY --from=builder /app/target/release/ragnarok-backend /app/ragnarok-backend
 
 # Create non-root user
-RUN useradd -m -u 1000 kubevm && \
-    chown -R kubevm:kubevm /app
+RUN useradd -m -u 1000 ragnarok && \
+    chown -R ragnarok:ragnarok /app
 
-USER kubevm
+USER ragnarok
 
 EXPOSE 8080
 
-CMD ["/app/kubevm-studio-backend"]
+CMD ["/app/ragnarok-backend"]

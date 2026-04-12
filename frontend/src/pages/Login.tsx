@@ -24,14 +24,16 @@ export default function Login() {
       const data = await login(username, password);
       authLogin(data.token, data.refresh_token, data.user);
       const state = location.state as unknown;
-      const from =
+      const rawFrom =
         state != null &&
         typeof state === "object" &&
         "from" in state &&
         typeof (state as { from: unknown }).from === "string"
           ? (state as { from: string }).from
           : "/";
-      navigate(from, { replace: true });
+      // Prevent open redirect - ensure path is relative and same-origin
+      const safePath = rawFrom.startsWith('/') && !rawFrom.startsWith('//') ? rawFrom : '/';
+      navigate(safePath, { replace: true });
     } catch {
       setError("Invalid username or password");
     } finally {
@@ -52,8 +54,8 @@ export default function Login() {
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-400 to-primary-700 flex items-center justify-center mb-4 shadow-2xl shadow-primary-500/30 ring-1 ring-primary-400/20">
             <Server className="h-8 w-8 text-white" />
           </div>
-          <h1 className="text-2xl font-bold text-gradient tracking-tight">KubeVM Studio</h1>
-          <p className="text-sm text-slate-500 mt-1">KubeVirt VM Management</p>
+          <h1 className="text-2xl font-bold text-gradient tracking-tight">Ragnarok</h1>
+          <p className="text-sm text-slate-500 mt-1">Enterprise VM Management</p>
         </div>
 
         {/* Card */}

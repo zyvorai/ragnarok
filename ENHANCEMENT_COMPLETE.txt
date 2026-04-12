@@ -1,6 +1,6 @@
 ╔══════════════════════════════════════════════════════════════════════════╗
 ║                                                                          ║
-║          🎉 KUBEVM STUDIO - MAJOR ENHANCEMENTS COMPLETE! 🎉             ║
+║          🎉 RAGNAROK - MAJOR ENHANCEMENTS COMPLETE! 🎉             ║
 ║                                                                          ║
 ║                     Version 0.1.0 → 0.1.1 (Enhanced)                    ║
 ║                                                                          ║
@@ -67,9 +67,9 @@
 ☸️ INFRASTRUCTURE ENHANCEMENTS:
 
    ✅ Helm Chart (Production-Ready!)
-      • charts/kubevm-studio/Chart.yaml
-      • charts/kubevm-studio/values.yaml
-      • charts/kubevm-studio/templates/
+      • charts/ragnarok/Chart.yaml
+      • charts/ragnarok/values.yaml
+      • charts/ragnarok/templates/
       • Auto-scaling, security, HA configuration
 
    ✅ Monitoring Stack
@@ -151,8 +151,8 @@
 📦 DEPLOYMENT OPTIONS:
 
    Option 1: Helm (Recommended)
-   $ helm install kubevm-studio ./charts/kubevm-studio \
-       --namespace kubevm-studio --create-namespace
+   $ helm install ragnarok ./charts/ragnarok \
+       --namespace ragnarok --create-namespace
 
    Option 2: Kubernetes Manifests
    $ ./scripts/deploy.sh prod
@@ -229,10 +229,10 @@
 🎯 NEXT STEPS:
 
    1. Deploy to your Kubernetes cluster:
-      $ helm install kubevm-studio ./charts/kubevm-studio
+      $ helm install ragnarok ./charts/ragnarok
 
    2. Access the UI:
-      $ kubectl port-forward -n kubevm-studio svc/kubevm-frontend 3000:80
+      $ kubectl port-forward -n ragnarok svc/ragnarok-frontend 3000:80
       $ open http://localhost:3000
 
    3. Create your first VM using the wizard!

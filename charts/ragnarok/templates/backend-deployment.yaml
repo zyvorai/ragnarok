@@ -2,9 +2,9 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "kubevm-studio.fullname" . }}-backend
+  name: {{ include "ragnarok.fullname" . }}-backend
   labels:
-    {{- include "kubevm-studio.labels" . | nindent 4 }}
+    {{- include "ragnarok.labels" . | nindent 4 }}
     app.kubernetes.io/component: backend
 spec:
   {{- if not .Values.backend.autoscaling.enabled }}
@@ -12,15 +12,15 @@ spec:
   {{- end }}
   selector:
     matchLabels:
-      {{- include "kubevm-studio.selectorLabels" . | nindent 6 }}
+      {{- include "ragnarok.selectorLabels" . | nindent 6 }}
       app.kubernetes.io/component: backend
   template:
     metadata:
       labels:
-        {{- include "kubevm-studio.selectorLabels" . | nindent 8 }}
+        {{- include "ragnarok.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: backend
     spec:
-      serviceAccountName: {{ include "kubevm-studio.serviceAccountName" . }}
+      serviceAccountName: {{ include "ragnarok.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.security.podSecurityContext | nindent 8 }}
       containers:
@@ -42,12 +42,12 @@ spec:
         - name: DATABASE_URL
           valueFrom:
             secretKeyRef:
-              name: {{ include "kubevm-studio.fullname" . }}
+              name: {{ include "ragnarok.fullname" . }}
               key: database-url
         - name: JWT_SECRET
           valueFrom:
             secretKeyRef:
-              name: {{ include "kubevm-studio.fullname" . }}
+              name: {{ include "ragnarok.fullname" . }}
               key: jwt-secret
         livenessProbe:
           httpGet:

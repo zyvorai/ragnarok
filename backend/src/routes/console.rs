@@ -74,11 +74,17 @@ async fn handle_console_socket(
     }
 
     // Build the KubeVirt subresource WebSocket URL
-    let url = crate::services::console_service::ConsoleService::get_subresource_url(
+    let url = match crate::services::console_service::ConsoleService::get_subresource_url(
         &namespace,
         &vm_name,
         &console_type,
-    );
+    ) {
+        Ok(u) => u,
+        Err(e) => {
+            send_error_and_close(client_socket, &format!("Invalid parameters: {e}")).await;
+            return;
+        }
+    };
 
     info!("Connecting to KubeVirt console: {url}");
 

@@ -284,7 +284,7 @@ impl SecurityService {
                 severity: "info".to_string(),
                 title: "Missing managed-by label".to_string(),
                 description: "The VM does not have a 'managed-by' label. This makes it harder to track ownership and management tooling.".to_string(),
-                remediation: "Add a 'managed-by' label to the VM metadata (e.g., managed-by: kubevm-studio).".to_string(),
+                remediation: "Add a 'managed-by' label to the VM metadata (e.g., managed-by: ragnarok).".to_string(),
             });
         }
     }
@@ -303,17 +303,14 @@ impl SecurityService {
     fn json_contains_key(value: &serde_json::Value, key: &str) -> bool {
         match value {
             serde_json::Value::Object(map) => {
-                if map.contains_key(key) {
-                    return true;
-                }
-                map.values().any(|v| Self::json_contains_key(v, key))
+                map.keys().any(|k| k.to_lowercase().contains(key))
+                    || map.values().any(|v| Self::json_contains_key(v, key))
             }
-            serde_json::Value::Array(arr) => {
-                arr.iter().any(|v| Self::json_contains_key(v, key))
-            }
-            // Also check if it's a string that contains userData with password
+            serde_json::Value::Array(arr) => arr.iter().any(|v| Self::json_contains_key(v, key)),
             serde_json::Value::String(s) => {
-                s.contains("password")
+                // Check for YAML-style keys (e.g., "password:" or "password =")
+                let lower = s.to_lowercase();
+                lower.contains(&format!("{}:", key)) || lower.contains(&format!("{} :", key))
             }
             _ => false,
         }

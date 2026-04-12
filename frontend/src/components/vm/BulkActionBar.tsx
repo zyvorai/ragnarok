@@ -10,11 +10,14 @@ interface BulkActionBarProps {
 
 export default function BulkActionBar({
   selectedCount,
-  selectedIds: _selectedIds,
+  selectedIds,
   onAction,
   onClear,
   loading,
 }: BulkActionBarProps) {
+  // selectedIds available for future use (e.g., passing to onAction)
+  void selectedIds;
+
   return (
     <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-surface-100 border border-primary-700/30 rounded-xl shadow-2xl shadow-black/50">
       <span className="text-sm text-white font-medium">{selectedCount} selected</span>

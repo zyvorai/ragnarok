@@ -1,4 +1,4 @@
-# 🎉 KubeVM Studio Backend v1.0.0 - Release Notes
+# 🎉 Ragnarok Backend v1.0.0 - Release Notes
 
 ## Release Information
 
@@ -11,7 +11,7 @@
 
 ## 🌟 Highlights
 
-This is the **first production-ready release** of KubeVM Studio Backend - a complete, enterprise-grade REST API for managing KubeVirt virtual machines on Kubernetes, built entirely in Rust.
+This is the **first production-ready release** of Ragnarok Backend - a complete, enterprise-grade REST API for managing KubeVirt virtual machines on Kubernetes, built entirely in Rust.
 
 ### What Makes This Release Special
 
@@ -347,7 +347,7 @@ AppState (Shared State)
 ```bash
 # Build and run
 cargo build --release
-./target/release/kubevm-studio-backend
+./target/release/ragnarok-backend
 
 # Test
 curl http://localhost:8080/health
@@ -373,7 +373,7 @@ curl http://localhost:8080/health
 ./scripts/deploy-k8s.sh
 
 # Access service
-kubectl -n kubevm-studio port-forward svc/kubevm-studio-backend 8080:8080
+kubectl -n ragnarok port-forward svc/ragnarok-backend 8080:8080
 
 # Test
 curl http://localhost:8080/health
@@ -558,7 +558,7 @@ Apache License 2.0 - See LICENSE file for details.
 
 <div align="center">
 
-**🎉 Thank you for using KubeVM Studio Backend v1.0.0! 🎉**
+**🎉 Thank you for using Ragnarok Backend v1.0.0! 🎉**
 
 **Built with Rust • Powered by KubeVirt • Ready for Production**
 

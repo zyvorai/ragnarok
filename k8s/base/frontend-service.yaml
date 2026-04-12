@@ -1,10 +1,10 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: kubevm-frontend
-  namespace: kubevm-studio
+  name: ragnarok-frontend
+  namespace: ragnarok
   labels:
-    app: kubevm-frontend
+    app: ragnarok-frontend
 spec:
   type: NodePort
   ports:
@@ -14,4 +14,4 @@ spec:
     protocol: TCP
     name: http
   selector:
-    app: kubevm-frontend
+    app: ragnarok-frontend

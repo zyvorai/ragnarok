@@ -32,13 +32,15 @@ impl ConsoleService {
         namespace: &str,
         vm_name: &str,
         console_type: &ConsoleType,
-    ) -> String {
+    ) -> Result<String> {
+        crate::routes::validate_k8s_name(namespace, "Namespace")?;
+        crate::routes::validate_k8s_name(vm_name, "VM name")?;
         let subresource = match console_type {
             ConsoleType::Serial => "console",
             ConsoleType::Vnc => "vnc",
         };
-        format!(
+        Ok(format!(
             "/apis/subresources.kubevirt.io/v1/namespaces/{namespace}/virtualmachineinstances/{vm_name}/{subresource}"
-        )
+        ))
     }
 }

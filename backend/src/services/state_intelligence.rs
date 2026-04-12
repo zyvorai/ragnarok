@@ -251,6 +251,9 @@ impl StateIntelligenceService {
         let mut result = AnalysisResult::default();
 
         let api: Api<Pod> = Api::namespaced(self.client.clone(), namespace);
+        if crate::routes::validate_selector_value(vm_name, "VM name").is_err() {
+            return result;
+        }
         let lp = ListParams::default()
             .labels(&format!("kubevirt.io/domain={}", vm_name));
 
@@ -407,6 +410,10 @@ impl StateIntelligenceService {
     async fn analyze_node(&self, namespace: &str, vm_name: &str) -> AnalysisResult {
         let mut result = AnalysisResult::default();
 
+        if crate::routes::validate_selector_value(vm_name, "VM name").is_err() {
+            return result;
+        }
+
         // First find the pod to get the node name
         let pod_api: Api<Pod> = Api::namespaced(self.client.clone(), namespace);
         let lp = ListParams::default()
@@ -500,13 +507,24 @@ impl StateIntelligenceService {
 
 // Internal helper types
 
-#[derive(Default)]
 struct AnalysisResult {
     factors: Vec<ContributingFactor>,
     primary_reason: Option<String>,
     severity: String,
     severity_level: u8,
     reason_code: String,
+}
+
+impl Default for AnalysisResult {
+    fn default() -> Self {
+        Self {
+            factors: Vec::new(),
+            primary_reason: None,
+            severity: "info".to_string(),
+            severity_level: 0,
+            reason_code: String::new(),
+        }
+    }
 }
 
 fn severity_level(s: &str) -> u8 {

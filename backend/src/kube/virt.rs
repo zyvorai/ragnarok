@@ -4,6 +4,21 @@ use kube::api::{DeleteParams, ListParams, PostParams};
 use kube::{Api, Client};
 use serde::{Deserialize, Serialize};
 
+fn validate_k8s_name(name: &str, field: &str) -> std::result::Result<(), crate::error::AppError> {
+    use std::sync::OnceLock;
+    static RE: OnceLock<regex::Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| {
+        regex::Regex::new(r"^[a-z0-9]([a-z0-9\-]{0,61}[a-z0-9])?$").unwrap()
+    });
+    if !re.is_match(name) {
+        return Err(crate::error::AppError::ValidationError(format!(
+            "{} '{}' must be lowercase alphanumeric with hyphens, 1-63 chars",
+            field, name
+        )));
+    }
+    Ok(())
+}
+
 /// KubeVirt VirtualMachine CRD representation
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -420,8 +435,28 @@ pub async fn create_snapshot(
     Ok(created)
 }
 
+/// Restart a VirtualMachine via KubeVirt subresource API (atomic restart)
+pub async fn restart_vm(client: Client, namespace: &str, name: &str) -> Result<()> {
+    validate_k8s_name(namespace, "Namespace")?;
+    validate_k8s_name(name, "VM name")?;
+    let url = format!(
+        "/apis/subresources.kubevirt.io/v1/namespaces/{}/virtualmachines/{}/restart",
+        namespace, name
+    );
+    let request = http::Request::put(&url)
+        .body("{}".as_bytes().to_vec())
+        .map_err(|e| anyhow::anyhow!("Failed to build restart request: {}", e))?;
+    client
+        .request_text(request)
+        .await
+        .map_err(|e| anyhow::anyhow!("Failed to restart VM: {}", e))?;
+    Ok(())
+}
+
 /// Pause a running VirtualMachineInstance via KubeVirt subresource API
 pub async fn pause_vm(client: Client, namespace: &str, name: &str) -> Result<()> {
+    validate_k8s_name(namespace, "Namespace")?;
+    validate_k8s_name(name, "VM name")?;
     let url = format!(
         "/apis/subresources.kubevirt.io/v1/namespaces/{}/virtualmachineinstances/{}/pause",
         namespace, name
@@ -438,6 +473,8 @@ pub async fn pause_vm(client: Client, namespace: &str, name: &str) -> Result<()>
 
 /// Unpause a paused VirtualMachineInstance via KubeVirt subresource API
 pub async fn unpause_vm(client: Client, namespace: &str, name: &str) -> Result<()> {
+    validate_k8s_name(namespace, "Namespace")?;
+    validate_k8s_name(name, "VM name")?;
     let url = format!(
         "/apis/subresources.kubevirt.io/v1/namespaces/{}/virtualmachineinstances/{}/unpause",
         namespace, name

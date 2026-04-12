@@ -36,17 +36,20 @@ impl PredictiveScaler {
         }
     }
 
-    /// Predict future resource needs using real metrics
+    /// Predict future resource needs using real metrics.
+    /// `current_cpu` and `current_memory_gi` are the VM's actual allocated resources.
     pub async fn predict_scaling_needs(
         &self,
         vm_name: &str,
+        current_cpu: u32,
+        current_memory_gi: f64,
         metrics_service: &MetricsService,
     ) -> Result<ScalingPrediction> {
         info!("AI predicting scaling needs for VM: {vm_name}");
 
         let metrics = metrics_service.get_vm_metrics(vm_name).await.ok();
 
-        let (current_cpu, mem_pct) = if let Some(m) = &metrics {
+        let (cpu_usage, mem_pct) = if let Some(m) = &metrics {
             let mp = if m.memory_total_bytes > 0 {
                 (m.memory_usage_bytes as f64 / m.memory_total_bytes as f64) * 100.0
             } else {
@@ -58,11 +61,11 @@ impl PredictiveScaler {
         };
 
         // Simple trend prediction based on current usage
-        let predicted_cpu = self.predict_trend(current_cpu);
+        let predicted_cpu = self.predict_trend(cpu_usage);
         let predicted_memory = self.predict_trend(mem_pct);
         let current = ResourceAllocation {
-            cpu_cores: 2,
-            memory_gi: 4.0,
+            cpu_cores: current_cpu,
+            memory_gi: current_memory_gi,
         };
 
         let recommended =
@@ -127,19 +130,21 @@ impl PredictiveScaler {
     }
 
     /// Get scaling plan for all VMs in the cluster (parallelized)
+    /// Generate scaling predictions for multiple VMs.
+    /// Each tuple is (vm_name, current_cpu, current_memory_gi).
     pub async fn get_cluster_scaling_plan(
         &self,
-        vm_names: &[String],
+        vms: &[(String, u32, f64)],
         metrics_service: &MetricsService,
     ) -> Result<Vec<ScalingPrediction>> {
         info!(
             "Generating cluster-wide scaling plan for {} VMs",
-            vm_names.len()
+            vms.len()
         );
 
-        let futures: Vec<_> = vm_names
+        let futures: Vec<_> = vms
             .iter()
-            .map(|name| self.predict_scaling_needs(name, metrics_service))
+            .map(|(name, cpu, mem)| self.predict_scaling_needs(name, *cpu, *mem, metrics_service))
             .collect();
 
         let results = futures_util::future::join_all(futures).await;

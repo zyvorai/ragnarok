@@ -66,7 +66,7 @@ impl Config {
             .unwrap_or_else(|_| "8080".to_string())
             .parse()?;
         let kube_config_path = env::var("KUBE_CONFIG_PATH").ok();
-        let log_level = env::var("KUBEVM_LOG_LEVEL")
+        let log_level = env::var("RAGNAROK_LOG_LEVEL")
             .or_else(|_| env::var("RUST_LOG"))
             .unwrap_or_else(|_| "info".to_string());
         let prometheus_url = env::var("PROMETHEUS_URL")
@@ -75,10 +75,13 @@ impl Config {
             .unwrap_or_else(|_| "3600".to_string())
             .parse()
             .unwrap_or(3600);
+        if token_expiry < 60 || token_expiry > 86400 {
+            anyhow::bail!("TOKEN_EXPIRY must be between 60 and 86400 seconds, got {}", token_expiry);
+        }
         let default_namespace =
             env::var("DEFAULT_NAMESPACE").unwrap_or_else(|_| "default".to_string());
         let database_url = if environment == "development" {
-            env::var("DATABASE_URL").unwrap_or_else(|_| "postgres://localhost/kubevm".to_string())
+            env::var("DATABASE_URL").unwrap_or_else(|_| "postgres://localhost/ragnarok".to_string())
         } else {
             env::var("DATABASE_URL").map_err(|_| {
                 anyhow::anyhow!(

@@ -12,15 +12,27 @@ interface ToastState {
   removeToast: (id: string) => void;
 }
 
+const MAX_TOASTS = 5;
 const toastTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
 export const useToastStore = create<ToastState>((set) => ({
   toasts: [],
   addToast: (message, type = "info") => {
     const id = crypto.randomUUID();
-    set((state) => ({
-      toasts: [...state.toasts, { id, message, type }],
-    }));
+    set((state) => {
+      let toasts = [...state.toasts, { id, message, type }];
+      // Remove oldest toasts if we exceed the maximum
+      while (toasts.length > MAX_TOASTS) {
+        const oldest = toasts[0];
+        const timer = toastTimers.get(oldest.id);
+        if (timer) {
+          clearTimeout(timer);
+          toastTimers.delete(oldest.id);
+        }
+        toasts = toasts.slice(1);
+      }
+      return { toasts };
+    });
     const timer = setTimeout(() => {
       toastTimers.delete(id);
       set((state) => ({

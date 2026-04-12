@@ -1,20 +1,20 @@
 #!/bin/bash
-# KubeVM Studio - One-Shot Installation, Deployment, Removal & Demo Script
+# Ragnarok - One-Shot Installation, Deployment, Removal & Demo Script
 # Usage:
-#   ./scripts/kubevm.sh install     - Build images + deploy to k3d/k3s
-#   ./scripts/kubevm.sh deploy      - Deploy manifests only (images already built)
-#   ./scripts/kubevm.sh remove      - Remove all resources from cluster
-#   ./scripts/kubevm.sh demo        - Full demo: install + create sample VM + show status
-#   ./scripts/kubevm.sh status      - Show deployment status
-#   ./scripts/kubevm.sh test        - Run API smoke tests
-#   ./scripts/kubevm.sh port-forward - Port-forward frontend (3000) and backend (8080)
-#   ./scripts/kubevm.sh logs        - Tail logs from all pods
+#   ./scripts/ragnarok.sh install     - Build images + deploy to k3d/k3s
+#   ./scripts/ragnarok.sh deploy      - Deploy manifests only (images already built)
+#   ./scripts/ragnarok.sh remove      - Remove all resources from cluster
+#   ./scripts/ragnarok.sh demo        - Full demo: install + create sample VM + show status
+#   ./scripts/ragnarok.sh status      - Show deployment status
+#   ./scripts/ragnarok.sh test        - Run API smoke tests
+#   ./scripts/ragnarok.sh port-forward - Port-forward frontend (3000) and backend (8080)
+#   ./scripts/ragnarok.sh logs        - Tail logs from all pods
 
 set -euo pipefail
 
-NAMESPACE="kubevm-studio"
-BACKEND_IMAGE="kubevm-studio-backend:0.2.0"
-FRONTEND_IMAGE="kubevm-studio-frontend:0.2.0"
+NAMESPACE="ragnarok"
+BACKEND_IMAGE="ragnarok-backend:0.2.0"
+FRONTEND_IMAGE="ragnarok-frontend:0.2.0"
 ADMIN_PASS="${ADMIN_PASS:-$(openssl rand -base64 12)}"
 K3D_CLUSTER="${K3D_CLUSTER:-}"
 
@@ -57,22 +57,22 @@ build_images() {
     info "Building container images with $CTR_CMD..."
 
     # Backend: use pre-built binary if available, otherwise full Dockerfile build
-    if [ -f ./backend/target/release/kubevm-studio-backend ]; then
+    if [ -f ./backend/target/release/ragnarok-backend ]; then
         info "Using pre-built backend binary"
-        mkdir -p /tmp/kubevm-build-backend
-        cp ./backend/target/release/kubevm-studio-backend /tmp/kubevm-build-backend/
-        cat > /tmp/kubevm-build-backend/Dockerfile << 'EOF'
+        mkdir -p /tmp/ragnarok-build-backend
+        cp ./backend/target/release/ragnarok-backend /tmp/ragnarok-build-backend/
+        cat > /tmp/ragnarok-build-backend/Dockerfile << 'EOF'
 FROM debian:bookworm-slim
 WORKDIR /app
 RUN apt-get update && apt-get install -y ca-certificates libssl3 && rm -rf /var/lib/apt/lists/*
-COPY kubevm-studio-backend /app/kubevm-studio-backend
-RUN chmod +x /app/kubevm-studio-backend && useradd -m -u 1000 kubevm && chown -R kubevm:kubevm /app
-USER kubevm
+COPY ragnarok-backend /app/ragnarok-backend
+RUN chmod +x /app/ragnarok-backend && useradd -m -u 1000 ragnarok && chown -R ragnarok:ragnarok /app
+USER ragnarok
 EXPOSE 8080
-CMD ["/app/kubevm-studio-backend"]
+CMD ["/app/ragnarok-backend"]
 EOF
-        $CTR_CMD build --net=host -t "$BACKEND_IMAGE" /tmp/kubevm-build-backend/ 2>&1 | tail -3
-        rm -rf /tmp/kubevm-build-backend
+        $CTR_CMD build --net=host -t "$BACKEND_IMAGE" /tmp/ragnarok-build-backend/ 2>&1 | tail -3
+        rm -rf /tmp/ragnarok-build-backend
     else
         $CTR_CMD build --net=host -t "$BACKEND_IMAGE" ./backend 2>&1 | tail -3
     fi
@@ -107,13 +107,13 @@ import_images() {
     elif command -v crictl &>/dev/null; then
         # CRI-O or other CRI runtime
         info "Loading images via CRI..."
-        $CTR_CMD save "$BACKEND_IMAGE" > /tmp/_kubevm_backend.tar
-        $CTR_CMD save "$FRONTEND_IMAGE" > /tmp/_kubevm_frontend.tar
+        $CTR_CMD save "$BACKEND_IMAGE" > /tmp/_ragnarok_backend.tar
+        $CTR_CMD save "$FRONTEND_IMAGE" > /tmp/_ragnarok_frontend.tar
         crictl rmi "$BACKEND_IMAGE" 2>/dev/null || true
         crictl rmi "$FRONTEND_IMAGE" 2>/dev/null || true
-        ctr -n k8s.io images import /tmp/_kubevm_backend.tar
-        ctr -n k8s.io images import /tmp/_kubevm_frontend.tar
-        rm -f /tmp/_kubevm_backend.tar /tmp/_kubevm_frontend.tar
+        ctr -n k8s.io images import /tmp/_ragnarok_backend.tar
+        ctr -n k8s.io images import /tmp/_ragnarok_frontend.tar
+        rm -f /tmp/_ragnarok_backend.tar /tmp/_ragnarok_frontend.tar
         ok "Images imported via CRI"
     elif [ "$CTR_CMD" = "docker" ] && docker info 2>/dev/null | grep -q "Kubernetes"; then
         # Docker Desktop with K8s — images are already available
@@ -132,7 +132,7 @@ create_namespace() {
 }
 
 create_secrets() {
-    if kubectl get secret kubevm-secrets -n "$NAMESPACE" &>/dev/null; then
+    if kubectl get secret ragnarok-secrets -n "$NAMESPACE" &>/dev/null; then
         info "Secrets already exist, skipping creation"
         return
     fi
@@ -151,10 +151,10 @@ create_secrets() {
         admin_hash=$(python3 -c "import bcrypt; print(bcrypt.hashpw(b'$ADMIN_PASS', bcrypt.gensalt(12)).decode())")
     fi
 
-    kubectl create secret generic kubevm-secrets \
+    kubectl create secret generic ragnarok-secrets \
         --from-literal=jwt-secret="$jwt_secret" \
         --from-literal=admin-password-hash="$admin_hash" \
-        --from-literal=database-url="postgres://localhost/kubevm" \
+        --from-literal=database-url="postgres://localhost/ragnarok" \
         -n "$NAMESPACE"
     ok "Secrets created (admin password: $ADMIN_PASS)"
 }
@@ -172,14 +172,14 @@ deploy_manifests() {
 wait_for_pods() {
     info "Waiting for pods to be ready..."
     kubectl wait --for=condition=available --timeout=120s \
-        deployment/kubevm-backend deployment/kubevm-frontend \
+        deployment/ragnarok-backend deployment/ragnarok-frontend \
         -n "$NAMESPACE" 2>&1 || warn "Some deployments not ready yet"
     ok "Pods ready"
 }
 
 show_status() {
     echo ""
-    echo -e "${BLUE}=== KubeVM Studio Status ===${NC}"
+    echo -e "${BLUE}=== Ragnarok Status ===${NC}"
     echo ""
     kubectl get pods -n "$NAMESPACE" -o wide
     echo ""
@@ -188,7 +188,7 @@ show_status() {
 
     # Quick health check
     local pod
-    pod=$(kubectl get pod -n "$NAMESPACE" -l app=kubevm-backend -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+    pod=$(kubectl get pod -n "$NAMESPACE" -l app=ragnarok-backend -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
     if [ -n "$pod" ]; then
         local health
         health=$(kubectl exec -n "$NAMESPACE" "$pod" -- wget -qO- http://localhost:8080/health 2>/dev/null || echo '{"status":"unknown"}')
@@ -232,18 +232,18 @@ do_deploy() {
 }
 
 do_remove() {
-    info "Removing KubeVM Studio from cluster..."
+    info "Removing Ragnarok from cluster..."
     kubectl delete namespace "$NAMESPACE" --ignore-not-found=true
     # Clean up cluster-scoped resources if any remain from older versions
-    kubectl delete clusterrole kubevm-studio --ignore-not-found=true 2>/dev/null || true
-    kubectl delete clusterrolebinding kubevm-studio --ignore-not-found=true 2>/dev/null || true
-    ok "KubeVM Studio removed"
+    kubectl delete clusterrole ragnarok --ignore-not-found=true 2>/dev/null || true
+    kubectl delete clusterrolebinding ragnarok --ignore-not-found=true 2>/dev/null || true
+    ok "Ragnarok removed"
 }
 
 do_demo() {
     echo -e "${BLUE}"
     echo "  ╔══════════════════════════════════════╗"
-    echo "  ║     KubeVM Studio - Live Demo        ║"
+    echo "  ║     Ragnarok - Live Demo        ║"
     echo "  ╚══════════════════════════════════════╝"
     echo -e "${NC}"
 
@@ -253,7 +253,7 @@ do_demo() {
     echo ""
 
     # Port-forward in background
-    kubectl port-forward -n "$NAMESPACE" svc/kubevm-backend 18080:8080 &>/dev/null &
+    kubectl port-forward -n "$NAMESPACE" svc/ragnarok-backend 18080:8080 &>/dev/null &
     local pf_pid=$!
     sleep 3
 
@@ -329,18 +329,18 @@ do_demo() {
     echo "  ╚══════════════════════════════════════╝"
     echo -e "${NC}"
     echo "Next steps:"
-    echo "  1. kubectl port-forward -n $NAMESPACE svc/kubevm-frontend 3000:80"
+    echo "  1. kubectl port-forward -n $NAMESPACE svc/ragnarok-frontend 3000:80"
     echo "  2. Open http://localhost:3000"
     echo "  3. Login: admin / $ADMIN_PASS"
     echo ""
-    echo "To remove: ./scripts/kubevm.sh remove"
+    echo "To remove: ./scripts/ragnarok.sh remove"
 }
 
 do_test() {
     check_prerequisites
     info "Running API smoke tests..."
 
-    kubectl port-forward -n "$NAMESPACE" svc/kubevm-backend 18080:8080 &>/dev/null &
+    kubectl port-forward -n "$NAMESPACE" svc/ragnarok-backend 18080:8080 &>/dev/null &
     local pf_pid=$!
     sleep 3
 
@@ -361,10 +361,10 @@ do_test() {
 
     # Login
     local login_code token
-    login_code=$(curl -s -o /tmp/kubevm-login.json -w '%{http_code}' -X POST http://localhost:18080/api/v1/auth/login \
+    login_code=$(curl -s -o /tmp/ragnarok-login.json -w '%{http_code}' -X POST http://localhost:18080/api/v1/auth/login \
         -H "Content-Type: application/json" -d "{\"username\":\"admin\",\"password\":\"$ADMIN_PASS\"}")
     test_endpoint "POST /auth/login" "$login_code"
-    token=$(python3 -c "import json; print(json.load(open('/tmp/kubevm-login.json'))['token'])" 2>/dev/null || true)
+    token=$(python3 -c "import json; print(json.load(open('/tmp/ragnarok-login.json'))['token'])" 2>/dev/null || true)
 
     if [ -n "$token" ]; then
         local auth="-H Authorization:\ Bearer\ $token"
@@ -392,7 +392,7 @@ do_test() {
     fi
 
     kill $pf_pid 2>/dev/null || true
-    rm -f /tmp/kubevm-login.json
+    rm -f /tmp/ragnarok-login.json
 
     echo ""
     echo -e "Results: ${GREEN}$pass passed${NC}, ${RED}$fail failed${NC}"
@@ -405,13 +405,13 @@ do_port_forward() {
     echo "  Backend:  http://localhost:8080"
     echo "  Press Ctrl+C to stop"
     echo ""
-    kubectl port-forward -n "$NAMESPACE" svc/kubevm-backend 8080:8080 &
-    kubectl port-forward -n "$NAMESPACE" svc/kubevm-frontend 3000:80
+    kubectl port-forward -n "$NAMESPACE" svc/ragnarok-backend 8080:8080 &
+    kubectl port-forward -n "$NAMESPACE" svc/ragnarok-frontend 3000:80
 }
 
 do_logs() {
     info "Tailing logs from all pods..."
-    kubectl logs -n "$NAMESPACE" -l 'app in (kubevm-backend, kubevm-frontend)' --all-containers -f --tail=50
+    kubectl logs -n "$NAMESPACE" -l 'app in (ragnarok-backend, ragnarok-frontend)' --all-containers -f --tail=50
 }
 
 # Main
@@ -425,7 +425,7 @@ case "${1:-help}" in
     port-forward) do_port_forward ;;
     logs)         do_logs ;;
     *)
-        echo "KubeVM Studio - Management Script"
+        echo "Ragnarok - Management Script"
         echo ""
         echo "Usage: $0 <command>"
         echo ""

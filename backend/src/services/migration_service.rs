@@ -111,6 +111,12 @@ impl MigrationService {
     /// Try to enrich migration detail with Prometheus metrics.
     /// Falls back to timestamp-based estimation if Prometheus is unavailable.
     async fn enrich_with_metrics(&self, detail: &mut MigrationDetail) {
+        // Validate VMI name before using in PromQL queries
+        if crate::services::metrics_service::MetricsService::validate_promql_label(&detail.vmi_name).is_err() {
+            tracing::warn!("Skipping Prometheus enrichment: invalid VMI name '{}'", detail.vmi_name);
+            return;
+        }
+
         // Build a reqwest client for Prometheus queries
         let prometheus_url =
             std::env::var("PROMETHEUS_URL").unwrap_or_else(|_| "http://localhost:9090".to_string());

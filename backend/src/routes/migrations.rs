@@ -38,6 +38,7 @@ pub async fn get_migration(
     State(state): State<AppState>,
     Path(name): Path<String>,
 ) -> Result<Json<MigrationDetail>, AppError> {
+    crate::routes::validate_k8s_name(&name, "Migration name")?;
     let detail = state
         .migration_service
         .get_migration_status(&state.config.default_namespace, &name)
@@ -50,6 +51,7 @@ pub async fn cancel_migration(
     State(state): State<AppState>,
     Path(name): Path<String>,
 ) -> Result<Json<serde_json::Value>, AppError> {
+    crate::routes::validate_k8s_name(&name, "Migration name")?;
     state
         .migration_service
         .cancel_migration(&state.config.default_namespace, &name)

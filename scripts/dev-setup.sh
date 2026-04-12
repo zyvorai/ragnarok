@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-echo "🔧 Setting up KubeVM Studio development environment..."
+echo "🔧 Setting up Ragnarok development environment..."
 
 # Check prerequisites
 command -v docker >/dev/null 2>&1 || { echo "❌ Docker is required but not installed."; exit 1; }
@@ -61,7 +61,7 @@ echo ""
 echo "🚀 Next steps:"
 echo "   1. Configure credentials in .env:"
 echo "      export JWT_SECRET=\$(openssl rand -base64 32)"
-echo "      export KUBEVM_ADMIN_PASSWORD_HASH=\$(htpasswd -nbBC 12 '' 'your-password' | cut -d: -f2)"
+echo "      export RAGNAROK_ADMIN_PASSWORD_HASH=\$(htpasswd -nbBC 12 '' 'your-password' | cut -d: -f2)"
 echo "   2. Ensure your Kubernetes cluster has KubeVirt installed"
 echo "   3. Run 'docker-compose up' for local development"
 echo "   4. Or run './scripts/deploy.sh dev' to deploy to Kubernetes"

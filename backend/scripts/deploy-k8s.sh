@@ -1,14 +1,14 @@
 #!/bin/bash
-# KubeVM Studio Backend - Kubernetes Deployment Script
+# Ragnarok Backend - Kubernetes Deployment Script
 
 set -e
 
-NAMESPACE="${NAMESPACE:-kubevm-studio}"
-IMAGE="${IMAGE:-kubevm-studio:0.2.0}"
+NAMESPACE="${NAMESPACE:-ragnarok}"
+IMAGE="${IMAGE:-ragnarok:0.2.0}"
 REPLICAS="${REPLICAS:-3}"
 JWT_SECRET="${JWT_SECRET:-}"
 
-echo "☸️  Deploying KubeVM Studio Backend to Kubernetes"
+echo "☸️  Deploying Ragnarok Backend to Kubernetes"
 echo "Namespace: $NAMESPACE"
 echo "Image: $IMAGE"
 echo "Replicas: $REPLICAS"
@@ -40,7 +40,7 @@ fi
 
 # Create deployment manifest
 echo "📝 Creating deployment manifest..."
-cat > /tmp/kubevm-studio-deployment.yaml << EOF
+cat > /tmp/ragnarok-deployment.yaml << EOF
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -50,14 +50,14 @@ metadata:
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: kubevm-studio
+  name: ragnarok
   namespace: $NAMESPACE
 
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: kubevm-studio
+  name: ragnarok
   namespace: $NAMESPACE
 rules:
 - apiGroups: ["kubevirt.io"]
@@ -83,22 +83,22 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: kubevm-studio
+  name: ragnarok
   namespace: $NAMESPACE
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: kubevm-studio
+  name: ragnarok
 subjects:
 - kind: ServiceAccount
-  name: kubevm-studio
+  name: ragnarok
   namespace: $NAMESPACE
 
 ---
 apiVersion: v1
 kind: Secret
 metadata:
-  name: kubevm-studio-secrets
+  name: ragnarok-secrets
   namespace: $NAMESPACE
 type: Opaque
 stringData:
@@ -108,24 +108,24 @@ stringData:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: kubevm-studio-backend
+  name: ragnarok-backend
   namespace: $NAMESPACE
   labels:
-    app: kubevm-studio
+    app: ragnarok
     component: backend
 spec:
   replicas: $REPLICAS
   selector:
     matchLabels:
-      app: kubevm-studio
+      app: ragnarok
       component: backend
   template:
     metadata:
       labels:
-        app: kubevm-studio
+        app: ragnarok
         component: backend
     spec:
-      serviceAccountName: kubevm-studio
+      serviceAccountName: ragnarok
       containers:
       - name: backend
         image: $IMAGE
@@ -142,12 +142,12 @@ spec:
         - name: JWT_SECRET
           valueFrom:
             secretKeyRef:
-              name: kubevm-studio-secrets
+              name: ragnarok-secrets
               key: jwt-secret
         - name: PROMETHEUS_URL
           value: "http://prometheus-operated.monitoring:9090"
         - name: RUST_LOG
-          value: "info,kubevm_studio_backend=debug"
+          value: "info,ragnarok_backend=debug"
         livenessProbe:
           httpGet:
             path: /health
@@ -176,10 +176,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: kubevm-studio-backend
+  name: ragnarok-backend
   namespace: $NAMESPACE
   labels:
-    app: kubevm-studio
+    app: ragnarok
     component: backend
 spec:
   type: ClusterIP
@@ -189,7 +189,7 @@ spec:
     protocol: TCP
     name: http
   selector:
-    app: kubevm-studio
+    app: ragnarok
     component: backend
 EOF
 
@@ -198,11 +198,11 @@ echo ""
 
 # Apply the manifest
 echo "🚀 Applying deployment to cluster..."
-kubectl apply -f /tmp/kubevm-studio-deployment.yaml
+kubectl apply -f /tmp/ragnarok-deployment.yaml
 
 echo ""
 echo "⏳ Waiting for deployment to be ready..."
-kubectl -n "$NAMESPACE" rollout status deployment/kubevm-studio-backend --timeout=300s
+kubectl -n "$NAMESPACE" rollout status deployment/ragnarok-backend --timeout=300s
 
 echo ""
 echo "✅ Deployment successful!"
@@ -210,28 +210,28 @@ echo ""
 
 # Show pod status
 echo "📊 Pod status:"
-kubectl -n "$NAMESPACE" get pods -l app=kubevm-studio
+kubectl -n "$NAMESPACE" get pods -l app=ragnarok
 
 echo ""
 echo "🔍 Service info:"
-kubectl -n "$NAMESPACE" get svc kubevm-studio-backend
+kubectl -n "$NAMESPACE" get svc ragnarok-backend
 
 echo ""
 echo "✅ Deployment complete!"
 echo ""
 echo "📝 Next steps:"
 echo "   1. Port-forward to access locally:"
-echo "      kubectl -n $NAMESPACE port-forward svc/kubevm-studio-backend 8080:8080"
+echo "      kubectl -n $NAMESPACE port-forward svc/ragnarok-backend 8080:8080"
 echo ""
 echo "   2. Test the deployment:"
 echo "      curl http://localhost:8080/health"
 echo ""
 echo "   3. View logs:"
-echo "      kubectl -n $NAMESPACE logs -l app=kubevm-studio --tail=50 -f"
+echo "      kubectl -n $NAMESPACE logs -l app=ragnarok --tail=50 -f"
 echo ""
 echo "   4. Scale the deployment:"
-echo "      kubectl -n $NAMESPACE scale deployment/kubevm-studio-backend --replicas=5"
+echo "      kubectl -n $NAMESPACE scale deployment/ragnarok-backend --replicas=5"
 echo ""
 
 # Clean up temp file
-rm -f /tmp/kubevm-studio-deployment.yaml
+rm -f /tmp/ragnarok-deployment.yaml
