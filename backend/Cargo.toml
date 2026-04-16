@@ -14,7 +14,7 @@ tower-http = { version = "0.6", features = ["fs", "cors", "trace", "compression-
 
 # Async runtime
 tokio = { version = "1", features = ["full"] }
-tokio-tungstenite = "0.26"
+tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
 
 # Kubernetes client
 kube = { version = "0.98", features = ["runtime", "derive", "ws"] }
@@ -30,8 +30,8 @@ jsonwebtoken = "9"
 bcrypt = "0.16"
 uuid = { version = "1", features = ["v4", "serde"] }
 
-# Database (PostgreSQL - for future use)
-sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "migrate"] }
+# Database (SQLite)
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "sqlite", "uuid", "chrono", "migrate"] }
 
 # Observability
 tracing = "0.1"
@@ -52,9 +52,19 @@ http = "1"
 
 # Async utilities
 futures-util = "0.3"
+async-stream = "0.3"
+scopeguard = "1"
 
 # AI features
 regex = "1"
+
+# TLS
+axum-server = { version = "0.7", features = ["tls-rustls"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+rcgen = "0.13"
+
+# Prometheus metrics
+prometheus = { version = "0.13", features = ["process"] }
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }

@@ -7,52 +7,52 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Coral-Terracotta Orange theme (matching VirtCraft / GuestKit)
+        // Metallic Dark Grey theme
         primary: {
-          50: '#fef3f0',
-          100: '#fde4dd',
-          200: '#fcc8b9',
-          300: '#faa48a',
-          400: '#ff9173', // light coral
-          500: '#de7356', // primary brand — Pantone 7416 C inspired
-          600: '#c45e42',
-          700: '#b4553c', // dark terracotta
-          800: '#8f4432',
-          900: '#6e352a',
+          50: '#f0f1f3',
+          100: '#d8dbe1',
+          200: '#b8bec9',
+          300: '#939bab',
+          400: '#7a8494',   // steel blue-grey
+          500: '#5c6577',   // primary brand — metallic slate
+          600: '#4a5264',
+          700: '#3d4455',   // gunmetal
+          800: '#2e3443',
+          900: '#1f2533',
         },
-        // Status colors matching VirtCraft theme
+        // Status colors
         success: {
-          DEFAULT: '#32cd32',
-          light: '#4ade80',
-          dark: '#22a722',
+          DEFAULT: '#4ade80',
+          light: '#6ee7a0',
+          dark: '#22c55e',
         },
         warning: {
-          DEFAULT: '#ffc800',
-          light: '#ffd740',
-          dark: '#e0a800',
+          DEFAULT: '#facc15',
+          light: '#fde047',
+          dark: '#eab308',
         },
         danger: {
-          DEFAULT: '#dc322f',
-          light: '#ef4444',
-          dark: '#b91c1c',
+          DEFAULT: '#ef4444',
+          light: '#f87171',
+          dark: '#dc2626',
         },
         info: {
-          DEFAULT: '#6496ff',
-          light: '#93b4ff',
-          dark: '#4a7ae0',
+          DEFAULT: '#60a5fa',
+          light: '#93c5fd',
+          dark: '#3b82f6',
         },
         // Resource colors
-        cpu: '#32cd32',
-        memory: '#6496ff',
-        disk: '#de7356',
-        network: '#64dcdc',
-        // Surface colors (dark theme)
+        cpu: '#4ade80',
+        memory: '#60a5fa',
+        disk: '#a78bfa',
+        network: '#22d3ee',
+        // Surface colors — metallic dark grey
         surface: {
-          50: '#1a1f2e',
-          100: '#161b27',
-          200: '#121722',
-          300: '#0e1219',
-          400: '#0b0f15',
+          50: '#2a2d35',   // lighter card
+          100: '#232730',  // card bg
+          200: '#1c1f27',  // sidebar/elevated
+          300: '#16181f',  // page bg
+          400: '#111318',  // deepest
         },
       },
       fontFamily: {

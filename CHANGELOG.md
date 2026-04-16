@@ -5,6 +5,69 @@ All notable changes to the Ragnarok project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-04-16
+
+### HTTPS & Deployment Fixes
+
+Critical fixes for HTTPS/TLS, port configuration, and remote deployment.
+
+### Fixed
+- **HTTPS health probes crash loop** - K8s probes now served directly on HTTP port when TLS is enabled, preventing redirect-induced pod crash loops
+- **HTTPS server missing graceful shutdown** - Added `axum_server::Handle` for proper connection draining on SIGTERM
+- **Rustls crypto provider panic** - Installed `ring` crypto provider at startup; removed unused `native-tls` dependency; unified TLS stack on Rustls
+- **TLS_ENABLED defaulted to true** - Changed default to `false`; TLS is now opt-in for standalone deployments (Ingress/reverse proxy deployments should not enable backend TLS)
+- **Nginx proxy missing X-Forwarded-Proto** - Backend can now detect original client protocol
+- **`.env.example` wrong database URL** - Fixed from PostgreSQL to SQLite (the only supported DB)
+- **Container image import needs sudo** - `k3s ctr` now called with `sudo` and full path in deploy scripts
+
+### Changed
+- **Default port changed from 8080 to 5010** - All source, configs, K8s manifests, Helm charts, Dockerfiles, scripts, and documentation updated
+- **Deploy scripts use `~/.deployment/`** - Remote source stored under user home, cleaned up after deployment
+- **Helm/K8s backend TLS disabled** - `TLS_ENABLED=false` in Helm values and K8s deployment (Ingress handles TLS termination)
+- **Unified TLS stack** - Replaced `native-tls` with `rustls` for `tokio-tungstenite`; removed unused `native-tls` and `rustls-pemfile` crates
+
+## [0.4.0] - 2026-04-15
+
+### Security, Observability & Stability Improvements
+
+8 cross-cutting improvements spanning security hardening, API observability, and operational stability.
+
+### Added
+
+#### Security
+- **Global Rate Limiting** - Per-IP sliding-window rate limiter (120 req/min default, configurable via `RAGNAROK_RATE_LIMIT_PER_MINUTE`). Returns HTTP 429 when exceeded.
+- **Admin-Only Destructive Operations** - `DELETE /vms/{id}` and `DELETE /plugins/{id}` now require Admin role. Bulk delete also enforced. Developer role can no longer delete resources.
+
+#### Observability
+- **Request ID Middleware** - Every request/response includes an `X-Request-Id` header (UUID or client-provided). Propagated through tracing spans for correlation.
+- **Audit Logging** - All mutation operations (POST/PUT/DELETE) are logged with user, action, resource, status code, and request ID. In-memory ring buffer (10k entries). New endpoint: `GET /api/v1/audit`
+- **Prometheus App Metrics** - Application-level metrics exported at `GET /metrics` in Prometheus text format: `ragnarok_http_requests_total`, `ragnarok_http_request_duration_seconds`, `ragnarok_http_errors_total`. Path normalization prevents high-cardinality labels.
+- **VM Events Timeline** - New "Events" tab on VM detail page showing Kubernetes events with severity indicators and auto-refresh. New endpoint: `GET /api/v1/vms/{id}/events`
+
+#### Stability
+- **Pagination on All List Endpoints** - `GET /vms`, `GET /networks`, `GET /storage/volumes`, `GET /plugins` now support `?page=&per_page=` query params with `PaginatedResponse<T>` wrapper (default 50, max 200). Frontend VmList page has Previous/Next pagination controls.
+- **Graceful Shutdown with Timeout** - Configurable hard-exit timeout after shutdown signal (`RAGNAROK_SHUTDOWN_TIMEOUT`, default 30s) prevents hung connections from blocking restarts.
+
+#### New Backend Files (7)
+- `middleware/request_id.rs` - Request ID generation/propagation
+- `middleware/rate_limit.rs` - Global rate limiter
+- `middleware/audit.rs` - Audit logging middleware
+- `middleware/prometheus.rs` - Prometheus metrics middleware + handler
+- `services/audit_service.rs` - Audit log storage
+- `routes/audit.rs` - Audit log API endpoint
+
+#### New Frontend Files (1)
+- `components/vm/VmEventsTab.tsx` - K8s events timeline component
+
+#### New Dependencies
+- `prometheus` 0.13 (backend - app metrics export)
+
+### Changed
+- List endpoint responses changed from `{ vms: [...], total }` to `{ items: [...], total, page, per_page, total_pages }`
+- Write routes split into admin-only (destructive) and write-access (non-destructive) tiers
+
+---
+
 ## [0.3.0] - 2026-04-09
 
 ### 15 Production-Grade Features
@@ -107,4 +170,4 @@ Diagnosis, Topology, Changes, Developer (total: 9 tabs)
 
 ---
 
-**Full Changelog**: https://github.com/ssahani/kubevm-studio/commits/main
+**Full Changelog**: https://github.com/ssahani/ragnarok/commits/main

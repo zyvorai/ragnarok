@@ -55,7 +55,7 @@ export default function VmCreateWizard() {
   const [availableNetworks, setAvailableNetworks] = useState<NetworkType[]>([]);
 
   useEffect(() => {
-    getNetworks().then(setAvailableNetworks).catch(() => {});
+    getNetworks({ per_page: 200 }).then((r) => setAvailableNetworks(r.items)).catch(() => {});
   }, []);
 
   const updateConfig = (updates: Partial<VmConfig>) => {

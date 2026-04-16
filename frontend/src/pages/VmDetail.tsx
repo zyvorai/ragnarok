@@ -10,6 +10,7 @@ import VmStorageTab from "@/components/vm/VmStorageTab";
 import StateReasonBadge from "@/components/vm/StateReasonBadge";
 import RootCausePanel from "@/components/vm/RootCausePanel";
 import VmConsole from "@/components/VmConsole";
+import HardwareEditor from "@/components/vm/HardwareEditor";
 import VmTopologyGraph from "@/components/vm/VmTopologyGraph";
 import ChangeHistoryPanel from "@/components/vm/ChangeHistoryPanel";
 import DriftIndicator from "@/components/vm/DriftIndicator";
@@ -18,6 +19,7 @@ import DevModePanel from "@/components/vm/DevModePanel";
 import GuestInfoPanel from "@/components/vm/GuestInfoPanel";
 import NetworkDebugPanel from "@/components/vm/NetworkDebugPanel";
 import StorageIntelligencePanel from "@/components/vm/StorageIntelligencePanel";
+import VmEventsTab from "@/components/vm/VmEventsTab";
 import { useToastStore } from "@/stores/toast";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
@@ -44,9 +46,11 @@ import type { VirtualMachine, Network, Volume } from "@/types";
 const TABS = [
   { id: "overview", name: "Overview" },
   { id: "console", name: "Console" },
+  { id: "hardware", name: "Hardware" },
   { id: "metrics", name: "Metrics" },
   { id: "network", name: "Network" },
   { id: "storage", name: "Storage" },
+  { id: "events", name: "Events" },
   { id: "diagnosis", name: "Diagnosis" },
   { id: "topology", name: "Topology" },
   { id: "changes", name: "Changes" },
@@ -144,11 +148,11 @@ export default function VmDetail() {
     if (activeTab === "metrics") fetchMetrics();
     if (activeTab === "network") {
       setTabLoading(true);
-      getNetworks().then(setNetworks).catch(() => setNetworks([])).finally(() => setTabLoading(false));
+      getNetworks({ per_page: 200 }).then((r) => setNetworks(r.items)).catch(() => setNetworks([])).finally(() => setTabLoading(false));
     }
     if (activeTab === "storage") {
       setTabLoading(true);
-      getVolumes().then(setVolumes).catch(() => setVolumes([])).finally(() => setTabLoading(false));
+      getVolumes({ per_page: 200 }).then((r) => setVolumes(r.items)).catch(() => setVolumes([])).finally(() => setTabLoading(false));
     }
   }, [activeTab, fetchMetrics]);
 
@@ -244,6 +248,7 @@ export default function VmDetail() {
           onAction={handleAction}
           onStart={() => startVm(vm.id)}
           onStop={() => stopVm(vm.id)}
+          onForceStop={() => stopVm(vm.id, true)}
           onPause={() => pauseVm(vm.id)}
           onResume={() => resumeVm(vm.id)}
           onRestart={() => restartVm(vm.id)}
@@ -342,7 +347,8 @@ export default function VmDetail() {
             {id && <div className="mt-6"><GuestInfoPanel vmId={id} /></div>}
           </>
         )}
-        {activeTab === "console" && id && <VmConsole vmId={id} />}
+        {activeTab === "console" && id && <VmConsole vmId={id} vmName={vm?.name} />}
+        {activeTab === "hardware" && id && <HardwareEditor vmId={id} />}
         {activeTab === "metrics" && (
           <>
             {metricsError && <ErrorAlert message={metricsError} onDismiss={() => setMetricsError(null)} />}
@@ -365,6 +371,7 @@ export default function VmDetail() {
             </>
           )
         )}
+        {activeTab === "events" && id && <VmEventsTab vmId={id} />}
         {activeTab === "diagnosis" && id && <RootCausePanel vmId={id} />}
         {activeTab === "topology" && id && <VmTopologyGraph vmId={id} />}
         {activeTab === "changes" && id && <ChangeHistoryPanel vmId={id} />}

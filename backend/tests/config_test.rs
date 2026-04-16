@@ -16,7 +16,7 @@ fn test_default_config() {
     env::set_var("JWT_SECRET", "test-secret-for-config-test");
 
     let config = Config::from_env().expect("Config should load with defaults");
-    assert_eq!(config.port, 8080);
+    assert_eq!(config.port, 5010);
     assert_eq!(config.environment, "development");
     assert_eq!(config.jwt_secret, "test-secret-for-config-test");
     assert!(!config.is_production());
@@ -44,7 +44,7 @@ fn test_cors_origins_parsing() {
     let _lock = ENV_LOCK.lock().unwrap();
     env::set_var(
         "CORS_ORIGINS",
-        "http://localhost:3000,http://localhost:8080",
+        "http://localhost:3000,http://localhost:5010",
     );
     env::set_var("ENVIRONMENT", "development");
     env::set_var("JWT_SECRET", "test-secret-for-cors");
@@ -52,7 +52,7 @@ fn test_cors_origins_parsing() {
     let config = Config::from_env().expect("Config should load");
     assert_eq!(config.cors_origins.len(), 2);
     assert_eq!(config.cors_origins[0], "http://localhost:3000");
-    assert_eq!(config.cors_origins[1], "http://localhost:8080");
+    assert_eq!(config.cors_origins[1], "http://localhost:5010");
     env::remove_var("CORS_ORIGINS");
     env::remove_var("JWT_SECRET");
     env::remove_var("ENVIRONMENT");

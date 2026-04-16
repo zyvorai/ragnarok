@@ -1,5 +1,5 @@
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::StatusCode,
     response::Json,
 };
@@ -7,17 +7,20 @@ use serde_json::{json, Value};
 
 use crate::error::AppError;
 use crate::models::{AttachVolumeRequest, CreateVolumeRequest, Volume};
-use crate::routes::{parse_vm_id, validate_k8s_name};
+use crate::routes::{parse_vm_id, validate_k8s_name, PaginatedResponse, PaginationParams};
 use crate::AppState;
 
-/// List all storage volumes (PersistentVolumeClaims)
-pub async fn list_volumes(State(state): State<AppState>) -> Result<Json<Vec<Volume>>, AppError> {
+/// List all storage volumes (PersistentVolumeClaims) with pagination
+pub async fn list_volumes(
+    State(state): State<AppState>,
+    Query(pagination): Query<PaginationParams>,
+) -> Result<Json<PaginatedResponse<Volume>>, AppError> {
     let volumes = state
         .storage_service
         .list_volumes(Some(&state.config.default_namespace))
         .await?;
 
-    Ok(Json(volumes))
+    Ok(Json(PaginatedResponse::from_vec(volumes, &pagination)))
 }
 
 /// Create a new storage volume (PersistentVolumeClaim)

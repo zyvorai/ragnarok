@@ -1,3 +1,10 @@
+// SSE real-time event types
+export type SseEvent =
+  | { type: "VmStateChanged"; vm_name: string; namespace: string; new_status: string }
+  | { type: "MigrationProgress"; migration_name: string; progress_percent: number }
+  | { type: "IncidentDetected"; incident_id: string; title: string; severity: string }
+  | { type: "AuditAction"; action: string; resource: string; username: string };
+
 export type VmStatus =
   | "running"
   | "stopped"
@@ -23,10 +30,20 @@ export interface VirtualMachine {
   state_intelligence?: StateIntelligence;
 }
 
-export interface VmListResponse {
-  vms: VirtualMachine[];
-  total: number;
+export interface PaginationParams {
+  page?: number;
+  per_page?: number;
 }
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  page: number;
+  per_page: number;
+  total_pages: number;
+}
+
+export type VmListResponse = PaginatedResponse<VirtualMachine>;
 
 export interface CreateVmRequest {
   name: string;
@@ -37,6 +54,11 @@ export interface CreateVmRequest {
   image: string;
   network?: string;
   auto_start?: boolean;
+  source_type?: "container_disk" | "pvc" | "datavolume" | "url";
+  pvc_name?: string;
+  datavolume_name?: string;
+  source_url?: string;
+  ssh_keys?: string[];
 }
 
 export interface Network {
@@ -557,4 +579,19 @@ export interface PluginRegistration {
   capabilities?: string[];
   author?: string;
   homepage?: string;
+}
+
+// K8s Event types
+export interface K8sEvent {
+  name: string;
+  kind?: string;
+  reason?: string;
+  message?: string;
+  event_type?: string;
+  source_component?: string;
+  involved_object_name: string;
+  involved_object_kind: string;
+  count?: number;
+  first_timestamp?: string;
+  last_timestamp?: string;
 }

@@ -18,6 +18,9 @@ const Security = lazy(() => import("./pages/Security"));
 const Incidents = lazy(() => import("./pages/Incidents"));
 const Plugins = lazy(() => import("./pages/Plugins"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const ActivityTimeline = lazy(() => import("./pages/ActivityTimeline"));
+const APIPlayground = lazy(() => import("./pages/APIPlayground"));
+const Settings = lazy(() => import("./pages/Settings"));
 
 function PageLoader() {
   return <LoadingSpinner className="text-slate-400 justify-center py-12" />;
@@ -120,6 +123,30 @@ function App() {
           element={
             <Suspense fallback={<PageLoader />}>
               <Plugins />
+            </Suspense>
+          }
+        />
+        <Route
+          path="activity"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <ActivityTimeline />
+            </Suspense>
+          }
+        />
+        <Route
+          path="api-playground"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <APIPlayground />
+            </Suspense>
+          }
+        />
+        <Route
+          path="settings"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <Settings />
             </Suspense>
           }
         />

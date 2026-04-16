@@ -10,21 +10,21 @@ Welcome to **Ragnarok Backend v1.0.0** - your production-ready Kubernetes VM man
 ```bash
 cargo build --release
 ./target/release/ragnarok-backend
-curl http://localhost:8080/health
+curl http://localhost:5010/health
 ```
 
 ### Option 2: Run with Docker (Recommended for Development)
 ```bash
 ./scripts/build-docker.sh
 docker-compose up -d
-curl http://localhost:8080/health
+curl http://localhost:5010/health
 ```
 
 ### Option 3: Deploy to Kubernetes (Production)
 ```bash
 ./scripts/deploy-k8s.sh
-kubectl -n ragnarok port-forward svc/ragnarok-backend 8080:8080
-curl http://localhost:8080/health
+kubectl -n ragnarok port-forward svc/ragnarok-backend 5010:5010
+curl http://localhost:5010/health
 ```
 
 ---
@@ -100,12 +100,12 @@ curl http://localhost:8080/health
 
 **1. Health Check**
 ```bash
-curl http://localhost:8080/health
+curl http://localhost:5010/health
 ```
 
 **2. Login**
 ```bash
-curl -X POST http://localhost:8080/api/v1/auth/login \
+curl -X POST http://localhost:5010/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"admin"}'
 ```
@@ -115,13 +115,13 @@ curl -X POST http://localhost:8080/api/v1/auth/login \
 # Save token from login response
 TOKEN="your-jwt-token-here"
 
-curl http://localhost:8080/api/v1/vms \
+curl http://localhost:5010/api/v1/vms \
   -H "Authorization: Bearer $TOKEN"
 ```
 
 **4. Create a VM**
 ```bash
-curl -X POST http://localhost:8080/api/v1/vms \
+curl -X POST http://localhost:5010/api/v1/vms \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -135,13 +135,13 @@ curl -X POST http://localhost:8080/api/v1/vms \
 
 **5. Get VM Metrics**
 ```bash
-curl http://localhost:8080/api/v1/vms/test-vm/metrics \
+curl http://localhost:5010/api/v1/vms/test-vm/metrics \
   -H "Authorization: Bearer $TOKEN"
 ```
 
 **6. Trigger AI Auto-Heal**
 ```bash
-curl -X POST http://localhost:8080/api/v1/ai/heal/test-vm \
+curl -X POST http://localhost:5010/api/v1/ai/heal/test-vm \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -250,7 +250,7 @@ kubectl -n ragnarok get pods
 kubectl -n ragnarok logs -f -l app=ragnarok
 
 # Port forward
-kubectl -n ragnarok port-forward svc/ragnarok-backend 8080:8080
+kubectl -n ragnarok port-forward svc/ragnarok-backend 5010:5010
 
 # Scale
 kubectl -n ragnarok scale deployment/ragnarok-backend --replicas=5
@@ -444,44 +444,44 @@ See [deployment-guide.md](./deployment-guide.md#production-checklist) for comple
 
 1. **Create Your First VM**
    ```bash
-   curl -X POST http://localhost:8080/api/v1/vms -d '...'
+   curl -X POST http://localhost:5010/api/v1/vms -d '...'
    ```
 
 2. **View Real-Time Metrics**
    ```bash
-   curl http://localhost:8080/api/v1/vms/my-vm/metrics
+   curl http://localhost:5010/api/v1/vms/my-vm/metrics
    ```
 
 3. **Try AI Auto-Healing**
    ```bash
-   curl -X POST http://localhost:8080/api/v1/ai/heal/my-vm
+   curl -X POST http://localhost:5010/api/v1/ai/heal/my-vm
    ```
 
 4. **Get Cost Optimization Tips**
    ```bash
-   curl http://localhost:8080/api/v1/ai/cost/analyze/my-vm
+   curl http://localhost:5010/api/v1/ai/cost/analyze/my-vm
    ```
 
 5. **Connect to VM Console**
    ```javascript
-   const ws = new WebSocket('ws://localhost:8080/api/v1/vms/my-vm/console?type=vnc');
+   const ws = new WebSocket('ws://localhost:5010/api/v1/vms/my-vm/console?type=vnc');
    ```
 
 6. **Diagnose VM Issues (State Intelligence)**
    ```bash
-   curl http://localhost:8080/api/v1/vms/my-vm/state \
+   curl http://localhost:5010/api/v1/vms/my-vm/state \
      -H "Authorization: Bearer $TOKEN"
    ```
 
 7. **Root Cause Analysis**
    ```bash
-   curl http://localhost:8080/api/v1/vms/my-vm/root-cause \
+   curl http://localhost:5010/api/v1/vms/my-vm/root-cause \
      -H "Authorization: Bearer $TOKEN"
    ```
 
 8. **Live Migrate a VM**
    ```bash
-   curl -X POST http://localhost:8080/api/v1/vms/my-vm/migrate \
+   curl -X POST http://localhost:5010/api/v1/vms/my-vm/migrate \
      -H "Authorization: Bearer $TOKEN" \
      -H "Content-Type: application/json" \
      -d '{"target_node": "worker-2"}'
@@ -489,13 +489,13 @@ See [deployment-guide.md](./deployment-guide.md#production-checklist) for comple
 
 9. **Security Scan**
    ```bash
-   curl http://localhost:8080/api/v1/vms/my-vm/security \
+   curl http://localhost:5010/api/v1/vms/my-vm/security \
      -H "Authorization: Bearer $TOKEN"
    ```
 
 10. **Bulk Operations**
     ```bash
-    curl -X POST http://localhost:8080/api/v1/vms/bulk \
+    curl -X POST http://localhost:5010/api/v1/vms/bulk \
       -H "Authorization: Bearer $TOKEN" \
       -H "Content-Type: application/json" \
       -d '{"action": "restart", "vm_names": ["vm-1", "vm-2"]}'

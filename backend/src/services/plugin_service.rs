@@ -1,9 +1,7 @@
 use crate::error::AppError;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
-use std::sync::Arc;
-use tokio::sync::RwLock;
+use sqlx::SqlitePool;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Plugin {
@@ -32,12 +30,61 @@ pub enum PluginType {
     Custom,
 }
 
+impl std::fmt::Display for PluginType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::BackupProvider => write!(f, "backup_provider"),
+            Self::CloudSync => write!(f, "cloud_sync"),
+            Self::MigrationTool => write!(f, "migration_tool"),
+            Self::MonitoringExporter => write!(f, "monitoring_exporter"),
+            Self::NetworkProvider => write!(f, "network_provider"),
+            Self::StorageProvider => write!(f, "storage_provider"),
+            Self::Custom => write!(f, "custom"),
+        }
+    }
+}
+
+impl PluginType {
+    fn from_str(s: &str) -> Self {
+        match s {
+            "backup_provider" => Self::BackupProvider,
+            "cloud_sync" => Self::CloudSync,
+            "migration_tool" => Self::MigrationTool,
+            "monitoring_exporter" => Self::MonitoringExporter,
+            "network_provider" => Self::NetworkProvider,
+            "storage_provider" => Self::StorageProvider,
+            _ => Self::Custom,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PluginStatus {
     Enabled,
     Disabled,
     Error,
+}
+
+impl std::fmt::Display for PluginStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Enabled => write!(f, "enabled"),
+            Self::Disabled => write!(f, "disabled"),
+            Self::Error => write!(f, "error"),
+        }
+    }
+}
+
+impl PluginStatus {
+    fn from_str(s: &str) -> Self {
+        match s {
+            "enabled" => Self::Enabled,
+            "disabled" => Self::Disabled,
+            "error" => Self::Error,
+            _ => Self::Disabled,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -60,82 +107,59 @@ pub struct PluginListResponse {
 }
 
 pub struct PluginService {
-    plugins: Arc<RwLock<HashMap<String, Plugin>>>,
+    db: SqlitePool,
 }
 
 impl PluginService {
-    pub fn new() -> Self {
-        Self {
-            plugins: Arc::new(RwLock::new(HashMap::new())),
-        }
+    pub fn new(db: SqlitePool) -> Self {
+        Self { db }
     }
 
     pub async fn init_builtin_plugins(&self) {
         let builtins = vec![
-            Plugin {
-                id: "kubevirt-snapshots".to_string(),
-                name: "KubeVirt Snapshots".to_string(),
-                description: "Native KubeVirt VirtualMachineSnapshot backup and restore"
-                    .to_string(),
-                version: "1.0.0".to_string(),
-                plugin_type: PluginType::BackupProvider,
-                status: PluginStatus::Enabled,
-                config: serde_json::json!({"provider": "kubevirt-native"}),
-                capabilities: vec!["snapshot".to_string(), "restore".to_string()],
-                author: Some("Ragnarok".to_string()),
-                homepage: None,
-                registered_at: Utc::now(),
-            },
-            Plugin {
-                id: "prometheus-metrics".to_string(),
-                name: "Prometheus Metrics".to_string(),
-                description: "Prometheus-based monitoring and alerting integration".to_string(),
-                version: "1.0.0".to_string(),
-                plugin_type: PluginType::MonitoringExporter,
-                status: PluginStatus::Enabled,
-                config: serde_json::json!({"provider": "prometheus"}),
-                capabilities: vec![
-                    "metrics".to_string(),
-                    "alerts".to_string(),
-                    "dashboards".to_string(),
-                ],
-                author: Some("Ragnarok".to_string()),
-                homepage: None,
-                registered_at: Utc::now(),
-            },
-            Plugin {
-                id: "multus-networking".to_string(),
-                name: "Multus CNI".to_string(),
-                description:
-                    "Multi-network support via Multus CNI and NetworkAttachmentDefinitions"
-                        .to_string(),
-                version: "1.0.0".to_string(),
-                plugin_type: PluginType::NetworkProvider,
-                status: PluginStatus::Enabled,
-                config: serde_json::json!({"provider": "multus"}),
-                capabilities: vec![
-                    "multi-network".to_string(),
-                    "sr-iov".to_string(),
-                    "bridge".to_string(),
-                ],
-                author: Some("Ragnarok".to_string()),
-                homepage: None,
-                registered_at: Utc::now(),
-            },
+            ("kubevirt-snapshots", "KubeVirt Snapshots", "Native KubeVirt VirtualMachineSnapshot backup and restore", "1.0.0", "backup_provider", r#"{"provider":"kubevirt-native"}"#, r#"["snapshot","restore"]"#),
+            ("prometheus-metrics", "Prometheus Metrics", "Prometheus-based monitoring and alerting integration", "1.0.0", "monitoring_exporter", r#"{"provider":"prometheus"}"#, r#"["metrics","alerts","dashboards"]"#),
+            ("multus-networking", "Multus CNI", "Multi-network support via Multus CNI and NetworkAttachmentDefinitions", "1.0.0", "network_provider", r#"{"provider":"multus"}"#, r#"["multi-network","sr-iov","bridge"]"#),
         ];
 
-        let mut plugins = self.plugins.write().await;
-        for p in builtins {
-            plugins.insert(p.id.clone(), p);
+        for (id, name, desc, version, ptype, config, caps) in builtins {
+            let now = Utc::now().to_rfc3339();
+            if let Err(e) = sqlx::query(
+                "INSERT OR IGNORE INTO plugins (id, name, description, version, plugin_type, status, config, capabilities, author, registered_at)
+                 VALUES (?, ?, ?, ?, ?, 'enabled', ?, ?, 'Ragnarok', ?)"
+            )
+            .bind(id)
+            .bind(name)
+            .bind(desc)
+            .bind(version)
+            .bind(ptype)
+            .bind(config)
+            .bind(caps)
+            .bind(&now)
+            .execute(&self.db)
+            .await
+            {
+                tracing::error!("Failed to seed builtin plugin '{}': {}", id, e);
+            }
         }
     }
 
     pub async fn list_plugins(&self) -> PluginListResponse {
-        let plugins = self.plugins.read().await;
-        let list: Vec<Plugin> = plugins.values().cloned().collect();
-        let total = list.len();
+        let rows = sqlx::query_as::<_, PluginRow>(
+            "SELECT id, name, description, version, plugin_type, status, config, capabilities, author, homepage, registered_at FROM plugins"
+        )
+        .fetch_all(&self.db)
+        .await
+        .unwrap_or_else(|e| {
+            tracing::error!("Failed to list plugins from database: {}", e);
+            Vec::new()
+        });
+
+        let plugins: Vec<Plugin> = rows.into_iter().map(|r| r.into()).collect();
+        let total = plugins.len();
+
         PluginListResponse {
-            plugins: list,
+            plugins,
             total,
             available_types: vec![
                 "backup_provider".to_string(),
@@ -150,61 +174,135 @@ impl PluginService {
     }
 
     pub async fn get_plugin(&self, id: &str) -> Result<Plugin, AppError> {
-        let plugins = self.plugins.read().await;
-        plugins
-            .get(id)
-            .cloned()
-            .ok_or_else(|| AppError::NotFound(format!("Plugin '{}' not found", id)))
+        let row = sqlx::query_as::<_, PluginRow>(
+            "SELECT id, name, description, version, plugin_type, status, config, capabilities, author, homepage, registered_at FROM plugins WHERE id = ?"
+        )
+        .bind(id)
+        .fetch_optional(&self.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("Database error: {}", e)))?;
+
+        match row {
+            Some(r) => Ok(r.into()),
+            None => Err(AppError::NotFound(format!("Plugin '{}' not found", id))),
+        }
     }
 
     pub async fn register_plugin(&self, reg: PluginRegistration) -> Result<Plugin, AppError> {
         let id = reg.name.to_lowercase().replace(' ', "-");
+        let now = Utc::now();
+        let now_str = now.to_rfc3339();
+        let plugin_type_str = reg.plugin_type.to_string();
+        let config_val = reg.config.unwrap_or(serde_json::json!({}));
+        let caps_val = reg.capabilities.unwrap_or_default();
+        let config_str = serde_json::to_string(&config_val)
+            .unwrap_or_else(|_| "{}".to_string());
+        let caps_str = serde_json::to_string(&caps_val)
+            .unwrap_or_else(|_| "[]".to_string());
 
-        // Use a single write lock for both duplicate check and insert to prevent TOCTOU race
-        let mut plugins = self.plugins.write().await;
-        if plugins.contains_key(&id) {
-            return Err(AppError::Conflict(format!(
-                "Plugin '{}' already registered",
-                id
-            )));
+        let result = sqlx::query(
+            "INSERT INTO plugins (id, name, description, version, plugin_type, status, config, capabilities, author, homepage, registered_at)
+             VALUES (?, ?, ?, ?, ?, 'enabled', ?, ?, ?, ?, ?)"
+        )
+        .bind(&id)
+        .bind(&reg.name)
+        .bind(&reg.description)
+        .bind(&reg.version)
+        .bind(&plugin_type_str)
+        .bind(&config_str)
+        .bind(&caps_str)
+        .bind(&reg.author)
+        .bind(&reg.homepage)
+        .bind(&now_str)
+        .execute(&self.db)
+        .await;
+
+        match result {
+            Ok(_) => Ok(Plugin {
+                id,
+                name: reg.name,
+                description: reg.description,
+                version: reg.version,
+                plugin_type: reg.plugin_type,
+                status: PluginStatus::Enabled,
+                config: config_val,
+                capabilities: caps_val,
+                author: reg.author,
+                homepage: reg.homepage,
+                registered_at: now,
+            }),
+            Err(e) => {
+                let msg = e.to_string();
+                if msg.contains("UNIQUE") {
+                    Err(AppError::Conflict(format!("Plugin '{}' already registered", id)))
+                } else {
+                    Err(AppError::Internal(format!("Failed to register plugin: {}", e)))
+                }
+            }
         }
-
-        let plugin = Plugin {
-            id: id.clone(),
-            name: reg.name,
-            description: reg.description,
-            version: reg.version,
-            plugin_type: reg.plugin_type,
-            status: PluginStatus::Enabled,
-            config: reg.config.unwrap_or(serde_json::json!({})),
-            capabilities: reg.capabilities.unwrap_or_default(),
-            author: reg.author,
-            homepage: reg.homepage,
-            registered_at: Utc::now(),
-        };
-
-        plugins.insert(id, plugin.clone());
-        Ok(plugin)
     }
 
     pub async fn unregister_plugin(&self, id: &str) -> Result<(), AppError> {
-        let mut plugins = self.plugins.write().await;
-        if plugins.remove(id).is_none() {
+        let result = sqlx::query("DELETE FROM plugins WHERE id = ?")
+            .bind(id)
+            .execute(&self.db)
+            .await
+            .map_err(|e| AppError::Internal(format!("Database error: {}", e)))?;
+
+        if result.rows_affected() == 0 {
             return Err(AppError::NotFound(format!("Plugin '{}' not found", id)));
         }
         Ok(())
     }
 
     pub async fn toggle_plugin(&self, id: &str, enabled: bool) -> Result<Plugin, AppError> {
-        let mut plugins = self.plugins.write().await;
-        let plugin = plugins.get_mut(id).ok_or_else(|| {
-            AppError::NotFound(format!("Plugin '{}' not found", id))
-        })?;
-        plugin.status = if enabled {
-            PluginStatus::Enabled
-        } else {
-            PluginStatus::Disabled
-        };
-        Ok(plugin.clone())
+        let status = if enabled { "enabled" } else { "disabled" };
+        let result = sqlx::query("UPDATE plugins SET status = ? WHERE id = ?")
+            .bind(status)
+            .bind(id)
+            .execute(&self.db)
+            .await
+            .map_err(|e| AppError::Internal(format!("Database error: {}", e)))?;
+
+        if result.rows_affected() == 0 {
+            return Err(AppError::NotFound(format!("Plugin '{}' not found", id)));
+        }
+
+        self.get_plugin(id).await
+    }
+}
+
+#[derive(sqlx::FromRow)]
+struct PluginRow {
+    id: String,
+    name: String,
+    description: String,
+    version: String,
+    plugin_type: String,
+    status: String,
+    config: String,
+    capabilities: String,
+    author: Option<String>,
+    homepage: Option<String>,
+    registered_at: String,
+}
+
+impl From<PluginRow> for Plugin {
+    fn from(r: PluginRow) -> Self {
+        Self {
+            id: r.id,
+            name: r.name,
+            description: r.description,
+            version: r.version,
+            plugin_type: PluginType::from_str(&r.plugin_type),
+            status: PluginStatus::from_str(&r.status),
+            config: serde_json::from_str(&r.config).unwrap_or(serde_json::json!({})),
+            capabilities: serde_json::from_str(&r.capabilities).unwrap_or_default(),
+            author: r.author,
+            homepage: r.homepage,
+            registered_at: chrono::DateTime::parse_from_rfc3339(&r.registered_at)
+                .map(|dt| dt.with_timezone(&Utc))
+                .unwrap_or_else(|_| Utc::now()),
+        }
     }
 }

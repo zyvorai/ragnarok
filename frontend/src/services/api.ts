@@ -3,6 +3,8 @@ import type {
   VirtualMachine,
   VmListResponse,
   CreateVmRequest,
+  PaginationParams,
+  PaginatedResponse,
   Network,
   Volume,
   VmMetrics,
@@ -25,14 +27,14 @@ import type {
   GuestInfo,
   NetworkDiagnostics,
   StorageIntelligence,
-  PluginListResponse,
   Plugin,
   PluginRegistration,
+  K8sEvent,
 } from "@/types";
 import { AUTH_STORAGE_KEY, useAuthStore } from "@/stores/auth";
 
 // Use relative URL by default so requests go through the nginx reverse proxy.
-// Override with VITE_API_URL for local development (e.g., VITE_API_URL=http://localhost:8080).
+// Override with VITE_API_URL for local development (e.g., VITE_API_URL=http://localhost:5010).
 const API_URL = import.meta.env.VITE_API_URL || "";
 
 const api = axios.create({
@@ -193,8 +195,11 @@ export const login = async (
 };
 
 // VMs
-export const getVms = async (signal?: AbortSignal): Promise<VmListResponse> => {
-  const response = await api.get("/vms", { signal });
+export const getVms = async (
+  params?: PaginationParams,
+  signal?: AbortSignal,
+): Promise<VmListResponse> => {
+  const response = await api.get("/vms", { params, signal });
   return response.data;
 };
 
@@ -214,8 +219,8 @@ export const startVm = async (id: string): Promise<void> => {
   await api.post(`/vms/${id}/start`);
 };
 
-export const stopVm = async (id: string): Promise<void> => {
-  await api.post(`/vms/${id}/stop`, { force: false });
+export const stopVm = async (id: string, force = false): Promise<void> => {
+  await api.post(`/vms/${id}/stop`, { force });
 };
 
 export const deleteVm = async (id: string): Promise<void> => {
@@ -251,14 +256,18 @@ export const cloneVm = async (
 };
 
 // Networks
-export const getNetworks = async (): Promise<Network[]> => {
-  const response = await api.get("/networks");
+export const getNetworks = async (
+  params?: PaginationParams,
+): Promise<PaginatedResponse<Network>> => {
+  const response = await api.get("/networks", { params });
   return response.data;
 };
 
 // Storage
-export const getVolumes = async (): Promise<Volume[]> => {
-  const response = await api.get("/storage/volumes");
+export const getVolumes = async (
+  params?: PaginationParams,
+): Promise<PaginatedResponse<Volume>> => {
+  const response = await api.get("/storage/volumes", { params });
   return response.data;
 };
 
@@ -399,8 +408,10 @@ export const getVmStorageIntelligence = async (id: string): Promise<StorageIntel
 };
 
 // Plugins
-export const getPlugins = async (): Promise<PluginListResponse> => {
-  const response = await api.get("/plugins");
+export const getPlugins = async (
+  params?: PaginationParams,
+): Promise<PaginatedResponse<Plugin>> => {
+  const response = await api.get("/plugins", { params });
   return response.data;
 };
 
@@ -420,6 +431,12 @@ export const unregisterPlugin = async (id: string): Promise<void> => {
 
 export const togglePlugin = async (id: string, enabled: boolean): Promise<Plugin> => {
   const response = await api.post(`/plugins/${id}/toggle`, { enabled });
+  return response.data;
+};
+
+// VM Events
+export const getVmEvents = async (id: string): Promise<K8sEvent[]> => {
+  const response = await api.get(`/vms/${id}/events`);
   return response.data;
 };
 

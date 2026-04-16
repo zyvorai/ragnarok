@@ -1,0 +1,2 @@
+- [Never use port 8080](feedback_port.md) — Use port 5010 everywhere, never 8080
+- [Remote deployment target](reference_deploy_remote.md) — Deploy via sus@185.165.240.5, scripts in scripts/

@@ -24,7 +24,7 @@
 #   DEPLOY_HOST=185.165.240.5
 #   DEPLOY_USER=root
 #   DEPLOY_PASS=mypassword
-#   DEPLOY_DIR=/root/ragnarok
+#   DEPLOY_DIR=.deployment/ragnarok   # relative to remote $HOME
 # ============================================================================
 
 set -euo pipefail
@@ -64,7 +64,8 @@ done
 HOST="${POSITIONAL[0]:-${DEPLOY_HOST:-}}"
 USER="${POSITIONAL[1]:-${DEPLOY_USER:-root}}"
 PASS="${POSITIONAL[2]:-${DEPLOY_PASS:-}}"
-REMOTE_DIR="${DEPLOY_DIR:-/root/ragnarok}"
+# Relative path under remote user's home — resolved to absolute after SSH connect
+REMOTE_RELDIR="${DEPLOY_DIR:-.deployment/ragnarok}"
 
 [ -z "$HOST" ] && error "Usage: $0 <host> [user] [password] [--quick]"
 
@@ -102,6 +103,12 @@ _rsync() {
 if [ -n "$PASS" ] && ! command -v sshpass &>/dev/null; then
     error "sshpass required for password auth. Install: dnf install sshpass / apt install sshpass"
 fi
+
+# ── Resolve absolute REMOTE_DIR on the remote host ──
+REMOTE_DIR="$(_ssh "echo \$HOME/${REMOTE_RELDIR}" 2>/dev/null)" \
+    || error "Cannot resolve remote home directory"
+# Ensure ~/.deployment exists
+_ssh "mkdir -p ${REMOTE_DIR}" 2>/dev/null
 
 # ── Uninstall mode ──
 if $UNINSTALL_MODE; then
@@ -218,7 +225,7 @@ _ssh "
     source \$HOME/.cargo/env 2>/dev/null || true
     cd ${REMOTE_DIR}/backend
     cargo build --release 2>&1 | tail -5
-    ls -lh target/release/ragnarok-backend 2>/dev/null || echo 'Binary not found'
+    ls -lh target/release/ragnarok 2>/dev/null || echo 'Binary not found'
 " 2>&1 | tail -5
 info "Backend built"
 
@@ -236,7 +243,7 @@ if $BUILD_ONLY; then
     step "✅ Build complete"
     _ssh "
         source \$HOME/.cargo/env 2>/dev/null || true
-        echo \"  Backend:  \$(ls -lh ${REMOTE_DIR}/backend/target/release/ragnarok-backend 2>/dev/null | awk '{print \$5}') binary\"
+        echo \"  Backend:  \$(ls -lh ${REMOTE_DIR}/backend/target/release/ragnarok 2>/dev/null | awk '{print \$5}') binary\"
         echo \"  Frontend: \$(ls ${REMOTE_DIR}/frontend/dist/ 2>/dev/null | wc -l) files\"
     " 2>&1
     echo ""
@@ -284,15 +291,18 @@ _ssh "
     # the container, which avoids CNI/network issues with podman
     echo 'Building backend container image...'
     mkdir -p /tmp/ragnarok-build-backend
-    cp ${REMOTE_DIR}/backend/target/release/ragnarok-backend /tmp/ragnarok-build-backend/
+    cp ${REMOTE_DIR}/backend/target/release/ragnarok /tmp/ragnarok-build-backend/ragnarok-backend
+    cp \$(which virtctl) /tmp/ragnarok-build-backend/virtctl 2>/dev/null || true
     cat > /tmp/ragnarok-build-backend/Dockerfile << 'IMGEOF'
 FROM debian:bookworm-slim
 WORKDIR /app
-RUN apt-get update && apt-get install -y ca-certificates libssl3 && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y ca-certificates libssl3 curl && rm -rf /var/lib/apt/lists/*
 COPY ragnarok-backend /app/ragnarok-backend
-RUN chmod +x /app/ragnarok-backend && useradd -m -u 1000 ragnarok && chown -R ragnarok:ragnarok /app
+COPY virtctl /usr/local/bin/virtctl
+RUN chmod +x /app/ragnarok-backend /usr/local/bin/virtctl 2>/dev/null || true && \
+    useradd -m -u 1000 ragnarok && chown -R ragnarok:ragnarok /app
 USER ragnarok
-EXPOSE 8080
+EXPOSE 5010
 CMD [\"/app/ragnarok-backend\"]
 IMGEOF
     \$CTR_CMD build --net=host -t ragnarok-backend:0.2.0 /tmp/ragnarok-build-backend/ 2>&1 | tail -3
@@ -304,13 +314,14 @@ IMGEOF
     \$CTR_CMD build --net=host -t ragnarok-frontend:0.2.0 ${REMOTE_DIR}/frontend/ 2>&1 | tail -3
     echo 'Frontend image ready'
 
-    # ── Import images into k3s containerd ──
+    # ── Import images into k3s containerd (needs sudo for containerd socket) ──
     echo 'Importing images into k3s containerd...'
-    \$CTR_CMD save ragnarok-backend:0.2.0 | k3s ctr -n k8s.io images import - 2>&1
-    \$CTR_CMD save ragnarok-frontend:0.2.0 | k3s ctr -n k8s.io images import - 2>&1
+    K3S_BIN=\$(which k3s 2>/dev/null || echo /usr/local/bin/k3s)
+    \$CTR_CMD save ragnarok-backend:0.2.0 | sudo \$K3S_BIN ctr -n k8s.io images import - 2>&1
+    \$CTR_CMD save ragnarok-frontend:0.2.0 | sudo \$K3S_BIN ctr -n k8s.io images import - 2>&1
     # Tag so k8s finds them with default docker.io/library/ prefix
-    k3s ctr -n k8s.io images tag localhost/ragnarok-backend:0.2.0 docker.io/library/ragnarok-backend:0.2.0 2>/dev/null || true
-    k3s ctr -n k8s.io images tag localhost/ragnarok-frontend:0.2.0 docker.io/library/ragnarok-frontend:0.2.0 2>/dev/null || true
+    sudo \$K3S_BIN ctr -n k8s.io images tag localhost/ragnarok-backend:0.2.0 docker.io/library/ragnarok-backend:0.2.0 2>/dev/null || true
+    sudo \$K3S_BIN ctr -n k8s.io images tag localhost/ragnarok-frontend:0.2.0 docker.io/library/ragnarok-frontend:0.2.0 2>/dev/null || true
     echo 'Images imported'
 
     # ── Apply Kubernetes manifests ──
@@ -322,8 +333,8 @@ IMGEOF
     # RBAC (ClusterRole for cross-namespace VM access + metrics API)
     kubectl apply -f k8s/base/rbac.yaml
 
-    # Secrets (delete and recreate to ensure password matches)
-    export ADMIN_PASS=\"\${ADMIN_PASS:-\$(openssl rand -base64 12)}\"
+    # Fixed credentials
+    export ADMIN_PASS='Admin@321'
     kubectl delete secret ragnarok-secrets -n ragnarok 2>/dev/null || true
     JWT_SECRET=\$(openssl rand -base64 32)
     if command -v htpasswd &>/dev/null; then
@@ -337,7 +348,7 @@ IMGEOF
     kubectl create secret generic ragnarok-secrets \
         --from-literal=jwt-secret=\"\$JWT_SECRET\" \
         --from-literal=admin-password-hash=\"\$ADMIN_HASH\" \
-        --from-literal=database-url='postgres://localhost/ragnarok' \
+        --from-literal=database-url='sqlite:/app/data/ragnarok.db?mode=rwc' \
         -n ragnarok
 
     # Deployments and Services (NodePort on 30061/30062)
@@ -378,6 +389,14 @@ _ssh "
     echo \"  Backend:  HTTP \$BACKEND_CODE\"
 " 2>&1
 
+# ── Step 7: Clean up source from remote ──
+step "Step 7: 🧹 Removing source code from remote"
+_ssh "
+    rm -rf ${REMOTE_DIR}
+    echo 'Source removed from remote'
+" 2>&1
+info "Source cleaned up from ${HOST}"
+
 echo ""
 echo "  ════════════════════════════════════════════════════"
 echo "  🎉 Deployment complete: ${USER}@${HOST}"
@@ -391,14 +410,11 @@ echo "    http://${HOST}:30062"
 echo ""
 echo "  🔐 Login credentials:"
 echo "    Username: admin"
-echo "    Password: (shown above in deploy output)"
+echo "    Password: Admin@321"
 echo ""
 echo "  🔗 SSH access:"
 echo "    ssh ${USER}@${HOST}"
 echo ""
 echo "  📊 Check status:"
 echo "    kubectl get pods -n ragnarok"
-echo ""
-echo "  🩺 Run diagnostics:"
-echo "    cd ${REMOTE_DIR} && bash scripts/doctor.sh"
 echo ""

@@ -26,6 +26,7 @@ RUN addgroup -g 1001 -S appuser && \
 
 # Backend host: "backend" for docker-compose, "ragnarok-backend" for k8s
 ENV BACKEND_HOST=backend
+ENV BACKEND_PORT=5010
 
 # Copy nginx config as template (nginx image auto-runs envsubst on /etc/nginx/templates/*.template)
 COPY nginx.conf /etc/nginx/templates/default.conf.template
@@ -35,6 +36,6 @@ COPY --from=builder /app/dist /usr/share/nginx/html
 
 USER appuser
 
-EXPOSE 8080
+EXPOSE 5010
 
 CMD ["nginx", "-g", "daemon off;"]

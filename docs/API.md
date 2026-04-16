@@ -1,7 +1,7 @@
 
 # Ragnarok API Documentation
 
-Base URL: `http://localhost:8080/api/v1`
+Base URL: `http://localhost:5010/api/v1`
 
 ## Authentication
 
@@ -22,13 +22,15 @@ ws://host/api/v1/vms/{id}/console?type=serial&token=<jwt_token>
 ### List VMs
 
 ```http
-GET /vms
+GET /vms?page=1&per_page=50
 ```
+
+All list endpoints support pagination via `page` and `per_page` query parameters. Defaults: `page=1`, `per_page=50` (max 200).
 
 **Response:**
 ```json
 {
-  "vms": [
+  "items": [
     {
       "id": "vm-1",
       "name": "ubuntu-dev",
@@ -44,7 +46,10 @@ GET /vms
       "updated_at": "2024-01-15T10:30:00Z"
     }
   ],
-  "total": 1
+  "total": 1,
+  "page": 1,
+  "per_page": 50,
+  "total_pages": 1
 }
 ```
 
@@ -95,11 +100,13 @@ Content-Type: application/json
 POST /vms/{id}/restart
 ```
 
-### Delete VM
+### Delete VM (Admin only)
 
 ```http
 DELETE /vms/{id}
 ```
+
+Requires Admin role. Returns 403 for Developer/Viewer roles.
 
 ### Snapshot VM
 
@@ -831,11 +838,13 @@ Content-Type: application/json
 }
 ```
 
-### Unregister Plugin
+### Unregister Plugin (Admin only)
 
 ```http
 DELETE /plugins/{id}
 ```
+
+Requires Admin role. Returns 403 for Developer/Viewer roles.
 
 ### Toggle Plugin
 
@@ -844,6 +853,82 @@ POST /plugins/{id}/toggle
 ```
 
 Enables or disables a registered plugin.
+
+## VM Events
+
+### Get VM Events
+
+```http
+GET /vms/{id}/events
+```
+
+Returns Kubernetes events related to the VM, sorted by most recent first.
+
+**Response:**
+```json
+[
+  {
+    "name": "ubuntu-dev.1234abcd",
+    "kind": "Normal",
+    "reason": "Started",
+    "message": "VirtualMachineInstance started",
+    "event_type": "Normal",
+    "source_component": "virt-handler",
+    "involved_object_name": "ubuntu-dev",
+    "involved_object_kind": "VirtualMachineInstance",
+    "count": 1,
+    "first_timestamp": "2024-01-15T10:30:00Z",
+    "last_timestamp": "2024-01-15T10:30:00Z"
+  }
+]
+```
+
+## Audit Log
+
+### Get Audit Log
+
+```http
+GET /audit?limit=100&offset=0
+```
+
+Returns audit entries for all mutation operations (POST, PUT, DELETE), most recent first.
+
+**Response:**
+```json
+{
+  "entries": [
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "timestamp": "2024-01-15T12:00:00Z",
+      "username": "admin",
+      "role": "Admin",
+      "action": "create_vm",
+      "resource_type": "vm",
+      "resource_id": "my-vm",
+      "method": "POST",
+      "path": "/api/v1/vms",
+      "status_code": 201,
+      "request_id": "abc-123"
+    }
+  ],
+  "total": 42
+}
+```
+
+## Prometheus App Metrics
+
+### Metrics Endpoint
+
+```http
+GET /metrics
+```
+
+Returns application-level metrics in Prometheus text exposition format. This endpoint is **unauthenticated** for Prometheus scraping.
+
+**Exported metrics:**
+- `ragnarok_http_requests_total{method, path, status}` - Total request count
+- `ragnarok_http_request_duration_seconds{method, path}` - Request latency histogram
+- `ragnarok_http_errors_total{method, path, status}` - Error response count (4xx/5xx)
 
 ## Health
 
@@ -857,7 +942,7 @@ GET /health
 ```json
 {
   "status": "healthy",
-  "version": "0.1.0"
+  "version": "0.3.0"
 }
 ```
 
@@ -893,28 +978,52 @@ All errors follow this format:
 - `500` - Internal Server Error
 - `502` - Bad Gateway (Kubernetes API unreachable)
 
+## Request Headers
+
+All responses include an `X-Request-Id` header. Clients may send their own `X-Request-Id` (max 128 chars) which will be echoed back; otherwise a UUID is generated.
+
 ## Rate Limiting
 
-- **Login endpoint**: 10 attempts per 60 seconds per IP (returns HTTP 429)
+- **Global**: 120 requests per 60 seconds per IP across all API endpoints (configurable via `RAGNAROK_RATE_LIMIT_PER_MINUTE`)
+- **Login endpoint**: Additional 10 attempts per 60 seconds per IP
 - **AI batch endpoints**: Maximum 50 VMs per batch request
 - **NLP prompt**: Maximum 2000 characters
 
+When rate limited, the server returns HTTP 429 with:
+```json
+{"error": "Rate limit exceeded. Please slow down.", "code": "RATE_LIMITED", "status": 429}
+```
+
+## Authorization Levels
+
+| Role | Read | Write (create/start/stop) | Destructive (delete) |
+|------|------|---------------------------|----------------------|
+| Admin | Yes | Yes | Yes |
+| Developer | Yes | Yes | No (403) |
+| Viewer | Yes | No (403) | No (403) |
+
+Destructive operations requiring Admin role: `DELETE /vms/{id}`, `DELETE /plugins/{id}`, bulk delete action.
+
 ## Pagination
 
-For list endpoints, use:
+All list endpoints (`/vms`, `/networks`, `/storage/volumes`, `/plugins`) support pagination:
 
 ```
-GET /vms?page=1&limit=20
+GET /vms?page=1&per_page=50
 ```
 
-## Filtering
+| Parameter | Default | Range | Description |
+|-----------|---------|-------|-------------|
+| `page` | 1 | 1+ | Page number |
+| `per_page` | 50 | 1-200 | Items per page |
 
-```
-GET /vms?status=running&namespace=default
-```
-
-## Sorting
-
-```
-GET /vms?sort=created_at&order=desc
+Response includes pagination metadata:
+```json
+{
+  "items": [...],
+  "total": 150,
+  "page": 1,
+  "per_page": 50,
+  "total_pages": 3
+}
 ```

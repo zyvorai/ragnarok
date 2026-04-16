@@ -14,8 +14,8 @@ export default function Networks() {
   const fetchNetworks = useCallback(async () => {
     try {
       setError(null);
-      const data = await getNetworks();
-      setNetworks(data);
+      const data = await getNetworks({ per_page: 200 });
+      setNetworks(data.items);
     } catch {
       setError("Failed to load networks");
     } finally {

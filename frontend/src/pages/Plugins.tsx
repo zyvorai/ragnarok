@@ -28,7 +28,7 @@ import {
 import type {
   Plugin,
   PluginType,
-  PluginListResponse,
+  PaginatedResponse,
   PluginRegistration,
 } from "@/types";
 
@@ -77,7 +77,7 @@ const emptyForm: PluginRegistration = {
 };
 
 export default function Plugins() {
-  const [data, setData] = useState<PluginListResponse | null>(null);
+  const [data, setData] = useState<PaginatedResponse<Plugin> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showRegisterForm, setShowRegisterForm] = useState(false);
@@ -89,7 +89,7 @@ export default function Plugins() {
   const fetchPlugins = useCallback(async () => {
     try {
       setError(null);
-      const result = await getPlugins();
+      const result = await getPlugins({ per_page: 200 });
       setData(result);
     } catch (err) {
       const msg =
@@ -169,7 +169,7 @@ export default function Plugins() {
     );
   }
 
-  const plugins = data?.plugins ?? [];
+  const plugins = data?.items ?? [];
   const enabledCount = plugins.filter((p) => p.status === "enabled").length;
   const disabledCount = plugins.filter((p) => p.status !== "enabled").length;
 
@@ -227,7 +227,7 @@ export default function Plugins() {
             Types Available
           </p>
           <p className="text-2xl font-bold text-primary-400">
-            {data?.available_types?.length ?? 0}
+            {data?.total ?? 0}
           </p>
         </div>
       </div>

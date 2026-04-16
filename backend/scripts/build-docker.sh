@@ -45,7 +45,7 @@ RUN chmod +x /usr/local/bin/ragnarok-backend
 
 USER ragnarok
 
-EXPOSE 8080
+EXPOSE 5010
 
 ENTRYPOINT ["/usr/local/bin/ragnarok-backend"]
 EOF
@@ -81,7 +81,7 @@ docker images "$IMAGE_NAME" --format "table {{.Repository}}\t{{.Tag}}\t{{.Size}}
 echo ""
 
 echo "🚀 Run the image:"
-echo "   docker run -p 8080:8080 \\"
+echo "   docker run -p 5010:5010 \\"
 echo "     -e JWT_SECRET=\"\$(openssl rand -base64 32)\" \\"
 echo "     -e RAGNAROK_ADMIN_PASSWORD_HASH='\$2b\$12\$...' \\"
 echo "     -v ~/.kube/config:/home/ragnarok/.kube/config:ro \\"

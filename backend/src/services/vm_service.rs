@@ -95,8 +95,12 @@ impl VmService {
     pub async fn stop_vm(&self, namespace: &str, name: &str, force: bool) -> Result<()> {
         info!("Stopping VM: {}/{} (force: {})", namespace, name, force);
         if force {
-            tracing::warn!("Force stop requested for {}/{} — graceful shutdown used (force stop via VMI deletion not yet implemented)", namespace, name);
+            tracing::warn!("Force stop: deleting VMI for {}/{}", namespace, name);
+            if let Err(e) = virt::delete_vmi(self.client.clone(), namespace, name).await {
+                tracing::warn!("Failed to delete VMI during force stop: {}", e);
+            }
         }
+        // Set running=false on the VM spec to prevent automatic restart
         virt::stop_vm(self.client.clone(), namespace, name).await?;
         Ok(())
     }
@@ -267,12 +271,123 @@ impl VmService {
     fn build_kubevirt_vm(&self, req: CreateVmRequest) -> Result<virt::VirtualMachine> {
         use k8s_openapi::apimachinery::pkg::apis::meta::v1::ObjectMeta;
 
+        // Build boot volume based on source_type
+        let source_type = req.source_type.as_deref().unwrap_or("container_disk");
+        let (boot_disk_name, boot_volume) = match source_type {
+            "pvc" => {
+                let pvc_name = req.pvc_name.as_deref().unwrap_or(&req.name);
+                (
+                    "rootdisk".to_string(),
+                    virt::Volume::new(
+                        "rootdisk".to_string(),
+                        virt::VolumeSource::PersistentVolumeClaim(
+                            virt::PersistentVolumeClaimSource {
+                                claim_name: pvc_name.to_string(),
+                            },
+                        ),
+                    ),
+                )
+            }
+            "datavolume" => {
+                let dv_name = req.datavolume_name.as_deref().unwrap_or(&req.name);
+                (
+                    "rootdisk".to_string(),
+                    virt::Volume::new(
+                        "rootdisk".to_string(),
+                        virt::VolumeSource::DataVolume(virt::DataVolumeSource {
+                            name: dv_name.to_string(),
+                        }),
+                    ),
+                )
+            }
+            "url" => {
+                // For URL import, reference a DataVolume that should be created separately
+                let dv_name = format!("{}-dv", req.name);
+                (
+                    "rootdisk".to_string(),
+                    virt::Volume::new(
+                        "rootdisk".to_string(),
+                        virt::VolumeSource::DataVolume(virt::DataVolumeSource {
+                            name: dv_name,
+                        }),
+                    ),
+                )
+            }
+            _ => {
+                // Default: container_disk
+                (
+                    "containerdisk".to_string(),
+                    virt::Volume::new(
+                        "containerdisk".to_string(),
+                        virt::VolumeSource::ContainerDisk(virt::ContainerDisk {
+                            image: req.image.clone(),
+                        }),
+                    ),
+                )
+            }
+        };
+
+        let mut volumes = vec![boot_volume];
+        let mut disks = vec![virt::Disk {
+            name: boot_disk_name,
+            disk: virt::DiskTarget {
+                bus: "virtio".to_string(),
+            },
+        }];
+
+        // Add cloud-init volume for SSH keys if provided
+        if let Some(ref ssh_keys) = req.ssh_keys {
+            if !ssh_keys.is_empty() {
+                // Validate SSH keys: must be single-line and start with known prefix
+                for key in ssh_keys {
+                    if key.contains('\n') || key.contains('\r') {
+                        return Err(AppError::ValidationError(
+                            "SSH public keys must be single-line values".to_string(),
+                        ));
+                    }
+                    if !key.starts_with("ssh-") && !key.starts_with("ecdsa-") {
+                        return Err(AppError::ValidationError(
+                            "SSH public keys must start with ssh- or ecdsa-".to_string(),
+                        ));
+                    }
+                }
+
+                let keys_yaml: String = ssh_keys
+                    .iter()
+                    .map(|k| format!("    - {}", k))
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                let user_data = format!(
+                    "#cloud-config\nssh_authorized_keys:\n{}",
+                    keys_yaml
+                );
+                let ci_volume = virt::Volume {
+                    name: "cloudinitdisk".to_string(),
+                    container_disk: None,
+                    persistent_volume_claim: None,
+                    data_volume: None,
+                    cloud_init_no_cloud: Some(serde_json::json!({
+                        "userData": user_data
+                    })),
+                    cloud_init_config_drive: None,
+                    empty_disk: None,
+                };
+                volumes.push(ci_volume);
+                disks.push(virt::Disk {
+                    name: "cloudinitdisk".to_string(),
+                    disk: virt::DiskTarget {
+                        bus: "virtio".to_string(),
+                    },
+                });
+            }
+        }
+
         let vm = virt::VirtualMachine {
             api_version: "kubevirt.io/v1".to_string(),
             kind: "VirtualMachine".to_string(),
             metadata: ObjectMeta {
                 name: Some(req.name.clone()),
-                namespace: None, // Namespace is set by the API URL, not metadata
+                namespace: None,
                 labels: Some(std::collections::BTreeMap::from([
                     ("app".to_string(), req.name.clone()),
                     ("managed-by".to_string(), "ragnarok".to_string()),
@@ -302,24 +417,14 @@ impl VmService {
                                 }),
                             },
                             devices: virt::DevicesSpec {
-                                disks: Some(vec![virt::Disk {
-                                    name: "containerdisk".to_string(),
-                                    disk: virt::DiskTarget {
-                                        bus: "virtio".to_string(),
-                                    },
-                                }]),
+                                disks: Some(disks),
                                 interfaces: Some(vec![virt::Interface {
                                     name: "default".to_string(),
                                     masquerade: Some(serde_json::json!({})),
                                 }]),
                             },
                         },
-                        volumes: Some(vec![virt::Volume::new(
-                            "containerdisk".to_string(),
-                            virt::VolumeSource::ContainerDisk(virt::ContainerDisk {
-                                image: req.image.clone(),
-                            }),
-                        )]),
+                        volumes: Some(volumes),
                         networks: Some(vec![virt::NetworkSpec {
                             name: "default".to_string(),
                             pod: Some(serde_json::json!({})),

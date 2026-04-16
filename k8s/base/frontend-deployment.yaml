@@ -28,8 +28,10 @@ spec:
         env:
         - name: BACKEND_HOST
           value: "ragnarok-backend"
+        - name: BACKEND_PORT
+          value: "5010"
         ports:
-        - containerPort: 8080
+        - containerPort: 5010
           name: http
         securityContext:
           allowPrivilegeEscalation: false
@@ -46,7 +48,7 @@ spec:
         livenessProbe:
           httpGet:
             path: /
-            port: 8080
+            port: 5010
           initialDelaySeconds: 5
           periodSeconds: 10
           failureThreshold: 3
@@ -54,7 +56,7 @@ spec:
         readinessProbe:
           httpGet:
             path: /
-            port: 8080
+            port: 5010
           initialDelaySeconds: 3
           periodSeconds: 5
           failureThreshold: 3

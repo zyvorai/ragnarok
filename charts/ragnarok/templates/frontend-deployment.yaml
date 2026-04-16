@@ -30,9 +30,11 @@ spec:
         env:
         - name: BACKEND_HOST
           value: {{ include "ragnarok.fullname" . }}-backend
+        - name: BACKEND_PORT
+          value: {{ .Values.backend.service.port | quote }}
         ports:
         - name: http
-          containerPort: 8080
+          containerPort: 5010
           protocol: TCP
         securityContext:
           {{- toYaml .Values.security.containerSecurityContext | nindent 10 }}

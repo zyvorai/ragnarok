@@ -104,6 +104,11 @@ impl NlpProvisioner {
             image,
             network: None,
             auto_start: Some(auto_start),
+            source_type: None,
+            pvc_name: None,
+            datavolume_name: None,
+            source_url: None,
+            ssh_keys: None,
         })
     }
 

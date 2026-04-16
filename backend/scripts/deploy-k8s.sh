@@ -132,13 +132,13 @@ spec:
         imagePullPolicy: IfNotPresent
         ports:
         - name: http
-          containerPort: 8080
+          containerPort: 5010
           protocol: TCP
         env:
         - name: ENVIRONMENT
           value: "production"
         - name: PORT
-          value: "8080"
+          value: "5010"
         - name: JWT_SECRET
           valueFrom:
             secretKeyRef:
@@ -184,7 +184,7 @@ metadata:
 spec:
   type: ClusterIP
   ports:
-  - port: 8080
+  - port: 5010
     targetPort: http
     protocol: TCP
     name: http
@@ -221,10 +221,10 @@ echo "✅ Deployment complete!"
 echo ""
 echo "📝 Next steps:"
 echo "   1. Port-forward to access locally:"
-echo "      kubectl -n $NAMESPACE port-forward svc/ragnarok-backend 8080:8080"
+echo "      kubectl -n $NAMESPACE port-forward svc/ragnarok-backend 5010:5010"
 echo ""
 echo "   2. Test the deployment:"
-echo "      curl http://localhost:8080/health"
+echo "      curl http://localhost:5010/health"
 echo ""
 echo "   3. View logs:"
 echo "      kubectl -n $NAMESPACE logs -l app=ragnarok --tail=50 -f"

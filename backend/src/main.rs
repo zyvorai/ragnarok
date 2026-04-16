@@ -15,13 +15,18 @@ use ragnarok::{config, error, kube, middleware, routes, services, AppState};
 use config::Config;
 use error::Result;
 use services::{
-    AuthService, ConsoleService, EventService, MetricsService, MigrationService, NetworkService,
-    PluginService, StorageService, TopologyService, VmService,
+    AuditService, AuthService, ConsoleService, EventService, MetricsService, MigrationService,
+    NetworkService, PluginService, StorageService, TemplateService, TopologyService, VmService,
 };
 use std::sync::Arc;
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    // Install Rustls crypto provider before anything uses TLS (kube, sqlx, axum-server)
+    rustls::crypto::ring::default_provider()
+        .install_default()
+        .expect("Failed to install rustls crypto provider");
+
     // Load configuration first (needed for log level)
     dotenvy::dotenv().ok();
     let config = Config::from_env()?;
@@ -55,19 +60,32 @@ async fn main() -> Result<()> {
 
     tracing::debug!("Config: {:?}", config);
 
+    // Initialize database
+    let db = sqlx::SqlitePool::connect(&config.database_url)
+        .await
+        .map_err(|e| error::AppError::Internal(format!("Failed to connect to SQLite: {}", e)))?;
+    sqlx::migrate!("./migrations")
+        .run(&db)
+        .await
+        .map_err(|e| error::AppError::Internal(format!("Failed to run migrations: {}", e)))?;
+    tracing::info!("Database connected and migrated");
+
     // Initialize services
     let vm_service = VmService::new().await?;
     let network_service = NetworkService::new().await?;
     let storage_service = StorageService::new().await?;
     let metrics_service = MetricsService::new(config.prometheus_url.clone());
-    let auth_service = AuthService::new(config.jwt_secret.clone(), config.token_expiry);
+    let auth_service = AuthService::new(config.jwt_secret.clone(), config.token_expiry, db.clone());
     auth_service.load_users_from_env().await?;
     let console_service = ConsoleService::new().await?;
     let event_service = EventService::new().await?;
     let migration_service = MigrationService::new().await?;
     let topology_service = TopologyService::new().await?;
-    let plugin_service = PluginService::new();
+    let plugin_service = PluginService::new(db.clone());
     plugin_service.init_builtin_plugins().await;
+    let (event_tx, _) = tokio::sync::broadcast::channel::<ragnarok::SseEvent>(256);
+    let audit_service = AuditService::new(db.clone()).with_event_tx(event_tx.clone());
+    let template_service = TemplateService::new(db.clone());
     let ai_state = routes::ai::AiState::new();
     tracing::info!("All services initialized");
     let config = Arc::new(config);
@@ -82,9 +100,17 @@ async fn main() -> Result<()> {
         migration_service: Arc::new(migration_service),
         topology_service: Arc::new(topology_service),
         plugin_service: Arc::new(plugin_service),
+        audit_service: Arc::new(audit_service),
+        template_service: Arc::new(template_service),
         ai_state,
         config: config.clone(),
         login_rate_limiter: routes::auth::LoginRateLimiter::default(),
+        global_rate_limiter: middleware::rate_limit::GlobalRateLimiter::new(
+            config.rate_limit_per_minute,
+            60,
+        ),
+        db: db.clone(),
+        event_tx: event_tx.clone(),
     };
 
     let cors = {
@@ -115,30 +141,93 @@ async fn main() -> Result<()> {
     };
 
     let app = Router::new()
-        // Health check
+        // Health check & metrics (unauthenticated)
         .route("/health", get(health_check))
         .route("/ready", get(readiness_check))
+        .route("/metrics", get(middleware::prometheus::metrics_handler))
         // API v1 routes
         .nest("/api/v1", api_v1_routes(app_state.clone()))
         // Apply middleware
+        .layer(axum_mw::from_fn(middleware::prometheus::track_metrics))
+        .layer(axum_mw::from_fn(middleware::request_id))
         .layer(TraceLayer::new_for_http())
         .layer(CompressionLayer::new())
         .layer(cors)
         .layer(DefaultBodyLimit::max(1024 * 1024)) // 1MB
         .with_state(app_state);
 
-    // Bind server
-    let addr = SocketAddr::from(([0, 0, 0, 0], config.port));
-    tracing::info!("Listening on http://{}", addr);
-    tracing::info!("Press Ctrl+C to stop the server");
+    let shutdown_timeout = config.shutdown_timeout_secs;
 
-    let listener = tokio::net::TcpListener::bind(addr).await?;
-    axum::serve(
-        listener,
-        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
-    )
-    .with_graceful_shutdown(shutdown_signal())
-    .await?;
+    if config.tls_enabled {
+        // ── HTTPS server ──
+        let tls_config = build_tls_config(&config).await?;
+        let https_addr = SocketAddr::from(([0, 0, 0, 0], config.https_port));
+
+        tracing::info!("Listening on https://{}", https_addr);
+        tracing::info!("Press Ctrl+C to stop the server");
+
+        // Also spawn HTTP→HTTPS redirect on the HTTP port.
+        // Health/readiness probes are served directly (not redirected) so that
+        // Kubernetes probes work even when TLS is enabled.
+        let http_addr = SocketAddr::from(([0, 0, 0, 0], config.port));
+        let https_port = config.https_port;
+        let redirect_shutdown = shutdown_signal(shutdown_timeout);
+        tokio::spawn(async move {
+            let redirect = axum::Router::new()
+                .route("/health", get(|| async {
+                    axum::response::Json(serde_json::json!({"status": "healthy"}))
+                }))
+                .route("/ready", get(|| async {
+                    axum::response::Json(serde_json::json!({"status": "ready"}))
+                }))
+                .fallback(move |req: axum::extract::Request| async move {
+                    let host = req.headers()
+                        .get("host")
+                        .and_then(|h| h.to_str().ok())
+                        .unwrap_or("localhost");
+                    // Strip port from host if present
+                    let hostname = host.split(':').next().unwrap_or(host);
+                    let uri = req.uri();
+                    let redirect_url = if https_port == 443 {
+                        format!("https://{}{}", hostname, uri)
+                    } else {
+                        format!("https://{}:{}{}", hostname, https_port, uri)
+                    };
+                    axum::response::Redirect::permanent(&redirect_url)
+                });
+            let listener = tokio::net::TcpListener::bind(http_addr).await.unwrap();
+            tracing::info!("HTTP→HTTPS redirect on http://{} (health/ready served directly)", http_addr);
+            axum::serve(listener, redirect)
+                .with_graceful_shutdown(redirect_shutdown)
+                .await
+                .ok();
+        });
+
+        let handle = axum_server::Handle::new();
+        let shutdown_handle = handle.clone();
+        tokio::spawn(async move {
+            shutdown_signal(shutdown_timeout).await;
+            shutdown_handle.graceful_shutdown(Some(std::time::Duration::from_secs(shutdown_timeout)));
+        });
+
+        axum_server::bind_rustls(https_addr, tls_config)
+            .handle(handle)
+            .serve(app.into_make_service_with_connect_info::<std::net::SocketAddr>())
+            .await?;
+    } else {
+        // ── Plain HTTP server ──
+        let addr = SocketAddr::from(([0, 0, 0, 0], config.port));
+        tracing::info!("Listening on http://{}", addr);
+        tracing::info!("Press Ctrl+C to stop the server");
+
+        let listener = tokio::net::TcpListener::bind(addr).await?;
+        axum::serve(
+            listener,
+            app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        )
+        .with_graceful_shutdown(shutdown_signal(shutdown_timeout))
+        .await?;
+    }
 
     tracing::info!("Server shut down gracefully");
     Ok(())
@@ -148,11 +237,33 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
     // AI routes - split into read and write
     let (ai_read_routes, ai_write_routes) = routes::ai::ai_routes();
 
+    // Admin-only routes - destructive operations requiring Admin role
+    let admin_routes = Router::new()
+        .route("/vms/{id}", delete(routes::vms::delete_vm))
+        .route("/plugins/{id}", delete(routes::plugins::unregister_plugin))
+        .route("/templates/{id}", delete(routes::templates::delete_template))
+        .route("/users", get(routes::users::list_users))
+        .route("/users", post(routes::users::create_user))
+        .route("/users/{id}", get(routes::users::get_user))
+        .route(
+            "/users/{id}",
+            axum::routing::put(routes::users::update_user),
+        )
+        .route("/users/{id}", delete(routes::users::delete_user))
+        .route("/quotas", get(routes::quotas::list_quotas))
+        .route("/quotas", post(routes::quotas::create_quota))
+        .route("/quotas/{id}", delete(routes::quotas::delete_quota))
+        .route("/notifications/channels", post(routes::notifications::create_channel))
+        .route("/notifications/channels/{id}", delete(routes::notifications::delete_channel))
+        .route("/clusters", get(routes::clusters::list_clusters))
+        .route("/clusters", post(routes::clusters::register_cluster))
+        .route("/clusters/{id}", delete(routes::clusters::delete_cluster))
+        .route_layer(axum_mw::from_fn(middleware::require_admin));
+
     // Write routes - require Admin or Developer role
     let write_routes = Router::new()
         .route("/vms", post(routes::vms::create_vm))
         .route("/vms/bulk", post(routes::bulk::bulk_vm_action))
-        .route("/vms/{id}", delete(routes::vms::delete_vm))
         .route("/vms/{id}/start", post(routes::vms::start_vm))
         .route("/vms/{id}/stop", post(routes::vms::stop_vm))
         .route("/vms/{id}/restart", post(routes::vms::restart_vm))
@@ -180,19 +291,36 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             post(routes::vms::set_vm_baseline),
         )
         .route(
+            "/vms/{id}/restore",
+            post(routes::vms::restore_vm),
+        )
+        .route(
             "/migrations/{name}",
             delete(routes::migrations::cancel_migration),
         )
         .route("/plugins", post(routes::plugins::register_plugin))
         .route(
-            "/plugins/{id}",
-            delete(routes::plugins::unregister_plugin),
-        )
-        .route(
             "/plugins/{id}/toggle",
             post(routes::plugins::toggle_plugin),
         )
+        .route("/templates", post(routes::templates::create_template))
+        .route("/ssh-keys", post(routes::ssh_keys::create_ssh_key))
+        .route("/vms/import", post(routes::import::import_vm))
+        .route("/ssh-keys/{key_id}", delete(routes::ssh_keys::delete_ssh_key))
+        .route("/vms/{id}/hardware/cpu", axum::routing::put(routes::hardware::set_cpu))
+        .route("/vms/{id}/hardware/memory", axum::routing::put(routes::hardware::set_memory))
+        .route("/vms/{id}/hardware/interfaces", post(routes::hardware::add_interface))
+        .route("/vms/{id}/hardware/interfaces/{iface_name}", delete(routes::hardware::remove_interface))
+        .route("/vms/{id}/disks", post(routes::hotplug::add_disk))
+        .route(
+            "/vms/{id}/disks/{disk_name}",
+            delete(routes::hotplug::remove_disk),
+        )
         .nest("/ai", ai_write_routes)
+        .route_layer(axum_mw::from_fn_with_state(
+            app_state.clone(),
+            middleware::quota::check_quota,
+        ))
         .route_layer(axum_mw::from_fn(middleware::require_write_access));
 
     // Read routes - any authenticated user
@@ -239,25 +367,49 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             "/vms/{id}/storage-intelligence",
             get(routes::vms::get_vm_storage_intelligence),
         )
+        .route("/vms/{id}/events", get(routes::vms::get_vm_events))
+        .route("/vms/{id}/hardware", get(routes::hardware::get_hardware))
         .route("/plugins", get(routes::plugins::list_plugins))
         .route("/plugins/{id}", get(routes::plugins::get_plugin))
+        .route("/audit", get(routes::audit::get_audit_log))
+        .route("/events/stream", get(routes::events::sse_stream))
+        .route("/templates", get(routes::templates::list_templates))
+        .route("/ssh-keys", get(routes::ssh_keys::list_ssh_keys))
+        .route("/notifications/channels", get(routes::notifications::list_channels))
+        .route("/templates/{id}", get(routes::templates::get_template))
         .nest("/ai", ai_read_routes);
+
+    // Wrap mutation routes with audit logging
+    let mutations = Router::new()
+        .merge(admin_routes)
+        .merge(write_routes)
+        .route_layer(axum_mw::from_fn_with_state(
+            app_state.clone(),
+            middleware::audit::audit_log,
+        ));
 
     // All protected routes require authentication
     let protected = Router::new()
-        .merge(write_routes)
+        .merge(mutations)
         .merge(read_routes)
         .route_layer(axum_mw::from_fn_with_state(
-            app_state,
+            app_state.clone(),
             middleware::require_auth,
         ));
 
     // Public routes - no authentication required
     let public = Router::new()
         .route("/auth/login", post(routes::auth::login))
-        .route("/auth/refresh", post(routes::auth::refresh_token));
+        .route("/auth/refresh", post(routes::auth::refresh_token))
+        .route("/auth/config", get(routes::auth::auth_config));
 
-    Router::new().merge(protected).merge(public)
+    Router::new()
+        .merge(protected)
+        .merge(public)
+        .route_layer(axum_mw::from_fn_with_state(
+            app_state,
+            middleware::global_rate_limit,
+        ))
 }
 
 async fn health_check() -> (StatusCode, Json<serde_json::Value>) {
@@ -270,7 +422,9 @@ async fn health_check() -> (StatusCode, Json<serde_json::Value>) {
     )
 }
 
-async fn readiness_check() -> (StatusCode, Json<serde_json::Value>) {
+async fn readiness_check(
+    axum::extract::State(state): axum::extract::State<AppState>,
+) -> (StatusCode, Json<serde_json::Value>) {
     use serde_json::json;
 
     let mut checks = json!({
@@ -296,10 +450,23 @@ async fn readiness_check() -> (StatusCode, Json<serde_json::Value>) {
         }
     }
 
-    checks["checks"]["database"] = json!({
-        "status": "skipped",
-        "message": "Database not configured (optional)"
-    });
+    // Check database connectivity
+    match sqlx::query("SELECT 1").execute(&state.db).await {
+        Ok(_) => {
+            checks["checks"]["database"] = json!({
+                "status": "ok",
+                "message": "SQLite database connected"
+            });
+        }
+        Err(e) => {
+            tracing::warn!("Readiness check: Database unavailable: {}", e);
+            checks["checks"]["database"] = json!({
+                "status": "error",
+                "message": "Database connectivity check failed"
+            });
+            checks["status"] = json!("degraded");
+        }
+    }
 
     let status_code = if checks["status"] == "ready" {
         StatusCode::OK
@@ -310,11 +477,10 @@ async fn readiness_check() -> (StatusCode, Json<serde_json::Value>) {
     (status_code, Json(checks))
 }
 
-async fn shutdown_signal() {
+async fn shutdown_signal(timeout_secs: u64) {
     let ctrl_c = async {
         if let Err(e) = tokio::signal::ctrl_c().await {
             tracing::error!("Failed to install Ctrl+C handler: {}", e);
-            // Fall back to pending — shutdown will rely on SIGTERM instead
             std::future::pending::<()>().await;
         }
     };
@@ -336,5 +502,51 @@ async fn shutdown_signal() {
     tokio::select! {
         _ = ctrl_c => { tracing::info!("Received Ctrl+C, shutting down..."); }
         _ = terminate => { tracing::info!("Received SIGTERM, shutting down..."); }
+    }
+
+    tracing::info!("Draining connections (timeout: {}s)...", timeout_secs);
+
+    // Spawn a hard-exit task in case graceful drain takes too long
+    tokio::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_secs(timeout_secs)).await;
+        tracing::warn!(
+            "Graceful shutdown timed out after {}s, forcing exit",
+            timeout_secs
+        );
+        std::process::exit(1);
+    });
+}
+
+/// Build TLS config — uses provided cert/key files, or generates a self-signed cert.
+async fn build_tls_config(
+    config: &config::Config,
+) -> Result<axum_server::tls_rustls::RustlsConfig> {
+    use axum_server::tls_rustls::RustlsConfig;
+
+    if let (Some(cert_path), Some(key_path)) = (&config.tls_cert_path, &config.tls_key_path) {
+        tracing::info!("Loading TLS cert from {} and key from {}", cert_path, key_path);
+        let tls = RustlsConfig::from_pem_file(cert_path, key_path)
+            .await
+            .map_err(|e| error::AppError::ConfigError(format!("Failed to load TLS cert: {}", e)))?;
+        Ok(tls)
+    } else {
+        tracing::info!("No TLS cert provided — generating self-signed certificate");
+        let cert = rcgen::generate_simple_self_signed(vec![
+            "localhost".to_string(),
+            "ragnarok".to_string(),
+            "ragnarok.local".to_string(),
+            "0.0.0.0".to_string(),
+        ])
+        .map_err(|e| error::AppError::ConfigError(format!("Failed to generate self-signed cert: {}", e)))?;
+
+        let cert_pem = cert.cert.pem();
+        let key_pem = cert.key_pair.serialize_pem();
+
+        let tls = RustlsConfig::from_pem(cert_pem.into_bytes(), key_pem.into_bytes())
+            .await
+            .map_err(|e| error::AppError::ConfigError(format!("Failed to configure TLS: {}", e)))?;
+
+        tracing::warn!("Using self-signed TLS certificate (browsers will show a warning)");
+        Ok(tls)
     }
 }

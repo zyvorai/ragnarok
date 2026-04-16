@@ -3,7 +3,7 @@
 
 set -e
 
-BASE_URL="${BASE_URL:-http://localhost:8080}"
+BASE_URL="${BASE_URL:-http://localhost:5010}"
 TOKEN=""
 
 echo "🧪 Ragnarok Backend API Tests"
@@ -120,7 +120,7 @@ echo "════════════════════════�
 echo "5. Console (WebSocket endpoints - HTTP test)"
 echo "═══════════════════════════════════════"
 echo "Note: WebSocket endpoints require WebSocket client"
-echo "Try: websocat ws://localhost:8080/api/v1/vms/test-vm/console?type=vnc"
+echo "Try: websocat ws://localhost:5010/api/v1/vms/test-vm/console?type=vnc"
 echo ""
 
 # 6. Networks

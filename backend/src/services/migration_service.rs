@@ -43,8 +43,48 @@ impl MigrationService {
         Ok(Self { client })
     }
 
-    /// Trigger a live migration for a VMI.
-    pub async fn migrate_vm(&self, namespace: &str, vmi_name: &str) -> Result<MigrationDetail> {
+    /// Trigger a live migration for a VMI, optionally targeting a specific node.
+    pub async fn migrate_vm(
+        &self,
+        namespace: &str,
+        vmi_name: &str,
+    ) -> Result<MigrationDetail> {
+        self.migrate_vm_to(namespace, vmi_name, None).await
+    }
+
+    /// Trigger a live migration with optional target node.
+    pub async fn migrate_vm_to(
+        &self,
+        namespace: &str,
+        vmi_name: &str,
+        target_node: Option<&str>,
+    ) -> Result<MigrationDetail> {
+        // If target node specified, annotate the VMI with migration target hint
+        if let Some(node) = target_node {
+            let api: kube::Api<virt::VirtualMachineInstance> =
+                kube::Api::namespaced(self.client.clone(), namespace);
+            let patch = serde_json::json!({
+                "metadata": {
+                    "annotations": {
+                        "kubevirt.io/migrationTargetNode": node
+                    }
+                }
+            });
+            api.patch(
+                vmi_name,
+                &kube::api::PatchParams::apply("ragnarok"),
+                &kube::api::Patch::Merge(patch),
+            )
+            .await
+            .map_err(|e| {
+                AppError::Internal(format!(
+                    "Failed to set migration target node for VMI {}: {}",
+                    vmi_name, e
+                ))
+            })?;
+            tracing::info!("Set migration target node to '{}' for VMI {}", node, vmi_name);
+        }
+
         let migration = virt::create_migration(self.client.clone(), namespace, vmi_name)
             .await
             .map_err(|e| {

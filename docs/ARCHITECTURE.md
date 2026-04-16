@@ -86,14 +86,17 @@ frontend/src/
 1. **API Gateway**: REST API for all VM operations (60+ endpoints)
 2. **Kubernetes Client**: Interact with KubeVirt CRDs including VmiMigration
 3. **WebSocket Proxy**: Tunnel VM console connections
-4. **Authentication**: JWT-based auth
-5. **Metrics Aggregation**: Query Prometheus + capacity planning
-6. **Business Logic**: VM lifecycle management
-7. **State Intelligence**: VM state reasoning and root cause analysis
-8. **Migration Management**: Live migration with phase tracking
-9. **Security Scanning**: Heuristic security checks and compliance
-10. **Plugin System**: Extensible plugin registry
-11. **Incident Detection**: Node/storage failure correlation
+4. **Authentication & Authorization**: JWT-based auth with Admin/Developer/Viewer roles
+5. **Rate Limiting**: Per-IP sliding-window rate limiter
+6. **Audit Logging**: All mutations logged with user, action, resource, status
+7. **Metrics Aggregation**: Query Prometheus + capacity planning
+8. **App Metrics Export**: Prometheus-format request count/duration/error metrics at `/metrics`
+9. **Business Logic**: VM lifecycle management
+10. **State Intelligence**: VM state reasoning and root cause analysis
+11. **Migration Management**: Live migration with phase tracking
+12. **Security Scanning**: Heuristic security checks and compliance
+13. **Plugin System**: Extensible plugin registry
+14. **Incident Detection**: Node/storage failure correlation
 
 **File Structure:**
 ```
@@ -127,7 +130,15 @@ backend/src/
 │   ├── storage_intelligence.rs
 │   ├── incident_service.rs
 │   └── plugin_service.rs
-├── middleware/    # Auth, logging, etc.
+├── middleware/     # Request pipeline
+│   ├── auth.rs          # JWT auth + role guards (require_auth, require_write_access, require_admin)
+│   ├── request_id.rs    # X-Request-Id generation/propagation
+│   ├── rate_limit.rs    # Per-IP sliding-window rate limiter
+│   ├── audit.rs         # Mutation audit logging
+│   └── prometheus.rs    # Request count/duration/error metrics
+├── services/
+│   ├── audit_service.rs # In-memory audit log (ring buffer)
+│   └── ...              # 20 services total
 └── config/        # Configuration
 ```
 
@@ -324,12 +335,18 @@ Frontend Incident Panel
 
 ### Authorization
 ```
-User → JWT Token → Backend Middleware → Namespace Scope Check → K8s RBAC → KubeVirt Resources
+User → JWT Token → Rate Limiter → Auth Middleware → Role Guard → Namespace Scope Check → K8s RBAC → KubeVirt Resources
 ```
 
-- **Roles**: Admin (full access), Developer (read + write), Viewer (read only)
+- **Roles**: Admin (full access), Developer (read + write, no delete), Viewer (read only)
+- **Admin-only operations**: DELETE VM, DELETE plugin, bulk delete
 - **Namespace scoping**: All operations enforced to configured `DEFAULT_NAMESPACE`
 - **K8s RBAC**: Namespace-scoped Role (not ClusterRole) for least privilege
+
+### Rate Limiting
+- **Global rate limit**: 120 requests/min per IP across all API endpoints (configurable via `RAGNAROK_RATE_LIMIT_PER_MINUTE`)
+- **Login rate limit**: Additional 10 attempts/60s per IP
+- Sliding-window algorithm with periodic cleanup at 25k tracked IPs
 
 ### Network Security
 - All external traffic via Ingress with TLS
@@ -372,19 +389,40 @@ User → JWT Token → Backend Middleware → Namespace Scope Check → K8s RBAC
 
 ### Metrics
 - Prometheus for infrastructure metrics
-- Custom metrics for VM lifecycle events
+- **App-level metrics** exported at `GET /metrics` in Prometheus text format:
+  - `ragnarok_http_requests_total{method, path, status}` - Request count
+  - `ragnarok_http_request_duration_seconds{method, path}` - Latency histogram
+  - `ragnarok_http_errors_total{method, path, status}` - Error count
+- Path normalization (`:id` placeholders) prevents high-cardinality labels
 - Grafana dashboards
 
 ### Logging
 - Structured logging (JSON)
+- **Audit log** for all mutations (user, action, resource, status, request ID)
 - Log aggregation (ELK/Loki)
-- Trace IDs for request tracking
 
-### Tracing
-- Distributed tracing support
+### Request Tracing
+- `X-Request-Id` header on every request/response (UUID or client-provided)
+- Request IDs propagated through tracing spans
 - Integration with OpenTelemetry (future)
 
-## Recently Added Architecture Components (v0.3.0)
+## Recently Added Architecture Components (v0.4.0)
+
+1. **Middleware Pipeline** (v0.4.0)
+   - Request ID generation/propagation (`X-Request-Id`)
+   - Global per-IP rate limiting (sliding window)
+   - Audit logging for all mutations
+   - Prometheus metrics collection (request count, duration, errors)
+   - Admin-only route guards for destructive operations
+
+2. **Pagination** (v0.4.0)
+   - All list endpoints support `?page=&per_page=` with `PaginatedResponse<T>`
+   - Default 50 items per page, max 200
+
+3. **Graceful Shutdown** (v0.4.0)
+   - Configurable hard-exit timeout after shutdown signal
+
+## Architecture Components (v0.3.0)
 
 1. **State Intelligence Layer**
    - EventService queries K8s Events API

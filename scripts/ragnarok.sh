@@ -7,7 +7,7 @@
 #   ./scripts/ragnarok.sh demo        - Full demo: install + create sample VM + show status
 #   ./scripts/ragnarok.sh status      - Show deployment status
 #   ./scripts/ragnarok.sh test        - Run API smoke tests
-#   ./scripts/ragnarok.sh port-forward - Port-forward frontend (3000) and backend (8080)
+#   ./scripts/ragnarok.sh port-forward - Port-forward frontend (3000) and backend (5010)
 #   ./scripts/ragnarok.sh logs        - Tail logs from all pods
 
 set -euo pipefail
@@ -15,7 +15,7 @@ set -euo pipefail
 NAMESPACE="ragnarok"
 BACKEND_IMAGE="ragnarok-backend:0.2.0"
 FRONTEND_IMAGE="ragnarok-frontend:0.2.0"
-ADMIN_PASS="${ADMIN_PASS:-$(openssl rand -base64 12)}"
+ADMIN_PASS="${ADMIN_PASS:-Admin@321}"
 K3D_CLUSTER="${K3D_CLUSTER:-}"
 
 # Colors
@@ -57,18 +57,21 @@ build_images() {
     info "Building container images with $CTR_CMD..."
 
     # Backend: use pre-built binary if available, otherwise full Dockerfile build
-    if [ -f ./backend/target/release/ragnarok-backend ]; then
+    if [ -f ./backend/target/release/ragnarok ]; then
         info "Using pre-built backend binary"
         mkdir -p /tmp/ragnarok-build-backend
-        cp ./backend/target/release/ragnarok-backend /tmp/ragnarok-build-backend/
+        cp ./backend/target/release/ragnarok /tmp/ragnarok-build-backend/ragnarok-backend
+        cp $(which virtctl) /tmp/ragnarok-build-backend/virtctl 2>/dev/null || true
         cat > /tmp/ragnarok-build-backend/Dockerfile << 'EOF'
 FROM debian:bookworm-slim
 WORKDIR /app
-RUN apt-get update && apt-get install -y ca-certificates libssl3 && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y ca-certificates libssl3 curl && rm -rf /var/lib/apt/lists/*
 COPY ragnarok-backend /app/ragnarok-backend
-RUN chmod +x /app/ragnarok-backend && useradd -m -u 1000 ragnarok && chown -R ragnarok:ragnarok /app
+COPY virtctl /usr/local/bin/virtctl
+RUN chmod +x /app/ragnarok-backend /usr/local/bin/virtctl 2>/dev/null || true && \
+    useradd -m -u 1000 ragnarok && chown -R ragnarok:ragnarok /app
 USER ragnarok
-EXPOSE 8080
+EXPOSE 5010
 CMD ["/app/ragnarok-backend"]
 EOF
         $CTR_CMD build --net=host -t "$BACKEND_IMAGE" /tmp/ragnarok-build-backend/ 2>&1 | tail -3
@@ -154,7 +157,7 @@ create_secrets() {
     kubectl create secret generic ragnarok-secrets \
         --from-literal=jwt-secret="$jwt_secret" \
         --from-literal=admin-password-hash="$admin_hash" \
-        --from-literal=database-url="postgres://localhost/ragnarok" \
+        --from-literal=database-url="sqlite:/app/data/ragnarok.db?mode=rwc" \
         -n "$NAMESPACE"
     ok "Secrets created (admin password: $ADMIN_PASS)"
 }
@@ -191,7 +194,7 @@ show_status() {
     pod=$(kubectl get pod -n "$NAMESPACE" -l app=ragnarok-backend -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
     if [ -n "$pod" ]; then
         local health
-        health=$(kubectl exec -n "$NAMESPACE" "$pod" -- wget -qO- http://localhost:8080/health 2>/dev/null || echo '{"status":"unknown"}')
+        health=$(kubectl exec -n "$NAMESPACE" "$pod" -- wget -qO- http://localhost:5010/health 2>/dev/null || echo '{"status":"unknown"}')
         echo -e "Backend health: ${GREEN}$health${NC}"
     fi
     echo ""
@@ -253,14 +256,14 @@ do_demo() {
     echo ""
 
     # Port-forward in background
-    kubectl port-forward -n "$NAMESPACE" svc/ragnarok-backend 18080:8080 &>/dev/null &
+    kubectl port-forward -n "$NAMESPACE" svc/ragnarok-backend 15010:5010 &>/dev/null &
     local pf_pid=$!
     sleep 3
 
     # Login
     info "Authenticating..."
     local token
-    token=$(curl -s -X POST http://localhost:18080/api/v1/auth/login \
+    token=$(curl -s -X POST http://localhost:15010/api/v1/auth/login \
         -H "Content-Type: application/json" \
         -d "{\"username\":\"admin\",\"password\":\"$ADMIN_PASS\"}" | \
         python3 -c "import sys,json; print(json.load(sys.stdin)['token'])" 2>/dev/null)
@@ -268,25 +271,25 @@ do_demo() {
 
     # List VMs
     info "Listing VMs..."
-    curl -s http://localhost:18080/api/v1/vms \
+    curl -s http://localhost:15010/api/v1/vms \
         -H "Authorization: Bearer $token" | python3 -m json.tool
     echo ""
 
     # List Networks
     info "Listing networks..."
-    curl -s http://localhost:18080/api/v1/networks \
+    curl -s http://localhost:15010/api/v1/networks \
         -H "Authorization: Bearer $token" | python3 -m json.tool
     echo ""
 
     # Cluster metrics
     info "Fetching cluster metrics..."
-    curl -s http://localhost:18080/api/v1/metrics/cluster \
+    curl -s http://localhost:15010/api/v1/metrics/cluster \
         -H "Authorization: Bearer $token" | python3 -m json.tool
     echo ""
 
     # AI NLP demo
     info "Testing AI Natural Language Provisioning..."
-    curl -s -X POST http://localhost:18080/api/v1/ai/nlp/parse \
+    curl -s -X POST http://localhost:15010/api/v1/ai/nlp/parse \
         -H "Authorization: Bearer $token" \
         -H "Content-Type: application/json" \
         -d '{"prompt":"Create an Ubuntu 22.04 VM with 4GB RAM and 2 cores named demo-server"}' | python3 -m json.tool
@@ -294,20 +297,20 @@ do_demo() {
 
     # AI cost report
     info "Fetching AI cost report..."
-    curl -s http://localhost:18080/api/v1/ai/cost/cluster-report \
+    curl -s http://localhost:15010/api/v1/ai/cost/cluster-report \
         -H "Authorization: Bearer $token" | python3 -m json.tool
     echo ""
 
     # AI healing stats
     info "Fetching AI healing stats..."
-    curl -s http://localhost:18080/api/v1/ai/heal/stats \
+    curl -s http://localhost:15010/api/v1/ai/heal/stats \
         -H "Authorization: Bearer $token" | python3 -m json.tool
     echo ""
 
     # Create a test VM (if KubeVirt is available)
     info "Creating a demo VM..."
     local create_result
-    create_result=$(curl -s -X POST http://localhost:18080/api/v1/vms \
+    create_result=$(curl -s -X POST http://localhost:15010/api/v1/vms \
         -H "Authorization: Bearer $token" \
         -H "Content-Type: application/json" \
         -d '{
@@ -340,7 +343,7 @@ do_test() {
     check_prerequisites
     info "Running API smoke tests..."
 
-    kubectl port-forward -n "$NAMESPACE" svc/ragnarok-backend 18080:8080 &>/dev/null &
+    kubectl port-forward -n "$NAMESPACE" svc/ragnarok-backend 15010:5010 &>/dev/null &
     local pf_pid=$!
     sleep 3
 
@@ -356,34 +359,34 @@ do_test() {
     }
 
     # Health
-    test_endpoint "GET /health" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/health)"
-    test_endpoint "GET /ready" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/ready)"
+    test_endpoint "GET /health" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:15010/health)"
+    test_endpoint "GET /ready" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:15010/ready)"
 
     # Login
     local login_code token
-    login_code=$(curl -s -o /tmp/ragnarok-login.json -w '%{http_code}' -X POST http://localhost:18080/api/v1/auth/login \
+    login_code=$(curl -s -o /tmp/ragnarok-login.json -w '%{http_code}' -X POST http://localhost:15010/api/v1/auth/login \
         -H "Content-Type: application/json" -d "{\"username\":\"admin\",\"password\":\"$ADMIN_PASS\"}")
     test_endpoint "POST /auth/login" "$login_code"
     token=$(python3 -c "import json; print(json.load(open('/tmp/ragnarok-login.json'))['token'])" 2>/dev/null || true)
 
     if [ -n "$token" ]; then
         local auth="-H Authorization:\ Bearer\ $token"
-        test_endpoint "GET /vms" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/api/v1/vms -H "Authorization: Bearer $token")"
-        test_endpoint "GET /networks" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/api/v1/networks -H "Authorization: Bearer $token")"
-        test_endpoint "GET /metrics/cluster" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/api/v1/metrics/cluster -H "Authorization: Bearer $token")"
-        test_endpoint "GET /storage/volumes" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/api/v1/storage/volumes -H "Authorization: Bearer $token")"
-        test_endpoint "GET /ai/heal/stats" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/api/v1/ai/heal/stats -H "Authorization: Bearer $token")"
-        test_endpoint "GET /ai/cost/cluster-report" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/api/v1/ai/cost/cluster-report -H "Authorization: Bearer $token")"
-        test_endpoint "POST /ai/nlp/parse" "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:18080/api/v1/ai/nlp/parse -H "Authorization: Bearer $token" -H "Content-Type: application/json" -d '{"prompt":"test"}')"
+        test_endpoint "GET /vms" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:15010/api/v1/vms -H "Authorization: Bearer $token")"
+        test_endpoint "GET /networks" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:15010/api/v1/networks -H "Authorization: Bearer $token")"
+        test_endpoint "GET /metrics/cluster" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:15010/api/v1/metrics/cluster -H "Authorization: Bearer $token")"
+        test_endpoint "GET /storage/volumes" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:15010/api/v1/storage/volumes -H "Authorization: Bearer $token")"
+        test_endpoint "GET /ai/heal/stats" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:15010/api/v1/ai/heal/stats -H "Authorization: Bearer $token")"
+        test_endpoint "GET /ai/cost/cluster-report" "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:15010/api/v1/ai/cost/cluster-report -H "Authorization: Bearer $token")"
+        test_endpoint "POST /ai/nlp/parse" "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:15010/api/v1/ai/nlp/parse -H "Authorization: Bearer $token" -H "Content-Type: application/json" -d '{"prompt":"test"}')"
     fi
 
     # Rate limit
     for i in $(seq 1 11); do
-        curl -s -o /dev/null -X POST http://localhost:18080/api/v1/auth/login \
+        curl -s -o /dev/null -X POST http://localhost:15010/api/v1/auth/login \
             -H "Content-Type: application/json" -d '{"username":"x","password":"x"}'
     done
     local rl_code
-    rl_code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:18080/api/v1/auth/login \
+    rl_code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:15010/api/v1/auth/login \
         -H "Content-Type: application/json" -d '{"username":"x","password":"x"}')
     if [ "$rl_code" = "429" ]; then
         ok "Rate limiting (HTTP 429)"; ((pass++))
@@ -400,12 +403,12 @@ do_test() {
 }
 
 do_port_forward() {
-    info "Port-forwarding frontend (3000) and backend (8080)..."
+    info "Port-forwarding frontend (3000) and backend (5010)..."
     echo "  Frontend: http://localhost:3000"
-    echo "  Backend:  http://localhost:8080"
+    echo "  Backend:  http://localhost:5010"
     echo "  Press Ctrl+C to stop"
     echo ""
-    kubectl port-forward -n "$NAMESPACE" svc/ragnarok-backend 8080:8080 &
+    kubectl port-forward -n "$NAMESPACE" svc/ragnarok-backend 5010:5010 &
     kubectl port-forward -n "$NAMESPACE" svc/ragnarok-frontend 3000:80
 }
 
@@ -436,7 +439,7 @@ case "${1:-help}" in
         echo "  demo          Full demo: install + API showcase"
         echo "  status        Show deployment status"
         echo "  test          Run API smoke tests"
-        echo "  port-forward  Port-forward frontend (3000) and backend (8080)"
+        echo "  port-forward  Port-forward frontend (3000) and backend (5010)"
         echo "  logs          Tail logs from all pods"
         echo ""
         echo "Environment variables:"

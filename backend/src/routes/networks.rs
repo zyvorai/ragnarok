@@ -1,5 +1,5 @@
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::StatusCode,
     response::Json,
 };
@@ -7,17 +7,20 @@ use serde_json::{json, Value};
 
 use crate::error::AppError;
 use crate::models::{AttachNetworkRequest, Network};
-use crate::routes::{parse_vm_id, validate_k8s_name};
+use crate::routes::{parse_vm_id, validate_k8s_name, PaginatedResponse, PaginationParams};
 use crate::AppState;
 
-/// List all available networks
-pub async fn list_networks(State(state): State<AppState>) -> Result<Json<Vec<Network>>, AppError> {
+/// List all available networks with pagination
+pub async fn list_networks(
+    State(state): State<AppState>,
+    Query(pagination): Query<PaginationParams>,
+) -> Result<Json<PaginatedResponse<Network>>, AppError> {
     let networks = state
         .network_service
         .list_networks(Some(&state.config.default_namespace))
         .await?;
 
-    Ok(Json(networks))
+    Ok(Json(PaginatedResponse::from_vec(networks, &pagination)))
 }
 
 /// Attach a network to a VM

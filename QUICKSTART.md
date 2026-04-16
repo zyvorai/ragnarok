@@ -16,7 +16,7 @@ node --version   # Optional for local frontend dev
 
 ```bash
 # 1. Clone and setup
-git clone https://github.com/your-org/ragnarok.git
+git clone https://github.com/ssahani/ragnarok.git
 cd ragnarok
 make setup
 
@@ -40,7 +40,7 @@ kubectl get kubevirt -A
 # kubectl apply -f https://github.com/kubevirt/kubevirt/releases/download/${RELEASE}/kubevirt-cr.yaml
 
 # 2. Clone and configure
-git clone https://github.com/your-org/ragnarok.git
+git clone https://github.com/ssahani/ragnarok.git
 cd ragnarok
 
 # 3. Create secrets (no defaults shipped — you must set real values)
@@ -54,7 +54,7 @@ kubectl create secret generic ragnarok-secrets \
 make deploy-dev
 
 # 5. Access via port-forward
-kubectl port-forward -n ragnarok svc/ragnarok-frontend 3000:80  # service port 80 maps to container 8080
+kubectl port-forward -n ragnarok svc/ragnarok-frontend 3000:80  # service port 80 maps to container 5010
 
 # Open http://localhost:3000
 ```
@@ -81,7 +81,7 @@ kubectl apply -f k8s/examples/ubuntu-vm.yaml
 ### Method 3: Using the API
 
 ```bash
-curl -X POST http://localhost:8080/api/v1/vms \
+curl -X POST http://localhost:5010/api/v1/vms \
   -H "Content-Type: application/json" \
   -d '{
     "name": "test-vm",
@@ -102,10 +102,10 @@ kubectl get vms -A
 kubectl describe vm test-vm
 
 # Start a VM (via API)
-curl -X POST http://localhost:8080/api/v1/vms/test-vm/start
+curl -X POST http://localhost:5010/api/v1/vms/test-vm/start
 
 # Stop a VM (via API)
-curl -X POST http://localhost:8080/api/v1/vms/test-vm/stop
+curl -X POST http://localhost:5010/api/v1/vms/test-vm/stop
 
 # View logs
 make logs-backend    # Backend logs
@@ -126,7 +126,7 @@ make dev-down        # Docker Compose
 ### "Cannot connect to backend"
 ```bash
 # Check backend is running
-curl http://localhost:8080/health
+curl http://localhost:5010/health
 
 # Should return: {"status":"healthy","version":"0.1.0"}
 ```
@@ -157,24 +157,24 @@ kubectl describe vm <vm-name>
 ### State Intelligence - Understand VM States
 ```bash
 # Find out WHY a VM is pending, failing, or stuck
-curl http://localhost:8080/api/v1/vms/test-vm/state
+curl http://localhost:5010/api/v1/vms/test-vm/state
 # Returns: state explanation, contributing events, and recommendations
 ```
 
 ### Root Cause Analysis
 ```bash
 # Get deep diagnosis with event chain timeline
-curl http://localhost:8080/api/v1/vms/test-vm/root-cause
+curl http://localhost:5010/api/v1/vms/test-vm/root-cause
 # Returns: event chain, pod diagnosis, node diagnosis, storage diagnosis
 ```
 
 ### Security Scanning
 ```bash
 # Check a single VM's security score (0-100)
-curl http://localhost:8080/api/v1/vms/test-vm/security
+curl http://localhost:5010/api/v1/vms/test-vm/security
 
 # Get cluster-wide security report
-curl http://localhost:8080/api/v1/security/report
+curl http://localhost:5010/api/v1/security/report
 ```
 
 Or visit **http://localhost:3000/security** in the UI for the full Security & Compliance dashboard.
@@ -182,10 +182,10 @@ Or visit **http://localhost:3000/security** in the UI for the full Security & Co
 ### VM Topology Visualization
 ```bash
 # Get VM relationship graph (VM → Node → PVC → StorageClass → Network)
-curl http://localhost:8080/api/v1/vms/test-vm/topology
+curl http://localhost:5010/api/v1/vms/test-vm/topology
 
 # Get cluster-wide topology
-curl http://localhost:8080/api/v1/topology
+curl http://localhost:5010/api/v1/topology
 ```
 
 In the UI, navigate to any VM and open the **Topology** tab for an interactive React Flow graph.
@@ -193,55 +193,55 @@ In the UI, navigate to any VM and open the **Topology** tab for an interactive R
 ### Live Migration
 ```bash
 # Trigger a live migration
-curl -X POST http://localhost:8080/api/v1/vms/test-vm/migrate
+curl -X POST http://localhost:5010/api/v1/vms/test-vm/migrate
 
 # Check migration status (phase, progress, bandwidth, ETA)
-curl http://localhost:8080/api/v1/migrations
+curl http://localhost:5010/api/v1/migrations
 
 # Cancel a migration
-curl -X DELETE http://localhost:8080/api/v1/migrations/migration-name
+curl -X DELETE http://localhost:5010/api/v1/migrations/migration-name
 ```
 
 ### Change Tracking & Drift Detection
 ```bash
 # View change history
-curl http://localhost:8080/api/v1/vms/test-vm/changes
+curl http://localhost:5010/api/v1/vms/test-vm/changes
 
 # Set a baseline for drift detection
-curl -X POST http://localhost:8080/api/v1/vms/test-vm/baseline
+curl -X POST http://localhost:5010/api/v1/vms/test-vm/baseline
 
 # Check for configuration drift
-curl http://localhost:8080/api/v1/vms/test-vm/drift
+curl http://localhost:5010/api/v1/vms/test-vm/drift
 ```
 
 ### Guest Agent Info
 ```bash
 # Get OS info, filesystem usage, logged-in users (requires QEMU Guest Agent)
-curl http://localhost:8080/api/v1/vms/test-vm/guest
+curl http://localhost:5010/api/v1/vms/test-vm/guest
 ```
 
 ### Network Deep Debugging
 ```bash
 # Interface diagnostics, DNS config, issue detection
-curl http://localhost:8080/api/v1/vms/test-vm/network-debug
+curl http://localhost:5010/api/v1/vms/test-vm/network-debug
 ```
 
 ### Storage Intelligence
 ```bash
 # Volume analysis, PVC health scoring, snapshot lineage
-curl http://localhost:8080/api/v1/vms/test-vm/storage-intelligence
+curl http://localhost:5010/api/v1/vms/test-vm/storage-intelligence
 ```
 
 ### Capacity Planning
 ```bash
 # CPU/memory exhaustion forecasts and growth rate analysis
-curl http://localhost:8080/api/v1/metrics/capacity
+curl http://localhost:5010/api/v1/metrics/capacity
 ```
 
 ### Bulk Operations
 ```bash
 # Batch start/stop/restart/delete multiple VMs
-curl -X POST http://localhost:8080/api/v1/vms/bulk \
+curl -X POST http://localhost:5010/api/v1/vms/bulk \
   -H "Content-Type: application/json" \
   -d '{
     "action": "stop",
@@ -254,7 +254,7 @@ In the UI, use multi-select checkboxes on the VM list page and the floating acti
 ### Incident War Room
 ```bash
 # List active incidents with correlation
-curl http://localhost:8080/api/v1/incidents
+curl http://localhost:5010/api/v1/incidents
 ```
 
 Visit **http://localhost:3000/incidents** for the full Incident War Room UI.
@@ -262,15 +262,15 @@ Visit **http://localhost:3000/incidents** for the full Incident War Room UI.
 ### Plugin Management
 ```bash
 # List plugins
-curl http://localhost:8080/api/v1/plugins
+curl http://localhost:5010/api/v1/plugins
 
 # Register a plugin
-curl -X POST http://localhost:8080/api/v1/plugins \
+curl -X POST http://localhost:5010/api/v1/plugins \
   -H "Content-Type: application/json" \
   -d '{"name": "my-plugin", "version": "1.0.0", "description": "My custom plugin"}'
 
 # Toggle enable/disable
-curl -X POST http://localhost:8080/api/v1/plugins/plugin-id/toggle
+curl -X POST http://localhost:5010/api/v1/plugins/plugin-id/toggle
 ```
 
 Visit **http://localhost:3000/plugins** for the Plugin Management UI.
@@ -282,10 +282,10 @@ In the UI, navigate to any VM and open the **Developer** tab to view:
 
 ```bash
 # Get raw VM YAML
-curl http://localhost:8080/api/v1/vms/test-vm/yaml
+curl http://localhost:5010/api/v1/vms/test-vm/yaml
 
 # Get virt-launcher pod details
-curl http://localhost:8080/api/v1/vms/test-vm/pod
+curl http://localhost:5010/api/v1/vms/test-vm/pod
 ```
 
 ---
@@ -302,9 +302,11 @@ curl http://localhost:8080/api/v1/vms/test-vm/pod
 | Component | URL | Purpose |
 |-----------|-----|---------|
 | Frontend | http://localhost:3000 | Web UI |
-| Backend API | http://localhost:8080 | REST API |
-| Health Check | http://localhost:8080/health | Backend health |
-| Metrics | http://localhost:8080/api/v1/metrics/cluster | Cluster metrics |
+| Backend API | http://localhost:5010 | REST API |
+| Health Check | http://localhost:5010/health | Backend health |
+| App Metrics | http://localhost:5010/metrics | Prometheus metrics |
+| Cluster Metrics | http://localhost:5010/api/v1/metrics/cluster | Cluster metrics |
+| Audit Log | http://localhost:5010/api/v1/audit | Mutation audit trail |
 | Security | http://localhost:3000/security | Security & Compliance dashboard |
 | Incidents | http://localhost:3000/incidents | Incident War Room |
 | Plugins | http://localhost:3000/plugins | Plugin Management |
@@ -355,7 +357,10 @@ See [Deployment Guide](docs/DEPLOYMENT.md) for full security setup.
 7. ✅ Explore the Diagnosis tab for root cause analysis
 8. ✅ Try bulk operations on the VM list page
 9. ✅ Check capacity planning forecasts on the dashboard
-10. ✅ Read the architecture docs
-11. ✅ Set up CI/CD for your environment
+10. ✅ View VM events in the Events tab
+11. ✅ Check the audit log at /api/v1/audit
+12. ✅ Verify app metrics at /metrics
+13. ✅ Read the architecture docs
+14. ✅ Set up CI/CD for your environment
 
 Happy VM managing! 🚀

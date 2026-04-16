@@ -1,0 +1,54 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "vms": "Virtual Machines",
+    "ai": "AI Intelligence",
+    "networks": "Networks",
+    "storage": "Storage",
+    "metrics": "Metrics",
+    "security": "Security",
+    "incidents": "Incidents",
+    "plugins": "Extensions",
+    "templates": "Templates"
+  },
+  "auth": {
+    "login": "Sign In",
+    "logout": "Sign Out",
+    "username": "Username",
+    "password": "Password",
+    "loginButton": "Sign in",
+    "loginWithSSO": "Login with SSO"
+  },
+  "vm": {
+    "create": "Create VM",
+    "start": "Start",
+    "stop": "Stop",
+    "forceStop": "Force Stop",
+    "pause": "Pause",
+    "resume": "Resume",
+    "restart": "Restart",
+    "delete": "Delete",
+    "snapshot": "Snapshot",
+    "clone": "Clone",
+    "migrate": "Migrate",
+    "import": "Import VM"
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "Error",
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "refresh": "Refresh",
+    "search": "Search",
+    "noResults": "No results found",
+    "actions": "Actions"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "totalVms": "Total VMs",
+    "runningVms": "Running VMs",
+    "cpuUsage": "CPU Usage",
+    "memoryUsage": "Memory Usage"
+  }
+}

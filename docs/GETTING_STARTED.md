@@ -22,7 +22,7 @@ This guide will help you get Ragnarok up and running in your environment.
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/your-org/ragnarok.git
+   git clone https://github.com/ssahani/ragnarok.git
    cd ragnarok
    ```
 
@@ -38,7 +38,7 @@ This guide will help you get Ragnarok up and running in your environment.
 
 4. **Access the UI**
    - Frontend: http://localhost:3000
-   - Backend API: http://localhost:8080
+   - Backend API: http://localhost:5010
 
 ### Option 2: Deploy to Kubernetes
 
@@ -65,7 +65,7 @@ This guide will help you get Ragnarok up and running in your environment.
 
 4. **Access the application**
    ```bash
-   kubectl port-forward -n ragnarok svc/ragnarok-frontend 3000:80  # port 80 maps to container 8080
+   kubectl port-forward -n ragnarok svc/ragnarok-frontend 3000:80  # port 80 maps to container 5010
    ```
    Open http://localhost:3000
 
@@ -83,25 +83,27 @@ Required environment variables:
 
 ```env
 ENVIRONMENT=production              # "development" or "production"
-PORT=8080
+PORT=5010
 JWT_SECRET=                         # Required: openssl rand -base64 32
 RAGNAROK_ADMIN_PASSWORD_HASH=         # Required: bcrypt hash of admin password
 # Or for multiple users:
 # RAGNAROK_USERS=admin:$2b$12$...:admin@co.com:Admin,dev:$2b$12$...:dev@co.com:Developer
-DATABASE_URL=postgres://user:pass@host:5432/ragnarok  # Required in production
+DATABASE_URL=sqlite:ragnarok.db?mode=rwc              # SQLite (default)
 KUBE_CONFIG_PATH=/path/to/kubeconfig                # Optional, inferred if omitted
 PROMETHEUS_URL=http://prometheus:9090
+RAGNAROK_RATE_LIMIT_PER_MINUTE=120     # Global rate limit (requests/min per IP)
+RAGNAROK_SHUTDOWN_TIMEOUT=30            # Graceful shutdown timeout in seconds
 ```
 
-**Note:** `JWT_SECRET` and `DATABASE_URL` are **required** in non-development environments. In development mode, `JWT_SECRET` auto-generates a random value and `DATABASE_URL` defaults to localhost.
+**Note:** `JWT_SECRET` is **required** in non-development environments. In development mode, `JWT_SECRET` auto-generates a random value and `DATABASE_URL` defaults to a local SQLite file.
 
 ### Frontend Configuration
 
 Edit `frontend/.env`:
 
 ```env
-VITE_API_URL=http://localhost:8080
-VITE_WS_URL=ws://localhost:8080
+VITE_API_URL=http://localhost:5010
+VITE_WS_URL=ws://localhost:5010
 ```
 
 ## Creating Your First VM
@@ -124,7 +126,7 @@ VITE_WS_URL=ws://localhost:8080
 
 3. **Using the API:**
    ```bash
-   curl -X POST http://localhost:8080/api/v1/vms \
+   curl -X POST http://localhost:5010/api/v1/vms \
      -H "Content-Type: application/json" \
      -d '{
        "name": "my-first-vm",
@@ -143,7 +145,7 @@ Once you have a VM running, try the new advanced features.
 
 Check why a VM is in a particular state:
 ```bash
-curl http://localhost:8080/api/v1/vms/my-first-vm/state \
+curl http://localhost:5010/api/v1/vms/my-first-vm/state \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -151,7 +153,7 @@ curl http://localhost:8080/api/v1/vms/my-first-vm/state \
 
 When a VM is unhealthy, get automated diagnostics:
 ```bash
-curl http://localhost:8080/api/v1/vms/my-first-vm/root-cause \
+curl http://localhost:5010/api/v1/vms/my-first-vm/root-cause \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -159,7 +161,7 @@ curl http://localhost:8080/api/v1/vms/my-first-vm/root-cause \
 
 See how your VM relates to pods, nodes, and volumes:
 ```bash
-curl http://localhost:8080/api/v1/vms/my-first-vm/topology \
+curl http://localhost:5010/api/v1/vms/my-first-vm/topology \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -167,13 +169,13 @@ curl http://localhost:8080/api/v1/vms/my-first-vm/topology \
 
 Migrate a running VM to another node:
 ```bash
-curl -X POST http://localhost:8080/api/v1/vms/my-first-vm/migrate \
+curl -X POST http://localhost:5010/api/v1/vms/my-first-vm/migrate \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"target_node": "worker-2"}'
 
 # Track migration progress
-curl http://localhost:8080/api/v1/migrations \
+curl http://localhost:5010/api/v1/migrations \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -181,11 +183,11 @@ curl http://localhost:8080/api/v1/migrations \
 
 Run a security scan on your VM:
 ```bash
-curl http://localhost:8080/api/v1/vms/my-first-vm/security \
+curl http://localhost:5010/api/v1/vms/my-first-vm/security \
   -H "Authorization: Bearer $TOKEN"
 
 # Get cluster-wide security report
-curl http://localhost:8080/api/v1/security/report \
+curl http://localhost:5010/api/v1/security/report \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -193,7 +195,7 @@ curl http://localhost:8080/api/v1/security/report \
 
 Get guest OS details (requires QEMU guest agent installed in the VM):
 ```bash
-curl http://localhost:8080/api/v1/vms/my-first-vm/guest \
+curl http://localhost:5010/api/v1/vms/my-first-vm/guest \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -201,7 +203,7 @@ curl http://localhost:8080/api/v1/vms/my-first-vm/guest \
 
 Diagnose network issues:
 ```bash
-curl http://localhost:8080/api/v1/vms/my-first-vm/network-debug \
+curl http://localhost:5010/api/v1/vms/my-first-vm/network-debug \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -210,15 +212,15 @@ curl http://localhost:8080/api/v1/vms/my-first-vm/network-debug \
 Set a baseline and detect configuration drift:
 ```bash
 # Set baseline
-curl -X POST http://localhost:8080/api/v1/vms/my-first-vm/baseline \
+curl -X POST http://localhost:5010/api/v1/vms/my-first-vm/baseline \
   -H "Authorization: Bearer $TOKEN"
 
 # Check for drift later
-curl http://localhost:8080/api/v1/vms/my-first-vm/drift \
+curl http://localhost:5010/api/v1/vms/my-first-vm/drift \
   -H "Authorization: Bearer $TOKEN"
 
 # View change history
-curl http://localhost:8080/api/v1/vms/my-first-vm/changes \
+curl http://localhost:5010/api/v1/vms/my-first-vm/changes \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -227,11 +229,11 @@ curl http://localhost:8080/api/v1/vms/my-first-vm/changes \
 View raw YAML and virt-launcher pod details:
 ```bash
 # Raw KubeVirt YAML
-curl http://localhost:8080/api/v1/vms/my-first-vm/yaml \
+curl http://localhost:5010/api/v1/vms/my-first-vm/yaml \
   -H "Authorization: Bearer $TOKEN"
 
 # Virt-launcher pod details
-curl http://localhost:8080/api/v1/vms/my-first-vm/pod \
+curl http://localhost:5010/api/v1/vms/my-first-vm/pod \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -239,7 +241,7 @@ curl http://localhost:8080/api/v1/vms/my-first-vm/pod \
 
 Perform actions on multiple VMs at once:
 ```bash
-curl -X POST http://localhost:8080/api/v1/vms/bulk \
+curl -X POST http://localhost:5010/api/v1/vms/bulk \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"action": "restart", "vm_names": ["vm-1", "vm-2", "vm-3"]}'
@@ -249,7 +251,7 @@ curl -X POST http://localhost:8080/api/v1/vms/bulk \
 
 Check cluster capacity forecasts:
 ```bash
-curl http://localhost:8080/api/v1/metrics/capacity \
+curl http://localhost:5010/api/v1/metrics/capacity \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -257,7 +259,7 @@ curl http://localhost:8080/api/v1/metrics/capacity \
 
 View active incidents (node failures, storage issues):
 ```bash
-curl http://localhost:8080/api/v1/incidents \
+curl http://localhost:5010/api/v1/incidents \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -266,14 +268,57 @@ curl http://localhost:8080/api/v1/incidents \
 Manage plugins:
 ```bash
 # List plugins
-curl http://localhost:8080/api/v1/plugins \
+curl http://localhost:5010/api/v1/plugins \
   -H "Authorization: Bearer $TOKEN"
 
 # Register a custom plugin
-curl -X POST http://localhost:8080/api/v1/plugins \
+curl -X POST http://localhost:5010/api/v1/plugins \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"id": "my-plugin", "name": "My Plugin", "version": "1.0.0", "enabled": true}'
+```
+
+## New in v0.4.0
+
+### Pagination
+
+All list endpoints now support pagination:
+```bash
+curl "http://localhost:5010/api/v1/vms?page=1&per_page=10" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### VM Events
+
+View Kubernetes events for a VM:
+```bash
+curl http://localhost:5010/api/v1/vms/my-vm/events \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+Also available as the "Events" tab in the VM detail page.
+
+### Audit Log
+
+View all mutation operations:
+```bash
+curl "http://localhost:5010/api/v1/audit?limit=20" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Prometheus Metrics
+
+Application metrics are exported at `/metrics` (unauthenticated):
+```bash
+curl http://localhost:5010/metrics
+```
+
+### Request Tracing
+
+All responses include an `X-Request-Id` header for request correlation:
+```bash
+curl -i http://localhost:5010/health
+# X-Request-Id: 550e8400-e29b-41d4-a716-446655440000
 ```
 
 ## Next Steps
@@ -291,7 +336,7 @@ curl -X POST http://localhost:8080/api/v1/plugins \
 - Check logs: `make logs-backend`
 
 ### Frontend won't connect
-- Verify backend is running: `curl http://localhost:8080/health`
+- Verify backend is running: `curl http://localhost:5010/health`
 - Check CORS settings in backend
 - Inspect browser console for errors
 
@@ -302,5 +347,5 @@ curl -X POST http://localhost:8080/api/v1/plugins \
 
 ## Support
 
-- GitHub Issues: https://github.com/your-org/ragnarok/issues
-- Documentation: https://github.com/your-org/ragnarok/docs
+- GitHub Issues: https://github.com/ssahani/ragnarok/issues
+- Documentation: https://github.com/ssahani/ragnarok/docs

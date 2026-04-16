@@ -7,6 +7,7 @@ import {
   Camera,
   Copy,
   ArrowRightLeft,
+  Zap,
 } from "lucide-react";
 import type { VirtualMachine } from "@/types";
 
@@ -16,6 +17,7 @@ interface VmActionsProps {
   onAction: (action: () => Promise<void>, successMsg: string, errorMsg: string) => void;
   onStart: () => Promise<void>;
   onStop: () => Promise<void>;
+  onForceStop: () => Promise<void>;
   onPause: () => Promise<void>;
   onResume: () => Promise<void>;
   onRestart: () => Promise<void>;
@@ -31,6 +33,7 @@ export default function VmActions({
   onAction,
   onStart,
   onStop,
+  onForceStop,
   onPause,
   onResume,
   onRestart,
@@ -59,14 +62,25 @@ export default function VmActions({
         </button>
       )}
       {(isRunning || isPaused) && (
-        <button
-          onClick={() => onAction(onStop, `${vm.name} is stopping`, `Failed to stop ${vm.name}`)}
-          disabled={actionLoading || vm.status === 'stopping'}
-          className="flex items-center gap-2 px-4 py-2 bg-warning text-white rounded-lg hover:bg-yellow-700 disabled:opacity-50 transition-colors"
-        >
-          <Square className="h-4 w-4" />
-          Stop
-        </button>
+        <>
+          <button
+            onClick={() => onAction(onStop, `${vm.name} is stopping`, `Failed to stop ${vm.name}`)}
+            disabled={actionLoading || vm.status === 'stopping'}
+            className="flex items-center gap-2 px-4 py-2 bg-warning text-white rounded-lg hover:bg-yellow-700 disabled:opacity-50 transition-colors"
+          >
+            <Square className="h-4 w-4" />
+            Stop
+          </button>
+          <button
+            onClick={() => onAction(onForceStop, `${vm.name} force stopped`, `Failed to force stop ${vm.name}`)}
+            disabled={actionLoading || vm.status === 'stopping'}
+            className="flex items-center gap-2 px-4 py-2 bg-danger/80 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors"
+            title="Immediately terminate the VM without graceful shutdown"
+          >
+            <Zap className="h-4 w-4" />
+            Force Stop
+          </button>
+        </>
       )}
       {isRunning && !isPaused && (
         <button

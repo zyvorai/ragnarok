@@ -45,6 +45,6 @@ RUN useradd -m -u 1000 ragnarok && \
 
 USER ragnarok
 
-EXPOSE 8080
+EXPOSE 5010
 
 CMD ["/app/ragnarok-backend"]

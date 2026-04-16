@@ -16,7 +16,7 @@ const STATUS_FILTERS = ["all", "running", "stopped", "starting", "failed"] as co
 type StatusFilter = (typeof STATUS_FILTERS)[number];
 
 export default function VmList() {
-  const { vms, loading, error: storeError, fetchVms } = useVmStore();
+  const { vms, total, page, totalPages, loading, error: storeError, fetchVms } = useVmStore();
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -25,18 +25,20 @@ export default function VmList() {
   const [selectedVms, setSelectedVms] = useState<Set<string>>(new Set());
   const [bulkLoading, setBulkLoading] = useState(false);
   const [bulkConfirm, setBulkConfirm] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const perPage = 50;
   const addToast = useToastStore((s) => s.addToast);
   const error = actionError || storeError;
 
   const pollVms = useCallback(() => {
-    fetchVms().then(() => {
+    fetchVms({ page: currentPage, per_page: perPage }).then(() => {
       setSelectedVms(prev => {
         const currentIds = new Set(useVmStore.getState().vms.map((vm) => vm.id));
         const filtered = new Set([...prev].filter(id => currentIds.has(id)));
         return filtered.size === prev.size ? prev : filtered;
       });
     });
-  }, [fetchVms]);
+  }, [fetchVms, currentPage]);
   usePolling(pollVms, 10000);
 
   const filteredVms = useMemo(() => {
@@ -69,7 +71,7 @@ export default function VmList() {
     try {
       await startVm(vm.id);
       addToast(`${vm.name} is starting`, "success");
-      await fetchVms(true);
+      await fetchVms(undefined, true);
     } catch (err: unknown) {
       const detail = (err as { response?: { data?: { message?: string } }; message?: string })?.response?.data?.message
         || (err as { message?: string })?.message || "Unknown error";
@@ -84,7 +86,7 @@ export default function VmList() {
     try {
       await stopVm(vm.id);
       addToast(`${vm.name} is stopping`, "success");
-      await fetchVms(true);
+      await fetchVms(undefined, true);
     } catch (err: unknown) {
       const detail = (err as { response?: { data?: { message?: string } }; message?: string })?.response?.data?.message
         || (err as { message?: string })?.message || "Unknown error";
@@ -101,7 +103,7 @@ export default function VmList() {
     try {
       await deleteVm(deleteTarget.id);
       addToast(`${deleteTarget.name} deleted`, "success");
-      await fetchVms(true);
+      await fetchVms(undefined, true);
     } catch (err: unknown) {
       const detail = (err as { response?: { data?: { message?: string } }; message?: string })?.response?.data?.message
         || (err as { message?: string })?.message || "Unknown error";
@@ -127,7 +129,7 @@ export default function VmList() {
       const result = await bulkVmAction({ vm_ids: Array.from(selectedVms), action });
       addToast(`${result.succeeded}/${result.total} VMs ${action}ed successfully`, result.failed > 0 ? "error" : "success");
       setSelectedVms(new Set());
-      await fetchVms(true);
+      await fetchVms(undefined, true);
     } catch {
       addToast(`Failed to ${action} VMs`, "error");
     } finally {
@@ -148,7 +150,7 @@ export default function VmList() {
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={() => fetchVms(true)}
+            onClick={() => fetchVms(undefined, true)}
             className="p-2 text-slate-400 hover:text-primary-400 hover:bg-surface-100 rounded-md transition-colors"
             aria-label="Refresh VM list"
           >
@@ -352,6 +354,34 @@ export default function VmList() {
               ))}
             </tbody>
           </table>
+
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between px-4 py-3 border-t border-primary-700/20 text-sm">
+              <span className="text-slate-500">
+                Showing {((page - 1) * perPage) + 1}&ndash;{Math.min(page * perPage, total)} of {total}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  disabled={currentPage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="px-3 py-1 text-xs bg-surface-50 text-slate-300 rounded hover:bg-surface-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  Previous
+                </button>
+                <span className="text-slate-400 text-xs font-mono">
+                  {page} / {totalPages}
+                </span>
+                <button
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="px-3 py-1 text-xs bg-surface-50 text-slate-300 rounded hover:bg-surface-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

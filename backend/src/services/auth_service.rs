@@ -3,6 +3,7 @@ use crate::models::{LoginResponse, Role, User};
 use chrono::{Duration, Utc};
 use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
+use sqlx::SqlitePool;
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;
@@ -15,6 +16,8 @@ pub struct Claims {
     pub role: String,
     pub username: String,
     pub token_type: String,
+    #[serde(default)]
+    pub allowed_namespaces: Vec<String>,
 }
 
 struct UserRecord {
@@ -22,24 +25,27 @@ struct UserRecord {
     password_hash: String,
     email: String,
     role: Role,
+    allowed_namespaces: Vec<String>,
 }
 
 pub struct AuthService {
     jwt_secret: String,
     jwt_expiry: i64,
     users: Arc<RwLock<HashMap<String, UserRecord>>>,
+    db: SqlitePool,
 }
 
 impl AuthService {
-    pub fn new(jwt_secret: String, jwt_expiry: i64) -> Self {
+    pub fn new(jwt_secret: String, jwt_expiry: i64, db: SqlitePool) -> Self {
         Self {
             jwt_secret,
             jwt_expiry,
             users: Arc::new(RwLock::new(HashMap::new())),
+            db,
         }
     }
 
-    /// Initialize users from environment variables.
+    /// Initialize users from environment variables and seed them into the database.
     /// Format: RAGNAROK_USERS="username:bcrypt_hash:email:role,..."
     /// Falls back to RAGNAROK_ADMIN_PASSWORD_HASH for single-admin setup.
     pub async fn load_users_from_env(&self) -> Result<()> {
@@ -59,28 +65,34 @@ impl AuthService {
                     "Developer" | "developer" => Role::Developer,
                     _ => Role::Viewer,
                 };
+                let id = uuid::Uuid::new_v4().to_string();
                 users.insert(
                     parts[0].to_string(),
                     UserRecord {
-                        id: uuid::Uuid::new_v4().to_string(),
+                        id: id.clone(),
                         password_hash: parts[1].to_string(),
                         email: parts[2].to_string(),
-                        role,
+                        role: role.clone(),
+                        allowed_namespaces: vec![],
                     },
                 );
+                // Seed into database
+                self.seed_user_to_db(&id, parts[0], parts[1], parts[2], &format!("{:?}", role).to_lowercase()).await;
             }
             tracing::info!("Loaded {} users from RAGNAROK_USERS", users.len());
         } else if let Ok(hash) = std::env::var("RAGNAROK_ADMIN_PASSWORD_HASH") {
-            // Simple single-admin setup
+            let id = uuid::Uuid::new_v4().to_string();
             users.insert(
                 "admin".to_string(),
                 UserRecord {
-                    id: uuid::Uuid::new_v4().to_string(),
-                    password_hash: hash,
+                    id: id.clone(),
+                    password_hash: hash.clone(),
                     email: "admin@ragnarok.local".to_string(),
                     role: Role::Admin,
+                    allowed_namespaces: vec![],
                 },
             );
+            self.seed_user_to_db(&id, "admin", &hash, "admin@ragnarok.local", "admin").await;
             tracing::info!("Loaded admin user from RAGNAROK_ADMIN_PASSWORD_HASH");
         } else {
             tracing::warn!(
@@ -90,6 +102,26 @@ impl AuthService {
         }
 
         Ok(())
+    }
+
+    async fn seed_user_to_db(&self, id: &str, username: &str, password_hash: &str, email: &str, role: &str) {
+        let now = Utc::now().to_rfc3339();
+        if let Err(e) = sqlx::query(
+            "INSERT OR IGNORE INTO users (id, username, email, password_hash, role, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?)"
+        )
+        .bind(id)
+        .bind(username)
+        .bind(email)
+        .bind(password_hash)
+        .bind(role)
+        .bind(&now)
+        .bind(&now)
+        .execute(&self.db)
+        .await
+        {
+            tracing::error!("Failed to seed user '{}' into database: {}", username, e);
+        }
     }
 
     pub fn generate_token(&self, user: &User) -> Result<String> {
@@ -103,6 +135,7 @@ impl AuthService {
             role: format!("{:?}", user.role),
             username: user.username.clone(),
             token_type: "access".to_string(),
+            allowed_namespaces: user.allowed_namespaces.clone(),
         };
 
         let token = encode(
@@ -147,6 +180,7 @@ impl AuthService {
             role: format!("{:?}", user.role),
             username: user.username.clone(),
             token_type: "refresh".to_string(),
+            allowed_namespaces: user.allowed_namespaces.clone(),
         };
 
         let token = encode(
@@ -193,11 +227,19 @@ impl AuthService {
 
         let (id, email, role) = user_data
             .ok_or_else(|| AppError::Internal("authentication state inconsistency".to_string()))?;
+
+        // Load allowed_namespaces from in-memory record
+        let allowed_ns = {
+            let users = self.users.read().await;
+            users.get(username).map(|r| r.allowed_namespaces.clone()).unwrap_or_default()
+        };
+
         let user = User {
             id,
             username: username.to_string(),
             email,
             role,
+            allowed_namespaces: allowed_ns,
             created_at: Utc::now(),
         };
 
@@ -227,6 +269,7 @@ impl AuthService {
         })?;
         let email = record.email.clone();
         let current_role = record.role.clone();
+        let allowed_ns = record.allowed_namespaces.clone();
         drop(users);
 
         let user = User {
@@ -234,7 +277,7 @@ impl AuthService {
             username: claims.username.clone(),
             email,
             role: current_role,
-            // This is the refresh time, not the original user creation time
+            allowed_namespaces: allowed_ns,
             created_at: Utc::now(),
         };
 

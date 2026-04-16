@@ -154,7 +154,7 @@ if [ "$QUICK" != "--quick" ] && command -v kubectl &>/dev/null; then
 
             # Health endpoint via port-forward
             pf_port=19090
-            kubectl port-forward -n ragnarok svc/ragnarok-backend "${pf_port}:8080" &>/dev/null &
+            kubectl port-forward -n ragnarok svc/ragnarok-backend "${pf_port}:5010" &>/dev/null &
             pf_pid=$!
             sleep 2
             health=$(curl -sf "http://localhost:${pf_port}/health" 2>/dev/null || echo "")

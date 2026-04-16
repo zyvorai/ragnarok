@@ -106,3 +106,21 @@ pub async fn require_write_access(req: Request, next: Next) -> Result<Response, 
 
     Ok(next.run(req).await)
 }
+
+/// Authorization middleware that restricts access to Admin role only.
+/// Used for destructive operations (delete VM, unregister plugin).
+/// Must be applied after `require_auth`.
+pub async fn require_admin(req: Request, next: Next) -> Result<Response, AppError> {
+    let claims = req
+        .extensions()
+        .get::<Claims>()
+        .ok_or_else(|| AppError::AuthError("Missing authentication".to_string()))?;
+
+    if claims.role != "Admin" {
+        return Err(AppError::Forbidden(
+            "Insufficient permissions: admin access required".to_string(),
+        ));
+    }
+
+    Ok(next.run(req).await)
+}

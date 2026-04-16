@@ -10,6 +10,7 @@ export default defineConfig({
     },
   },
   build: {
+    target: 'esnext',
     rollupOptions: {
       output: {
         manualChunks: {
@@ -23,12 +24,13 @@ export default defineConfig({
   server: {
     port: 3000,
     proxy: {
+      // Proxy to backend HTTP port (ensure TLS_ENABLED=false for local dev)
       '/api': {
-        target: 'http://localhost:8080',
+        target: process.env.VITE_API_URL || 'http://localhost:5010',
         changeOrigin: true,
       },
       '/ws': {
-        target: 'ws://localhost:8080',
+        target: process.env.VITE_WS_URL || 'ws://localhost:5010',
         ws: true,
       },
     },

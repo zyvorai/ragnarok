@@ -23,7 +23,7 @@
    ✅ Deployment:   ragnarok-backend
    ✅ Replicas:     2/2 Running
    ✅ Image:        ragnarok-backend:latest (144MB)
-   ✅ Service:      ragnarok-backend (ClusterIP 10.43.183.53:8080)
+   ✅ Service:      ragnarok-backend (ClusterIP 10.43.183.53:5010)
    ✅ Health:       /health endpoint responding
    ✅ AI APIs:      14 endpoints active
 
@@ -66,13 +66,13 @@
    Backend API:
    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    Port Forward:
-   $ kubectl port-forward -n ragnarok svc/ragnarok-backend 8080:8080
+   $ kubectl port-forward -n ragnarok svc/ragnarok-backend 5010:5010
 
    Health Check:
-   $ curl http://localhost:8080/health
+   $ curl http://localhost:5010/health
 
    AI Endpoints:
-   $ curl http://localhost:8080/api/v1/ai/cost/cluster-report
+   $ curl http://localhost:5010/api/v1/ai/cost/cluster-report
 
 ═══════════════════════════════════════════════════════════════════════════
 
@@ -241,7 +241,7 @@
 
 🔗 GITHUB REPOSITORY:
 
-   https://github.com/ssahani/kubevm-studio
+   https://github.com/ssahani/ragnarok
 
    Latest Commits:
    • 3e5cb7d: AI integration completion docs

@@ -1,609 +1,152 @@
-# Ragnarok Backend - Production Deployment Guide
+# Ragnarok - Kubernetes Deployment Guide
+
+Ragnarok runs exclusively on Kubernetes with KubeVirt. No systemd or standalone deployment.
 
 ## Quick Deploy
 
-### 1. Binary Deployment (Fastest)
+```bash
+# One command deploy to a remote server with k3s
+./scripts/deploy-prod.sh <host> <user>
+./scripts/deploy-prod.sh 185.165.240.5 sus
+```
+
+**Credentials**: `admin / Admin@321`
+
+## Manual Kubernetes Deployment
+
+### Prerequisites
+- Kubernetes cluster with KubeVirt installed
+- `kubectl` configured
+- `virtctl` installed (for VM console access)
+- Container runtime (podman or docker)
+
+### 1. Build Images
 
 ```bash
-# Copy binary to server
-scp target/release/ragnarok-backend server:/usr/local/bin/
+# Build backend
+cd backend && cargo build --release
 
-# Create systemd service
-sudo tee /etc/systemd/system/ragnarok.service << 'SERVICE'
-[Unit]
-Description=Ragnarok Backend
-After=network.target
+# Build frontend
+cd frontend && npm ci && npm run build
 
-[Service]
-Type=simple
-User=ragnarok
-Group=ragnarok
-WorkingDirectory=/opt/ragnarok
-ExecStart=/usr/local/bin/ragnarok-backend
-Environment=ENVIRONMENT=production
-Environment=PORT=8080
-Environment=JWT_SECRET=change-this-secret
-Environment=PROMETHEUS_URL=http://prometheus.monitoring:9090
-Environment=RUST_LOG=info,ragnarok_backend=debug
-Restart=always
-RestartSec=10
+# Build container images
+podman build -t ragnarok-backend:0.2.0 backend/
+podman build -t ragnarok-frontend:0.2.0 frontend/
 
-[Install]
-WantedBy=multi-user.target
-SERVICE
-
-# Start service
-sudo systemctl daemon-reload
-sudo systemctl enable ragnarok
-sudo systemctl start ragnarok
-sudo systemctl status ragnarok
+# For k3s: import into containerd
+podman save ragnarok-backend:0.2.0 | sudo k3s ctr -n k8s.io images import -
+podman save ragnarok-frontend:0.2.0 | sudo k3s ctr -n k8s.io images import -
 ```
 
-### 2. Docker Deployment
-
-```dockerfile
-# Dockerfile
-FROM scratch
-COPY target/release/ragnarok-backend /app
-EXPOSE 8080
-ENTRYPOINT ["/app"]
-```
+### 2. Deploy
 
 ```bash
-# Build
-docker build -t ragnarok:1.0.0 .
+# Namespace + RBAC
+kubectl apply -f k8s/base/namespace.yaml
+kubectl apply -f k8s/base/rbac.yaml
 
-# Run
-docker run -d \
-  --name ragnarok \
-  -p 8080:8080 \
-  -e ENVIRONMENT=production \
-  -e JWT_SECRET=your-secret-key \
-  -e PROMETHEUS_URL=http://prometheus:9090 \
-  -v ~/.kube/config:/root/.kube/config:ro \
-  ragnarok:1.0.0
+# Create secrets
+kubectl create secret generic ragnarok-secrets \
+  --from-literal=jwt-secret="$(openssl rand -base64 32)" \
+  --from-literal=admin-password-hash="$(htpasswd -nbBC 12 '' 'Admin@321' | cut -d: -f2)" \
+  --from-literal=database-url="sqlite:/app/data/ragnarok.db?mode=rwc" \
+  -n ragnarok
+
+# Deploy backend + frontend
+kubectl apply -f k8s/base/backend-deployment.yaml
+kubectl apply -f k8s/base/backend-service.yaml
+kubectl apply -f k8s/base/frontend-deployment.yaml
+kubectl apply -f k8s/base/frontend-service.yaml
+
+# Check
+kubectl get pods -n ragnarok
 ```
 
-### 3. Kubernetes Deployment
+### 3. Access
 
-```yaml
-# deployment.yaml
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: ragnarok
-
----
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: ragnarok
-  namespace: ragnarok
-
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
-metadata:
-  name: ragnarok
-rules:
-- apiGroups: ["kubevirt.io"]
-  resources: ["virtualmachines", "virtualmachineinstances"]
-  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
-- apiGroups: ["kubevirt.io"]
-  resources: ["virtualmachineinstancemigrations"]
-  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
-- apiGroups: ["snapshot.kubevirt.io"]
-  resources: ["virtualmachinesnapshots"]
-  verbs: ["get", "list", "create", "delete"]
-- apiGroups: ["subresources.kubevirt.io"]
-  resources: ["virtualmachineinstances/vnc", "virtualmachineinstances/console", "virtualmachineinstances/guestosinfo", "virtualmachineinstances/filesystemlist", "virtualmachineinstances/userlist"]
-  verbs: ["get"]
-- apiGroups: [""]
-  resources: ["persistentvolumeclaims", "namespaces"]
-  verbs: ["get", "list", "watch"]
-- apiGroups: [""]
-  resources: ["events"]
-  verbs: ["get", "list", "watch"]
-- apiGroups: [""]
-  resources: ["pods", "nodes"]
-  verbs: ["get", "list", "watch"]
-- apiGroups: ["storage.k8s.io"]
-  resources: ["storageclasses"]
-  verbs: ["get", "list", "watch"]
-
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata:
-  name: ragnarok
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: ragnarok
-subjects:
-- kind: ServiceAccount
-  name: ragnarok
-  namespace: ragnarok
-
----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: ragnarok-secrets
-  namespace: ragnarok
-type: Opaque
-stringData:
-  jwt-secret: "change-this-to-a-secure-random-string"
-
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: ragnarok-backend
-  namespace: ragnarok
-  labels:
-    app: ragnarok
-    component: backend
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: ragnarok
-      component: backend
-  template:
-    metadata:
-      labels:
-        app: ragnarok
-        component: backend
-    spec:
-      serviceAccountName: ragnarok
-      containers:
-      - name: backend
-        image: ragnarok:1.0.0
-        imagePullPolicy: IfNotPresent
-        ports:
-        - name: http
-          containerPort: 8080
-          protocol: TCP
-        env:
-        - name: ENVIRONMENT
-          value: "production"
-        - name: PORT
-          value: "8080"
-        - name: JWT_SECRET
-          valueFrom:
-            secretKeyRef:
-              name: ragnarok-secrets
-              key: jwt-secret
-        - name: PROMETHEUS_URL
-          value: "http://prometheus-operated.monitoring:9090"
-        - name: RUST_LOG
-          value: "info,ragnarok_backend=debug"
-        livenessProbe:
-          httpGet:
-            path: /health
-            port: http
-          initialDelaySeconds: 10
-          periodSeconds: 30
-        readinessProbe:
-          httpGet:
-            path: /ready
-            port: http
-          initialDelaySeconds: 5
-          periodSeconds: 10
-        resources:
-          requests:
-            cpu: 100m
-            memory: 128Mi
-          limits:
-            cpu: 500m
-            memory: 512Mi
-
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: ragnarok-backend
-  namespace: ragnarok
-  labels:
-    app: ragnarok
-    component: backend
-spec:
-  type: ClusterIP
-  ports:
-  - port: 8080
-    targetPort: http
-    protocol: TCP
-    name: http
-  selector:
-    app: ragnarok
-    component: backend
-
----
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: ragnarok
-  namespace: ragnarok
-  annotations:
-    cert-manager.io/cluster-issuer: "letsencrypt-prod"
-    nginx.ingress.kubernetes.io/proxy-body-size: "0"
-    nginx.ingress.kubernetes.io/websocket-services: "ragnarok-backend"
-spec:
-  ingressClassName: nginx
-  tls:
-  - hosts:
-    - ragnarok.example.com
-    secretName: ragnarok-tls
-  rules:
-  - host: ragnarok.example.com
-    http:
-      paths:
-      - path: /api
-        pathType: Prefix
-        backend:
-          service:
-            name: ragnarok-backend
-            port:
-              name: http
-      - path: /health
-        pathType: Prefix
-        backend:
-          service:
-            name: ragnarok-backend
-            port:
-              name: http
+```
+Frontend: http://<node-ip>:30061
+Backend:  http://<node-ip>:30062
+Login:    admin / Admin@321
 ```
 
-```bash
-# Deploy to Kubernetes
-kubectl apply -f deployment.yaml
+## Deployment Scripts
 
-# Check status
-kubectl -n ragnarok get pods
-kubectl -n ragnarok logs -l app=ragnarok
-
-# Test the deployment
-kubectl -n ragnarok port-forward svc/ragnarok-backend 8080:8080
-curl http://localhost:8080/health
-```
+| Script | Purpose |
+|--------|---------|
+| `scripts/deploy-prod.sh` | Production deploy: builds on remote, strips source, k8s deploy |
+| `scripts/deploy-remote.sh` | Full deploy: deps + build + k8s (keeps source on server) |
+| `scripts/ragnarok.sh` | Local cluster: install/deploy/remove/demo/test/logs |
 
 ## Environment Variables
 
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `ENVIRONMENT` | No | `development` | Environment name (development/staging/production) |
-| `PORT` | No | `8080` | HTTP server port |
-| `JWT_SECRET` | **Yes** | dev-secret | Secret key for JWT signing (CHANGE IN PRODUCTION!) |
-| `PROMETHEUS_URL` | No | `http://prometheus-operated.monitoring:9090` | Prometheus server URL |
-| `DATABASE_URL` | No | - | PostgreSQL connection string (optional) |
-| `RUST_LOG` | No | `info` | Log level (trace/debug/info/warn/error) |
-| `KUBE_CONFIG_PATH` | No | Auto-detect | Path to kubeconfig file |
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `ENVIRONMENT` | `development` | `development` or `production` |
+| `PORT` | `5010` | HTTP port |
+| `JWT_SECRET` | dev-random | JWT signing key (**required in production**) |
+| `DATABASE_URL` | `sqlite:ragnarok.db?mode=rwc` | SQLite database path |
+| `RAGNAROK_ADMIN_PASSWORD_HASH` | - | bcrypt hash for admin user |
+| `PROMETHEUS_URL` | `http://prometheus-operated.monitoring:9090` | Prometheus URL |
+| `DEFAULT_NAMESPACE` | `default` | Default K8s namespace for VMs |
+| `CORS_ORIGINS` | `http://localhost:3000` | Allowed CORS origins |
+| `RAGNAROK_LOG_LEVEL` | `info` | Log level |
+| `RAGNAROK_RATE_LIMIT_PER_MINUTE` | `120` | API rate limit per IP |
 
-## Security Considerations
+## RBAC Permissions
 
-### 1. JWT Secret
-```bash
-# Generate a secure JWT secret
-openssl rand -base64 32
-# Use this as JWT_SECRET
-```
+The `ragnarok` service account requires:
 
-### 2. RBAC Permissions
-The service account needs these permissions:
-- VirtualMachine: CRUD operations
-- VirtualMachineInstance: Read + console access
-- VirtualMachineInstanceMigration: Full CRUD (live migration)
-- VirtualMachineSnapshot: Create/Delete
-- PersistentVolumeClaim: Read
-- StorageClasses: Read (storage intelligence)
-- Events: Read (state intelligence, root cause analysis, incident detection)
-- Pods: Read (virt-launcher details, topology, dev mode)
-- Nodes: Read (topology, capacity planning, incident detection)
-- Namespaces: Read
-
-### 3. Network Security
-```yaml
-# NetworkPolicy example
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: ragnarok-backend
-  namespace: ragnarok
-spec:
-  podSelector:
-    matchLabels:
-      app: ragnarok
-  policyTypes:
-  - Ingress
-  - Egress
-  ingress:
-  - from:
-    - namespaceSelector:
-        matchLabels:
-          name: ingress-nginx
-    ports:
-    - protocol: TCP
-      port: 8080
-  egress:
-  - to:
-    - namespaceSelector: {}
-    ports:
-    - protocol: TCP
-      port: 443  # Kubernetes API
-    - protocol: TCP
-      port: 9090  # Prometheus
-```
+| Resource | Verbs | Purpose |
+|----------|-------|---------|
+| `virtualmachines` | full CRUD | VM management |
+| `virtualmachineinstances` | full CRUD | VM instance tracking |
+| `virtualmachineinstances/{console,vnc,guestosinfo,filesystemlist,userlist}` | get | Console + guest agent |
+| `virtualmachines/{start,stop,restart,addvolume,removevolume}` | get, update, put | VM lifecycle + hot-plug |
+| `virtualmachineinstances/{pause,unpause}` | get, update, put | Pause/resume |
+| `virtualmachineinstancemigrations` | full CRUD | Live migration |
+| `virtualmachinesnapshots`, `virtualmachinerestores` | full CRUD | Snapshots |
+| `datavolumes` | full CRUD | Disk imports |
+| `persistentvolumeclaims` | full CRUD | Storage |
+| `pods`, `pods/log` | get, list, watch | Diagnostics |
+| `nodes` | get, list, watch | Topology, capacity |
+| `events` | get, list, watch | State intelligence |
+| `storageclasses` | get, list | Storage info |
+| `metrics.k8s.io/nodes,pods` | get, list | Resource metrics |
 
 ## Health Checks
 
-### Endpoints
-- `GET /health` - Basic liveness check
-- `GET /ready` - Readiness with Kubernetes API check
+- `GET /health` — Liveness (always returns 200 if process is alive)
+- `GET /ready` — Readiness (checks K8s API + SQLite connectivity)
+- `GET /metrics` — Prometheus metrics
 
-### Kubernetes Probes
-```yaml
-livenessProbe:
-  httpGet:
-    path: /health
-    port: 8080
-  initialDelaySeconds: 10
-  periodSeconds: 30
-  timeoutSeconds: 5
-  failureThreshold: 3
+## Updating
 
-readinessProbe:
-  httpGet:
-    path: /ready
-    port: 8080
-  initialDelaySeconds: 5
-  periodSeconds: 10
-  timeoutSeconds: 3
-  failureThreshold: 2
-```
+```bash
+# Rebuild and redeploy
+./scripts/deploy-prod.sh 185.165.240.5 sus
 
-## Monitoring
-
-### Prometheus ServiceMonitor
-```yaml
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
-metadata:
-  name: ragnarok
-  namespace: ragnarok
-spec:
-  selector:
-    matchLabels:
-      app: ragnarok
-  endpoints:
-  - port: http
-    path: /metrics
-    interval: 30s
-```
-
-### Key Metrics to Monitor
-- Request latency (p50, p95, p99)
-- Request rate (requests/second)
-- Error rate (4xx, 5xx responses)
-- Active WebSocket connections
-- Kubernetes API call latency
-- Memory usage
-- CPU usage
-
-## Scaling
-
-### Horizontal Pod Autoscaler
-```yaml
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: ragnarok-backend
-  namespace: ragnarok
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: ragnarok-backend
-  minReplicas: 3
-  maxReplicas: 10
-  metrics:
-  - type: Resource
-    resource:
-      name: cpu
-      target:
-        type: Utilization
-        averageUtilization: 70
-  - type: Resource
-    resource:
-      name: memory
-      target:
-        type: Utilization
-        averageUtilization: 80
+# Or manually
+kubectl -n ragnarok set image deployment/ragnarok-backend backend=ragnarok-backend:0.3.0
+kubectl -n ragnarok rollout status deployment/ragnarok-backend
 ```
 
 ## Troubleshooting
 
-### Check Logs
 ```bash
-# Kubernetes
-kubectl -n ragnarok logs -l app=ragnarok --tail=100 -f
+# Check pods
+kubectl get pods -n ragnarok
 
-# Systemd
-sudo journalctl -u ragnarok -f
+# Backend logs
+kubectl logs -n ragnarok -l app=ragnarok-backend -f --tail=50
 
-# Docker
-docker logs -f ragnarok
+# RBAC check
+kubectl auth can-i get virtualmachines \
+  --as=system:serviceaccount:ragnarok:ragnarok
+
+# Console check
+virtctl console <vm-name> -n default
+
+# Database check
+curl http://<node-ip>:30062/ready | python3 -m json.tool
 ```
-
-### Common Issues
-
-#### 1. Cannot connect to Kubernetes API
-```bash
-# Check service account permissions
-kubectl auth can-i get virtualmachines --as=system:serviceaccount:ragnarok:ragnarok
-
-# Check kubeconfig
-kubectl config view
-```
-
-#### 2. Prometheus metrics not working
-```bash
-# Test Prometheus connection
-curl http://prometheus-operated.monitoring:9090/api/v1/query?query=up
-
-# Check network connectivity
-kubectl -n ragnarok exec -it <pod> -- wget -O- http://prometheus-operated.monitoring:9090/api/v1/status/config
-```
-
-#### 3. Authentication failing
-```bash
-# Test JWT generation
-curl -X POST http://localhost:8080/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"admin"}'
-
-# Verify JWT_SECRET is set correctly
-kubectl -n ragnarok get secret ragnarok-secrets -o yaml
-```
-
-## Performance Tuning
-
-### 1. Resource Limits
-```yaml
-resources:
-  requests:
-    cpu: 200m      # Minimum guaranteed
-    memory: 256Mi
-  limits:
-    cpu: 1000m     # Maximum allowed
-    memory: 1Gi
-```
-
-### 2. Connection Pool
-Set `DATABASE_URL` with pool parameters:
-```
-postgresql://user:pass@host/db?pool_size=20&max_lifetime=1800
-```
-
-### 3. Logging Level
-Production: `RUST_LOG=info,ragnarok_backend=info`
-Debug: `RUST_LOG=debug,ragnarok_backend=trace`
-
-## Backup & Disaster Recovery
-
-### Database Backup (if using PostgreSQL)
-```bash
-# Backup
-pg_dump -h localhost -U ragnarok ragnarok > backup.sql
-
-# Restore
-psql -h localhost -U ragnarok ragnarok < backup.sql
-```
-
-### Configuration Backup
-```bash
-# Export secrets
-kubectl -n ragnarok get secret ragnarok-secrets -o yaml > secrets-backup.yaml
-
-# Export deployment
-kubectl -n ragnarok get deployment ragnarok-backend -o yaml > deployment-backup.yaml
-```
-
-## Updates & Upgrades
-
-### Rolling Update
-```bash
-# Build new version
-cargo build --release
-
-# Build Docker image
-docker build -t ragnarok:1.1.0 .
-
-# Update Kubernetes deployment
-kubectl -n ragnarok set image deployment/ragnarok-backend \
-  backend=ragnarok:1.1.0
-
-# Monitor rollout
-kubectl -n ragnarok rollout status deployment/ragnarok-backend
-```
-
-### Rollback
-```bash
-# Rollback to previous version
-kubectl -n ragnarok rollout undo deployment/ragnarok-backend
-
-# Rollback to specific revision
-kubectl -n ragnarok rollout undo deployment/ragnarok-backend --to-revision=2
-```
-
-## Production Checklist
-
-- [ ] Change JWT_SECRET from default
-- [ ] Configure HTTPS/TLS
-- [ ] Set up monitoring and alerts
-- [ ] Configure log aggregation
-- [ ] Set resource limits
-- [ ] Enable RBAC
-- [ ] Configure NetworkPolicy
-- [ ] Set up backup strategy
-- [ ] Document runbooks
-- [ ] Load testing completed
-- [ ] Security audit completed
-- [ ] Set up CI/CD pipeline
-
-## Plugin System
-
-Ragnarok v0.3.0 includes an extensible plugin system. Plugins are managed via the REST API and stored in an in-memory registry.
-
-### Managing Plugins
-```bash
-# List registered plugins
-curl http://localhost:8080/api/v1/plugins \
-  -H "Authorization: Bearer $TOKEN"
-
-# Register a new plugin
-curl -X POST http://localhost:8080/api/v1/plugins \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "id": "custom-metrics",
-    "name": "Custom Metrics Provider",
-    "version": "1.0.0",
-    "description": "Custom metrics collection plugin",
-    "enabled": true
-  }'
-
-# Toggle plugin enabled/disabled
-curl -X POST http://localhost:8080/api/v1/plugins/custom-metrics/toggle \
-  -H "Authorization: Bearer $TOKEN"
-
-# Unregister a plugin
-curl -X DELETE http://localhost:8080/api/v1/plugins/custom-metrics \
-  -H "Authorization: Bearer $TOKEN"
-```
-
-### Notes
-- Plugins are stored in-memory and do not persist across restarts
-- Built-in providers are registered automatically on startup
-- Plugin state can be managed dynamically via the API
-
-## New RBAC Requirements (v0.3.0)
-
-The following additional RBAC permissions are required for the new features:
-
-| Resource | Verbs | Used By |
-|----------|-------|---------|
-| `events` | get, list, watch | State Intelligence, Root Cause, Incidents |
-| `pods` | get, list, watch | Dev Mode, Topology, State Intelligence |
-| `nodes` | get, list, watch | Topology, Capacity Planning, Incidents |
-| `storageclasses` | get, list, watch | Storage Intelligence |
-| `virtualmachineinstancemigrations` | full CRUD | Live Migration |
-| Guest agent subresources | get | Guest Agent Insights |
-
-## Support
-
-For issues and questions:
-- GitHub Issues: https://github.com/ssahani/kubevm-studio/issues
-- Documentation: docs/ directory
-- Logs: Check application logs for errors
-

@@ -9,7 +9,7 @@
 ./target/release/ragnarok-backend
 
 # 2. Test it
-curl http://localhost:8080/health
+curl http://localhost:5010/health
 ```
 
 ### Option 2: Docker (Good for Testing)
@@ -17,7 +17,7 @@ curl http://localhost:8080/health
 ```bash
 # Build and run
 ./scripts/build-docker.sh
-docker run -p 8080:8080 \
+docker run -p 5010:5010 \
   -e JWT_SECRET=my-secret \
   -v ~/.kube/config:/root/.kube/config:ro \
   ragnarok:latest
@@ -30,7 +30,7 @@ docker run -p 8080:8080 \
 ./scripts/deploy-k8s.sh
 
 # Access the service
-kubectl -n ragnarok port-forward svc/ragnarok-backend 8080:8080
+kubectl -n ragnarok port-forward svc/ragnarok-backend 5010:5010
 ```
 
 ## 📚 Full Documentation
@@ -46,9 +46,9 @@ kubectl -n ragnarok port-forward svc/ragnarok-backend 8080:8080
 ./scripts/test-api.sh
 
 # Test individual endpoints
-curl http://localhost:8080/health
-curl http://localhost:8080/api/v1/vms
-curl -X POST http://localhost:8080/api/v1/auth/login \
+curl http://localhost:5010/health
+curl http://localhost:5010/api/v1/vms
+curl -X POST http://localhost:5010/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"admin"}'
 ```
@@ -73,7 +73,7 @@ cargo build --release
 
 ### Create a VM
 ```bash
-curl -X POST http://localhost:8080/api/v1/vms \
+curl -X POST http://localhost:5010/api/v1/vms \
   -H "Content-Type: application/json" \
   -d '{
     "name": "test-vm",
@@ -86,17 +86,17 @@ curl -X POST http://localhost:8080/api/v1/vms \
 
 ### Get Cluster Metrics
 ```bash
-curl http://localhost:8080/api/v1/metrics/cluster
+curl http://localhost:5010/api/v1/metrics/cluster
 ```
 
 ### Trigger AI Auto-Heal
 ```bash
-curl -X POST http://localhost:8080/api/v1/ai/heal/my-vm
+curl -X POST http://localhost:5010/api/v1/ai/heal/my-vm
 ```
 
 ### Connect to Console (WebSocket)
 ```javascript
-const ws = new WebSocket('ws://localhost:8080/api/v1/vms/my-vm/console?type=vnc');
+const ws = new WebSocket('ws://localhost:5010/api/v1/vms/my-vm/console?type=vnc');
 ws.onmessage = (event) => console.log(JSON.parse(event.data));
 ```
 
@@ -148,7 +148,7 @@ export PROMETHEUS_URL=http://your-prometheus:9090
 export JWT_SECRET=your-secret-key
 
 # Test login
-curl -X POST http://localhost:8080/api/v1/auth/login \
+curl -X POST http://localhost:5010/api/v1/auth/login \
   -d '{"username":"admin","password":"admin"}'
 ```
 

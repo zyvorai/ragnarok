@@ -148,3 +148,41 @@ pub async fn refresh_token(
         "token": new_token,
     })))
 }
+
+/// Public endpoint returning auth configuration (OIDC availability)
+pub async fn auth_config(
+    State(state): State<AppState>,
+) -> Json<Value> {
+    let oidc_enabled = state.config.oidc_issuer.is_some() && state.config.oidc_client_id.is_some();
+    let oidc_authorize_url = if oidc_enabled {
+        let issuer = state.config.oidc_issuer.as_deref().unwrap_or("");
+        let client_id = state.config.oidc_client_id.as_deref().unwrap_or("");
+        let redirect_uri = state.config.oidc_redirect_uri.as_deref().unwrap_or("");
+
+        // URL-encode query parameters to prevent injection
+        fn url_encode(s: &str) -> String {
+            s.bytes()
+                .map(|b| match b {
+                    b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                        String::from(b as char)
+                    }
+                    _ => format!("%{:02X}", b),
+                })
+                .collect()
+        }
+
+        Some(format!(
+            "{}/authorize?client_id={}&redirect_uri={}&response_type=code&scope=openid+profile+email",
+            issuer,
+            url_encode(client_id),
+            url_encode(redirect_uri)
+        ))
+    } else {
+        None
+    };
+
+    Json(json!({
+        "oidc_enabled": oidc_enabled,
+        "oidc_authorize_url": oidc_authorize_url,
+    }))
+}

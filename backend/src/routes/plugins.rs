@@ -1,19 +1,24 @@
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::StatusCode,
     Json,
 };
 
 use crate::error::AppError;
-use crate::services::plugin_service::{Plugin, PluginListResponse, PluginRegistration};
+use crate::routes::{PaginatedResponse, PaginationParams};
+use crate::services::plugin_service::{Plugin, PluginRegistration};
 use crate::AppState;
 
-/// List all registered plugins
+/// List all registered plugins with pagination
 pub async fn list_plugins(
     State(state): State<AppState>,
-) -> Result<Json<PluginListResponse>, AppError> {
+    Query(pagination): Query<PaginationParams>,
+) -> Result<Json<PaginatedResponse<Plugin>>, AppError> {
     let list = state.plugin_service.list_plugins().await;
-    Ok(Json(list))
+    Ok(Json(PaginatedResponse::from_vec(
+        list.plugins,
+        &pagination,
+    )))
 }
 
 /// Get a single plugin by ID

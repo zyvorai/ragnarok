@@ -34,7 +34,7 @@ scrape_configs:
         action: replace
         target_label: __address__
         regex: ([^:]+)(?::\d+)?
-        replacement: $1:8080
+        replacement: $1:5010
 
     # Scrape interval
     scrape_interval: 30s
@@ -46,7 +46,7 @@ scrape_configs:
   # Ragnarok Backend (Docker or standalone)
   - job_name: 'ragnarok-standalone'
     static_configs:
-      - targets: ['localhost:8080']
+      - targets: ['localhost:5010']
         labels:
           environment: 'development'
           component: 'backend'

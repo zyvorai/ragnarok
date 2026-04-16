@@ -612,7 +612,7 @@ GET    /api/v1/ai/cost/forecast/:months
 ```bash
 # Required
 ENVIRONMENT=production
-PORT=8080
+PORT=5010
 JWT_SECRET=your-secret-key
 
 # Optional
@@ -642,7 +642,7 @@ spec:
       - name: backend
         image: ragnarok-backend:latest
         ports:
-        - containerPort: 8080
+        - containerPort: 5010
         env:
         - name: ENVIRONMENT
           value: production
@@ -686,7 +686,7 @@ spec:
 
 ### Create a VM
 ```bash
-curl -X POST http://localhost:8080/api/v1/vms \
+curl -X POST http://localhost:5010/api/v1/vms \
   -H "Content-Type: application/json" \
   -d '{
     "name": "ubuntu-dev",
@@ -699,24 +699,24 @@ curl -X POST http://localhost:8080/api/v1/vms \
 
 ### Login
 ```bash
-curl -X POST http://localhost:8080/api/v1/auth/login \
+curl -X POST http://localhost:5010/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"admin"}'
 ```
 
 ### Get Metrics
 ```bash
-curl http://localhost:8080/api/v1/vms/ubuntu-dev/metrics
+curl http://localhost:5010/api/v1/vms/ubuntu-dev/metrics
 ```
 
 ### Trigger Auto-Heal
 ```bash
-curl -X POST http://localhost:8080/api/v1/ai/heal/ubuntu-dev
+curl -X POST http://localhost:5010/api/v1/ai/heal/ubuntu-dev
 ```
 
 ### Connect to Console (WebSocket)
 ```javascript
-const ws = new WebSocket('ws://localhost:8080/api/v1/vms/ubuntu-dev/console?type=vnc');
+const ws = new WebSocket('ws://localhost:5010/api/v1/vms/ubuntu-dev/console?type=vnc');
 ws.onmessage = (event) => console.log(event.data);
 ```
 

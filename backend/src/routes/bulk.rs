@@ -1,8 +1,9 @@
-use axum::{extract::State, Json};
+use axum::{extract::State, Extension, Json};
 use serde::{Deserialize, Serialize};
 
 use crate::error::AppError;
 use crate::routes::parse_vm_id;
+use crate::services::auth_service::Claims;
 use crate::AppState;
 
 #[derive(Debug, Deserialize)]
@@ -30,6 +31,7 @@ pub struct BulkItemResult {
 /// Execute an action on multiple VMs in parallel.
 pub async fn bulk_vm_action(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Json(payload): Json<BulkActionRequest>,
 ) -> Result<Json<BulkActionResult>, AppError> {
     let action = payload.action.as_str();
@@ -43,6 +45,13 @@ pub async fn bulk_vm_action(
                 other
             )));
         }
+    }
+
+    // Bulk delete requires admin role
+    if action == "delete" && claims.role != "Admin" {
+        return Err(AppError::Forbidden(
+            "Bulk delete requires admin access".to_string(),
+        ));
     }
 
     if payload.vm_ids.is_empty() {

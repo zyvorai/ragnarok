@@ -38,7 +38,7 @@ fi
 echo "🔧 Setting up environment variables..."
 cat > .env.dev << 'EOF'
 ENVIRONMENT=development
-PORT=8080
+PORT=5010
 # JWT_SECRET auto-generates in dev mode if unset
 PROMETHEUS_URL=http://prometheus-operated.monitoring:9090
 RAGNAROK_LOG_LEVEL=debug
@@ -69,7 +69,7 @@ echo ""
 echo "📝 Next steps:"
 echo "   1. Review .env.dev and adjust settings"
 echo "   2. Run: cargo run"
-echo "   3. Test: curl http://localhost:8080/health"
+echo "   3. Test: curl http://localhost:5010/health"
 echo ""
 echo "🔧 Useful commands:"
 echo "   cargo run          - Run in development mode"

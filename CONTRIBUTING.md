@@ -21,7 +21,7 @@ Be respectful, inclusive, and professional in all interactions.
 
 ```bash
 # Clone the repo
-git clone https://github.com/your-org/ragnarok.git
+git clone https://github.com/ssahani/ragnarok.git
 cd ragnarok
 
 # Run setup
@@ -39,7 +39,7 @@ ragnarok/
 │   └── src/
 │       ├── main.rs                 # Application entrypoint
 │       ├── config/                 # Configuration module
-│       ├── middleware/             # Auth middleware
+│       ├── middleware/             # Request pipeline (auth, rate limit, audit, metrics, request ID)
 │       ├── models/                 # Data models and CRD types
 │       ├── routes/                 # API route handlers
 │       │   ├── ai.rs               # AI endpoints (NLP, recommendations, anomalies, cost, healing, scaling)

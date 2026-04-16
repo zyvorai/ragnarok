@@ -47,7 +47,7 @@ from typing import Optional, Dict, Any
 class RagnarokClient:
     """Python client for Ragnarok Backend API"""
 
-    def __init__(self, base_url: str = "http://localhost:8080"):
+    def __init__(self, base_url: str = "http://localhost:5010"):
         self.base_url = base_url
         self.access_token: Optional[str] = None
         self.refresh_token: Optional[str] = None
@@ -182,7 +182,7 @@ class RagnarokClient:
 # Example usage
 if __name__ == "__main__":
     # Create client
-    client = RagnarokClient("http://localhost:8080")
+    client = RagnarokClient("http://localhost:5010")
 
     # Login
     if client.login("admin", "admin"):
@@ -235,7 +235,7 @@ const axios = require('axios');
 const WebSocket = require('ws');
 
 class RagnarokClient {
-  constructor(baseURL = 'http://localhost:8080') {
+  constructor(baseURL = 'http://localhost:5010') {
     this.baseURL = baseURL;
     this.accessToken = null;
     this.refreshToken = null;
@@ -322,7 +322,7 @@ class RagnarokClient {
   }
 
   connectConsole(vmId, consoleType = 'vnc') {
-    const wsURL = `ws://localhost:8080/api/v1/vms/${vmId}/console?type=${consoleType}`;
+    const wsURL = `ws://localhost:5010/api/v1/vms/${vmId}/console?type=${consoleType}`;
     const ws = new WebSocket(wsURL);
 
     ws.on('open', () => {
@@ -490,7 +490,7 @@ func (c *RagnarokClient) ListVMs() ([]map[string]interface{}, error) {
 }
 
 func main() {
-    client := NewClient("http://localhost:8080")
+    client := NewClient("http://localhost:5010")
 
     if err := client.Login("admin", "admin"); err != nil {
         fmt.Printf("✗ Login error: %v\n", err)
@@ -517,7 +517,7 @@ func main() {
 ### Authentication
 ```bash
 # Login
-curl -X POST http://localhost:8080/api/v1/auth/login \
+curl -X POST http://localhost:5010/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"admin"}'
 
@@ -528,11 +528,11 @@ TOKEN="<your-token-here>"
 ### VM Operations
 ```bash
 # List VMs
-curl http://localhost:8080/api/v1/vms \
+curl http://localhost:5010/api/v1/vms \
   -H "Authorization: Bearer $TOKEN"
 
 # Create VM
-curl -X POST http://localhost:8080/api/v1/vms \
+curl -X POST http://localhost:5010/api/v1/vms \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -544,30 +544,30 @@ curl -X POST http://localhost:8080/api/v1/vms \
   }'
 
 # Get VM details
-curl http://localhost:8080/api/v1/vms/test-vm \
+curl http://localhost:5010/api/v1/vms/test-vm \
   -H "Authorization: Bearer $TOKEN"
 
 # Start VM
-curl -X POST http://localhost:8080/api/v1/vms/test-vm/start \
+curl -X POST http://localhost:5010/api/v1/vms/test-vm/start \
   -H "Authorization: Bearer $TOKEN"
 
 # Get VM metrics
-curl http://localhost:8080/api/v1/vms/test-vm/metrics \
+curl http://localhost:5010/api/v1/vms/test-vm/metrics \
   -H "Authorization: Bearer $TOKEN"
 ```
 
 ### AI Features
 ```bash
 # Trigger auto-heal
-curl -X POST http://localhost:8080/api/v1/ai/heal/test-vm \
+curl -X POST http://localhost:5010/api/v1/ai/heal/test-vm \
   -H "Authorization: Bearer $TOKEN"
 
 # Get recommendations
-curl http://localhost:8080/api/v1/ai/recommendations/test-vm \
+curl http://localhost:5010/api/v1/ai/recommendations/test-vm \
   -H "Authorization: Bearer $TOKEN"
 
 # Get cost analysis
-curl http://localhost:8080/api/v1/ai/cost/analyze/test-vm \
+curl http://localhost:5010/api/v1/ai/cost/analyze/test-vm \
   -H "Authorization: Bearer $TOKEN"
 ```
 
@@ -579,7 +579,7 @@ curl http://localhost:8080/api/v1/ai/cost/analyze/test-vm \
 ```javascript
 const vmId = 'test-vm';
 const consoleType = 'vnc'; // or 'serial'
-const ws = new WebSocket(`ws://localhost:8080/api/v1/vms/${vmId}/console?type=${consoleType}`);
+const ws = new WebSocket(`ws://localhost:5010/api/v1/vms/${vmId}/console?type=${consoleType}`);
 
 ws.onopen = () => {
   console.log('Console connected');
@@ -604,7 +604,7 @@ ws.onclose = () => {
 from websocket import create_connection
 
 vm_id = "test-vm"
-ws_url = f"ws://localhost:8080/api/v1/vms/{vm_id}/console?type=vnc"
+ws_url = f"ws://localhost:5010/api/v1/vms/{vm_id}/console?type=vnc"
 
 ws = create_connection(ws_url)
 print("Console connected")

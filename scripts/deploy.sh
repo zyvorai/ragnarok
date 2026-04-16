@@ -82,5 +82,5 @@ echo "📊 Status:"
 kubectl get pods -n ${NAMESPACE}
 echo ""
 echo "🔗 Access the application:"
-echo "   kubectl port-forward -n ${NAMESPACE} svc/ragnarok-frontend 3000:80  # port 80 → container 8080"
+echo "   kubectl port-forward -n ${NAMESPACE} svc/ragnarok-frontend 3000:80  # port 80 → container 5010"
 echo "   http://localhost:3000"

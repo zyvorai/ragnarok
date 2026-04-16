@@ -15,7 +15,7 @@ backend:
 
   service:
     type: ClusterIP
-    port: 8080
+    port: 5010
 
   resources:
     requests:
@@ -34,8 +34,10 @@ backend:
   env:
     RUST_LOG: "info,ragnarok_backend=debug"
     ENVIRONMENT: "production"
-    PORT: "8080"
+    PORT: "5010"
     JWT_EXPIRY: "3600"
+    # TLS is terminated at the Ingress controller; disable backend TLS
+    TLS_ENABLED: "false"
 
   ## Database configuration
   ## IMPORTANT: Override in your deployment values, never commit real credentials.

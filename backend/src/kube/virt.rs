@@ -267,6 +267,21 @@ pub async fn stop_vm(client: Client, namespace: &str, name: &str) -> Result<()> 
     Ok(())
 }
 
+/// Force-delete a VirtualMachineInstance (immediate termination)
+pub async fn delete_vmi(client: Client, namespace: &str, name: &str) -> Result<()> {
+    validate_k8s_name(namespace, "Namespace")?;
+    validate_k8s_name(name, "VM name")?;
+    let api: Api<VirtualMachineInstance> = Api::namespaced(client, namespace);
+    match api.delete(name, &DeleteParams::default()).await {
+        Ok(_) => Ok(()),
+        Err(kube::Error::Api(ae)) if ae.code == 404 => {
+            // VMI already gone — not an error for force stop
+            Ok(())
+        }
+        Err(e) => Err(e.into()),
+    }
+}
+
 /// VirtualMachineInstance (VMI) - the actual running instance of a VM
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -432,6 +447,99 @@ pub async fn create_snapshot(
 
     let pp = PostParams::default();
     let created = api.create(&pp, &snapshot).await?;
+    Ok(created)
+}
+
+// ─── VirtualMachineRestore CRD ──────────────────────────────────────────────
+
+/// VirtualMachineRestore CRD for restoring from snapshots
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VirtualMachineRestore {
+    #[serde(default = "VirtualMachineRestore::api_version_default")]
+    pub api_version: String,
+    #[serde(default = "VirtualMachineRestore::kind_default")]
+    pub kind: String,
+    pub metadata: ObjectMeta,
+    pub spec: VmRestoreSpec,
+    pub status: Option<serde_json::Value>,
+}
+
+impl VirtualMachineRestore {
+    fn api_version_default() -> String {
+        "snapshot.kubevirt.io/v1alpha1".to_string()
+    }
+    fn kind_default() -> String {
+        "VirtualMachineRestore".to_string()
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VmRestoreSpec {
+    pub target: VmRestoreTarget,
+    pub virtual_machine_snapshot_name: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VmRestoreTarget {
+    pub api_group: String,
+    pub kind: String,
+    pub name: String,
+}
+
+impl k8s_openapi::Resource for VirtualMachineRestore {
+    const GROUP: &'static str = "snapshot.kubevirt.io";
+    const KIND: &'static str = "VirtualMachineRestore";
+    const VERSION: &'static str = "v1alpha1";
+    const API_VERSION: &'static str = "snapshot.kubevirt.io/v1alpha1";
+    const URL_PATH_SEGMENT: &'static str = "virtualmachinerestores";
+    type Scope = k8s_openapi::NamespaceResourceScope;
+}
+
+impl k8s_openapi::Metadata for VirtualMachineRestore {
+    type Ty = ObjectMeta;
+
+    fn metadata(&self) -> &Self::Ty {
+        &self.metadata
+    }
+
+    fn metadata_mut(&mut self) -> &mut Self::Ty {
+        &mut self.metadata
+    }
+}
+
+/// Create a VirtualMachineRestore to restore a VM from a snapshot
+pub async fn create_restore(
+    client: Client,
+    namespace: &str,
+    vm_name: &str,
+    snapshot_name: &str,
+) -> Result<VirtualMachineRestore> {
+    let api: Api<VirtualMachineRestore> = Api::namespaced(client, namespace);
+
+    let restore = VirtualMachineRestore {
+        api_version: "snapshot.kubevirt.io/v1alpha1".to_string(),
+        kind: "VirtualMachineRestore".to_string(),
+        metadata: ObjectMeta {
+            generate_name: Some(format!("{}-restore-", vm_name)),
+            namespace: Some(namespace.to_string()),
+            ..Default::default()
+        },
+        spec: VmRestoreSpec {
+            target: VmRestoreTarget {
+                api_group: "kubevirt.io".to_string(),
+                kind: "VirtualMachine".to_string(),
+                name: vm_name.to_string(),
+            },
+            virtual_machine_snapshot_name: snapshot_name.to_string(),
+        },
+        status: None,
+    };
+
+    let pp = PostParams::default();
+    let created = api.create(&pp, &restore).await?;
     Ok(created)
 }
 

@@ -6,7 +6,7 @@
 ║                                                                          ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 
-📁 PROJECT LOCATION: /home/ssahani/tt/kubevm-studio
+📁 PROJECT LOCATION: /home/ssahani/tt/ragnarok
 
 ✅ WHAT WAS BUILT:
 
@@ -62,8 +62,8 @@
       
    3. Access the application:
       Frontend:  http://localhost:3000
-      Backend:   http://localhost:8080
-      Health:    http://localhost:8080/health
+      Backend:   http://localhost:5010
+      Health:    http://localhost:5010/health
 
    4. Begin implementation:
       • Edit backend/src/routes/vms.rs

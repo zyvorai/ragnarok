@@ -1,0 +1,120 @@
+use axum::{
+    extract::{Path, State},
+    http::StatusCode,
+    response::Json,
+};
+use serde::{Deserialize, Serialize};
+
+use crate::error::AppError;
+use crate::AppState;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ClusterInfo {
+    pub id: String,
+    pub name: String,
+    pub description: Option<String>,
+    pub api_server_url: String,
+    pub is_default: bool,
+    pub created_at: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RegisterClusterRequest {
+    pub name: String,
+    pub description: Option<String>,
+    pub api_server_url: String,
+    pub kubeconfig_path: Option<String>,
+    pub is_default: Option<bool>,
+}
+
+/// List all registered clusters (admin only)
+pub async fn list_clusters(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<ClusterInfo>>, AppError> {
+    let rows = sqlx::query_as::<_, ClusterRow>(
+        "SELECT id, name, description, api_server_url, is_default, created_at FROM clusters ORDER BY name"
+    )
+    .fetch_all(&state.db)
+    .await
+    .map_err(|e| AppError::Internal(format!("Failed to list clusters: {}", e)))?;
+
+    Ok(Json(rows.into_iter().map(|r| ClusterInfo {
+        id: r.id,
+        name: r.name,
+        description: r.description,
+        api_server_url: r.api_server_url,
+        is_default: r.is_default != 0,
+        created_at: r.created_at,
+    }).collect()))
+}
+
+/// Register a new cluster (admin only)
+pub async fn register_cluster(
+    State(state): State<AppState>,
+    Json(payload): Json<RegisterClusterRequest>,
+) -> Result<(StatusCode, Json<ClusterInfo>), AppError> {
+    crate::routes::validate_k8s_name(&payload.name, "Cluster name")?;
+
+    let id = uuid::Uuid::new_v4().to_string();
+    let now = chrono::Utc::now().to_rfc3339();
+    let is_default = payload.is_default.unwrap_or(false);
+
+    sqlx::query(
+        "INSERT INTO clusters (id, name, description, api_server_url, kubeconfig_path, is_default, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+    )
+    .bind(&id)
+    .bind(&payload.name)
+    .bind(&payload.description)
+    .bind(&payload.api_server_url)
+    .bind(&payload.kubeconfig_path)
+    .bind(is_default as i32)
+    .bind(&now)
+    .bind(&now)
+    .execute(&state.db)
+    .await
+    .map_err(|e| {
+        let msg = e.to_string();
+        if msg.contains("UNIQUE") {
+            AppError::Conflict(format!("Cluster '{}' already registered", payload.name))
+        } else {
+            AppError::Internal(format!("Failed to register cluster: {}", e))
+        }
+    })?;
+
+    Ok((StatusCode::CREATED, Json(ClusterInfo {
+        id,
+        name: payload.name,
+        description: payload.description,
+        api_server_url: payload.api_server_url,
+        is_default,
+        created_at: now,
+    })))
+}
+
+/// Delete a cluster (admin only)
+pub async fn delete_cluster(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<StatusCode, AppError> {
+    let result = sqlx::query("DELETE FROM clusters WHERE id = ?")
+        .bind(&id)
+        .execute(&state.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to delete cluster: {}", e)))?;
+
+    if result.rows_affected() == 0 {
+        return Err(AppError::NotFound(format!("Cluster '{}' not found", id)));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(sqlx::FromRow)]
+struct ClusterRow {
+    id: String,
+    name: String,
+    description: Option<String>,
+    api_server_url: String,
+    is_default: i32,
+    created_at: String,
+}

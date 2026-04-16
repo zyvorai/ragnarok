@@ -271,7 +271,7 @@
 
 🔗 GITHUB REPOSITORY:
 
-   https://github.com/ssahani/kubevm-studio
+   https://github.com/ssahani/ragnarok
 
    Latest Commits:
    - cdd0f71: Revolutionary AI features

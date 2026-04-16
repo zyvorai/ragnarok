@@ -1,0 +1,47 @@
+use axum::{
+    extract::{Path, State},
+    http::StatusCode,
+    response::Json,
+    Extension,
+};
+
+use crate::error::AppError;
+use crate::services::auth_service::Claims;
+use crate::services::template_service::{CreateTemplateRequest, VmTemplate};
+use crate::AppState;
+
+/// List all VM templates
+pub async fn list_templates(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<VmTemplate>>, AppError> {
+    let templates = state.template_service.list().await?;
+    Ok(Json(templates))
+}
+
+/// Get a single template by ID
+pub async fn get_template(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<VmTemplate>, AppError> {
+    let template = state.template_service.get(&id).await?;
+    Ok(Json(template))
+}
+
+/// Create a new template
+pub async fn create_template(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Json(payload): Json<CreateTemplateRequest>,
+) -> Result<(StatusCode, Json<VmTemplate>), AppError> {
+    let template = state.template_service.create(payload, &claims.username).await?;
+    Ok((StatusCode::CREATED, Json(template)))
+}
+
+/// Delete a template
+pub async fn delete_template(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<StatusCode, AppError> {
+    state.template_service.delete(&id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}

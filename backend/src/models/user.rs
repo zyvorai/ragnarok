@@ -14,6 +14,7 @@ pub struct User {
     pub username: String,
     pub email: String,
     pub role: Role,
+    pub allowed_namespaces: Vec<String>,
     pub created_at: DateTime<Utc>,
 }
 

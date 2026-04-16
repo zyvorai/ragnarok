@@ -44,6 +44,16 @@ pub struct CreateVmRequest {
     pub image: String,
     pub network: Option<String>,
     pub auto_start: Option<bool>,
+    /// Boot source type: "container_disk" (default), "pvc", "datavolume", "url"
+    pub source_type: Option<String>,
+    /// PVC name (for source_type="pvc")
+    pub pvc_name: Option<String>,
+    /// DataVolume name (for source_type="datavolume")
+    pub datavolume_name: Option<String>,
+    /// Source URL for disk image import (for source_type="url")
+    pub source_url: Option<String>,
+    /// SSH public keys to inject via cloud-init
+    pub ssh_keys: Option<Vec<String>>,
 }
 
 #[derive(Debug, Deserialize)]

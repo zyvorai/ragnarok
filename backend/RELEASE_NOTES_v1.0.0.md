@@ -350,7 +350,7 @@ cargo build --release
 ./target/release/ragnarok-backend
 
 # Test
-curl http://localhost:8080/health
+curl http://localhost:5010/health
 ```
 
 ### Option 2: Run with Docker
@@ -363,7 +363,7 @@ curl http://localhost:8080/health
 docker-compose up -d
 
 # Test
-curl http://localhost:8080/health
+curl http://localhost:5010/health
 ```
 
 ### Option 3: Deploy to Kubernetes (Production)
@@ -373,10 +373,10 @@ curl http://localhost:8080/health
 ./scripts/deploy-k8s.sh
 
 # Access service
-kubectl -n ragnarok port-forward svc/ragnarok-backend 8080:8080
+kubectl -n ragnarok port-forward svc/ragnarok-backend 5010:5010
 
 # Test
-curl http://localhost:8080/health
+curl http://localhost:5010/health
 ```
 
 ---
@@ -522,7 +522,7 @@ Built with these amazing open-source projects:
 
 ## 📞 Support & Feedback
 
-- **Issues**: [GitHub Issues](https://github.com/ssahani/kubevm-studio/issues)
+- **Issues**: [GitHub Issues](https://github.com/ssahani/ragnarok/issues)
 - **Documentation**: See docs in repository
 - **API Reference**: IMPLEMENTATION_COMPLETE.md
 

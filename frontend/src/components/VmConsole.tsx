@@ -1,27 +1,32 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, lazy, Suspense } from "react";
 import { Terminal } from "xterm";
 import { FitAddon } from "xterm-addon-fit";
 import { WebLinksAddon } from "xterm-addon-web-links";
 import "xterm/css/xterm.css";
 import { AUTH_STORAGE_KEY } from "@/stores/auth";
+import { Monitor, TerminalSquare } from "lucide-react";
+
+const VNCModal = lazy(() => import("./vm/VNCModal"));
 
 interface VmConsoleProps {
   vmId: string;
+  vmName?: string;
 }
 
-export default function VmConsole({ vmId }: VmConsoleProps) {
+export default function VmConsole({ vmId, vmName }: VmConsoleProps) {
   const terminalRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const disposableRef = useRef<{ dispose: () => void } | null>(null);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Incrementing key to trigger reconnect via useEffect
   const [connectKey, setConnectKey] = useState(0);
+  const [consoleType, setConsoleType] = useState<"serial" | "vnc">("serial");
+  const [showVnc, setShowVnc] = useState(false);
 
   // Initialize terminal once
   useEffect(() => {
-    if (!terminalRef.current) return;
+    if (!terminalRef.current || consoleType !== "serial") return;
 
     const term = new Terminal({
       cursorBlink: true,
@@ -50,10 +55,11 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
       term.dispose();
       termRef.current = null;
     };
-  }, []);
+  }, [consoleType]);
 
-  // Connect/reconnect WebSocket whenever vmId or connectKey changes
+  // Connect/reconnect WebSocket for serial console
   useEffect(() => {
+    if (consoleType !== "serial") return;
     const term = termRef.current;
     if (!term) return;
 
@@ -65,23 +71,10 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
     let token = "";
     const stored = sessionStorage.getItem(AUTH_STORAGE_KEY);
     if (stored) {
-      try {
-        token = JSON.parse(stored).state?.token || "";
-      } catch {
-        // ignore
-      }
+      try { token = JSON.parse(stored).state?.token || ""; } catch { /* */ }
     }
 
-    // SECURITY NOTE: Passing the auth token as a query parameter exposes it in server
-    // access logs, proxy logs, and browser history.  The WebSocket API does not support
-    // custom headers, so the alternatives are:
-    //   1. Use a subprotocol-based approach: new WebSocket(url, ['base64url.bearer.authorization.' + btoa(token)])
-    //   2. Exchange the long-lived token for a short-lived ticket via a dedicated endpoint.
-    // KubeVirt's VNC/serial proxy currently requires the query-param approach, so we keep
-    // it here but ensure the token value comes from the persisted auth state (not raw user
-    // input) and is always URL-encoded.
     const wsUrl = `${wsBase}/api/v1/vms/${encodeURIComponent(vmId)}/console?type=serial${token ? `&token=${encodeURIComponent(token)}` : ""}`;
-
     const ws = new WebSocket(wsUrl);
     ws.binaryType = "arraybuffer";
     wsRef.current = ws;
@@ -97,10 +90,7 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
           if (msg.status === "connected") {
             setConnected(true);
             setError(null);
-            // Sanitize VM name to prevent ANSI escape sequence injection
-            const safeVmName = typeof msg.vm === 'string'
-              ? msg.vm.replace(/[\x00-\x1f\x7f-\x9f]/g, '')
-              : '';
+            const safeVmName = typeof msg.vm === "string" ? msg.vm.replace(/[\x00-\x1f\x7f-\x9f]/g, "") : "";
             term.writeln(`\x1b[32mConsole ready: ${safeVmName}\x1b[0m`);
             term.writeln("");
           } else if (msg.status === "error") {
@@ -112,8 +102,7 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
         }
       } else if (event.data instanceof ArrayBuffer) {
         const bytes = new Uint8Array(event.data);
-        const text = new TextDecoder().decode(bytes);
-        term.write(text);
+        term.write(new TextDecoder().decode(bytes));
       }
     };
 
@@ -124,30 +113,23 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
     };
 
     ws.onclose = (event) => {
-      term.writeln(
-        `\r\n\x1b[33mConnection closed${event.reason ? `: ${event.reason}` : ""}\x1b[0m`,
-      );
+      term.writeln(`\r\n\x1b[33mConnection closed${event.reason ? `: ${event.reason}` : ""}\x1b[0m`);
       setConnected(false);
     };
 
-    // Clean up previous listener before adding a new one
     disposableRef.current?.dispose();
     const disposable = term.onData((data) => {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.send(data);
-      }
+      if (ws.readyState === WebSocket.OPEN) ws.send(data);
     });
     disposableRef.current = disposable;
 
     return () => {
       disposable.dispose();
       disposableRef.current = null;
-      if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
-        ws.close();
-      }
+      if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) ws.close();
       wsRef.current = null;
     };
-  }, [vmId, connectKey]);
+  }, [vmId, connectKey, consoleType]);
 
   const handleReconnect = useCallback(() => {
     setError(null);
@@ -158,24 +140,52 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
 
   return (
     <div className="bg-surface-100 rounded-lg border border-primary-700/20 overflow-hidden">
+      {/* Console type tabs + status bar */}
       <div className="bg-surface-50 px-4 py-2 flex items-center justify-between border-b border-primary-700/20">
-        <div className="flex items-center gap-2">
-          <span className="text-white font-medium">Console</span>
-          <span
-            className={`h-2 w-2 rounded-full ${connected ? "bg-success" : "bg-danger"}`}
-            aria-label={connected ? "Connected" : "Disconnected"}
-          />
-          <span className="text-xs text-slate-400">
-            {connected ? "Connected" : "Disconnected"}
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          {error && (
-            <span className="text-xs text-danger" role="alert">
-              {error}
-            </span>
+        <div className="flex items-center gap-4">
+          {/* Console type toggle */}
+          <div className="flex items-center bg-surface-200 rounded-lg p-0.5">
+            <button
+              onClick={() => { setConsoleType("serial"); setShowVnc(false); }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                consoleType === "serial"
+                  ? "bg-primary-600/20 text-primary-400"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              <TerminalSquare className="h-3.5 w-3.5" />
+              Serial
+            </button>
+            <button
+              onClick={() => { setConsoleType("vnc"); setShowVnc(true); }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                consoleType === "vnc"
+                  ? "bg-primary-600/20 text-primary-400"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              <Monitor className="h-3.5 w-3.5" />
+              VNC
+            </button>
+          </div>
+
+          {consoleType === "serial" && (
+            <div className="flex items-center gap-2">
+              <span
+                className={`h-2 w-2 rounded-full ${connected ? "bg-success" : "bg-danger"}`}
+              />
+              <span className="text-xs text-slate-400">
+                {connected ? "Connected" : "Disconnected"}
+              </span>
+            </div>
           )}
-          {!connected && (
+        </div>
+
+        <div className="flex items-center gap-2">
+          {error && consoleType === "serial" && (
+            <span className="text-xs text-danger">{error}</span>
+          )}
+          {!connected && consoleType === "serial" && (
             <button
               onClick={handleReconnect}
               className="px-3 py-1 text-xs bg-surface-50 text-white rounded hover:bg-surface-100 transition-colors"
@@ -185,7 +195,28 @@ export default function VmConsole({ vmId }: VmConsoleProps) {
           )}
         </div>
       </div>
-      <div ref={terminalRef} className="p-4" style={{ height: "500px" }} />
+
+      {/* Serial terminal */}
+      {consoleType === "serial" && (
+        <div ref={terminalRef} className="p-4" style={{ height: "500px" }} />
+      )}
+
+      {/* VNC modal */}
+      {showVnc && (
+        <Suspense
+          fallback={
+            <div className="flex items-center justify-center py-20">
+              <div className="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
+            </div>
+          }
+        >
+          <VNCModal
+            vmId={vmId}
+            vmName={vmName || vmId}
+            onClose={() => { setShowVnc(false); setConsoleType("serial"); }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

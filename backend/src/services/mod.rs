@@ -1,6 +1,7 @@
 // Service layer for business logic
 // This layer sits between routes and kube clients
 
+pub mod audit_service;
 pub mod auth_service;
 pub mod change_tracker;
 pub mod console_service;
@@ -13,13 +14,16 @@ pub mod network_debug_service;
 pub mod network_service;
 pub mod root_cause_service;
 pub mod security_service;
+pub mod ssh_key_service;
 pub mod state_intelligence;
 pub mod storage_intelligence;
 pub mod storage_service;
+pub mod template_service;
 pub mod topology_service;
 pub mod plugin_service;
 pub mod vm_service;
 
+pub use audit_service::AuditService;
 pub use auth_service::AuthService;
 pub use change_tracker::ChangeTracker;
 pub use console_service::ConsoleService;
@@ -36,5 +40,6 @@ pub use security_service::SecurityService;
 pub use state_intelligence::StateIntelligenceService;
 pub use storage_intelligence::StorageIntelligenceService;
 pub use storage_service::StorageService;
+pub use template_service::TemplateService;
 pub use topology_service::TopologyService;
 pub use vm_service::VmService;

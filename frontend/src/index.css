@@ -8,8 +8,8 @@
   font-weight: 400;
 
   color-scheme: dark;
-  color: #dcdcdc;
-  background-color: #0e1219;
+  color: #d4d4d8;
+  background-color: #16181f;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -33,16 +33,16 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #161b27;
+  background: #1c1f27;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #b4553c;
+  background: #4a5264;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #de7356;
+  background: #5c6577;
 }
 
 /* ── Animations ── */
@@ -61,7 +61,7 @@ body {
 }
 
 .animate-shimmer {
-  background: linear-gradient(90deg, transparent 0%, rgba(222,115,86,0.05) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(122,132,148,0.08) 50%, transparent 100%);
   background-size: 200% 100%;
   animation: shimmer 3s ease-in-out infinite;
 }
@@ -95,19 +95,19 @@ body {
 
 /* ── Glass card effect ── */
 .glass-card {
-  background: linear-gradient(135deg, rgba(22, 27, 39, 0.9) 0%, rgba(18, 23, 34, 0.95) 100%);
+  background: linear-gradient(135deg, rgba(35, 39, 48, 0.9) 0%, rgba(28, 31, 39, 0.95) 100%);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(180, 85, 60, 0.15);
+  border: 1px solid rgba(122, 132, 148, 0.15);
 }
 
 .glass-card:hover {
-  border-color: rgba(222, 115, 86, 0.3);
-  box-shadow: 0 4px 24px rgba(222, 115, 86, 0.06);
+  border-color: rgba(122, 132, 148, 0.3);
+  box-shadow: 0 4px 24px rgba(122, 132, 148, 0.06);
 }
 
 /* ── Gradient text ── */
 .text-gradient {
-  background: linear-gradient(135deg, #ff9173 0%, #de7356 50%, #b4553c 100%);
+  background: linear-gradient(135deg, #b8bec9 0%, #939bab 50%, #7a8494 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -157,7 +157,7 @@ body {
   inset: 0;
   border-radius: inherit;
   padding: 1px;
-  background: linear-gradient(135deg, rgba(222,115,86,0.3), rgba(100,150,255,0.1), rgba(222,115,86,0.15));
+  background: linear-gradient(135deg, rgba(122,132,148,0.3), rgba(96,165,250,0.1), rgba(122,132,148,0.15));
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
@@ -176,9 +176,9 @@ body {
   top: 25%;
   height: 50%;
   width: 2px;
-  background: linear-gradient(180deg, #ff9173, #de7356);
+  background: linear-gradient(180deg, #939bab, #7a8494);
   border-radius: 0 2px 2px 0;
-  box-shadow: 0 0 8px rgba(222, 115, 86, 0.4);
+  box-shadow: 0 0 8px rgba(122, 132, 148, 0.4);
 }
 
 /* ── Resource gauge gradient fills ── */

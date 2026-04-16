@@ -7,7 +7,7 @@
 *Manage VMs on Kubernetes with the simplicity of VMware vCenter + the power of AI*
 
 <p>
-  <a href="https://github.com/ssahani/kubevm-studio/releases"><img src="https://img.shields.io/badge/version-0.3.0-blue.svg?style=for-the-badge" alt="Version"></a>
+  <a href="https://github.com/ssahani/ragnarok/releases"><img src="https://img.shields.io/badge/version-0.3.0-blue.svg?style=for-the-badge" alt="Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-green.svg?style=for-the-badge" alt="License"></a>
   <a href="https://kubernetes.io/"><img src="https://img.shields.io/badge/kubernetes-1.28+-326CE5.svg?style=for-the-badge&logo=kubernetes&logoColor=white" alt="Kubernetes"></a>
   <a href="https://kubevirt.io/"><img src="https://img.shields.io/badge/KubeVirt-Latest-purple.svg?style=for-the-badge" alt="KubeVirt"></a>
@@ -104,7 +104,24 @@ AI-driven optimization + waste detection = **massive savings**
 
 ---
 
-## 🆕 New in v0.3.0
+## 🆕 New in v0.4.0
+
+Version 0.4.0 adds **8 cross-cutting improvements** for security, observability, and stability:
+
+| Category | Feature | Description |
+|----------|---------|-------------|
+| Security | **Global Rate Limiting** | 120 req/min per IP, configurable via `RAGNAROK_RATE_LIMIT_PER_MINUTE` |
+| Security | **Admin-Only Destructive Ops** | DELETE VM/plugin requires Admin role; Developer can no longer delete |
+| Observability | **Request ID** | `X-Request-Id` header on every request/response for correlation |
+| Observability | **Audit Logging** | All mutations logged (user, action, resource, status). `GET /api/v1/audit` |
+| Observability | **Prometheus App Metrics** | `GET /metrics` exports request count, latency, errors |
+| Observability | **VM Events Timeline** | `GET /api/v1/vms/{id}/events` + "Events" tab in VM detail |
+| Stability | **Pagination** | All list endpoints support `?page=&per_page=` (default 50, max 200) |
+| Stability | **Graceful Shutdown** | Configurable hard-exit timeout (`RAGNAROK_SHUTDOWN_TIMEOUT`) |
+
+---
+
+## New in v0.3.0
 
 Version 0.3.0 introduces **15 production-grade features** with ~12,500 lines of new code, 19 new backend files, 20 new frontend files, and ~30 new API endpoints.
 
@@ -150,7 +167,7 @@ Version 0.3.0 introduces **15 production-grade features** with ~12,500 lines of 
 | Plugin Management | `/plugins` | Extension registry and lifecycle management |
 
 #### New VM Detail Tabs
-`Overview` | `Console` | `Metrics` | `Network` | `Storage` | `Diagnosis` | `Topology` | `Changes` | `Developer`
+`Overview` | `Console` | `Metrics` | `Network` | `Storage` | `Events` | `Diagnosis` | `Topology` | `Changes` | `Developer`
 
 ---
 
@@ -311,8 +328,8 @@ kubectl version  # Kubernetes 1.28+
 kubectl get vms  # KubeVirt installed
 
 # 2️⃣ Clone the repository
-git clone https://github.com/ssahani/kubevm-studio.git
-cd kubevm-studio
+git clone https://github.com/ssahani/ragnarok.git
+cd ragnarok
 
 # 3️⃣ Deploy with Helm
 helm install ragnarok ./charts/ragnarok \
@@ -854,9 +871,9 @@ npm run dev
 ### **Join the Ragnarok Community**
 
 <p>
-  <a href="https://github.com/ssahani/kubevm-studio"><img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github" alt="GitHub"></a>
-  <a href="https://github.com/ssahani/kubevm-studio/discussions"><img src="https://img.shields.io/badge/Discussions-Community-blue?style=for-the-badge&logo=github" alt="Discussions"></a>
-  <a href="https://github.com/ssahani/kubevm-studio/issues"><img src="https://img.shields.io/badge/Issues-Bug%20Reports-red?style=for-the-badge&logo=github" alt="Issues"></a>
+  <a href="https://github.com/ssahani/ragnarok"><img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github" alt="GitHub"></a>
+  <a href="https://github.com/ssahani/ragnarok/discussions"><img src="https://img.shields.io/badge/Discussions-Community-blue?style=for-the-badge&logo=github" alt="Discussions"></a>
+  <a href="https://github.com/ssahani/ragnarok/issues"><img src="https://img.shields.io/badge/Issues-Bug%20Reports-red?style=for-the-badge&logo=github" alt="Issues"></a>
 </p>
 
 </div>
@@ -864,9 +881,9 @@ npm run dev
 ### **Get Help**
 
 - 📖 **Documentation**: [docs/](docs/) directory
-- 💬 **Discussions**: [GitHub Discussions](https://github.com/ssahani/kubevm-studio/discussions)
-- 🐛 **Bug Reports**: [GitHub Issues](https://github.com/ssahani/kubevm-studio/issues)
-- 💡 **Feature Requests**: [GitHub Issues](https://github.com/ssahani/kubevm-studio/issues)
+- 💬 **Discussions**: [GitHub Discussions](https://github.com/ssahani/ragnarok/discussions)
+- 🐛 **Bug Reports**: [GitHub Issues](https://github.com/ssahani/ragnarok/issues)
+- 💡 **Feature Requests**: [GitHub Issues](https://github.com/ssahani/ragnarok/issues)
 
 ### **Contributing**
 
@@ -967,11 +984,11 @@ Apache License 2.0 - See [LICENSE](LICENSE) for full text.
 | **Backend Code** | ~27,000 lines (Rust) |
 | **Frontend Code** | ~22,000 lines (TypeScript/React) |
 | **AI Models** | 6 intelligent agents |
-| **Backend Services** | 19 services (7 original + 12 new in v0.3.0) |
-| **API Endpoints** | 60+ REST endpoints (~30 new in v0.3.0) |
+| **Backend Services** | 20 services (7 original + 12 in v0.3.0 + 1 in v0.4.0) |
+| **API Endpoints** | 65+ REST endpoints |
 | **WebSocket Events** | 20+ real-time events |
-| **Frontend Pages** | 10 pages (3 new in v0.3.0) |
-| **VM Detail Tabs** | 9 tabs (4 new in v0.3.0) |
+| **Frontend Pages** | 13 pages (3 new in v0.3.0) |
+| **VM Detail Tabs** | 10 tabs (4 in v0.3.0 + 1 in v0.4.0) |
 | **Test Coverage** | 85%+ |
 | **Documentation** | 5,000+ lines |
 
@@ -991,7 +1008,7 @@ Built with world-class open source technologies:
 | <img src="https://img.shields.io/badge/KubeVirt-purple?logo=kubernetes&logoColor=white" alt="KubeVirt"> | VM virtualization |
 | <img src="https://img.shields.io/badge/Rust-000000?logo=rust&logoColor=white" alt="Rust"> | High-performance backend |
 | <img src="https://img.shields.io/badge/React-61DAFB?logo=react&logoColor=black" alt="React"> | Modern web UI |
-| <img src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white" alt="Python"> | AI/ML services |
+| <img src="https://img.shields.io/badge/Axum-000000?logo=rust&logoColor=white" alt="Axum"> | High-performance web framework |
 | <img src="https://img.shields.io/badge/Cilium-orange?logo=cilium&logoColor=white" alt="Cilium"> | eBPF networking |
 | <img src="https://img.shields.io/badge/Prometheus-E6522C?logo=prometheus&logoColor=white" alt="Prometheus"> | Metrics & monitoring |
 | <img src="https://img.shields.io/badge/Grafana-F46800?logo=grafana&logoColor=white" alt="Grafana"> | Visualization |
@@ -1021,13 +1038,13 @@ Special thanks to the KubeVirt, Kubernetes, and Cloud Native communities.
 ### **⭐ Star us on GitHub if you find this project useful!**
 
 <p>
-  <a href="https://github.com/ssahani/kubevm-studio"><img src="https://img.shields.io/github/stars/ssahani/kubevm-studio?style=social" alt="GitHub stars"></a>
-  <a href="https://github.com/ssahani/kubevm-studio"><img src="https://img.shields.io/github/forks/ssahani/kubevm-studio?style=social" alt="GitHub forks"></a>
+  <a href="https://github.com/ssahani/ragnarok"><img src="https://img.shields.io/github/stars/ssahani/ragnarok?style=social" alt="GitHub stars"></a>
+  <a href="https://github.com/ssahani/ragnarok"><img src="https://img.shields.io/github/forks/ssahani/ragnarok?style=social" alt="GitHub forks"></a>
 </p>
 
 ---
 
-<sub>**Ragnarok v0.3.0** • The AI-Powered VM Management Platform • [Apache 2.0 License](LICENSE)</sub>
+<sub>**Ragnarok v0.4.0** • The AI-Powered VM Management Platform • [Apache 2.0 License](LICENSE)</sub>
 
 <sub>Built with ❤️ for the Cloud-Native Community</sub>
 

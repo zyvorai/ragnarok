@@ -13,6 +13,17 @@ pub struct Config {
     pub cors_origins: Vec<String>,
     pub token_expiry: i64,
     pub default_namespace: String,
+    pub rate_limit_per_minute: usize,
+    pub shutdown_timeout_secs: u64,
+    // OIDC / SSO (optional)
+    pub oidc_issuer: Option<String>,
+    pub oidc_client_id: Option<String>,
+    pub oidc_redirect_uri: Option<String>,
+    // TLS
+    pub tls_enabled: bool,
+    pub tls_cert_path: Option<String>,
+    pub tls_key_path: Option<String>,
+    pub https_port: u16,
 }
 
 // Custom Debug that redacts secrets
@@ -28,6 +39,15 @@ impl std::fmt::Debug for Config {
             .field("cors_origins", &self.cors_origins)
             .field("token_expiry", &self.token_expiry)
             .field("default_namespace", &self.default_namespace)
+            .field("rate_limit_per_minute", &self.rate_limit_per_minute)
+            .field("shutdown_timeout_secs", &self.shutdown_timeout_secs)
+            .field("oidc_issuer", &self.oidc_issuer)
+            .field("oidc_client_id", &self.oidc_client_id)
+            .field("oidc_redirect_uri", &self.oidc_redirect_uri)
+            .field("tls_enabled", &self.tls_enabled)
+            .field("tls_cert_path", &self.tls_cert_path)
+            .field("tls_key_path", &self.tls_key_path)
+            .field("https_port", &self.https_port)
             .finish()
     }
 }
@@ -63,7 +83,7 @@ impl Config {
         }
 
         let port: u16 = env::var("PORT")
-            .unwrap_or_else(|_| "8080".to_string())
+            .unwrap_or_else(|_| "5010".to_string())
             .parse()?;
         let kube_config_path = env::var("KUBE_CONFIG_PATH").ok();
         let log_level = env::var("RAGNAROK_LOG_LEVEL")
@@ -80,16 +100,31 @@ impl Config {
         }
         let default_namespace =
             env::var("DEFAULT_NAMESPACE").unwrap_or_else(|_| "default".to_string());
-        let database_url = if environment == "development" {
-            env::var("DATABASE_URL").unwrap_or_else(|_| "postgres://localhost/ragnarok".to_string())
-        } else {
-            env::var("DATABASE_URL").map_err(|_| {
-                anyhow::anyhow!(
-                    "DATABASE_URL environment variable is required in {} environment",
-                    environment
-                )
-            })?
-        };
+        let database_url = env::var("DATABASE_URL")
+            .unwrap_or_else(|_| "sqlite:ragnarok.db?mode=rwc".to_string());
+
+        let rate_limit_per_minute: usize = env::var("RAGNAROK_RATE_LIMIT_PER_MINUTE")
+            .unwrap_or_else(|_| "120".to_string())
+            .parse()
+            .unwrap_or(120);
+        let shutdown_timeout_secs: u64 = env::var("RAGNAROK_SHUTDOWN_TIMEOUT")
+            .unwrap_or_else(|_| "30".to_string())
+            .parse()
+            .unwrap_or(30);
+
+        let tls_enabled = env::var("TLS_ENABLED")
+            .map(|v| v == "true" || v == "1")
+            .unwrap_or(false); // TLS off by default; enable for standalone deployments
+        let tls_cert_path = env::var("TLS_CERT_PATH").ok();
+        let tls_key_path = env::var("TLS_KEY_PATH").ok();
+        let https_port: u16 = env::var("HTTPS_PORT")
+            .unwrap_or_else(|_| "8443".to_string())
+            .parse()
+            .unwrap_or(8443);
+
+        let oidc_issuer = env::var("OIDC_ISSUER").ok();
+        let oidc_client_id = env::var("OIDC_CLIENT_ID").ok();
+        let oidc_redirect_uri = env::var("OIDC_REDIRECT_URI").ok();
 
         Ok(Config {
             environment,
@@ -102,6 +137,15 @@ impl Config {
             cors_origins,
             token_expiry,
             default_namespace,
+            rate_limit_per_minute,
+            shutdown_timeout_secs,
+            oidc_issuer,
+            oidc_client_id,
+            oidc_redirect_uri,
+            tls_enabled,
+            tls_cert_path,
+            tls_key_path,
+            https_port,
         })
     }
 

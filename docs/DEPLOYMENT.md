@@ -28,7 +28,6 @@ This guide covers production deployment scenarios for Ragnarok.
 - **Cilium** for advanced networking
 - **Prometheus** for metrics
 - **Grafana** for dashboards
-- **PostgreSQL** 12+ for database
 - **MinIO** or S3 for backups
 
 ## Deployment Methods
@@ -63,7 +62,7 @@ kubectl apply -f k8s/base/rbac.yaml
 
 # Create secrets (no defaults shipped — all values are required)
 kubectl create secret generic ragnarok-secrets \
-  --from-literal=database-url="postgres://user:pass@host:5432/ragnarok" \
+  --from-literal=database-url="sqlite:/app/data/ragnarok.db?mode=rwc" \
   --from-literal=jwt-secret="$(openssl rand -base64 32)" \
   --from-literal=admin-password-hash="$(htpasswd -nbBC 12 '' 'YOUR_PASSWORD' | cut -d: -f2)" \
   -n ragnarok
@@ -78,7 +77,7 @@ kubectl apply -f k8s/base/network-policies.yaml
 kubectl apply -f k8s/base/backend-deployment.yaml
 kubectl apply -f k8s/base/backend-service.yaml
 
-# Deploy frontend (runs on port 8080 as non-root)
+# Deploy frontend (runs on port 5010 as non-root)
 kubectl apply -f k8s/base/frontend-deployment.yaml
 kubectl apply -f k8s/base/frontend-service.yaml
 
@@ -86,38 +85,37 @@ kubectl apply -f k8s/base/frontend-service.yaml
 kubectl apply -f k8s/base/ingress.yaml
 ```
 
-### Method 3: Docker Compose (Development Only)
+### Method 3: Remote Server (k3s)
+
+Deploy directly to a remote server with a single command. The script handles rsync, building, container images, k3s setup, and Kubernetes manifests. Source is cleaned up from the remote after deployment.
 
 ```bash
-docker-compose up -d
+# Full deployment (installs deps + builds + deploys)
+./scripts/deploy-remote.sh <host> <user> [password]
+
+# Quick redeploy (skip dependency installation)
+./scripts/deploy-remote.sh <host> <user> --quick
+
+# Uninstall
+./scripts/deploy-remote.sh <host> <user> --uninstall
 ```
 
 ## Production Configuration
 
 ### 1. Database Setup
 
-#### External PostgreSQL
+Ragnarok uses SQLite by default. The database file is created automatically.
 
 ```yaml
 # values-production.yaml
-postgresql:
-  enabled: false
-
 backend:
   env:
-    DATABASE_URL: "postgres://user:pass@production-db:5432/ragnarok"
-```
-
-#### Managed PostgreSQL (Cloud)
-
-```bash
-# AWS RDS, Google Cloud SQL, Azure Database
-helm install ragnarok ./charts/ragnarok \
-  --set postgresql.enabled=false \
-  --set backend.database.url="postgres://user:pass@rds-endpoint:5432/ragnarok"
+    DATABASE_URL: "sqlite:/app/data/ragnarok.db?mode=rwc"
 ```
 
 ### 2. TLS Configuration
+
+**Architecture:** TLS is disabled by default (`TLS_ENABLED=false`). When deploying behind an Ingress controller or reverse proxy, TLS should be terminated at the edge — do not enable backend TLS. For standalone deployments without an Ingress, set `TLS_ENABLED=true` to enable built-in Rustls with auto-generated self-signed certificates, or provide your own via `TLS_CERT_PATH` / `TLS_KEY_PATH`.
 
 #### Using cert-manager
 
@@ -167,6 +165,15 @@ ingress:
 ```
 
 ## Security Hardening
+
+### 0. Rate Limiting & Access Control
+
+The backend includes built-in security features:
+
+- **Global rate limiting**: 120 requests/min per IP (configure via `RAGNAROK_RATE_LIMIT_PER_MINUTE`)
+- **Admin-only destructive operations**: `DELETE /vms/{id}` and `DELETE /plugins/{id}` require Admin role
+- **Audit logging**: All mutations are logged with user, action, resource, and status code. Query via `GET /api/v1/audit`
+- **Request tracing**: Every request gets an `X-Request-Id` header for correlation
 
 ### 1. RBAC Permissions
 
@@ -319,6 +326,16 @@ postgresql:
 ```
 
 ## Monitoring
+
+### App-Level Metrics
+
+The backend exports application metrics at `GET /metrics` (unauthenticated) in Prometheus text format:
+
+- `ragnarok_http_requests_total{method, path, status}` - Total request count
+- `ragnarok_http_request_duration_seconds{method, path}` - Request latency histogram (buckets: 5ms to 10s)
+- `ragnarok_http_errors_total{method, path, status}` - Error response count (4xx/5xx)
+
+Path labels use `:id` placeholders to prevent high-cardinality (e.g., `/api/v1/vms/:id/start`).
 
 ### 1. Prometheus ServiceMonitor
 

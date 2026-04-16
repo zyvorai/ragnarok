@@ -60,7 +60,8 @@ Ragnarok Backend is a complete, production-ready REST API for managing KubeVirt 
 
 **Authentication & Security** ✅
 - JWT token-based auth
-- Role-based access control
+- Role-based access control (Admin/Developer/Viewer)
+- Admin-only guards for destructive operations
 - 1-hour access tokens
 - 7-day refresh tokens
 
@@ -106,6 +107,17 @@ Ragnarok Backend is a complete, production-ready REST API for managing KubeVirt 
 </td>
 </tr>
 </table>
+
+### Security & Observability (v0.4.0)
+
+- **Global Rate Limiting** - Per-IP sliding-window (120 req/min default, configurable)
+- **Admin-Only Destructive Ops** - DELETE VM/plugin requires Admin role
+- **Request ID Tracing** - `X-Request-Id` header on every request/response
+- **Audit Logging** - All mutations logged (user, action, resource, status). `GET /api/v1/audit`
+- **Prometheus App Metrics** - `GET /metrics` exports request count, duration, errors
+- **Pagination** - All list endpoints support `?page=&per_page=` (default 50, max 200)
+- **VM Events Endpoint** - `GET /api/v1/vms/{id}/events` for K8s event timeline
+- **Graceful Shutdown** - Configurable hard-exit timeout after SIGTERM
 
 ### Advanced Features (15 New in v0.3.0)
 
@@ -216,8 +228,8 @@ Ragnarok Backend is a complete, production-ready REST API for managing KubeVirt 
 
 ```bash
 # Clone the repository
-git clone https://github.com/ssahani/kubevm-studio.git
-cd kubevm-studio/backend
+git clone https://github.com/ssahani/ragnarok.git
+cd ragnarok/backend
 
 # Set up development environment
 ./scripts/setup-dev.sh
@@ -226,7 +238,7 @@ cd kubevm-studio/backend
 cargo run --release
 
 # Test the API
-curl http://localhost:8080/health
+curl http://localhost:5010/health
 ```
 
 ### Run with Docker
@@ -239,7 +251,7 @@ curl http://localhost:8080/health
 docker-compose up -d
 
 # Test the API
-curl http://localhost:8080/health
+curl http://localhost:5010/health
 ```
 
 ### Deploy to Kubernetes
@@ -249,10 +261,10 @@ curl http://localhost:8080/health
 ./scripts/deploy-k8s.sh
 
 # Port-forward to access locally
-kubectl -n ragnarok port-forward svc/ragnarok-backend 8080:8080
+kubectl -n ragnarok port-forward svc/ragnarok-backend 5010:5010
 
 # Test the deployment
-curl http://localhost:8080/health
+curl http://localhost:5010/health
 ```
 
 ---
@@ -287,14 +299,14 @@ curl http://localhost:8080/health
 
 #### Login
 ```bash
-curl -X POST http://localhost:8080/api/v1/auth/login \
+curl -X POST http://localhost:5010/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"your-configured-password"}'
 ```
 
 #### Create a VM
 ```bash
-curl -X POST http://localhost:8080/api/v1/vms \
+curl -X POST http://localhost:5010/api/v1/vms \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <token>" \
   -d '{
@@ -308,37 +320,37 @@ curl -X POST http://localhost:8080/api/v1/vms \
 
 #### Get VM Metrics
 ```bash
-curl http://localhost:8080/api/v1/vms/ubuntu-dev/metrics \
+curl http://localhost:5010/api/v1/vms/ubuntu-dev/metrics \
   -H "Authorization: Bearer <token>"
 ```
 
 #### Trigger Auto-Heal
 ```bash
-curl -X POST http://localhost:8080/api/v1/ai/heal/ubuntu-dev \
+curl -X POST http://localhost:5010/api/v1/ai/heal/ubuntu-dev \
   -H "Authorization: Bearer <token>"
 ```
 
 #### Connect to Console (WebSocket)
 ```javascript
-const ws = new WebSocket('ws://localhost:8080/api/v1/vms/ubuntu-dev/console?type=vnc');
+const ws = new WebSocket('ws://localhost:5010/api/v1/vms/ubuntu-dev/console?type=vnc');
 ws.onmessage = (event) => console.log(JSON.parse(event.data));
 ```
 
 #### State Intelligence
 ```bash
-curl http://localhost:8080/api/v1/vms/ubuntu-dev/state \
+curl http://localhost:5010/api/v1/vms/ubuntu-dev/state \
   -H "Authorization: Bearer <token>"
 ```
 
 #### Root Cause Analysis
 ```bash
-curl http://localhost:8080/api/v1/vms/ubuntu-dev/root-cause \
+curl http://localhost:5010/api/v1/vms/ubuntu-dev/root-cause \
   -H "Authorization: Bearer <token>"
 ```
 
 #### Live Migration
 ```bash
-curl -X POST http://localhost:8080/api/v1/vms/ubuntu-dev/migrate \
+curl -X POST http://localhost:5010/api/v1/vms/ubuntu-dev/migrate \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{"target_node": "worker-2"}'
@@ -346,7 +358,7 @@ curl -X POST http://localhost:8080/api/v1/vms/ubuntu-dev/migrate \
 
 #### Bulk Operations
 ```bash
-curl -X POST http://localhost:8080/api/v1/vms/bulk \
+curl -X POST http://localhost:5010/api/v1/vms/bulk \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{"action": "restart", "vm_names": ["vm-1", "vm-2", "vm-3"]}'
@@ -354,7 +366,7 @@ curl -X POST http://localhost:8080/api/v1/vms/bulk \
 
 #### Security Scan
 ```bash
-curl http://localhost:8080/api/v1/vms/ubuntu-dev/security \
+curl http://localhost:5010/api/v1/vms/ubuntu-dev/security \
   -H "Authorization: Bearer <token>"
 ```
 
@@ -473,7 +485,7 @@ cp .env.example .env
 **Required Variables:**
 ```bash
 ENVIRONMENT=production
-PORT=8080
+PORT=5010
 JWT_SECRET=$(openssl rand -base64 32)              # Required in production
 DATABASE_URL=postgres://user:pass@host:5432/ragnarok  # Required in production
 
@@ -499,10 +511,8 @@ CORS_ORIGINS=https://your-domain.com
 # Build optimized binary
 cargo build --release
 
-# Copy to server
-scp target/release/ragnarok-backend server:/usr/local/bin/
-
-# Create systemd service (see deployment-guide.md)
+# Deploy to Kubernetes (see deployment-guide.md)
+./scripts/deploy-prod.sh <host> <user>
 ```
 
 #### 2. Docker Deployment
@@ -512,7 +522,7 @@ docker-compose up -d
 
 # Or build manually
 docker build -t ragnarok:latest .
-docker run -p 8080:8080 \
+docker run -p 5010:5010 \
   -e JWT_SECRET="$(openssl rand -base64 32)" \
   -e RAGNAROK_ADMIN_PASSWORD_HASH='$2b$12$...' \
   ragnarok:latest
@@ -622,7 +632,7 @@ Run the complete API test suite:
 ./scripts/test-api.sh
 
 # Test specific endpoint
-curl http://localhost:8080/api/v1/vms
+curl http://localhost:5010/api/v1/vms
 ```
 
 The test suite validates:
@@ -656,7 +666,7 @@ This project is licensed under the Apache License 2.0 - see the [LICENSE](../LIC
 ## 🆘 Support
 
 - **Documentation**: See [docs](./docs/) directory
-- **Issues**: [GitHub Issues](https://github.com/ssahani/kubevm-studio/issues)
+- **Issues**: [GitHub Issues](https://github.com/ssahani/ragnarok/issues)
 - **API Reference**: [IMPLEMENTATION_COMPLETE.md](./IMPLEMENTATION_COMPLETE.md)
 
 ---

@@ -5,6 +5,35 @@ All notable changes to the Ragnarok Backend project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-04-15
+
+### Added
+
+#### Security
+- **Global Rate Limiting**: Per-IP sliding-window rate limiter (120 req/min default). New middleware: `middleware/rate_limit.rs`
+- **Admin-Only Guards**: `require_admin` middleware for `DELETE /vms/{id}` and `DELETE /plugins/{id}`. Bulk delete checks Admin role inline.
+
+#### Observability
+- **Request ID**: `X-Request-Id` header on every request/response. New middleware: `middleware/request_id.rs`
+- **Audit Logging**: All mutations logged with user, action, resource, status. New service: `services/audit_service.rs`, middleware: `middleware/audit.rs`, endpoint: `GET /api/v1/audit`
+- **Prometheus App Metrics**: `ragnarok_http_requests_total`, `ragnarok_http_request_duration_seconds`, `ragnarok_http_errors_total` at `GET /metrics`. New middleware: `middleware/prometheus.rs`
+- **VM Events Endpoint**: `GET /api/v1/vms/{id}/events` using existing EventService
+
+#### Stability
+- **Pagination**: All list endpoints support `?page=&per_page=` with `PaginatedResponse<T>` wrapper
+- **Graceful Shutdown Timeout**: Hard-exit after configurable timeout (`RAGNAROK_SHUTDOWN_TIMEOUT`, default 30s)
+
+### Changed
+- List endpoint responses use `{ items, total, page, per_page, total_pages }` format
+- Write routes split into admin-only and write-access tiers
+- `Cargo.toml`: Added `prometheus` 0.13 dependency
+
+### New Config Variables
+- `RAGNAROK_RATE_LIMIT_PER_MINUTE` (default: 120)
+- `RAGNAROK_SHUTDOWN_TIMEOUT` (default: 30)
+
+---
+
 ## [0.3.0] - 2026-04-10
 
 ### Added
@@ -307,4 +336,4 @@ Potential enhancements for v2.0.0:
 
 ---
 
-**Full Changelog**: https://github.com/ssahani/kubevm-studio/commits/main
+**Full Changelog**: https://github.com/ssahani/ragnarok/commits/main

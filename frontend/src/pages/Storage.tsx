@@ -20,8 +20,8 @@ export default function Storage() {
   const fetchVolumes = useCallback(async () => {
     try {
       setError(null);
-      const data = await getVolumes();
-      setVolumes(data);
+      const data = await getVolumes({ per_page: 200 });
+      setVolumes(data.items);
     } catch {
       setError("Failed to load storage volumes");
     } finally {

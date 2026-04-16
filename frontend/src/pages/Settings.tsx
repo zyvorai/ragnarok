@@ -1,0 +1,83 @@
+import { useState, useEffect } from "react";
+import { Settings as SettingsIcon, Database, Shield, Globe, Server, RefreshCw } from "lucide-react";
+import api from "@/services/api";
+
+export default function Settings() {
+  const [health, setHealth] = useState<Record<string, unknown> | null>(null);
+  const [authConfig, setAuthConfig] = useState<Record<string, unknown> | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const load = async () => {
+      setLoading(true);
+      try {
+        const [healthRes, authRes] = await Promise.allSettled([
+          api.get("/../../ready"),
+          api.get("/auth/config"),
+        ]);
+        if (healthRes.status === "fulfilled") setHealth(healthRes.value.data);
+        if (authRes.status === "fulfilled") setAuthConfig(authRes.value.data);
+      } finally { setLoading(false); }
+    };
+    load();
+  }, []);
+
+  const Section = ({ title, icon: Icon, children }: { title: string; icon: React.ElementType; children: React.ReactNode }) => (
+    <div className="bg-surface-100 border border-primary-700/20 rounded-lg">
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-primary-700/20">
+        <Icon className="h-4 w-4 text-primary-400" />
+        <h3 className="text-sm font-semibold text-white">{title}</h3>
+      </div>
+      <div className="p-4">{children}</div>
+    </div>
+  );
+
+  const Row = ({ label, value, status }: { label: string; value: string; status?: "ok" | "error" | "warn" }) => (
+    <div className="flex items-center justify-between py-2 border-b border-primary-700/10 last:border-0">
+      <span className="text-sm text-slate-400">{label}</span>
+      <div className="flex items-center gap-2">
+        {status && <span className={`w-2 h-2 rounded-full ${status === "ok" ? "bg-green-400" : status === "error" ? "bg-red-400" : "bg-yellow-400"}`} />}
+        <span className="text-sm text-white font-mono">{value}</span>
+      </div>
+    </div>
+  );
+
+  if (loading) return <div className="flex items-center justify-center py-12"><RefreshCw className="h-5 w-5 animate-spin text-slate-400" /></div>;
+
+  const checks = (health as Record<string, Record<string, Record<string, string>>> | null)?.checks || {};
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-white flex items-center gap-3">
+          <SettingsIcon className="h-6 w-6 text-primary-400" /> Settings
+        </h2>
+        <p className="text-sm text-slate-400 mt-1">System configuration and health</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Section title="System Health" icon={Server}>
+          <Row label="Status" value={String((health as Record<string, string>)?.status || "unknown")} status={(health as Record<string, string>)?.status === "ready" ? "ok" : "warn"} />
+          <Row label="Kubernetes" value={checks.kubernetes?.status || "unknown"} status={checks.kubernetes?.status === "ok" ? "ok" : "error"} />
+          <Row label="Database" value={checks.database?.status || "unknown"} status={checks.database?.status === "ok" ? "ok" : "error"} />
+        </Section>
+
+        <Section title="Authentication" icon={Shield}>
+          <Row label="OIDC Enabled" value={String(authConfig?.oidc_enabled || false)} />
+          {authConfig?.oidc_authorize_url ? <Row label="OIDC URL" value={String(authConfig.oidc_authorize_url).substring(0, 50) + "..."} /> : null}
+          <Row label="Method" value={authConfig?.oidc_enabled ? "OIDC + JWT" : "JWT only"} />
+        </Section>
+
+        <Section title="Database" icon={Database}>
+          <Row label="Engine" value="SQLite" />
+          <Row label="Status" value={checks.database?.status || "unknown"} status={checks.database?.status === "ok" ? "ok" : "error"} />
+        </Section>
+
+        <Section title="API" icon={Globe}>
+          <Row label="Version" value="v0.2.0" />
+          <Row label="Base URL" value="/api/v1" />
+        </Section>
+      </div>
+    </div>
+  );
+}

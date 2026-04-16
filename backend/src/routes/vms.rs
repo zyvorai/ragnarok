@@ -1,5 +1,5 @@
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::StatusCode,
     response::Json,
 };
@@ -12,9 +12,8 @@ use crate::error::AppError;
 use crate::kube::virt;
 use crate::models::{
     CloneVmRequest, CreateVmRequest, SnapshotRequest, VirtualMachine, VmActionRequest,
-    VmListResponse,
 };
-use crate::routes::{parse_vm_id, validate_k8s_name};
+use crate::routes::{parse_vm_id, validate_k8s_name, PaginatedResponse, PaginationParams};
 use crate::services::change_tracker::{ChangeHistory, ChangeTracker, DriftReport};
 use crate::services::guest_agent_service::{GuestAgentService, GuestInfo};
 use crate::services::network_debug_service::{NetworkDebugService, NetworkDiagnostics};
@@ -22,20 +21,21 @@ use crate::services::root_cause_service::{RootCauseAnalysis, RootCauseService};
 use crate::services::security_service::{ClusterSecurityReport, SecurityReport, SecurityService};
 use crate::services::state_intelligence::{StateIntelligence, StateIntelligenceService};
 use crate::services::storage_intelligence::{StorageIntelligence, StorageIntelligenceService};
+use crate::services::event_service::K8sEvent;
 use crate::services::topology_service::TopologyGraph;
 use crate::AppState;
 
-/// List all VMs
-pub async fn list_vms(State(state): State<AppState>) -> Result<Json<VmListResponse>, AppError> {
+/// List all VMs with pagination
+pub async fn list_vms(
+    State(state): State<AppState>,
+    Query(pagination): Query<PaginationParams>,
+) -> Result<Json<PaginatedResponse<VirtualMachine>>, AppError> {
     let vms = state
         .vm_service
         .list_vms(Some(&state.config.default_namespace))
         .await?;
 
-    Ok(Json(VmListResponse {
-        total: vms.len(),
-        vms,
-    }))
+    Ok(Json(PaginatedResponse::from_vec(vms, &pagination)))
 }
 
 /// Get a specific VM
@@ -463,4 +463,58 @@ pub async fn get_vm_pod(
             name
         )))
     }
+}
+
+/// Get Kubernetes events for a specific VM
+pub async fn get_vm_events(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<Vec<K8sEvent>>, AppError> {
+    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let events = state.event_service.get_vm_events(&namespace, &name).await?;
+    Ok(Json(events))
+}
+
+/// Restore a VM from a snapshot
+pub async fn restore_vm(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(payload): Json<RestoreRequest>,
+) -> Result<(StatusCode, Json<serde_json::Value>), AppError> {
+    crate::routes::validate_k8s_name(&payload.snapshot_name, "Snapshot name")?;
+    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+
+    let restore = crate::kube::virt::create_restore(
+        state.vm_service.client().clone(),
+        &namespace,
+        &name,
+        &payload.snapshot_name,
+    )
+    .await?;
+
+    let restore_name = restore
+        .metadata
+        .name
+        .unwrap_or_else(|| "unknown".to_string());
+    tracing::info!(
+        "Restore initiated for VM {}/{} from snapshot {}",
+        namespace,
+        name,
+        payload.snapshot_name
+    );
+
+    Ok((
+        StatusCode::CREATED,
+        Json(serde_json::json!({
+            "status": "restore_initiated",
+            "restore_name": restore_name,
+            "vm": name,
+            "snapshot": payload.snapshot_name,
+        })),
+    ))
+}
+
+#[derive(Debug, serde::Deserialize)]
+pub struct RestoreRequest {
+    pub snapshot_name: String,
 }
