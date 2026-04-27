@@ -1,0 +1,491 @@
+#!/usr/bin/env bash
+# ============================================================================
+# deploy-all-remote.sh — Full Ragnarok K8s deployment to remote host
+# ============================================================================
+# Mirrors VMRogue/scripts/deploy-all-remote.sh structure:
+#   - Defaults: DEPLOY_HOST=185.165.240.5, DEPLOY_USER=sus
+#   - SUDO="" for root, "sudo" otherwise (same as VMRogue)
+#   - Phased logs with durations, remote diagnostics, rsync prefixing
+#   - Builder: podman / docker / nerdctl; runtime import: k3s, rke2, microk8s, …
+#
+# Flow:
+#   0. Remote diagnostics (OS, kubectl cluster)
+#   1. Rsync repo to ~/.deployment/ragnarok
+#   2. Optional bootstrap (--with-deps or --deps-only): install-deps, rustup, node, kubectl
+#   3. Build backend + frontend (skipped with --quick)
+#   4. Build container images + import into cluster runtime (skipped with --quick)
+#   5. kubectl apply manifests + rollout restart
+#   6. Remove source tree on remote
+#   7. Verify NodePorts / health
+#
+# Usage (same style as VMRogue):
+#   ./scripts/deploy-all-remote.sh [host] [user] [--quick]
+#   ./scripts/deploy-all-remote.sh [host] [user] [password] [--quick]   # optional sshpass
+#
+# Extra flags (Ragnarok-specific):
+#   --with-deps     Run install-deps + rustup + node + kubectl on remote (needs sudo if not root)
+#   --deps-only     Only bootstrap + verify, then exit
+#   --build-only    Rsync + compile + npm build, no images / no k8s / no cleanup
+#   --uninstall     Remove ragnarok namespace and remote checkout
+#
+# Environment:
+#   DEPLOY_HOST, DEPLOY_USER, DEPLOY_PASS, DEPLOY_DIR (relative under remote $HOME, default .deployment/ragnarok)
+# ============================================================================
+
+set -euo pipefail
+
+timestamp() { date +"%H:%M:%S"; }
+now_epoch() { date +%s; }
+
+format_duration() {
+    local total="$1"
+    local mins=$((total / 60))
+    local secs=$((total % 60))
+    printf "%02dm %02ds" "${mins}" "${secs}"
+}
+
+log_step() { echo "[$(timestamp)] $*"; }
+
+STEP_STARTED_AT=0
+STEP_NAME=""
+RUN_STARTED_AT="$(now_epoch)"
+
+start_phase() {
+    STEP_NAME="$1"
+    STEP_STARTED_AT="$(now_epoch)"
+    log_step "▶ ${STEP_NAME}"
+}
+
+end_phase() {
+    local ended_at elapsed
+    ended_at="$(now_epoch)"
+    elapsed=$((ended_at - STEP_STARTED_AT))
+    log_step "✔ ${STEP_NAME} finished in $(format_duration "${elapsed}")"
+}
+
+stream_remote() {
+    local label="$1"
+    local cmd="$2"
+    _ssh "${cmd}" 2>&1 | sed -e "s/^/  [${label}] /"
+}
+
+info()  { echo "  ✅ $*"; }
+warn()  { echo "  ⚠️  $*"; }
+error() { echo "  ❌ $*"; exit 1; }
+
+QUICK=false
+FAST=false
+UNINSTALL_MODE=false
+DEPS_ONLY=false
+BUILD_ONLY=false
+WITH_DEPS=false
+POSITIONAL=()
+for arg in "$@"; do
+    case "$arg" in
+        --quick)       QUICK=true ;;
+        --fast)        FAST=true ;;
+        --uninstall)   UNINSTALL_MODE=true ;;
+        --deps-only)   DEPS_ONLY=true ;;
+        --build-only)  BUILD_ONLY=true ;;
+        --with-deps)   WITH_DEPS=true ;;
+        --help|-h)
+            echo "Usage: $0 [host] [user] [password] [--quick|--fast|--with-deps|--deps-only|--build-only|--uninstall]"
+            echo ""
+            echo "  Defaults (like VMRogue): host=\${DEPLOY_HOST:-185.165.240.5} user=\${DEPLOY_USER:-sus}"
+            echo "  --quick       Skip compile, image build, and import (redeploy manifests only; same idea as VMRogue)"
+            echo "  --fast        Skip bootstrap preflight only; still compile + images (old ragnarok --quick)"
+            echo "  --with-deps   Install OS build deps, Node, kubectl (sudo if not root)"
+            echo "  --deps-only   Only --with-deps + verify, then exit"
+            echo "  --build-only  Rsync + compile + frontend build; no containers / k8s"
+            echo "  --uninstall   Delete ragnarok namespace and remote checkout"
+            echo ""
+            echo "  First-time host: add --with-deps once (needs cargo, node, kubectl, podman|docker)."
+            exit 0
+            ;;
+        *) POSITIONAL+=("$arg") ;;
+    esac
+done
+
+HOST="${POSITIONAL[0]:-${DEPLOY_HOST:-185.165.240.5}}"
+USER="${POSITIONAL[1]:-${DEPLOY_USER:-sus}}"
+PASS="${POSITIONAL[2]:-${DEPLOY_PASS:-}}"
+# DEPLOY_DIR env is relative to remote $HOME (same convention as VMRogue .deployment/vmrogue)
+REMOTE_RELDIR="${DEPLOY_DIR:-.deployment/ragnarok}"
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+REMOTE="${USER}@${HOST}"
+SSH_OPTS=(-o StrictHostKeyChecking=no)
+
+[ -d "$REPO_DIR/backend" ]  || error "Not in ragnarok repo: $REPO_DIR"
+[ -d "$REPO_DIR/frontend" ] || error "Not in ragnarok repo: $REPO_DIR"
+
+if [ -n "$PASS" ] && ! command -v sshpass &>/dev/null; then
+    error "sshpass required for password auth (or omit password for SSH keys)"
+fi
+
+_ssh() {
+    if [ -n "$PASS" ]; then
+        SSHPASS="$PASS" sshpass -e ssh "${SSH_OPTS[@]}" "${REMOTE}" "$@"
+    else
+        ssh "${SSH_OPTS[@]}" "${REMOTE}" "$@"
+    fi
+}
+
+_rsync() {
+    local ssh_cmd="ssh ${SSH_OPTS[*]}"
+    if [ -n "$PASS" ]; then
+        ssh_cmd="sshpass -e ${ssh_cmd}"
+    fi
+    # shellcheck disable=SC2086
+    rsync -avz --delete \
+        --exclude='.git' \
+        --exclude='target/' --exclude='node_modules/' \
+        --exclude='dist/' --exclude='build/' \
+        --exclude='*.qcow2' --exclude='*.iso' --exclude='*.img' \
+        --exclude='.env' \
+        -e "$ssh_cmd" \
+        "$@"
+}
+
+REMOTE_HOME="$(_ssh "echo \$HOME" 2>/dev/null)" || error "Cannot SSH to ${REMOTE}"
+CHECKOUT_DIR="$(_ssh "echo \$HOME/${REMOTE_RELDIR}" 2>/dev/null)" || error "Cannot resolve remote checkout path"
+
+SUDO=""
+[ "$USER" != "root" ] && SUDO="sudo"
+
+# ── Container build tool (VMRogue order: podman, docker, nerdctl) ──
+CTR_BUILD=$(_ssh 'if command -v podman >/dev/null 2>&1; then echo podman; elif command -v docker >/dev/null 2>&1; then echo docker; elif command -v nerdctl >/dev/null 2>&1; then echo nerdctl; else echo none; fi' | tr -d '\r')
+
+# ── K8s image import path (same detection pattern as VMRogue) ──
+K8S_RUNTIME=$(_ssh env "SUDO=${SUDO:-}" bash -s <<'REMOTE_K8S_RUNTIME'
+if [ -x /usr/local/bin/k3s ] || command -v k3s >/dev/null 2>&1; then echo k3s
+elif [ -x /usr/local/bin/rke2 ] || command -v rke2 >/dev/null 2>&1; then echo rke2
+elif command -v microk8s >/dev/null 2>&1; then echo microk8s
+elif command -v kind >/dev/null 2>&1; then echo kind
+elif command -v minikube >/dev/null 2>&1; then echo minikube
+elif command -v docker >/dev/null 2>&1 && docker info 2>/dev/null | grep -q kubernetes; then echo docker-desktop
+elif [ -n "${SUDO}" ] && ${SUDO} ctr version >/dev/null 2>&1; then echo containerd
+elif [ -n "${SUDO}" ] && ${SUDO} crictl version >/dev/null 2>&1; then echo cri
+else echo generic; fi
+REMOTE_K8S_RUNTIME
+)
+K8S_RUNTIME=$(echo "$K8S_RUNTIME" | tr -d '\r')
+
+CLUSTER_FLAVOR=$(_ssh 'if [ -x /usr/local/bin/k3s ] || command -v k3s >/dev/null 2>&1; then echo k3s; elif [ -x /usr/local/bin/rke2 ] || command -v rke2 >/dev/null 2>&1; then echo rke2; elif command -v kubeadm >/dev/null 2>&1; then echo kubeadm; elif command -v kubectl >/dev/null 2>&1; then echo kubernetes; else echo unknown; fi' | tr -d '\r')
+
+BACKEND_IMAGE="ragnarok-backend:0.2.0"
+FRONTEND_IMAGE="ragnarok-frontend:0.2.0"
+
+# ── Uninstall ──
+if $UNINSTALL_MODE; then
+    echo ""
+    echo "  ╔══════════════════════════════════════════════════╗"
+    echo "  ║     Ragnarok remote uninstall                    ║"
+    echo "  ╚══════════════════════════════════════════════════╝"
+    echo "  Target: ${REMOTE}"
+    start_phase "Removing Kubernetes resources + checkout"
+    _ssh "
+        kubectl delete namespace ragnarok 2>/dev/null || true
+        kubectl delete clusterrole ragnarok 2>/dev/null || true
+        kubectl delete clusterrolebinding ragnarok 2>/dev/null || true
+        rm -f /usr/local/bin/ragnarok-backend 2>/dev/null || true
+        rm -rf '${CHECKOUT_DIR}'
+        echo Done
+    " 2>&1 || true
+    end_phase
+    info "Removed from ${HOST}"
+    exit 0
+fi
+
+echo ""
+echo "  🔥 Ragnarok full K8s deploy (VMRogue-style driver)"
+echo "  📡 Target:    ${REMOTE}"
+echo "  📁 Remote:    ${CHECKOUT_DIR}"
+echo "  🐳 Builder:   ${CTR_BUILD}"
+echo "  ☸️  Import:    ${K8S_RUNTIME}"
+echo "  🧭 Cluster:   ${CLUSTER_FLAVOR}"
+echo "  🕒 Started:   $(timestamp)"
+if $QUICK; then echo "  ⏭️  Mode:      --quick (no compile / no image build / no import)"; fi
+if $FAST; then echo "  ⚡ Mode:      --fast (skip preflight; compile + images)"; fi
+if $WITH_DEPS || $DEPS_ONLY; then echo "  📦 Bootstrap: install-deps enabled"; fi
+echo ""
+
+if [ "$CTR_BUILD" = "none" ] && ! $QUICK && ! $BUILD_ONLY; then
+    error "No podman/docker/nerdctl on ${HOST} (install one or use --quick if images already loaded)"
+fi
+
+# ── [0/7] Diagnostics ──
+start_phase "🩺 [0/7] Remote system and cluster diagnostics"
+stream_remote "sysinfo" "set -o pipefail; uname -a; echo ''; cat /etc/os-release 2>/dev/null | sed -n '1,6p'; echo ''; echo \"CPU: \$(nproc 2>/dev/null || echo unknown) cores\"; free -h 2>/dev/null || true; echo ''; df -h / 2>/dev/null || true"
+stream_remote "k8s-info" "set -o pipefail; echo \"Cluster flavor: ${CLUSTER_FLAVOR}\"; echo \"Runtime import: ${K8S_RUNTIME}\"; if command -v kubectl >/dev/null 2>&1; then kubectl version --client --short 2>/dev/null || true; echo ''; kubectl get nodes -o wide 2>/dev/null || true; else echo 'kubectl not found'; fi"
+end_phase
+
+# ── [1/7] Rsync ──
+start_phase "📦 [1/7] Syncing source to ${HOST}:${CHECKOUT_DIR}"
+_ssh "mkdir -p '${CHECKOUT_DIR}'"
+# shellcheck disable=SC2086
+_rsync "$REPO_DIR/" "${REMOTE}:${CHECKOUT_DIR}/" 2>&1 | sed -e 's/^/  [rsync] /'
+end_phase
+
+# ── Bootstrap deps ──
+run_bootstrap() {
+    log_step "  Installing build deps / node / kubectl (root or ${SUDO})"
+    _ssh "
+        set -e
+        cd '${CHECKOUT_DIR}'
+        if [ \"\$(id -u)\" -eq 0 ]; then
+            bash scripts/install-deps.sh --build-deps
+        else
+            ${SUDO} bash scripts/install-deps.sh --build-deps
+        fi
+    " 2>&1 | sed -e 's/^/  [deps] /' || return 1
+    _ssh "
+        set -e
+        cd '${CHECKOUT_DIR}'
+        if ! command -v rustc &>/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+        fi
+        source \"\$HOME/.cargo/env\" 2>/dev/null || true
+        if [ \"\$(id -u)\" -eq 0 ]; then
+            bash scripts/install-deps.sh --node
+            bash scripts/install-deps.sh --kubectl
+        else
+            ${SUDO} bash scripts/install-deps.sh --node
+            ${SUDO} bash scripts/install-deps.sh --kubectl
+        fi
+    " 2>&1 | sed -e 's/^/  [deps] /' || return 1
+}
+
+if $DEPS_ONLY; then
+    start_phase "📦 [deps-only] Bootstrap"
+    run_bootstrap || error "Bootstrap failed"
+    end_phase
+    stream_remote "verify" "
+        source \"\$HOME/.cargo/env\" 2>/dev/null || true
+        echo rustc: \$(rustc --version 2>/dev/null || echo MISSING)
+        echo cargo: \$(cargo --version 2>/dev/null || echo MISSING)
+        echo node:  \$(node --version 2>/dev/null || echo MISSING)
+        echo kubectl: \$(kubectl version --client --short 2>/dev/null || echo MISSING)
+    "
+    echo ""
+    echo "════════════════════════════════════════"
+    echo "  Dependencies pass complete: ${REMOTE}"
+    echo "════════════════════════════════════════"
+    exit 0
+fi
+
+if $WITH_DEPS; then
+    start_phase "📦 [2/7] Bootstrap (--with-deps)"
+    run_bootstrap || error "Bootstrap failed"
+    end_phase
+elif ! $QUICK && ! $BUILD_ONLY && ! $FAST; then
+    start_phase "🔎 [2/7] Toolchain preflight (use --with-deps on first run)"
+    if ! _ssh "source \"\$HOME/.cargo/env\" 2>/dev/null || true; command -v cargo >/dev/null && command -v node >/dev/null && command -v npm >/dev/null && command -v kubectl >/dev/null"; then
+        error "Remote missing cargo/node/npm/kubectl. Re-run with --with-deps (matches VMRogue: tools are not auto-installed by default)."
+    fi
+    end_phase
+fi
+
+# Optional rustup when using --fast (no strict preflight) — matches legacy quick path
+if $FAST && ! $QUICK && ! $BUILD_ONLY; then
+    start_phase "🦀 [2b/7] Rust toolchain (if missing)"
+    _ssh "
+        if ! command -v rustc &>/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+        fi
+        source \"\$HOME/.cargo/env\" 2>/dev/null || true
+        rustc --version && cargo --version
+    " 2>&1 | sed -e 's/^/  [rustup] /' || true
+    end_phase
+fi
+
+# ── [3/7] Compile + frontend ──
+if $QUICK; then
+    log_step "⏭️  [3/7] Skipping compile and npm build (--quick)"
+else
+    start_phase "🦀 [3/7] Building backend + frontend"
+    stream_remote "cargo" "
+        set -e
+        source \"\$HOME/.cargo/env\" 2>/dev/null || true
+        cd '${CHECKOUT_DIR}/backend'
+        cargo build --release 2>&1 | tail -8
+        ls -lh target/release/ragnarok
+    "
+    stream_remote "npm" "
+        set -e
+        cd '${CHECKOUT_DIR}/frontend'
+        npm ci --prefer-offline 2>&1 | tail -5
+        npm run build 2>&1 | tail -5
+        test -f dist/index.html && echo Frontend OK
+    "
+    end_phase
+fi
+
+if $BUILD_ONLY; then
+    echo ""
+    echo "════════════════════════════════════════"
+    echo "  Build-only complete: ${REMOTE}"
+    echo "  Path: ${CHECKOUT_DIR}"
+    echo "  Deploy: $0 ${HOST} ${USER} --quick"
+    echo "════════════════════════════════════════"
+    exit 0
+fi
+
+# ── [4/7] Container images + import ──
+if $QUICK; then
+    log_step "⏭️  [4/7] Skipping image build/import (--quick)"
+else
+    start_phase "🐳 [4/7] Building images and importing into ${K8S_RUNTIME}"
+    _ssh "
+        set -e
+        cd '${CHECKOUT_DIR}'
+        if command -v docker &>/dev/null; then CTR=docker
+        elif command -v podman &>/dev/null; then CTR=podman
+        elif command -v nerdctl &>/dev/null; then CTR=nerdctl
+        else echo 'no container CLI'; exit 1; fi
+        echo \"Using \$CTR\"
+
+        mkdir -p /tmp/ragnarok-build-backend
+        cp '${CHECKOUT_DIR}/backend/target/release/ragnarok' /tmp/ragnarok-build-backend/ragnarok-backend
+        cp \$(which virtctl) /tmp/ragnarok-build-backend/virtctl 2>/dev/null || true
+        cat > /tmp/ragnarok-build-backend/Dockerfile <<'IMGEOF'
+FROM debian:bookworm-slim
+WORKDIR /app
+RUN apt-get update && apt-get install -y ca-certificates libssl3 curl && rm -rf /var/lib/apt/lists/*
+COPY ragnarok-backend /app/ragnarok-backend
+COPY virtctl /usr/local/bin/virtctl
+RUN chmod +x /app/ragnarok-backend /usr/local/bin/virtctl 2>/dev/null || true && \\
+    useradd -m -u 1000 ragnarok && chown -R ragnarok:ragnarok /app
+USER ragnarok
+EXPOSE 5010
+CMD [\"/app/ragnarok-backend\"]
+IMGEOF
+        \$CTR build --net=host -t ${BACKEND_IMAGE} /tmp/ragnarok-build-backend/ 2>&1 | tail -5
+        rm -rf /tmp/ragnarok-build-backend
+
+        \$CTR build --net=host -t ${FRONTEND_IMAGE} '${CHECKOUT_DIR}/frontend/' 2>&1 | tail -5
+    " 2>&1 | sed -e 's/^/  [img] /'
+
+    case "${K8S_RUNTIME}" in
+        k3s)
+            K3S_BIN=$(_ssh "command -v k3s 2>/dev/null || echo /usr/local/bin/k3s" | tr -d '\r')
+            _ssh "
+                ${CTR_BUILD} save ${BACKEND_IMAGE} | ${SUDO} ${K3S_BIN} ctr -n k8s.io images import -
+                ${CTR_BUILD} save ${FRONTEND_IMAGE} | ${SUDO} ${K3S_BIN} ctr -n k8s.io images import -
+                ${SUDO} ${K3S_BIN} ctr -n k8s.io images tag localhost/${BACKEND_IMAGE} docker.io/library/${BACKEND_IMAGE} 2>/dev/null || true
+                ${SUDO} ${K3S_BIN} ctr -n k8s.io images tag localhost/${FRONTEND_IMAGE} docker.io/library/${FRONTEND_IMAGE} 2>/dev/null || true
+            " 2>&1 | sed -e 's/^/  [import] /'
+            ;;
+        rke2)
+            RKE2_BIN=$(_ssh "command -v rke2 2>/dev/null || echo /usr/local/bin/rke2" | tr -d '\r')
+            _ssh "
+                ${CTR_BUILD} save ${BACKEND_IMAGE} | ${SUDO} ${RKE2_BIN} ctr -n k8s.io images import -
+                ${CTR_BUILD} save ${FRONTEND_IMAGE} | ${SUDO} ${RKE2_BIN} ctr -n k8s.io images import -
+            " 2>&1 | sed -e 's/^/  [import] /'
+            ;;
+        microk8s)
+            _ssh "
+                ${CTR_BUILD} save ${BACKEND_IMAGE} > /tmp/rb.tar
+                ${CTR_BUILD} save ${FRONTEND_IMAGE} > /tmp/rf.tar
+                microk8s ctr image import /tmp/rb.tar
+                microk8s ctr image import /tmp/rf.tar
+                rm -f /tmp/rb.tar /tmp/rf.tar
+            " 2>&1 | sed -e 's/^/  [import] /'
+            ;;
+        kind)
+            _ssh "
+                kind load docker-image ${BACKEND_IMAGE} 2>/dev/null || true
+                kind load docker-image ${FRONTEND_IMAGE} 2>/dev/null || true
+            " 2>&1 | sed -e 's/^/  [import] /'
+            ;;
+        minikube)
+            _ssh "
+                ${CTR_BUILD} save ${BACKEND_IMAGE} > /tmp/rb.tar
+                ${CTR_BUILD} save ${FRONTEND_IMAGE} > /tmp/rf.tar
+                minikube image load /tmp/rb.tar
+                minikube image load /tmp/rf.tar
+                rm -f /tmp/rb.tar /tmp/rf.tar
+            " 2>&1 | sed -e 's/^/  [import] /'
+            ;;
+        containerd)
+            _ssh "
+                ${CTR_BUILD} save ${BACKEND_IMAGE} | ${SUDO} ctr -n k8s.io images import -
+                ${CTR_BUILD} save ${FRONTEND_IMAGE} | ${SUDO} ctr -n k8s.io images import -
+            " 2>&1 | sed -e 's/^/  [import] /'
+            ;;
+        docker-desktop)
+            warn "docker-desktop: images assumed visible to cluster"
+            ;;
+        generic|cri)
+            warn "Unknown/cri runtime — build finished; import skipped (set cluster import manually)"
+            ;;
+    esac
+    end_phase
+fi
+
+# ── [5/7] Kubernetes apply ──
+start_phase "🚀 [5/7] Applying manifests"
+_ssh "
+    set -e
+    cd '${CHECKOUT_DIR}'
+    kubectl apply -f k8s/base/namespace.yaml
+    kubectl apply -f k8s/base/rbac.yaml
+
+    export ADMIN_PASS='Admin@321'
+    kubectl delete secret ragnarok-secrets -n ragnarok 2>/dev/null || true
+    JWT_SECRET=\$(openssl rand -base64 32)
+    if command -v htpasswd &>/dev/null; then
+        ADMIN_HASH=\$(htpasswd -nbBC 12 '' \"\$ADMIN_PASS\" | cut -d: -f2)
+    elif python3 -c 'import bcrypt' 2>/dev/null; then
+        ADMIN_HASH=\$(python3 -c \"import bcrypt; print(bcrypt.hashpw(b'\$ADMIN_PASS', bcrypt.gensalt(12)).decode())\")
+    else
+        pip3 install bcrypt --quiet --break-system-packages 2>/dev/null || pip3 install bcrypt --quiet 2>/dev/null || true
+        ADMIN_HASH=\$(python3 -c \"import bcrypt; print(bcrypt.hashpw(b'\$ADMIN_PASS', bcrypt.gensalt(12)).decode())\")
+    fi
+    kubectl create secret generic ragnarok-secrets \\
+        --from-literal=jwt-secret=\"\$JWT_SECRET\" \\
+        --from-literal=admin-password-hash=\"\$ADMIN_HASH\" \\
+        --from-literal=database-url='sqlite:/app/data/ragnarok.db?mode=rwc' \\
+        -n ragnarok
+
+    kubectl apply -f k8s/base/backend-deployment.yaml
+    kubectl apply -f k8s/base/backend-service.yaml
+    kubectl apply -f k8s/base/frontend-deployment.yaml
+    kubectl apply -f k8s/base/frontend-service.yaml
+    kubectl rollout restart deploy/ragnarok-backend deploy/ragnarok-frontend -n ragnarok 2>/dev/null || true
+    echo \"Admin password: \$ADMIN_PASS\"
+" 2>&1 | sed -e 's/^/  [k8s] /'
+end_phase
+
+# ── [6/7] Cleanup checkout ──
+start_phase "🧹 [6/7] Removing remote source checkout"
+_ssh "rm -rf '${CHECKOUT_DIR}'" 2>&1 | sed -e 's/^/  [clean] /' || true
+end_phase
+
+# ── [7/7] Verify ──
+start_phase "🔍 [7/7] Verifying"
+_ssh "
+    kubectl wait --for=condition=available --timeout=120s \\
+        deployment/ragnarok-backend deployment/ragnarok-frontend -n ragnarok 2>/dev/null || true
+    echo ''
+    kubectl get pods -n ragnarok -o wide 2>/dev/null || true
+    echo ''
+    kubectl get svc -n ragnarok 2>/dev/null || true
+    FRONTEND_CODE=\$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 3 http://localhost:30061/ 2>/dev/null || echo 000)
+    BACKEND_CODE=\$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 3 http://localhost:30062/health 2>/dev/null || echo 000)
+    echo \"Smoke: frontend=\$FRONTEND_CODE backend=\$BACKEND_CODE\"
+" 2>&1 | sed -e 's/^/  [verify] /'
+end_phase
+
+echo ""
+echo "════════════════════════════════════════"
+echo "  ✅ Deployment complete"
+echo "════════════════════════════════════════"
+echo "  ⏱️  Total: $(format_duration "$(( $(now_epoch) - RUN_STARTED_AT ))")"
+echo "  🌐 UI:      http://${HOST}:30061"
+echo "  🔌 API:     http://${HOST}:30062"
+echo "  🔐 Login:   admin / Admin@321"
+echo "  📊 kubectl: kubectl get pods -n ragnarok"
+echo "════════════════════════════════════════"
+echo ""

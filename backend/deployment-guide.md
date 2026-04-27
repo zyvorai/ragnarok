@@ -75,7 +75,7 @@ Login:    admin / Admin@321
 | Script | Purpose |
 |--------|---------|
 | `scripts/deploy-prod.sh` | Production deploy: builds on remote, strips source, k8s deploy |
-| `scripts/deploy-remote.sh` | Full deploy: deps + build + k8s (keeps source on server) |
+| `scripts/deploy-remote.sh` | Wrapper → `deploy-all-remote.sh`: rsync, optional `--with-deps`, build, images, k8s, then removes checkout (VMRogue-style) |
 | `scripts/ragnarok.sh` | Local cluster: install/deploy/remove/demo/test/logs |
 
 ## Environment Variables

@@ -109,7 +109,7 @@ done
 echo ""
 echo "  ── Scripts ──"
 
-for s in scripts/install-deps.sh scripts/deploy-remote.sh scripts/deploy.sh \
+for s in scripts/install-deps.sh scripts/deploy-remote.sh scripts/deploy-all-remote.sh scripts/deploy.sh \
          scripts/ragnarok.sh scripts/doctor.sh scripts/selftest.sh; do
     if [ -f "$REPO_DIR/$s" ] && [ -r "$REPO_DIR/$s" ]; then
         ok "$s"
