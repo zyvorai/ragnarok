@@ -138,11 +138,10 @@ async fn handle_vnc(client_socket: WebSocket, namespace: &str, vm_name: &str) {
     let mut reader = BufReader::new(stdout);
 
     // Read lines until we find the port JSON: {"port":NNNNN}
-    let mut port: u16 = 0;
     let mut line = String::new();
     let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(10);
 
-    loop {
+    let port: u16 = loop {
         line.clear();
         let read_result = tokio::time::timeout_at(deadline, reader.read_line(&mut line)).await;
         match read_result {
@@ -156,15 +155,13 @@ async fn handle_vnc(client_socket: WebSocket, namespace: &str, vm_name: &str) {
                 // Parse {"port":NNNNN}
                 if let Some(p) = trimmed.strip_prefix("{\"port\":").and_then(|s| s.strip_suffix('}')) {
                     if let Ok(p) = p.trim().parse::<u16>() {
-                        port = p;
-                        break;
+                        break p;
                     }
                 }
                 // Also try serde
                 if let Ok(v) = serde_json::from_str::<serde_json::Value>(trimmed) {
                     if let Some(p) = v.get("port").and_then(|p| p.as_u64()) {
-                        port = p as u16;
-                        break;
+                        break p as u16;
                     }
                 }
                 // Skip log lines like {"component":"portforward",...}
@@ -175,7 +172,7 @@ async fn handle_vnc(client_socket: WebSocket, namespace: &str, vm_name: &str) {
                 return;
             }
         }
-    }
+    };
 
     info!("VNC proxy for {namespace}/{vm_name} listening on port {port}");
 

@@ -57,7 +57,7 @@ helm install ragnarok ./charts/ragnarok \
 # Create namespace
 kubectl create namespace ragnarok
 
-# Apply RBAC
+# Apply RBAC (ClusterRole for cross-namespace VM access where required)
 kubectl apply -f k8s/base/rbac.yaml
 
 # Create secrets (no defaults shipped — all values are required)
@@ -66,9 +66,6 @@ kubectl create secret generic ragnarok-secrets \
   --from-literal=jwt-secret="$(openssl rand -base64 32)" \
   --from-literal=admin-password-hash="$(htpasswd -nbBC 12 '' 'YOUR_PASSWORD' | cut -d: -f2)" \
   -n ragnarok
-
-# Apply RBAC (namespace-scoped Role, not ClusterRole)
-kubectl apply -f k8s/base/rbac.yaml
 
 # Apply NetworkPolicies (default-deny + explicit allow rules)
 kubectl apply -f k8s/base/network-policies.yaml
@@ -85,20 +82,34 @@ kubectl apply -f k8s/base/frontend-service.yaml
 kubectl apply -f k8s/base/ingress.yaml
 ```
 
-### Method 3: Remote Server (k3s)
+### Method 3: Remote server (SSH)
 
-Deploy directly to a remote server with a single command. The script handles rsync, building, container images, k3s setup, and Kubernetes manifests. Source is cleaned up from the remote after deployment.
+`deploy-remote.sh` is a thin wrapper around **`scripts/deploy-all-remote.sh`**, modeled after the VMRogue remote driver: phased logs, defaults (`DEPLOY_HOST` / `DEPLOY_USER`, typically **185.165.240.5** and **sus**), `sudo` when the SSH user is not root, and **rsync → build → import images → kubectl apply → delete checkout** on the remote.
+
+**Prerequisites on the remote:** working **kubectl** against a cluster (e.g. k3s), **KubeVirt** already installed, and **podman** or **docker** for image builds. The script does **not** install KubeVirt or k3s.
 
 ```bash
-# Full deployment (installs deps + builds + deploys)
+# From repo root — first time on a clean host (needs sudo for OS packages if not root):
+./scripts/deploy-remote.sh <host> <user> --with-deps
 ./scripts/deploy-remote.sh <host> <user> [password]
 
-# Quick redeploy (skip dependency installation)
+# Defaults (if env not set): host 185.165.240.5, user sus
+./scripts/deploy-remote.sh
+
+# VMRogue-style quick: skip compile + image build/import; re-apply manifests + rollout
 ./scripts/deploy-remote.sh <host> <user> --quick
+
+# Legacy “skip OS bootstrap only”, still compile and build images:
+./scripts/deploy-remote.sh <host> <user> --fast
+
+# Dependencies only (rsync + install-deps path), then exit:
+./scripts/deploy-remote.sh <host> <user> --deps-only
 
 # Uninstall
 ./scripts/deploy-remote.sh <host> <user> --uninstall
 ```
+
+Optional **password** is the third positional argument (requires `sshpass` locally). Override checkout directory with env **`DEPLOY_DIR`** (path relative to remote `$HOME`, default `.deployment/ragnarok`).
 
 ## Production Configuration
 

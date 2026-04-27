@@ -75,7 +75,7 @@ pub async fn get_hardware(
     let cpu_str = &resources.requests.cpu;
     let cpu_cores: u32 = if cpu_str.ends_with('m') {
         let millis: u32 = cpu_str.trim_end_matches('m').parse().unwrap_or(1000);
-        (millis + 999) / 1000
+        millis.div_ceil(1000)
     } else {
         cpu_str.parse().unwrap_or(1)
     };
@@ -83,7 +83,7 @@ pub async fn get_hardware(
     let cpu_limit = resources.limits.as_ref().map(|l| {
         if l.cpu.ends_with('m') {
             let m: u32 = l.cpu.trim_end_matches('m').parse().unwrap_or(1000);
-            (m + 999) / 1000
+            m.div_ceil(1000)
         } else {
             l.cpu.parse().unwrap_or(1)
         }

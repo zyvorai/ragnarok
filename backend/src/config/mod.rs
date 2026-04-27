@@ -95,7 +95,7 @@ impl Config {
             .unwrap_or_else(|_| "3600".to_string())
             .parse()
             .unwrap_or(3600);
-        if token_expiry < 60 || token_expiry > 86400 {
+        if !(60..=86400).contains(&token_expiry) {
             anyhow::bail!("TOKEN_EXPIRY must be between 60 and 86400 seconds, got {}", token_expiry);
         }
         let default_namespace =

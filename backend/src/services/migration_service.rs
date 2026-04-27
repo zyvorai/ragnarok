@@ -130,10 +130,7 @@ impl MigrationService {
                 ))
             })?;
 
-        let summaries = migrations
-            .iter()
-            .map(|m| migration_to_summary(m))
-            .collect();
+        let summaries = migrations.iter().map(migration_to_summary).collect();
 
         Ok(summaries)
     }

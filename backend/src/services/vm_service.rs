@@ -555,7 +555,7 @@ impl VmService {
             cpu: if cpu_str.ends_with('m') {
                 // Millicore format: "500m" -> 1 (round up)
                 let millis: u32 = cpu_str.trim_end_matches('m').parse().unwrap_or(1000);
-                (millis + 999) / 1000 // Round up
+                millis.div_ceil(1000)
             } else {
                 cpu_str.parse().unwrap_or(1)
             },

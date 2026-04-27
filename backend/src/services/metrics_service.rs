@@ -95,7 +95,7 @@ impl MetricsService {
     /// Check if Prometheus is reachable (cached per request via quick connect test)
     async fn prometheus_available(&self) -> bool {
         self.client
-            .get(&format!("{}/api/v1/status/buildinfo", self.prometheus_url))
+            .get(format!("{}/api/v1/status/buildinfo", self.prometheus_url))
             .timeout(std::time::Duration::from_secs(2))
             .send()
             .await
@@ -242,7 +242,7 @@ impl MetricsService {
                         cpu_nano += parse_k8s_cpu_nano(&container.usage.cpu);
                         mem_bytes += parse_k8s_memory(&container.usage.memory);
                     }
-                    // Get memory limit from pod spec
+                    // Memory limit from pod spec (first container); fall back to observed usage.
                     let mem_limit = pod
                         .spec
                         .as_ref()
@@ -251,12 +251,12 @@ impl MetricsService {
                         .and_then(|r| r.limits.as_ref())
                         .and_then(|l| l.get("memory"))
                         .map(|m| parse_k8s_memory(&m.0))
-                        .unwrap_or(mem_bytes * 2);
+                        .unwrap_or(mem_bytes.max(1) * 2);
 
-                    // cpu_nano / 1e9 = cores used. Report as cores (not percentage) since we don't know allocated cores here.
-                    // TODO: divide by allocated cores for true utilization percentage.
                     let cpu_cores_used = cpu_nano as f64 / 1_000_000_000.0;
-                    let cpu_pct = cpu_cores_used * 100.0; // Approximate: assumes 1 core allocated
+                    let allocated = pod_allocated_cpu_cores(pod).max(1e-9);
+                    // Usage vs sum of container CPU limits (else requests): true utilization %.
+                    let cpu_pct = (cpu_cores_used / allocated * 100.0).clamp(0.0, 10_000.0);
                     (cpu_pct, mem_bytes, mem_limit)
                 }
                 Err(e) => {
@@ -518,22 +518,16 @@ impl MetricsService {
         let mut recommendations = Vec::new();
 
         // Check for imminent exhaustion first
-        for days in [cpu_exhaustion_days, memory_exhaustion_days] {
-            if let Some(d) = days {
-                if d < 7 {
-                    recommendations
-                        .push("URGENT: Resource exhaustion imminent".to_string());
-                    break;
-                }
+        for d in [cpu_exhaustion_days, memory_exhaustion_days].into_iter().flatten() {
+            if d < 7 {
+                recommendations.push("URGENT: Resource exhaustion imminent".to_string());
+                break;
             }
         }
-        for days in [cpu_exhaustion_days, memory_exhaustion_days] {
-            if let Some(d) = days {
-                if d >= 7 && d < 30 {
-                    recommendations
-                        .push("Plan capacity expansion within 30 days".to_string());
-                    break;
-                }
+        for d in [cpu_exhaustion_days, memory_exhaustion_days].into_iter().flatten() {
+            if (7..30).contains(&d) {
+                recommendations.push("Plan capacity expansion within 30 days".to_string());
+                break;
             }
         }
 
@@ -610,14 +604,48 @@ impl MetricsService {
     }
 }
 
+/// Parse a Kubernetes CPU quantity string to fractional cores (`"2"`, `"500m"`, `"1000000000n"`).
+fn parse_k8s_cpu_quantity_to_cores(s: &str) -> f64 {
+    if let Some(nanos) = s.strip_suffix('n') {
+        nanos.parse::<f64>().unwrap_or(0.0) / 1_000_000_000.0
+    } else if let Some(millis) = s.strip_suffix('m') {
+        millis.parse::<f64>().unwrap_or(0.0) / 1000.0
+    } else {
+        s.parse::<f64>().unwrap_or(0.0)
+    }
+}
+
+/// Sum allocated CPU per container: use `limits.cpu` when set, otherwise `requests.cpu`.
+fn pod_allocated_cpu_cores(pod: &k8s_openapi::api::core::v1::Pod) -> f64 {
+    let Some(spec) = pod.spec.as_ref() else {
+        return 0.0;
+    };
+    let mut total = 0.0;
+    for c in &spec.containers {
+        let mut got = false;
+        if let Some(r) = c.resources.as_ref() {
+            if let Some(q) = r.limits.as_ref().and_then(|l| l.get("cpu")) {
+                total += parse_k8s_cpu_quantity_to_cores(&q.0);
+                got = true;
+            }
+            if !got {
+                if let Some(q) = r.requests.as_ref().and_then(|req| req.get("cpu")) {
+                    total += parse_k8s_cpu_quantity_to_cores(&q.0);
+                }
+            }
+        }
+    }
+    total
+}
+
 /// Parse K8s CPU quantity to whole cores (e.g., "8" -> 8, "500m" -> 1)
 fn parse_k8s_cpu(s: &str) -> u32 {
     if s.ends_with('m') {
         let millis: u32 = s.trim_end_matches('m').parse().unwrap_or(0);
-        (millis + 999) / 1000 // Round up: 500m -> 1
+        millis.div_ceil(1000) // Round up: 500m -> 1
     } else if s.ends_with('n') {
         let nanos: u64 = s.trim_end_matches('n').parse().unwrap_or(0);
-        ((nanos + 999_999_999) / 1_000_000_000) as u32
+        nanos.div_ceil(1_000_000_000) as u32
     } else {
         s.parse::<u32>().unwrap_or(0)
     }
@@ -668,4 +696,42 @@ struct ContainerMetrics {
 struct ContainerUsage {
     cpu: String,
     memory: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_cpu_quantity_whole_and_milli_and_nano() {
+        assert!((parse_k8s_cpu_quantity_to_cores("2") - 2.0).abs() < 1e-9);
+        assert!((parse_k8s_cpu_quantity_to_cores("500m") - 0.5).abs() < 1e-9);
+        assert!((parse_k8s_cpu_quantity_to_cores("1500m") - 1.5).abs() < 1e-9);
+        assert!((parse_k8s_cpu_quantity_to_cores("1000000000n") - 1.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn pod_allocated_sums_limits_per_container() {
+        use k8s_openapi::api::core::v1::{Container, Pod, PodSpec, ResourceRequirements};
+        use std::collections::BTreeMap;
+
+        let mut limits = BTreeMap::new();
+        limits.insert("cpu".to_string(), k8s_openapi::apimachinery::pkg::api::resource::Quantity("500m".to_string()));
+        let c0 = Container {
+            name: "compute".to_string(),
+            resources: Some(ResourceRequirements {
+                limits: Some(limits),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let pod = Pod {
+            spec: Some(PodSpec {
+                containers: vec![c0],
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        assert!((pod_allocated_cpu_cores(&pod) - 0.5).abs() < 1e-9);
+    }
 }

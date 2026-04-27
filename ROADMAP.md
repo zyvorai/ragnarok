@@ -1,6 +1,8 @@
 # Ragnarok Roadmap
 
-## Current Version: 0.3.0
+## Current packaging version: **0.2.0** (`backend/Cargo.toml`, Helm `appVersion`)
+
+Roadmap headings (v0.3 / v0.4) describe **feature milestones** on `main` and may lead the SemVer on the chart/crate until the next release is cut.
 
 ### Completed
 - ✅ Project structure and architecture
