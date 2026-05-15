@@ -14,7 +14,7 @@
 #   2. Optional bootstrap (--with-deps or --deps-only): install-deps, rustup, node, kubectl
 #   3. Build backend + frontend (skipped with --quick)
 #   4. Build container images + import into cluster runtime (skipped with --quick)
-#   5. kubectl apply manifests + rollout restart
+#   5. kubectl apply manifests (NetworkPolicies + optional Cilium egress like v9s/VMRogue) + rollout restart
 #   6. Remove source tree on remote
 #   7. Verify NodePorts / health
 #
@@ -30,6 +30,10 @@
 #
 # Environment:
 #   DEPLOY_HOST, DEPLOY_USER, DEPLOY_PASS, DEPLOY_DIR (relative under remote $HOME, default .deployment/ragnarok)
+#   SKIP_NETWORK_POLICIES=true  — skip k8s/base/network-policies.yaml (emergency only; breaks least-privilege).
+#                                 Must be set on the machine running this script (exported env), not only on the SSH host.
+#   APPLY_KUBEVIRT_EXTRAS=false — skip k8s/extras/* (allow-all NP + optional Cilium CNP for ragnarok-vms). Default: apply.
+#   RAGNAROK_SKIP_CILIUM_EGRESS_BOOTSTRAP=1 — skip k8s/base/bootstrap/cilium-ragnarok-egress.yaml (Cilium API egress)
 # ============================================================================
 
 set -euo pipefail
@@ -431,6 +435,40 @@ _ssh "
     cd '${CHECKOUT_DIR}'
     kubectl apply -f k8s/base/namespace.yaml
     kubectl apply -f k8s/base/rbac.yaml
+
+    if [ \"${SKIP_NETWORK_POLICIES:-}\" = \"true\" ]; then
+        echo '[k8s] SKIP_NETWORK_POLICIES=true — skipping NetworkPolicies'
+    else
+        kubectl apply -f k8s/base/network-policies.yaml
+    fi
+
+    if [ \"${APPLY_KUBEVIRT_EXTRAS:-true}\" != \"false\" ]; then
+        echo '[k8s] Applying KubeVirt VM namespace extras (k8s/extras/)...'
+        kubectl apply -f k8s/extras/kubevirt-vms-alltraffic-networkpolicy.yaml
+        if kubectl get crd ciliumnetworkpolicies.cilium.io &>/dev/null; then
+            kubectl apply -f k8s/extras/cilium-cnp-kubevirt-vms.yaml || echo '[k8s] Cilium CNP apply failed (non-fatal)'
+        else
+            echo '[k8s] No CiliumNetworkPolicy CRD — skipping cilium-cnp-kubevirt-vms.yaml'
+        fi
+    else
+        echo '[k8s] APPLY_KUBEVIRT_EXTRAS=false — skipping k8s/extras'
+    fi
+
+    if [ \"${RAGNAROK_SKIP_CILIUM_EGRESS_BOOTSTRAP:-}\" != \"1\" ] && [ \"${RAGNAROK_SKIP_CILIUM_EGRESS_BOOTSTRAP:-}\" != \"true\" ] && kubectl get crd ciliumnetworkpolicies.cilium.io &>/dev/null && [ -f k8s/base/bootstrap/cilium-ragnarok-egress.yaml ]; then
+        echo '[k8s] Applying Cilium egress policies (ragnarok + ragnarok-vms; complements allow-dns-only defaults)...'
+        kubectl apply -f k8s/base/bootstrap/cilium-ragnarok-egress.yaml
+    else
+        echo '[k8s] Skipping Cilium ragnarok egress bootstrap (RAGNAROK_SKIP_CILIUM_EGRESS_BOOTSTRAP=1, no Cilium CRD, or yaml missing)'
+    fi
+
+    echo ''
+    echo '[k8s] Networking (Cilium + KubeVirt):'
+    echo '    • Standard NetworkPolicies in ragnarok exclude virt-launcher pods (no kubevirt.io/domain on default-deny).'
+    echo '    • Run VMs in ragnarok-vms (privileged PSS) — see k8s/base/namespace.yaml — and set backend DEFAULT_NAMESPACE=ragnarok-vms for production.'
+    echo '    • Cilium bootstrap (if applied) allows app + ragnarok-vms workloads to reach kube-apiserver when the cluster ships default-egress CNPs.'
+    echo '    • For temporary debugging only: SKIP_NETWORK_POLICIES=true on the host running deploy-all-remote.sh.'
+    echo '    • KubeVirt extras (k8s/extras): set APPLY_KUBEVIRT_EXTRAS=false on this machine to skip; default is apply.'
+    echo ''
 
     export ADMIN_PASS='Admin@321'
     kubectl delete secret ragnarok-secrets -n ragnarok 2>/dev/null || true

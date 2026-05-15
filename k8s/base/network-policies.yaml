@@ -1,11 +1,19 @@
-# Default deny all ingress and egress in the namespace
+# Default deny ingress+egress for selected pods only (NOT blank podSelector: that would match
+# KubeVirt virt-launcher pods in this namespace and block VM traffic under Cilium/Calico).
+# Virt-launcher pods carry label kubevirt.io/domain — they are excluded here.
+#
+# CDI importer / other helpers without kubevirt.io/domain may need an extra allow policy if you
+# run DataVolumes in namespace ragnarok; prefer ragnarok-vms for VM + DV workloads (see namespace.yaml).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny-all
   namespace: ragnarok
 spec:
-  podSelector: {}
+  podSelector:
+    matchExpressions:
+      - key: kubevirt.io/domain
+        operator: DoesNotExist
   policyTypes:
   - Ingress
   - Egress

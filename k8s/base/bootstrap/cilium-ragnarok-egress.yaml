@@ -1,0 +1,31 @@
+# Applied by scripts/deploy-all-remote.sh when ciliumnetworkpolicies.cilium.io exists.
+# Clusters that ship Cilium default-egress (allow-dns + allow-intra-namespace) block TCP 443
+# to kube-apiserver; backend/frontend need API access; ragnarok-vms needs broad egress for KubeVirt.
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-ragnarok-app-egress
+  namespace: ragnarok
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - ragnarok-backend
+          - ragnarok-frontend
+  egress:
+    - toEntities:
+        - all
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-ragnarok-vms-egress
+  namespace: ragnarok-vms
+spec:
+  endpointSelector: {}
+  egress:
+    - toEntities:
+        - all

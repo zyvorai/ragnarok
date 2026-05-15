@@ -50,7 +50,7 @@ spec:
         - name: TLS_ENABLED
           value: "false"
         - name: DEFAULT_NAMESPACE
-          value: "default"
+          value: "ragnarok-vms"
         # IMPORTANT: Restrict to your frontend origin(s) in production
         - name: CORS_ORIGINS
           value: "*"
