@@ -14,6 +14,7 @@ const Networks = lazy(() => import("./pages/Networks"));
 const Storage = lazy(() => import("./pages/Storage"));
 const Metrics = lazy(() => import("./pages/Metrics"));
 const AiDashboard = lazy(() => import("./pages/AiDashboard"));
+const Platform = lazy(() => import("./pages/Platform"));
 const Security = lazy(() => import("./pages/Security"));
 const Incidents = lazy(() => import("./pages/Incidents"));
 const Plugins = lazy(() => import("./pages/Plugins"));
@@ -99,6 +100,14 @@ function App() {
           element={
             <Suspense fallback={<PageLoader />}>
               <AiDashboard />
+            </Suspense>
+          }
+        />
+        <Route
+          path="platform"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <Platform />
             </Suspense>
           }
         />

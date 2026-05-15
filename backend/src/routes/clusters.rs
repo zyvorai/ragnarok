@@ -27,7 +27,33 @@ pub struct RegisterClusterRequest {
     pub is_default: Option<bool>,
 }
 
-/// List all registered clusters (admin only)
+/// Get a single registered cluster by id
+pub async fn get_cluster(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<ClusterInfo>, AppError> {
+    let row = sqlx::query_as::<_, ClusterRow>(
+        "SELECT id, name, description, api_server_url, is_default, created_at FROM clusters WHERE id = ?",
+    )
+    .bind(&id)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(|e| AppError::Internal(format!("Failed to load cluster: {}", e)))?;
+
+    match row {
+        Some(r) => Ok(Json(ClusterInfo {
+            id: r.id,
+            name: r.name,
+            description: r.description,
+            api_server_url: r.api_server_url,
+            is_default: r.is_default != 0,
+            created_at: r.created_at,
+        })),
+        None => Err(AppError::NotFound(format!("Cluster '{}' not found", id))),
+    }
+}
+
+/// List all registered clusters
 pub async fn list_clusters(
     State(state): State<AppState>,
 ) -> Result<Json<Vec<ClusterInfo>>, AppError> {

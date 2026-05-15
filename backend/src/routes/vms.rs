@@ -25,6 +25,20 @@ use crate::services::event_service::K8sEvent;
 use crate::services::topology_service::TopologyGraph;
 use crate::AppState;
 
+async fn apply_vm_template_if_requested(
+    state: &AppState,
+    req: CreateVmRequest,
+) -> Result<CreateVmRequest, AppError> {
+    let Some(tid) = req.template_id.clone() else {
+        return Ok(req);
+    };
+
+    let t = state.template_service.get(&tid).await?;
+    Ok(crate::services::template_service::merge_create_vm_with_template(
+        req, &t,
+    ))
+}
+
 /// List all VMs with pagination
 pub async fn list_vms(
     State(state): State<AppState>,
@@ -54,6 +68,7 @@ pub async fn create_vm(
     State(state): State<AppState>,
     Json(payload): Json<CreateVmRequest>,
 ) -> Result<(StatusCode, Json<VirtualMachine>), AppError> {
+    let payload = apply_vm_template_if_requested(&state, payload).await?;
     validate_k8s_name(&payload.name, "VM name")?;
     tracing::info!("Creating VM: {}", payload.name);
 

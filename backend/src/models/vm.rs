@@ -54,6 +54,13 @@ pub struct CreateVmRequest {
     pub source_url: Option<String>,
     /// SSH public keys to inject via cloud-init
     pub ssh_keys: Option<Vec<String>>,
+    /// When set, server loads `vm_templates` row and applies CPU/memory/disk/image/network,
+    /// `source_type`, `auto_start`, merged SSH keys, and merged labels before creating the VM.
+    #[serde(default)]
+    pub template_id: Option<String>,
+    /// Extra labels merged onto the VM `metadata.labels` (after template labels when using `template_id`).
+    #[serde(default)]
+    pub labels: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Deserialize)]

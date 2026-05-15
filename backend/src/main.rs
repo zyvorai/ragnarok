@@ -3,7 +3,7 @@ use axum::{
     http::{header, HeaderValue, Method, StatusCode},
     middleware as axum_mw,
     response::Json,
-    routing::{delete, get, post},
+    routing::{delete, get, post, put},
     Router,
 };
 use std::net::SocketAddr;
@@ -71,7 +71,7 @@ async fn main() -> Result<()> {
     tracing::info!("Database connected and migrated");
 
     // Initialize services
-    let vm_service = VmService::new().await?;
+    let vm_service = VmService::new(config.vm_initial_password.clone()).await?;
     let network_service = NetworkService::new().await?;
     let storage_service = StorageService::new().await?;
     let metrics_service = MetricsService::new(config.prometheus_url.clone());
@@ -255,9 +255,10 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route("/quotas/{id}", delete(routes::quotas::delete_quota))
         .route("/notifications/channels", post(routes::notifications::create_channel))
         .route("/notifications/channels/{id}", delete(routes::notifications::delete_channel))
-        .route("/clusters", get(routes::clusters::list_clusters))
         .route("/clusters", post(routes::clusters::register_cluster))
         .route("/clusters/{id}", delete(routes::clusters::delete_cluster))
+        .route("/backups/policies/{id}", delete(routes::backups::delete_backup_policy))
+        .route("/gitops/repositories/{id}", delete(routes::gitops::delete_gitops_repository))
         .route_layer(axum_mw::from_fn(middleware::require_admin));
 
     // Write routes - require Admin or Developer role
@@ -304,6 +305,8 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             post(routes::plugins::toggle_plugin),
         )
         .route("/templates", post(routes::templates::create_template))
+        .route("/backups/policies", post(routes::backups::create_backup_policy))
+        .route("/gitops/repositories", post(routes::gitops::create_gitops_repository))
         .route("/ssh-keys", post(routes::ssh_keys::create_ssh_key))
         .route("/vms/import", post(routes::import::import_vm))
         .route("/ssh-keys/{key_id}", delete(routes::ssh_keys::delete_ssh_key))
@@ -315,6 +318,33 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route(
             "/vms/{id}/disks/{disk_name}",
             delete(routes::hotplug::remove_disk),
+        )
+        .route(
+            "/network-policies/dry-run",
+            post(routes::network_policies::dry_run_create_network_policy),
+        )
+        .route(
+            "/network-policies/simulate",
+            post(routes::network_policies::simulate_network_policy),
+        )
+        .route(
+            "/network-policies",
+            post(routes::network_policies::create_network_policy),
+        )
+        .route(
+            "/network-policies/{name}",
+            put(routes::network_policies::replace_network_policy)
+                .patch(routes::network_policies::patch_network_policy)
+                .delete(routes::network_policies::delete_network_policy),
+        )
+        .route(
+            "/cilium-network-policies",
+            post(routes::network_policies::create_cilium_network_policy),
+        )
+        .route(
+            "/cilium-network-policies/{name}",
+            put(routes::network_policies::replace_cilium_network_policy)
+                .delete(routes::network_policies::delete_cilium_network_policy),
         )
         .nest("/ai", ai_write_routes)
         .route_layer(axum_mw::from_fn_with_state(
@@ -377,6 +407,43 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route("/ssh-keys", get(routes::ssh_keys::list_ssh_keys))
         .route("/notifications/channels", get(routes::notifications::list_channels))
         .route("/templates/{id}", get(routes::templates::get_template))
+        .route("/clusters", get(routes::clusters::list_clusters))
+        .route("/clusters/{id}", get(routes::clusters::get_cluster))
+        .route("/backups/policies", get(routes::backups::list_backup_policies))
+        .route(
+            "/backups/policies/{id}/manifest-hint",
+            get(routes::backups::backup_policy_manifest_hint),
+        )
+        .route("/backups/policies/{id}", get(routes::backups::get_backup_policy))
+        .route("/gitops/repositories", get(routes::gitops::list_gitops_repositories))
+        .route("/gitops/repositories/{id}", get(routes::gitops::get_gitops_repository))
+        .route(
+            "/network-policies",
+            get(routes::network_policies::list_network_policies),
+        )
+        .route(
+            "/network-policies/{name}",
+            get(routes::network_policies::get_network_policy),
+        )
+        .route(
+            "/network-observability/aggregates",
+            get(routes::network_observability::network_observability_aggregates),
+        )
+        .route("/ipam/vmi-ips", get(routes::ipam::list_vmi_ip_allocations))
+        .route("/ipam/service-ips", get(routes::ipam::list_service_cluster_ips))
+        .route("/ipam/metallb-pools", get(routes::ipam::list_metallb_ip_pools))
+        .route(
+            "/cilium-network-policies",
+            get(routes::network_policies::list_cilium_network_policies),
+        )
+        .route(
+            "/cilium-network-policies/{name}",
+            get(routes::network_policies::get_cilium_network_policy),
+        )
+        .route(
+            "/observability/overview",
+            get(routes::observability::observability_overview),
+        )
         .nest("/ai", ai_read_routes);
 
     // Wrap mutation routes with audit logging

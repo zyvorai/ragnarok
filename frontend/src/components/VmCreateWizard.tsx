@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
-import { createVm, getNetworks } from "@/services/api";
+import { createVm, getNetworks, getTemplates } from "@/services/api";
 import ErrorAlert from "@/components/ui/ErrorAlert";
-import { Server, Settings, Network, HardDrive, Check } from "lucide-react";
-import type { Network as NetworkType } from "@/types";
+import { Server, Settings, Network, HardDrive, Check, KeyRound } from "lucide-react";
+import type { Network as NetworkType, VmTemplate } from "@/types";
 
 interface VmConfig {
   name: string;
@@ -15,6 +15,8 @@ interface VmConfig {
   network: string;
   namespace: string;
   autoStart: boolean;
+  /** One SSH public key per line (optional); merged with template keys on create. */
+  sshPublicKeys: string;
 }
 
 const steps = [
@@ -35,6 +37,14 @@ const osImages = [
 
 const NAME_REGEX = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 
+function parseSshPublicKeysInput(raw: string): string[] | undefined {
+  const lines = raw
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+  return lines.length > 0 ? lines : undefined;
+}
+
 export default function VmCreateWizard() {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
@@ -50,13 +60,35 @@ export default function VmCreateWizard() {
     network: "default",
     namespace: "default",
     autoStart: true,
+    sshPublicKeys: "",
   });
 
   const [availableNetworks, setAvailableNetworks] = useState<NetworkType[]>([]);
+  const [templates, setTemplates] = useState<VmTemplate[]>([]);
+  const [templateId, setTemplateId] = useState<string>("");
+  /** When true, show the SSH key field and send `ssh_keys` if any keys are pasted. */
+  const [addSshKeysOption, setAddSshKeysOption] = useState(false);
 
   useEffect(() => {
     getNetworks({ per_page: 200 }).then((r) => setAvailableNetworks(r.items)).catch(() => {});
+    getTemplates().then(setTemplates).catch(() => {});
   }, []);
+
+  const applyTemplate = (id: string) => {
+    setTemplateId(id);
+    if (!id) return;
+    const t = templates.find((x) => x.id === id);
+    if (!t) return;
+    setConfig((prev) => ({
+      ...prev,
+      cpu: t.cpu,
+      memory: t.memory,
+      disk: t.disk,
+      image: t.image,
+      network: t.network || prev.network,
+      autoStart: t.auto_start,
+    }));
+  };
 
   const updateConfig = (updates: Partial<VmConfig>) => {
     setConfig((prev) => ({ ...prev, ...updates }));
@@ -95,6 +127,8 @@ export default function VmCreateWizard() {
     }
   };
 
+  const reviewSshKeys = parseSshPublicKeysInput(config.sshPublicKeys);
+
   const handleCreate = async () => {
     setLoading(true);
     setError(null);
@@ -109,6 +143,8 @@ export default function VmCreateWizard() {
         image: config.image,
         network: config.network,
         auto_start: config.autoStart,
+        ...(templateId ? { template_id: templateId } : {}),
+        ...(addSshKeysOption && reviewSshKeys ? { ssh_keys: reviewSshKeys } : {}),
       });
 
       navigate("/vms");
@@ -186,6 +222,33 @@ export default function VmCreateWizard() {
         {/* Step 1: Basic Info */}
         {currentStep === 1 && (
           <div className="space-y-6">
+            {templates.length > 0 && (
+              <div>
+                <label htmlFor="vm-template" className="block text-sm font-medium text-slate-300 mb-2">
+                  Template (optional)
+                </label>
+                <select
+                  id="vm-template"
+                  value={templateId}
+                  onChange={(e) => applyTemplate(e.target.value)}
+                  className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                >
+                  <option value="">Custom configuration</option>
+                  {templates.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-slate-500 mt-1">
+                  Prefills the wizard from the library. On create,{" "}
+                  <code className="text-slate-400">template_id</code> is sent so the API applies the
+                  saved template (CPU, memory, disk, image, network, SSH keys, labels). To customize
+                  hardware without changing the library entry, choose Custom configuration.
+                </p>
+              </div>
+            )}
+
             <div>
               <label htmlFor="vm-name" className="block text-sm font-medium text-slate-300 mb-2">
                 VM Name *
@@ -328,6 +391,61 @@ export default function VmCreateWizard() {
               </select>
             </div>
 
+            <div className="rounded-lg border border-primary-700/25 bg-surface-50/40 p-4 space-y-3">
+              <div className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  id="vm-ssh-keys-option"
+                  checked={addSshKeysOption}
+                  onChange={(e) => setAddSshKeysOption(e.target.checked)}
+                  className="mt-1 h-4 w-4 shrink-0 rounded border-primary-600 text-primary-500 focus:ring-primary-500/40"
+                />
+                <div className="min-w-0 flex-1">
+                  <label
+                    htmlFor="vm-ssh-keys-option"
+                    className="flex items-center gap-2 text-sm font-medium text-slate-200 cursor-pointer"
+                  >
+                    <KeyRound className="h-4 w-4 text-slate-400 shrink-0" aria-hidden />
+                    Add SSH public keys (optional)
+                  </label>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Turn this on only if you want key-based login for the image default user (e.g.{" "}
+                    <span className="text-slate-400">ubuntu</span>). The server still sets a root
+                    password from config (default{" "}
+                    <code className="text-slate-400">changeme</code>).
+                    {templateId ? (
+                      <>
+                        {" "}
+                        If your template already lists keys, those are applied separately; here you
+                        can add your own.
+                      </>
+                    ) : null}
+                  </p>
+                </div>
+              </div>
+              {addSshKeysOption && (
+                <div className="pt-1">
+                  <label htmlFor="vm-ssh-keys" className="sr-only">
+                    SSH public keys
+                  </label>
+                  <textarea
+                    id="vm-ssh-keys"
+                    rows={4}
+                    value={config.sshPublicKeys}
+                    onChange={(e) => updateConfig({ sshPublicKeys: e.target.value })}
+                    className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                    placeholder={"One key per line, e.g.\nssh-ed25519 AAAA... comment"}
+                  />
+                  {addSshKeysOption && !reviewSshKeys?.length ? (
+                    <p className="text-xs text-amber-500/90 mt-2">
+                      No keys pasted yet — you can continue; nothing will be sent until you add at
+                      least one line.
+                    </p>
+                  ) : null}
+                </div>
+              )}
+            </div>
+
             <div className="flex items-center">
               <input
                 type="checkbox"
@@ -351,6 +469,12 @@ export default function VmCreateWizard() {
             </h3>
             <div className="space-y-2 bg-surface-50 rounded-lg p-4">
               {[
+                [
+                  "Template",
+                  templateId
+                    ? (templates.find((x) => x.id === templateId)?.name ?? templateId)
+                    : "Custom",
+                ],
                 ["Name", config.name],
                 ["Namespace", config.namespace],
                 ["OS", osImages.find((os) => os.value === config.image)?.label],
@@ -358,6 +482,14 @@ export default function VmCreateWizard() {
                 ["Memory", config.memory],
                 ["Disk", config.disk],
                 ["Network", config.network],
+                [
+                  "SSH keys (optional)",
+                  !addSshKeysOption
+                    ? "Not using wizard keys"
+                    : reviewSshKeys?.length
+                      ? `${reviewSshKeys.length} key(s) from wizard`
+                      : "Option on, no keys pasted",
+                ],
                 ["Auto-start", config.autoStart ? "Yes" : "No"],
               ].map(([label, value]) => (
                 <div key={label as string} className="flex justify-between">

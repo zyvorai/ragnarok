@@ -167,6 +167,54 @@ struct TemplateRow {
     updated_at: String,
 }
 
+/// Applies a persisted [`VmTemplate`] onto [`crate::models::CreateVmRequest`] (same semantics as
+/// `POST /vms` with `template_id`). Clears `template_id` on the result.
+pub fn merge_create_vm_with_template(
+    mut req: crate::models::CreateVmRequest,
+    t: &VmTemplate,
+) -> crate::models::CreateVmRequest {
+    req.cpu = t.cpu;
+    req.memory = t.memory.clone();
+    req.disk = t.disk.clone();
+    req.image = t.image.clone();
+    req.network = t.network.clone().or(req.network.clone());
+    req.auto_start = Some(t.auto_start);
+    let st = if t.source_type.is_empty() {
+        "container_disk".to_string()
+    } else {
+        t.source_type.clone()
+    };
+    req.source_type = Some(st);
+
+    let mut keys: Vec<String> = t.ssh_keys.clone();
+    if let Some(ref rk) = req.ssh_keys {
+        keys.extend(rk.iter().cloned());
+    }
+    keys.sort();
+    keys.dedup();
+    req.ssh_keys = if keys.is_empty() { None } else { Some(keys) };
+
+    let mut merged = serde_json::json!({});
+    if let Some(obj) = t.labels.as_object() {
+        for (k, v) in obj {
+            merged[k] = v.clone();
+        }
+    }
+    if let Some(obj) = req.labels.as_ref().and_then(|x| x.as_object()) {
+        for (k, v) in obj {
+            merged[k] = v.clone();
+        }
+    }
+    req.labels = if merged.as_object().map(|o| o.is_empty()).unwrap_or(true) {
+        None
+    } else {
+        Some(merged)
+    };
+
+    req.template_id = None;
+    req
+}
+
 impl From<TemplateRow> for VmTemplate {
     fn from(r: TemplateRow) -> Self {
         Self {
@@ -190,5 +238,115 @@ impl From<TemplateRow> for VmTemplate {
                 .map(|dt| dt.with_timezone(&Utc))
                 .unwrap_or_else(|_| Utc::now()),
         }
+    }
+}
+
+#[cfg(test)]
+mod merge_tests {
+    use super::{merge_create_vm_with_template, VmTemplate};
+    use crate::models::CreateVmRequest;
+    use chrono::Utc;
+    use serde_json::json;
+
+    fn base_template() -> VmTemplate {
+        VmTemplate {
+            id: "tpl-1".into(),
+            name: "Small".into(),
+            description: "".into(),
+            cpu: 4,
+            memory: "8Gi".into(),
+            disk: "40Gi".into(),
+            image: "quay.io/img:latest".into(),
+            source_type: "container_disk".into(),
+            network: Some("blue".into()),
+            auto_start: false,
+            ssh_keys: vec!["ssh-rsa AAA".into(), "ssh-ed25519 BBB".into()],
+            labels: json!({ "team": "a", "tier": "gold" }),
+            created_by: "test".into(),
+            created_at: Utc::now(),
+            updated_at: Utc::now(),
+        }
+    }
+
+    fn base_request() -> CreateVmRequest {
+        CreateVmRequest {
+            name: "vm1".into(),
+            namespace: Some("ns1".into()),
+            cpu: 1,
+            memory: "1Gi".into(),
+            disk: "10Gi".into(),
+            image: "old".into(),
+            network: Some("default".into()),
+            auto_start: Some(true),
+            source_type: None,
+            pvc_name: None,
+            datavolume_name: None,
+            source_url: None,
+            ssh_keys: Some(vec!["ssh-ed25519 BBB".into(), "ssh-rsa CCC".into()]),
+            template_id: Some("tpl-1".into()),
+            labels: Some(json!({ "env": "dev", "tier": "silver" })),
+        }
+    }
+
+    #[test]
+    fn merge_overwrites_core_fields_and_clears_template_id() {
+        let t = base_template();
+        let out = merge_create_vm_with_template(base_request(), &t);
+        assert_eq!(out.cpu, 4);
+        assert_eq!(out.memory, "8Gi");
+        assert_eq!(out.disk, "40Gi");
+        assert_eq!(out.image, "quay.io/img:latest");
+        assert_eq!(out.network.as_deref(), Some("blue"));
+        assert_eq!(out.auto_start, Some(false));
+        assert_eq!(out.source_type.as_deref(), Some("container_disk"));
+        assert!(out.template_id.is_none());
+        assert_eq!(out.name, "vm1");
+        assert_eq!(out.namespace.as_deref(), Some("ns1"));
+    }
+
+    #[test]
+    fn merge_dedups_sorted_ssh_keys() {
+        let t = base_template();
+        let out = merge_create_vm_with_template(base_request(), &t);
+        let keys = out.ssh_keys.expect("keys");
+        assert_eq!(
+            keys,
+            vec![
+                "ssh-ed25519 BBB".to_string(),
+                "ssh-rsa AAA".to_string(),
+                "ssh-rsa CCC".to_string(),
+            ]
+        );
+    }
+
+    #[test]
+    fn merge_labels_request_wins_on_key_collision() {
+        let t = base_template();
+        let out = merge_create_vm_with_template(base_request(), &t);
+        let labels = out.labels.expect("labels");
+        assert_eq!(labels["team"], "a");
+        assert_eq!(labels["tier"], "silver");
+        assert_eq!(labels["env"], "dev");
+    }
+
+    #[test]
+    fn merge_empty_template_source_type_defaults_to_container_disk() {
+        let mut t = base_template();
+        t.source_type = "".into();
+        t.labels = json!({});
+        let mut req = base_request();
+        req.ssh_keys = None;
+        req.labels = None;
+        let out = merge_create_vm_with_template(req, &t);
+        assert_eq!(out.source_type.as_deref(), Some("container_disk"));
+        assert!(out.labels.is_none());
+    }
+
+    #[test]
+    fn merge_uses_request_network_when_template_has_none() {
+        let mut t = base_template();
+        t.network = None;
+        let out = merge_create_vm_with_template(base_request(), &t);
+        assert_eq!(out.network.as_deref(), Some("default"));
     }
 }

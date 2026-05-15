@@ -159,7 +159,6 @@ pub async fn auth_config(
         let client_id = state.config.oidc_client_id.as_deref().unwrap_or("");
         let redirect_uri = state.config.oidc_redirect_uri.as_deref().unwrap_or("");
 
-        // URL-encode query parameters to prevent injection
         fn url_encode(s: &str) -> String {
             s.bytes()
                 .map(|b| match b {
@@ -171,9 +170,15 @@ pub async fn auth_config(
                 .collect()
         }
 
+        let base = state
+            .config
+            .oidc_authorization_endpoint
+            .clone()
+            .unwrap_or_else(|| format!("{}/authorize", issuer.trim_end_matches('/')));
+
         Some(format!(
-            "{}/authorize?client_id={}&redirect_uri={}&response_type=code&scope=openid+profile+email",
-            issuer,
+            "{}?client_id={}&redirect_uri={}&response_type=code&scope=openid+profile+email",
+            base,
             url_encode(client_id),
             url_encode(redirect_uri)
         ))
@@ -184,5 +189,7 @@ pub async fn auth_config(
     Json(json!({
         "oidc_enabled": oidc_enabled,
         "oidc_authorize_url": oidc_authorize_url,
+        "prometheus_url": state.config.prometheus_url,
+        "grafana_url": state.config.grafana_url,
     }))
 }

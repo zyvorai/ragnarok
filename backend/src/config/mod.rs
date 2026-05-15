@@ -19,11 +19,19 @@ pub struct Config {
     pub oidc_issuer: Option<String>,
     pub oidc_client_id: Option<String>,
     pub oidc_redirect_uri: Option<String>,
+    /// Full authorization URL template, or base path appended to issuer when unset.
+    pub oidc_authorization_endpoint: Option<String>,
+    /// Optional Grafana root URL for dashboard embedding in the UI.
+    pub grafana_url: Option<String>,
     // TLS
     pub tls_enabled: bool,
     pub tls_cert_path: Option<String>,
     pub tls_key_path: Option<String>,
     pub https_port: u16,
+    /// Plaintext root password injected into every new VM via cloud-init (`chpasswd`).
+    /// `None` disables that block (SSH keys-only cloud-init still works when keys are sent).
+    /// Env: `RAGNAROK_VM_INITIAL_PASSWORD` — unset defaults to `changeme`; set empty to disable.
+    pub vm_initial_password: Option<String>,
 }
 
 // Custom Debug that redacts secrets
@@ -44,12 +52,43 @@ impl std::fmt::Debug for Config {
             .field("oidc_issuer", &self.oidc_issuer)
             .field("oidc_client_id", &self.oidc_client_id)
             .field("oidc_redirect_uri", &self.oidc_redirect_uri)
+            .field("oidc_authorization_endpoint", &self.oidc_authorization_endpoint)
+            .field("grafana_url", &self.grafana_url)
             .field("tls_enabled", &self.tls_enabled)
             .field("tls_cert_path", &self.tls_cert_path)
             .field("tls_key_path", &self.tls_key_path)
             .field("https_port", &self.https_port)
+            .field(
+                "vm_initial_password",
+                &self
+                    .vm_initial_password
+                    .as_ref()
+                    .map(|_| "[REDACTED]")
+                    .unwrap_or("[disabled]"),
+            )
             .finish()
     }
+}
+
+fn validate_vm_initial_password(s: &str) -> anyhow::Result<()> {
+    if s.is_empty() {
+        return Ok(());
+    }
+    if s.len() > 128 {
+        anyhow::bail!(
+            "RAGNAROK_VM_INITIAL_PASSWORD must be at most 128 characters, got {}",
+            s.len()
+        );
+    }
+    if s.contains('\n') || s.contains('\r') {
+        anyhow::bail!("RAGNAROK_VM_INITIAL_PASSWORD must not contain newline characters");
+    }
+    if s.contains(':') {
+        anyhow::bail!(
+            "RAGNAROK_VM_INITIAL_PASSWORD must not contain ':' (reserved by chpasswd line format)"
+        );
+    }
+    Ok(())
 }
 
 impl Config {
@@ -125,6 +164,24 @@ impl Config {
         let oidc_issuer = env::var("OIDC_ISSUER").ok();
         let oidc_client_id = env::var("OIDC_CLIENT_ID").ok();
         let oidc_redirect_uri = env::var("OIDC_REDIRECT_URI").ok();
+        let oidc_authorization_endpoint = env::var("OIDC_AUTHORIZATION_ENDPOINT").ok();
+        let grafana_url = env::var("GRAFANA_URL").ok();
+
+        let vm_initial_password = match env::var("RAGNAROK_VM_INITIAL_PASSWORD") {
+            Ok(s) => {
+                let t = s.trim();
+                if t.is_empty() {
+                    None
+                } else {
+                    validate_vm_initial_password(t)?;
+                    Some(t.to_string())
+                }
+            }
+            Err(_) => {
+                validate_vm_initial_password("changeme")?;
+                Some("changeme".to_string())
+            }
+        };
 
         Ok(Config {
             environment,
@@ -142,10 +199,13 @@ impl Config {
             oidc_issuer,
             oidc_client_id,
             oidc_redirect_uri,
+            oidc_authorization_endpoint,
+            grafana_url,
             tls_enabled,
             tls_cert_path,
             tls_key_path,
             https_port,
+            vm_initial_password,
         })
     }
 

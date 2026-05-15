@@ -24,12 +24,17 @@ fn memory_regex() -> &'static regex::Regex {
 
 pub struct VmService {
     client: Client,
+    /// Injected into new VMs via cloud-init (`root` + `chpasswd`) when `Some`.
+    vm_initial_password: Option<String>,
 }
 
 impl VmService {
-    pub async fn new() -> Result<Self> {
+    pub async fn new(vm_initial_password: Option<String>) -> Result<Self> {
         let client = create_client().await?;
-        Ok(Self { client })
+        Ok(Self {
+            client,
+            vm_initial_password,
+        })
     }
 
     /// Access the underlying Kubernetes client for reuse.
@@ -268,6 +273,50 @@ impl VmService {
         Ok(())
     }
 
+    /// Builds `#cloud-config` user-data: optional root password (server config) plus optional SSH keys.
+    fn compose_cloud_init_user_data(&self, req: &CreateVmRequest) -> Result<Option<String>> {
+        let pwd = self.vm_initial_password.as_deref();
+        let keys = req.ssh_keys.as_ref().filter(|v| !v.is_empty());
+
+        if pwd.is_none() && keys.is_none() {
+            return Ok(None);
+        }
+
+        let mut lines = vec!["#cloud-config".to_string()];
+
+        if let Some(pw) = pwd {
+            lines.extend([
+                "disable_root: false".to_string(),
+                "ssh_pwauth: true".to_string(),
+                "chpasswd:".to_string(),
+                "  list: |".to_string(),
+                format!("    root:{pw}"),
+                "  expire: false".to_string(),
+            ]);
+        }
+
+        if let Some(ssh_keys) = keys {
+            for key in ssh_keys {
+                if key.contains('\n') || key.contains('\r') {
+                    return Err(AppError::ValidationError(
+                        "SSH public keys must be single-line values".to_string(),
+                    ));
+                }
+                if !key.starts_with("ssh-") && !key.starts_with("ecdsa-") {
+                    return Err(AppError::ValidationError(
+                        "SSH public keys must start with ssh- or ecdsa-".to_string(),
+                    ));
+                }
+            }
+            lines.push("ssh_authorized_keys:".to_string());
+            for key in ssh_keys {
+                lines.push(format!("  - {key}"));
+            }
+        }
+
+        Ok(Some(lines.join("\n")))
+    }
+
     fn build_kubevirt_vm(&self, req: CreateVmRequest) -> Result<virt::VirtualMachine> {
         use k8s_openapi::apimachinery::pkg::apis::meta::v1::ObjectMeta;
 
@@ -335,52 +384,83 @@ impl VmService {
             },
         }];
 
-        // Add cloud-init volume for SSH keys if provided
-        if let Some(ref ssh_keys) = req.ssh_keys {
-            if !ssh_keys.is_empty() {
-                // Validate SSH keys: must be single-line and start with known prefix
-                for key in ssh_keys {
-                    if key.contains('\n') || key.contains('\r') {
-                        return Err(AppError::ValidationError(
-                            "SSH public keys must be single-line values".to_string(),
-                        ));
-                    }
-                    if !key.starts_with("ssh-") && !key.starts_with("ecdsa-") {
-                        return Err(AppError::ValidationError(
-                            "SSH public keys must start with ssh- or ecdsa-".to_string(),
-                        ));
-                    }
-                }
+        if let Some(user_data) = self.compose_cloud_init_user_data(&req)? {
+            let ci_volume = virt::Volume {
+                name: "cloudinitdisk".to_string(),
+                container_disk: None,
+                persistent_volume_claim: None,
+                data_volume: None,
+                cloud_init_no_cloud: Some(serde_json::json!({
+                    "userData": user_data
+                })),
+                cloud_init_config_drive: None,
+                empty_disk: None,
+            };
+            volumes.push(ci_volume);
+            disks.push(virt::Disk {
+                name: "cloudinitdisk".to_string(),
+                disk: virt::DiskTarget {
+                    bus: "virtio".to_string(),
+                },
+            });
+        }
 
-                let keys_yaml: String = ssh_keys
-                    .iter()
-                    .map(|k| format!("    - {}", k))
-                    .collect::<Vec<_>>()
-                    .join("\n");
-                let user_data = format!(
-                    "#cloud-config\nssh_authorized_keys:\n{}",
-                    keys_yaml
-                );
-                let ci_volume = virt::Volume {
-                    name: "cloudinitdisk".to_string(),
-                    container_disk: None,
-                    persistent_volume_claim: None,
-                    data_volume: None,
-                    cloud_init_no_cloud: Some(serde_json::json!({
-                        "userData": user_data
-                    })),
-                    cloud_init_config_drive: None,
-                    empty_disk: None,
-                };
-                volumes.push(ci_volume);
-                disks.push(virt::Disk {
-                    name: "cloudinitdisk".to_string(),
-                    disk: virt::DiskTarget {
-                        bus: "virtio".to_string(),
-                    },
-                });
+        let mut labels = std::collections::BTreeMap::from([
+            ("app".to_string(), req.name.clone()),
+            ("managed-by".to_string(), "ragnarok".to_string()),
+        ]);
+        if let Some(extra) = &req.labels {
+            if let Some(obj) = extra.as_object() {
+                for (k, v) in obj {
+                    if k.is_empty() || k.len() > 63 {
+                        continue;
+                    }
+                    let s = match v {
+                        serde_json::Value::String(s) => s.clone(),
+                        serde_json::Value::Number(n) => n.to_string(),
+                        serde_json::Value::Bool(b) => b.to_string(),
+                        _ => continue,
+                    };
+                    labels.insert(k.clone(), s);
+                }
             }
         }
+
+        let net_name = req
+            .network
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or("default");
+        let (networks, interfaces) = if net_name != "default" && net_name != "pod" {
+            (
+                vec![virt::NetworkSpec {
+                    name: "default".to_string(),
+                    pod: None,
+                    multus: Some(virt::MultusNetwork {
+                        network_name: net_name.to_string(),
+                    }),
+                }],
+                vec![virt::Interface {
+                    name: "default".to_string(),
+                    masquerade: None,
+                    bridge: Some(serde_json::json!({})),
+                }],
+            )
+        } else {
+            (
+                vec![virt::NetworkSpec {
+                    name: "default".to_string(),
+                    pod: Some(serde_json::json!({})),
+                    multus: None,
+                }],
+                vec![virt::Interface {
+                    name: "default".to_string(),
+                    masquerade: Some(serde_json::json!({})),
+                    bridge: None,
+                }],
+            )
+        };
 
         let vm = virt::VirtualMachine {
             api_version: "kubevirt.io/v1".to_string(),
@@ -388,10 +468,7 @@ impl VmService {
             metadata: ObjectMeta {
                 name: Some(req.name.clone()),
                 namespace: None,
-                labels: Some(std::collections::BTreeMap::from([
-                    ("app".to_string(), req.name.clone()),
-                    ("managed-by".to_string(), "ragnarok".to_string()),
-                ])),
+                labels: Some(labels),
                 ..Default::default()
             },
             spec: virt::VirtualMachineSpec {
@@ -418,17 +495,11 @@ impl VmService {
                             },
                             devices: virt::DevicesSpec {
                                 disks: Some(disks),
-                                interfaces: Some(vec![virt::Interface {
-                                    name: "default".to_string(),
-                                    masquerade: Some(serde_json::json!({})),
-                                }]),
+                                interfaces: Some(interfaces),
                             },
                         },
                         volumes: Some(volumes),
-                        networks: Some(vec![virt::NetworkSpec {
-                            name: "default".to_string(),
-                            pod: Some(serde_json::json!({})),
-                        }]),
+                        networks: Some(networks),
                     },
                 },
             },

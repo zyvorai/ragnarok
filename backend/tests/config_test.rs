@@ -12,6 +12,7 @@ fn test_default_config() {
     env::remove_var("PORT");
     env::remove_var("CORS_ORIGINS");
     env::remove_var("DATABASE_URL");
+    env::remove_var("RAGNAROK_VM_INITIAL_PASSWORD");
     env::set_var("ENVIRONMENT", "development");
     env::set_var("JWT_SECRET", "test-secret-for-config-test");
 
@@ -28,6 +29,7 @@ fn test_default_config() {
 #[test]
 fn test_config_port_parsing() {
     let _lock = ENV_LOCK.lock().unwrap();
+    env::remove_var("RAGNAROK_VM_INITIAL_PASSWORD");
     env::set_var("PORT", "9090");
     env::set_var("ENVIRONMENT", "development");
     env::set_var("JWT_SECRET", "test-secret-for-port");
@@ -42,6 +44,7 @@ fn test_config_port_parsing() {
 #[test]
 fn test_cors_origins_parsing() {
     let _lock = ENV_LOCK.lock().unwrap();
+    env::remove_var("RAGNAROK_VM_INITIAL_PASSWORD");
     env::set_var(
         "CORS_ORIGINS",
         "http://localhost:3000,http://localhost:5010",
@@ -61,6 +64,7 @@ fn test_cors_origins_parsing() {
 #[test]
 fn test_cors_wildcard() {
     let _lock = ENV_LOCK.lock().unwrap();
+    env::remove_var("RAGNAROK_VM_INITIAL_PASSWORD");
     env::set_var("CORS_ORIGINS", "*");
     env::set_var("ENVIRONMENT", "development");
     env::set_var("JWT_SECRET", "test-secret-for-wildcard");
@@ -75,6 +79,7 @@ fn test_cors_wildcard() {
 #[test]
 fn test_production_rejects_default_jwt_secret() {
     let _lock = ENV_LOCK.lock().unwrap();
+    env::remove_var("RAGNAROK_VM_INITIAL_PASSWORD");
     env::set_var("ENVIRONMENT", "production");
     env::remove_var("JWT_SECRET");
     env::remove_var("DATABASE_URL");
@@ -84,4 +89,35 @@ fn test_production_rejects_default_jwt_secret() {
         "Production should reject missing JWT secret"
     );
     env::set_var("ENVIRONMENT", "development");
+}
+
+#[test]
+fn test_vm_initial_password_defaults_to_changeme() {
+    let _lock = ENV_LOCK.lock().unwrap();
+    env::remove_var("RAGNAROK_VM_INITIAL_PASSWORD");
+    env::remove_var("DATABASE_URL");
+    env::set_var("ENVIRONMENT", "development");
+    env::set_var("JWT_SECRET", "test-secret-vm-pw");
+
+    let config = Config::from_env().expect("Config should load");
+    assert_eq!(config.vm_initial_password.as_deref(), Some("changeme"));
+
+    env::remove_var("JWT_SECRET");
+    env::remove_var("ENVIRONMENT");
+}
+
+#[test]
+fn test_vm_initial_password_whitespace_only_disables() {
+    let _lock = ENV_LOCK.lock().unwrap();
+    env::set_var("RAGNAROK_VM_INITIAL_PASSWORD", "  \t  ");
+    env::remove_var("DATABASE_URL");
+    env::set_var("ENVIRONMENT", "development");
+    env::set_var("JWT_SECRET", "test-secret-vm-pw2");
+
+    let config = Config::from_env().expect("Config should load");
+    assert!(config.vm_initial_password.is_none());
+
+    env::remove_var("RAGNAROK_VM_INITIAL_PASSWORD");
+    env::remove_var("JWT_SECRET");
+    env::remove_var("ENVIRONMENT");
 }

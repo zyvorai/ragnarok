@@ -109,6 +109,8 @@ impl NlpProvisioner {
             datavolume_name: None,
             source_url: None,
             ssh_keys: None,
+            template_id: None,
+            labels: None,
         })
     }
 

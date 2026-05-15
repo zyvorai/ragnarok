@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Server, Lock, UserIcon } from "lucide-react";
-import { login } from "@/services/api";
+import { login, getAuthConfig } from "@/services/api";
 import { useAuthStore } from "@/stores/auth";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 
@@ -13,6 +13,17 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [oidcAuthorizeUrl, setOidcAuthorizeUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    getAuthConfig()
+      .then((c) => {
+        if (c.oidc_enabled && c.oidc_authorize_url) {
+          setOidcAuthorizeUrl(c.oidc_authorize_url);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,6 +133,28 @@ export default function Login() {
                 </span>
               ) : "Sign In"}
             </button>
+
+            {oidcAuthorizeUrl && (
+              <>
+                <div className="relative my-4">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-primary-700/30" />
+                  </div>
+                  <div className="relative flex justify-center text-[10px] uppercase tracking-wider">
+                    <span className="px-2 bg-surface-200 text-slate-500">or</span>
+                  </div>
+                </div>
+                <a
+                  href={oidcAuthorizeUrl}
+                  className="block w-full py-2.5 text-center rounded-lg border border-primary-600/40 text-primary-300 text-sm hover:bg-primary-500/10 transition-colors"
+                >
+                  Continue with OIDC / SSO
+                </a>
+                <p className="text-[10px] text-slate-600 text-center mt-2">
+                  Token exchange must be completed by your IdP redirect; configure OIDC on the API.
+                </p>
+              </>
+            )}
           </form>
         </div>
 

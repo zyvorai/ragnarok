@@ -107,7 +107,10 @@ pub struct DiskTarget {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Interface {
     pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub masquerade: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bridge: Option<serde_json::Value>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -173,9 +176,18 @@ pub struct DataVolumeSource {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MultusNetwork {
+    pub network_name: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct NetworkSpec {
     pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub pod: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub multus: Option<MultusNetwork>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

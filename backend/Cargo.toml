@@ -2,9 +2,13 @@
 name = "ragnarok"
 version = "0.2.0"
 edition = "2021"
-authors = ["Ragnarok Team"]
+authors = ["Zyvor AI Labs"]
 license = "Apache-2.0"
 description = "Ragnarok - Enterprise VM management backend for Kubernetes"
+
+[[bin]]
+name = "rgn"
+path = "src/bin/rgn.rs"
 
 [dependencies]
 # Web framework
@@ -17,7 +21,7 @@ tokio = { version = "1", features = ["full"] }
 tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
 
 # Kubernetes client
-kube = { version = "0.98", features = ["runtime", "derive", "ws"] }
+kube = { version = "0.98", features = ["client", "rustls-tls", "runtime", "derive", "ws"] }
 k8s-openapi = { version = "0.24", features = ["v1_31"] }
 
 # Serialization
@@ -57,6 +61,9 @@ scopeguard = "1"
 
 # AI features
 regex = "1"
+
+# CLI
+clap = { version = "4", features = ["derive", "env"] }
 
 # TLS
 axum-server = { version = "0.7", features = ["tls-rustls"] }

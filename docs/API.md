@@ -73,9 +73,14 @@ Content-Type: application/json
   "disk": "20Gi",
   "image": "ubuntu:22.04",
   "network": "default",
-  "auto_start": true
+  "auto_start": true,
+  "template_id": "optional-template-id-from-get-templates",
+  "labels": { "env": "dev" }
 }
 ```
+
+- **`template_id`**: When present, the server loads the matching `vm_templates` row and applies CPU, memory, disk, image, `source_type`, `auto_start`, network (template wins when set), merged/deduplicated `ssh_keys`, and merged `labels` (request keys override template keys on collision). The field is cleared before persistence.
+- **`labels`**: Optional JSON object merged into VM `metadata.labels` (string/number/bool values). Meaningful when not using a template, or to override template label keys.
 
 ### Start VM
 
@@ -762,6 +767,106 @@ GET /incidents
   "total": 1
 }
 ```
+
+## Network policies and Cilium
+
+All routes accept optional `?namespace=<ns>` (validated); when omitted, the server default namespace is used.
+
+### List NetworkPolicies
+
+```http
+GET /network-policies?namespace=default
+```
+
+### Get NetworkPolicy
+
+```http
+GET /network-policies/{name}?namespace=default
+```
+
+### Create / replace / patch / delete NetworkPolicy (write access)
+
+```http
+POST /network-policies?namespace=default
+Content-Type: application/json
+```
+
+Body: full `NetworkPolicy` object (including `metadata.name`).
+
+```http
+PUT /network-policies/{name}?namespace=default
+PATCH /network-policies/{name}?namespace=default
+DELETE /network-policies/{name}?namespace=default
+```
+
+Merge patch body for `PATCH`: JSON Merge Patch fragment applied to the existing object.
+
+### Dry-run create
+
+```http
+POST /network-policies/dry-run?namespace=default
+Content-Type: application/json
+
+{ "policy": { "metadata": { "name": "allow-dns" }, "spec": { ... } } }
+```
+
+### Simulate (dry-run + shallow spec diff)
+
+```http
+POST /network-policies/simulate?namespace=default
+Content-Type: application/json
+
+{
+  "proposed": { "metadata": { "name": "allow-dns" }, "spec": { ... } },
+  "compare_name": "existing-policy-name"
+}
+```
+
+Response includes `dry_run` (serialized object) and optional `spec_diff` (shallow key-level comparison of `.spec` maps).
+
+### CiliumNetworkPolicy (dynamic client; CRD must exist)
+
+```http
+GET /cilium-network-policies?namespace=default
+GET /cilium-network-policies/{name}?namespace=default
+POST /cilium-network-policies?namespace=default
+PUT /cilium-network-policies/{name}?namespace=default
+DELETE /cilium-network-policies/{name}?namespace=default
+```
+
+Bodies for write operations are JSON objects compatible with `CiliumNetworkPolicy` (passed as dynamic objects).
+
+## Network observability (Prometheus)
+
+### Aggregates (instant vectors)
+
+```http
+GET /network-observability/aggregates?namespace=default
+```
+
+Runs a fixed set of PromQL instant queries (pod RX/TX rates, optional `cilium_forward_count_total`, `hubble_flows_processed_total`). Empty `samples` arrays mean the metric is not scraped or has no series. Omit `namespace` for cluster-wide top-k.
+
+## IP address visibility (IPAM-style reads)
+
+### VMI interface IPs (KubeVirt)
+
+```http
+GET /ipam/vmi-ips?namespace=default
+```
+
+### Service ClusterIPs
+
+```http
+GET /ipam/service-ips?namespace=default
+```
+
+### MetalLB IPAddressPool (best-effort)
+
+```http
+GET /ipam/metallb-pools?namespace=metallb-system
+```
+
+Returns an empty list if the CRD is not installed. Defaults to namespace `metallb-system` when `namespace` is omitted.
 
 ## Bulk Operations
 

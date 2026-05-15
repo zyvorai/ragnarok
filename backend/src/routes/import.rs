@@ -131,6 +131,8 @@ pub async fn import_vm(
                 datavolume_name: Some(dv_name.clone()),
                 source_url: None,
                 ssh_keys: None,
+                template_id: None,
+                labels: None,
             };
 
             let vm = state.vm_service.create_vm(vm_req, namespace).await?;

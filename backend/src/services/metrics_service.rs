@@ -36,6 +36,29 @@ struct PrometheusResult {
     value: (f64, String),
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PromInstantSample {
+    pub metric: std::collections::HashMap<String, String>,
+    pub value: f64,
+}
+
+#[derive(Deserialize)]
+struct PromInstantResponse {
+    data: PromInstantData,
+}
+
+#[derive(Deserialize)]
+struct PromInstantData {
+    #[serde(default)]
+    result: Vec<PromInstantResultRow>,
+}
+
+#[derive(Deserialize)]
+struct PromInstantResultRow {
+    metric: std::collections::HashMap<String, String>,
+    value: (f64, String),
+}
+
 /// K8s metrics API types
 #[derive(Deserialize)]
 struct NodeMetricsList {
@@ -601,6 +624,37 @@ impl MetricsService {
                 None
             }
         }
+    }
+
+    /// Instant query returning labeled series (for network observability dashboards).
+    pub async fn query_instant_vector(&self, query: &str) -> Result<Vec<PromInstantSample>> {
+        let url = format!("{}/api/v1/query", self.prometheus_url);
+        let response = self
+            .client
+            .get(&url)
+            .query(&[("query", query)])
+            .send()
+            .await
+            .map_err(|e| {
+                warn!("Prometheus HTTP request failed: {}", e);
+                AppError::Internal(format!("Prometheus query failed: {}", e))
+            })?;
+
+        let prom_response: PromInstantResponse = response.json().await.map_err(|e| {
+            warn!("Failed to parse Prometheus response: {}", e);
+            AppError::Internal(format!("Failed to parse Prometheus response: {}", e))
+        })?;
+
+        let mut out = Vec::new();
+        for r in prom_response.data.result {
+            if let Ok(v) = r.value.1.parse::<f64>() {
+                out.push(PromInstantSample {
+                    metric: r.metric,
+                    value: v,
+                });
+            }
+        }
+        Ok(out)
     }
 }
 

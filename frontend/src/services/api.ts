@@ -30,6 +30,14 @@ import type {
   Plugin,
   PluginRegistration,
   K8sEvent,
+  AuthConfig,
+  VmTemplate,
+  ClusterInfo,
+  NetworkPolicySummary,
+  NetworkObservabilityAggregates,
+  ObservabilityOverview,
+  BackupPolicy,
+  GitopsRepository,
 } from "@/types";
 import { AUTH_STORAGE_KEY, useAuthStore } from "@/stores/auth";
 
@@ -438,6 +446,122 @@ export const togglePlugin = async (id: string, enabled: boolean): Promise<Plugin
 export const getVmEvents = async (id: string): Promise<K8sEvent[]> => {
   const response = await api.get(`/vms/${id}/events`);
   return response.data;
+};
+
+// Public auth / observability config (no bearer required)
+export const getAuthConfig = async (): Promise<AuthConfig> => {
+  const base = import.meta.env.VITE_API_URL || "";
+  const res = await fetch(`${base}/api/v1/auth/config`);
+  if (!res.ok) {
+    throw new Error(`auth config failed: ${res.status}`);
+  }
+  return res.json();
+};
+
+// Templates
+export const getTemplates = async (): Promise<VmTemplate[]> => {
+  const response = await api.get("/templates");
+  return response.data;
+};
+
+// Clusters (read: any authenticated user; write: admin in UI)
+export const getClusters = async (): Promise<ClusterInfo[]> => {
+  const response = await api.get("/clusters");
+  return response.data;
+};
+
+export const getCluster = async (id: string): Promise<ClusterInfo> => {
+  const response = await api.get(`/clusters/${id}`);
+  return response.data;
+};
+
+export const registerCluster = async (data: {
+  name: string;
+  description?: string;
+  api_server_url: string;
+  kubeconfig_path?: string;
+  is_default?: boolean;
+}): Promise<ClusterInfo> => {
+  const response = await api.post("/clusters", data);
+  return response.data;
+};
+
+export const deleteCluster = async (id: string): Promise<void> => {
+  await api.delete(`/clusters/${id}`);
+};
+
+// Network policies & observability
+export const getNetworkPolicies = async (namespace?: string): Promise<NetworkPolicySummary[]> => {
+  const response = await api.get("/network-policies", { params: { namespace } });
+  return response.data;
+};
+
+export const getObservabilityOverview = async (): Promise<ObservabilityOverview> => {
+  const response = await api.get("/observability/overview");
+  return response.data;
+};
+
+export const getNetworkObservabilityAggregates = async (
+  namespace?: string,
+): Promise<NetworkObservabilityAggregates> => {
+  const response = await api.get("/network-observability/aggregates", {
+    params: namespace ? { namespace } : undefined,
+  });
+  return response.data;
+};
+
+// Backup policies (S3/MinIO targets + Velero hints)
+export const getBackupPolicies = async (): Promise<BackupPolicy[]> => {
+  const response = await api.get("/backups/policies");
+  return response.data;
+};
+
+export const createBackupPolicy = async (data: {
+  name: string;
+  description?: string;
+  vm_selector?: string;
+  namespace?: string;
+  s3_endpoint: string;
+  s3_bucket: string;
+  s3_region?: string;
+  schedule_cron: string;
+  retention_days?: number;
+}): Promise<BackupPolicy> => {
+  const response = await api.post("/backups/policies", data);
+  return response.data;
+};
+
+export const deleteBackupPolicy = async (id: string): Promise<void> => {
+  await api.delete(`/backups/policies/${id}`);
+};
+
+export const getBackupPolicyManifestHint = async (
+  id: string,
+): Promise<{ policy_id: string; velero_backup_example: unknown; notes: string }> => {
+  const response = await api.get(`/backups/policies/${id}/manifest-hint`);
+  return response.data;
+};
+
+// GitOps repositories
+export const getGitopsRepositories = async (): Promise<GitopsRepository[]> => {
+  const response = await api.get("/gitops/repositories");
+  return response.data;
+};
+
+export const createGitopsRepository = async (data: {
+  name: string;
+  repo_url: string;
+  branch?: string;
+  path?: string;
+  cluster_id?: string;
+  tool?: "flux" | "argocd";
+}): Promise<GitopsRepository> => {
+  const response = await api.post("/gitops/repositories", data);
+  return response.data;
+};
+
+export const deleteGitopsRepository = async (id: string): Promise<void> => {
+  await api.delete(`/gitops/repositories/${id}`);
 };
 
 export default api;

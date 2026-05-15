@@ -121,6 +121,7 @@ impl NetworkService {
         networks.push(virt::NetworkSpec {
             name: iface_name.to_string(),
             pod: None,
+            multus: None,
         });
 
         // Add interface to devices
@@ -135,6 +136,7 @@ impl NetworkService {
         interfaces.push(virt::Interface {
             name: iface_name.to_string(),
             masquerade: None,
+            bridge: None,
         });
 
         // Apply updated VM spec (Kubernetes enforces optimistic concurrency via resourceVersion)

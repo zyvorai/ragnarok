@@ -11,8 +11,7 @@ keywords:
   - virtual-machine
   - management
 maintainers:
-  - name: Ragnarok Team
-    email: team@ragnarok.io
+  - name: Zyvor AI Labs
 home: https://github.com/ssahani/ragnarok
 sources:
   - https://github.com/ssahani/ragnarok

@@ -59,6 +59,10 @@ export interface CreateVmRequest {
   datavolume_name?: string;
   source_url?: string;
   ssh_keys?: string[];
+  /** When set, the API loads the template and applies CPU, memory, disk, image, network, keys, labels, then creates the VM. */
+  template_id?: string;
+  /** Merged with template labels; request keys win on collision. */
+  labels?: Record<string, unknown>;
 }
 
 export interface Network {
@@ -594,4 +598,119 @@ export interface K8sEvent {
   count?: number;
   first_timestamp?: string;
   last_timestamp?: string;
+}
+
+// Platform / roadmap APIs
+export interface AuthConfig {
+  oidc_enabled: boolean;
+  oidc_authorize_url: string | null;
+  prometheus_url: string;
+  grafana_url: string | null;
+}
+
+export interface VmTemplate {
+  id: string;
+  name: string;
+  description: string;
+  cpu: number;
+  memory: string;
+  disk: string;
+  image: string;
+  source_type: string;
+  network?: string;
+  auto_start: boolean;
+  ssh_keys: string[];
+  labels: Record<string, unknown>;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ClusterInfo {
+  id: string;
+  name: string;
+  description?: string;
+  api_server_url: string;
+  is_default: boolean;
+  created_at: string;
+}
+
+export interface NetworkPolicySummary {
+  name: string;
+  namespace: string;
+  pod_selector: Record<string, unknown>;
+  policy_types: string[];
+}
+
+export interface MeshNamespaceHit {
+  namespace: string;
+  reason: string;
+}
+
+export interface ServiceMeshStatus {
+  istio: MeshNamespaceHit[];
+  linkerd: MeshNamespaceHit[];
+  scanned_namespaces: number;
+}
+
+export interface NetworkObservabilitySummary {
+  prometheus_url: string;
+  suggested_queries: string[];
+  notes: string;
+}
+
+/** Labeled instant vector sample from Prometheus (network observability aggregates). */
+export interface PromInstantSample {
+  metric: Record<string, string>;
+  value: number;
+}
+
+export interface LabeledSeries {
+  query: string;
+  samples: PromInstantSample[];
+}
+
+/** `GET /network-observability/aggregates` — pod traffic plus optional Cilium/Hubble series. */
+export interface NetworkObservabilityAggregates {
+  namespace_filter: string | null;
+  pod_traffic_receive: LabeledSeries;
+  pod_traffic_transmit: LabeledSeries;
+  cilium_forward: LabeledSeries;
+  hubble_flows: LabeledSeries;
+  notes: string;
+}
+
+export interface ObservabilityOverview {
+  service_mesh: ServiceMeshStatus;
+  network: NetworkObservabilitySummary;
+}
+
+export interface BackupPolicy {
+  id: string;
+  name: string;
+  description?: string;
+  vm_selector: string;
+  namespace: string;
+  s3_endpoint: string;
+  s3_bucket: string;
+  s3_region?: string;
+  schedule_cron: string;
+  retention_days: number;
+  enabled: boolean;
+  created_by?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GitopsRepository {
+  id: string;
+  name: string;
+  repo_url: string;
+  branch: string;
+  path: string;
+  cluster_id?: string;
+  tool: string;
+  last_sync_status?: string;
+  created_at: string;
+  updated_at: string;
 }

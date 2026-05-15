@@ -19,6 +19,7 @@ import {
   ChevronDown,
   X,
   Menu,
+  Boxes,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/auth";
 import { useVmStore } from "@/stores/vm";
@@ -41,6 +42,7 @@ const navGroups = [
     label: "Infrastructure",
     items: [
       { name: "Virtual Machines", href: "/vms", icon: Server },
+      { name: "Platform", href: "/platform", icon: Boxes },
       { name: "Networks", href: "/networks", icon: Network },
       { name: "Storage", href: "/storage", icon: HardDrive },
     ],
