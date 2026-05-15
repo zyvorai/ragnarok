@@ -17,6 +17,10 @@ interface VmConfig {
   autoStart: boolean;
   /** One SSH public key per line (optional); merged with template keys on create. */
   sshPublicKeys: string;
+  /** Per-VM root password override (optional); must follow server rules (no `:`). */
+  optionalRootPassword: string;
+  /** When true, userdata is stored in a Secret (recommended). */
+  cloudInitUseSecret: boolean;
 }
 
 const steps = [
@@ -58,9 +62,11 @@ export default function VmCreateWizard() {
     disk: "20Gi",
     image: osImages[0].value,
     network: "default",
-    namespace: "default",
+    namespace: "ragnarok-vms",
     autoStart: true,
     sshPublicKeys: "",
+    optionalRootPassword: "",
+    cloudInitUseSecret: true,
   });
 
   const [availableNetworks, setAvailableNetworks] = useState<NetworkType[]>([]);
@@ -145,6 +151,10 @@ export default function VmCreateWizard() {
         auto_start: config.autoStart,
         ...(templateId ? { template_id: templateId } : {}),
         ...(addSshKeysOption && reviewSshKeys ? { ssh_keys: reviewSshKeys } : {}),
+        ...(config.optionalRootPassword.trim()
+          ? { initial_root_password: config.optionalRootPassword.trim() }
+          : {}),
+        cloud_init_use_secret: config.cloudInitUseSecret,
       });
 
       navigate("/vms");
@@ -293,6 +303,12 @@ export default function VmCreateWizard() {
                   </option>
                 ))}
               </select>
+              {config.image.toLowerCase().includes("windows") && (
+                <p className="text-xs text-amber-500/90 mt-2">
+                  Windows images may not apply Linux cloud-init the same way; use console or
+                  image-specific provisioning for production.
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -446,6 +462,42 @@ export default function VmCreateWizard() {
               )}
             </div>
 
+            <div className="rounded-lg border border-primary-700/25 bg-surface-50/40 p-4 space-y-3">
+              <div>
+                <label
+                  htmlFor="vm-root-pw"
+                  className="block text-sm font-medium text-slate-200 mb-1"
+                >
+                  Root password override (optional)
+                </label>
+                <input
+                  id="vm-root-pw"
+                  type="password"
+                  autoComplete="new-password"
+                  value={config.optionalRootPassword}
+                  onChange={(e) => updateConfig({ optionalRootPassword: e.target.value })}
+                  className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                  placeholder="Empty = use server default (e.g. changeme)"
+                />
+                <p className="text-xs text-slate-500 mt-1">
+                  Must not contain <code className="text-slate-400">:</code>. Sent only on create.
+                </p>
+              </div>
+              <div className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  id="vm-ci-secret"
+                  checked={config.cloudInitUseSecret}
+                  onChange={(e) => updateConfig({ cloudInitUseSecret: e.target.checked })}
+                  className="mt-1 h-4 w-4 shrink-0 rounded border-primary-600 text-primary-500 focus:ring-primary-500/40"
+                />
+                <label htmlFor="vm-ci-secret" className="text-sm text-slate-300 cursor-pointer">
+                  Store cloud-init userdata in a Kubernetes Secret (<code className="text-slate-400">userdata</code>{" "}
+                  key). Recommended so passwords are not inlined on the VirtualMachine object.
+                </label>
+              </div>
+            </div>
+
             <div className="flex items-center">
               <input
                 type="checkbox"
@@ -489,6 +541,16 @@ export default function VmCreateWizard() {
                     : reviewSshKeys?.length
                       ? `${reviewSshKeys.length} key(s) from wizard`
                       : "Option on, no keys pasted",
+                ],
+                [
+                  "Root password",
+                  config.optionalRootPassword.trim()
+                    ? "Custom override (sent on create)"
+                    : "Server default",
+                ],
+                [
+                  "Cloud-init in Secret",
+                  config.cloudInitUseSecret ? "Yes (recommended)" : "No (inline userData)",
                 ],
                 ["Auto-start", config.autoStart ? "Yes" : "No"],
               ].map(([label, value]) => (

@@ -213,6 +213,19 @@ impl SecurityService {
                     .or(vol.cloud_init_config_drive.as_ref());
 
                 if let Some(ci) = cloud_init_data {
+                    if ci.get("userDataSecretRef").is_some() {
+                        findings.push(SecurityFinding {
+                            category: "credentials".to_string(),
+                            severity: "pass".to_string(),
+                            title: "Cloud-init userdata references a Secret".to_string(),
+                            description: format!(
+                                "Volume '{}' uses userDataSecretRef; userdata is not inlined on the VM object.",
+                                vol.name
+                            ),
+                            remediation: String::new(),
+                        });
+                        continue;
+                    }
                     // Check if the JSON value contains a "password" key
                     let has_password = Self::json_contains_key(ci, "password");
 

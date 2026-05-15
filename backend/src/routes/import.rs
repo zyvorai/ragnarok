@@ -131,6 +131,8 @@ pub async fn import_vm(
                 datavolume_name: Some(dv_name.clone()),
                 source_url: None,
                 ssh_keys: None,
+                initial_root_password: None,
+                cloud_init_use_secret: None,
                 template_id: None,
                 labels: None,
             };

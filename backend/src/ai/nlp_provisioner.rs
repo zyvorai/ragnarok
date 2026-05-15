@@ -9,7 +9,14 @@ use tracing::info;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct NlpRequest {
     pub prompt: String,
+    #[serde(default)]
     pub context: Option<String>,
+    #[serde(default)]
+    pub ssh_keys: Option<Vec<String>>,
+    #[serde(default)]
+    pub initial_root_password: Option<String>,
+    #[serde(default)]
+    pub cloud_init_use_secret: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -38,7 +45,29 @@ impl NlpProvisioner {
 
         // AI-powered intent recognition
         let intent = self.identify_intent(&prompt);
-        let parsed_request = self.extract_vm_specs(&prompt)?;
+        let mut parsed_request = self.extract_vm_specs(&prompt)?;
+
+        if let Some(keys) = nlp_request.ssh_keys.filter(|k| !k.is_empty()) {
+            let mut merged = parsed_request.ssh_keys.unwrap_or_default();
+            merged.extend(keys);
+            merged.sort();
+            merged.dedup();
+            parsed_request.ssh_keys = if merged.is_empty() {
+                None
+            } else {
+                Some(merged)
+            };
+        }
+        if let Some(p) = nlp_request
+            .initial_root_password
+            .filter(|s| !s.trim().is_empty())
+        {
+            parsed_request.initial_root_password = Some(p);
+        }
+        if nlp_request.cloud_init_use_secret.is_some() {
+            parsed_request.cloud_init_use_secret = nlp_request.cloud_init_use_secret;
+        }
+
         let confidence = self.calculate_confidence(&prompt, &parsed_request);
         let warnings = self.generate_warnings(&parsed_request);
 
@@ -109,6 +138,8 @@ impl NlpProvisioner {
             datavolume_name: None,
             source_url: None,
             ssh_keys: None,
+            initial_root_password: None,
+            cloud_init_use_secret: None,
             template_id: None,
             labels: None,
         })

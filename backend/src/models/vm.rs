@@ -4,6 +4,31 @@ use uuid::Uuid;
 
 use crate::services::state_intelligence::StateIntelligence;
 
+/// Rules for per-VM or env default root passwords (`chpasswd` single-line format).
+pub fn validate_vm_root_password(s: &str) -> Result<(), &'static str> {
+    if s.is_empty() {
+        return Ok(());
+    }
+    if s.len() > 128 {
+        return Err("password must be at most 128 characters");
+    }
+    if s.contains('\n') || s.contains('\r') {
+        return Err("password must not contain newlines");
+    }
+    if s.contains(':') {
+        return Err("password must not contain ':'");
+    }
+    Ok(())
+}
+
+/// Single-line OpenSSH public key prefixes we accept for cloud-init.
+pub fn is_valid_ssh_public_key_line(key: &str) -> bool {
+    if key.contains('\n') || key.contains('\r') {
+        return false;
+    }
+    key.starts_with("ssh-") || key.starts_with("ecdsa-") || key.starts_with("sk-")
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum VmStatus {
@@ -54,6 +79,13 @@ pub struct CreateVmRequest {
     pub source_url: Option<String>,
     /// SSH public keys to inject via cloud-init
     pub ssh_keys: Option<Vec<String>>,
+    /// Per-VM root password (overrides `RAGNAROK_VM_INITIAL_PASSWORD` when non-empty after trim).
+    #[serde(default)]
+    pub initial_root_password: Option<String>,
+    /// When `true` (default), cloud-init userdata is stored in a namespaced Secret (`userdata` key)
+    /// and the VM references it via `userDataSecretRef`. Set `false` only for debugging.
+    #[serde(default)]
+    pub cloud_init_use_secret: Option<bool>,
     /// When set, server loads `vm_templates` row and applies CPU/memory/disk/image/network,
     /// `source_type`, `auto_start`, merged SSH keys, and merged labels before creating the VM.
     #[serde(default)]

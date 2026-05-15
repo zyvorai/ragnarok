@@ -283,6 +283,8 @@ mod merge_tests {
             datavolume_name: None,
             source_url: None,
             ssh_keys: Some(vec!["ssh-ed25519 BBB".into(), "ssh-rsa CCC".into()]),
+            initial_root_password: None,
+            cloud_init_use_secret: None,
             template_id: Some("tpl-1".into()),
             labels: Some(json!({ "env": "dev", "tier": "silver" })),
         }

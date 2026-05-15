@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { isAxiosError } from "axios";
 import {
   Boxes,
   Cloud,
@@ -124,7 +125,13 @@ export default function Platform() {
         setAuthCfg(await getAuthConfig());
       }
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "Request failed";
+      let msg = "Request failed";
+      if (isAxiosError(e)) {
+        const d = e.response?.data as { error?: string; message?: string } | undefined;
+        msg = d?.error || d?.message || e.message || msg;
+      } else if (e instanceof Error) {
+        msg = e.message;
+      }
       setErr(msg);
     } finally {
       setLoading(false);
@@ -201,28 +208,44 @@ export default function Platform() {
           Templates, multi-cluster registry, network policies, mesh hints, backup targets, and
           GitOps metadata.
         </p>
+        {!canWrite && (
+          <p className="text-amber-500/90 text-sm mt-2">
+            You are signed in with a read-only role. Forms for registering clusters, backup
+            policies, and GitOps repos require Admin or Developer.
+          </p>
+        )}
       </div>
 
-      <div className="flex flex-wrap gap-2 border-b border-primary-700/20 pb-3">
-        {tabs.map((t) => {
-          const Icon = t.icon;
-          const active = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors ${
-                active
-                  ? "bg-primary-500/20 text-primary-300 border border-primary-500/40"
-                  : "text-slate-400 hover:text-white border border-transparent"
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              {t.label}
-            </button>
-          );
-        })}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-primary-700/20 pb-3">
+        <div className="flex flex-wrap gap-2">
+          {tabs.map((t) => {
+            const Icon = t.icon;
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors ${
+                  active
+                    ? "bg-primary-500/20 text-primary-300 border border-primary-500/40"
+                    : "text-slate-400 hover:text-white border border-transparent"
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => void loadTab()}
+          className="px-3 py-1.5 rounded-lg bg-surface-200 text-white text-sm border border-primary-700/20 disabled:opacity-50"
+        >
+          Refresh
+        </button>
       </div>
 
       {err && <ErrorAlert message={err} onDismiss={() => setErr(null)} />}
@@ -360,7 +383,8 @@ export default function Platform() {
         </div>
       )}
 
-      {!loading && tab === "mesh" && overview && (
+      {!loading && tab === "mesh" && (
+        overview ? (
         <div className="space-y-4">
           <div className="flex flex-wrap gap-2 items-end">
             <div className="flex-1 min-w-[12rem]">
@@ -470,6 +494,12 @@ export default function Platform() {
             </p>
           )}
         </div>
+        ) : (
+          <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-6 text-slate-400 text-sm">
+            Observability overview did not return data. Try Refresh, or verify the cluster API and
+            Prometheus configuration.
+          </div>
+        )
       )}
 
       {!loading && tab === "backups" && (
@@ -477,6 +507,11 @@ export default function Platform() {
           {canWrite && (
             <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 space-y-3">
               <h2 className="text-white text-sm font-semibold">New backup policy (S3/MinIO)</h2>
+              <p className="text-xs text-slate-500">
+                Persists policy metadata in Ragnarok. A backup controller (for example Velero) must
+                still be installed and configured on the cluster to execute scheduled backups to
+                this target.
+              </p>
               <div className="grid sm:grid-cols-2 gap-3">
                 <input
                   placeholder="Policy name"

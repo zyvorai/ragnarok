@@ -10,6 +10,9 @@ fn test_nlp_intent_detection() {
     let result = rt.block_on(provisioner.parse_request(NlpRequest {
         prompt: "create an ubuntu vm with 4 cores".to_string(),
         context: None,
+        ssh_keys: None,
+        initial_root_password: None,
+        cloud_init_use_secret: None,
     }));
     let response = result.unwrap();
     assert!(
@@ -40,6 +43,9 @@ fn test_nlp_os_detection() {
         let result = rt.block_on(provisioner.parse_request(NlpRequest {
             prompt: prompt.to_string(),
             context: None,
+            ssh_keys: None,
+            initial_root_password: None,
+            cloud_init_use_secret: None,
         }));
         let response = result.unwrap();
         assert_eq!(
@@ -58,9 +64,39 @@ fn test_cpu_extraction() {
     let result = rt.block_on(provisioner.parse_request(NlpRequest {
         prompt: "create a vm with 4 cores".to_string(),
         context: None,
+        ssh_keys: None,
+        initial_root_password: None,
+        cloud_init_use_secret: None,
     }));
     let response = result.unwrap();
     assert_eq!(response.parsed_request.cpu, 4);
+}
+
+#[test]
+fn test_nlp_merges_ssh_keys_and_password_from_request() {
+    let provisioner = NlpProvisioner::new();
+    let rt = tokio::runtime::Runtime::new().unwrap();
+
+    let result = rt.block_on(provisioner.parse_request(NlpRequest {
+        prompt: "create an ubuntu vm named demo".to_string(),
+        context: None,
+        ssh_keys: Some(vec!["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIexamplekey".to_string()]),
+        initial_root_password: Some("mysecurepw".to_string()),
+        cloud_init_use_secret: Some(false),
+    }));
+    let response = result.unwrap();
+    let keys = response.parsed_request.ssh_keys.expect("ssh keys");
+    assert!(
+        keys.iter()
+            .any(|k| k.starts_with("ssh-ed25519")),
+        "merged keys: {:?}",
+        keys
+    );
+    assert_eq!(
+        response.parsed_request.initial_root_password.as_deref(),
+        Some("mysecurepw")
+    );
+    assert_eq!(response.parsed_request.cloud_init_use_secret, Some(false));
 }
 
 #[test]
@@ -72,6 +108,9 @@ fn test_confidence_calculation() {
     let result = rt.block_on(provisioner.parse_request(NlpRequest {
         prompt: "create an ubuntu vm with 4 cores and 8gb memory".to_string(),
         context: None,
+        ssh_keys: None,
+        initial_root_password: None,
+        cloud_init_use_secret: None,
     }));
     let response = result.unwrap();
     assert!(

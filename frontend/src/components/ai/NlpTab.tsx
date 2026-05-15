@@ -1,30 +1,69 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Sparkles } from "lucide-react";
+import api from "@/services/api";
 import { createVm } from "@/services/api";
-import type { NlpResponse } from "@/types";
+import type { CreateVmRequest, NlpResponse } from "@/types";
+
+function parseSshLines(raw: string): string[] | undefined {
+  const lines = raw
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  return lines.length ? lines : undefined;
+}
 
 interface NlpTabProps {
   nlpPrompt: string;
   setNlpPrompt: (v: string) => void;
   nlpResponse: NlpResponse | null;
-  loading: boolean;
-  onSubmit: (e: React.FormEvent) => void;
+  setNlpResponse: (v: NlpResponse | null) => void;
+  nlpLoading: boolean;
+  setNlpLoading: (v: boolean) => void;
+  setError: (v: string | null) => void;
   onSuccess: (msg: string) => void;
-  onError: (msg: string) => void;
 }
 
 export default function NlpTab({
   nlpPrompt,
   setNlpPrompt,
   nlpResponse,
-  loading,
-  onSubmit,
+  setNlpResponse,
+  nlpLoading,
+  setNlpLoading,
+  setError,
   onSuccess,
-  onError,
 }: NlpTabProps) {
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
+  const [addParseKeys, setAddParseKeys] = useState(false);
+  const [parseSshText, setParseSshText] = useState("");
+  const [parseRootPassword, setParseRootPassword] = useState("");
+  const [parseUseSecret, setParseUseSecret] = useState(true);
+
+  const handleParse = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nlpPrompt.trim()) return;
+    setNlpLoading(true);
+    setError(null);
+    try {
+      const ssh_keys =
+        addParseKeys && parseSshText.trim() ? parseSshLines(parseSshText) : undefined;
+      const response = await api.post<NlpResponse>("/ai/nlp/parse", {
+        prompt: nlpPrompt,
+        ...(ssh_keys?.length ? { ssh_keys } : {}),
+        ...(parseRootPassword.trim()
+          ? { initial_root_password: parseRootPassword.trim() }
+          : {}),
+        cloud_init_use_secret: parseUseSecret,
+      });
+      setNlpResponse(response.data);
+    } catch {
+      setError("Failed to parse NLP request");
+    } finally {
+      setNlpLoading(false);
+    }
+  };
 
   const handleCreateVm = async () => {
     if (!nlpResponse?.parsed_request) return;
@@ -36,15 +75,31 @@ export default function NlpTab({
         name: req.name || "ai-generated-vm",
         cpu: req.cpu || 2,
         memory: req.memory || "4Gi",
-        disk: "20Gi",
+        disk: req.disk || "20Gi",
         image: req.image || "quay.io/containerdisks/ubuntu:22.04",
-        namespace: "default",
-        auto_start: true,
+        namespace: req.namespace || "default",
+        network: req.network,
+        auto_start: req.auto_start ?? true,
+        ...(req.source_type
+          ? { source_type: req.source_type as CreateVmRequest["source_type"] }
+          : {}),
+        ...(req.pvc_name ? { pvc_name: req.pvc_name } : {}),
+        ...(req.datavolume_name ? { datavolume_name: req.datavolume_name } : {}),
+        ...(req.source_url ? { source_url: req.source_url } : {}),
+        ...(req.ssh_keys?.length ? { ssh_keys: req.ssh_keys } : {}),
+        ...(req.initial_root_password?.trim()
+          ? { initial_root_password: req.initial_root_password.trim() }
+          : {}),
+        ...(req.cloud_init_use_secret !== undefined && req.cloud_init_use_secret !== null
+          ? { cloud_init_use_secret: req.cloud_init_use_secret }
+          : {}),
+        ...(req.template_id ? { template_id: req.template_id } : {}),
+        ...(req.labels ? { labels: req.labels as Record<string, unknown> } : {}),
       });
       onSuccess(`VM "${req.name || "ai-generated-vm"}" created successfully`);
       navigate("/vms");
     } catch {
-      onError("Failed to create VM from AI specification");
+      setError("Failed to create VM from AI specification");
     } finally {
       setCreating(false);
     }
@@ -56,11 +111,10 @@ export default function NlpTab({
         Natural Language VM Provisioning
       </h2>
       <p className="text-slate-400 mb-6">
-        Describe your VM requirements in plain English and let AI convert it to
-        specifications.
+        Describe your VM requirements in plain English and let AI convert it to specifications.
       </p>
 
-      <form onSubmit={onSubmit} className="mb-6">
+      <form onSubmit={handleParse} className="mb-6 space-y-4">
         <label htmlFor="nlp-prompt" className="block text-sm font-medium text-slate-300 mb-2">
           What kind of VM do you need?
         </label>
@@ -75,11 +129,58 @@ export default function NlpTab({
           />
           <button
             type="submit"
-            disabled={loading}
+            disabled={nlpLoading}
             className="px-6 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 disabled:opacity-50"
           >
-            {loading ? "Processing..." : "Parse"}
+            {nlpLoading ? "Processing..." : "Parse"}
           </button>
+        </div>
+
+        <div className="rounded-lg border border-primary-700/20 bg-surface-50/40 p-4 space-y-3">
+          <p className="text-xs font-medium text-slate-300">Optional provisioning (merged into parse + create)</p>
+          <div className="flex items-start gap-2">
+            <input
+              type="checkbox"
+              id="nlp-parse-keys"
+              checked={addParseKeys}
+              onChange={(e) => setAddParseKeys(e.target.checked)}
+              className="mt-0.5"
+            />
+            <label htmlFor="nlp-parse-keys" className="text-xs text-slate-400 cursor-pointer">
+              Add SSH public keys (one per line)
+            </label>
+          </div>
+          {addParseKeys && (
+            <textarea
+              rows={3}
+              value={parseSshText}
+              onChange={(e) => setParseSshText(e.target.value)}
+              className="w-full px-3 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white font-mono text-xs"
+              placeholder="ssh-ed25519 AAAA..."
+            />
+          )}
+          <div>
+            <label htmlFor="nlp-root-pw" className="block text-xs text-slate-500 mb-1">
+              Root password override (optional)
+            </label>
+            <input
+              id="nlp-root-pw"
+              type="password"
+              autoComplete="new-password"
+              value={parseRootPassword}
+              onChange={(e) => setParseRootPassword(e.target.value)}
+              className="w-full px-3 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white text-sm"
+              placeholder="Leave empty for server default"
+            />
+          </div>
+          <label className="flex items-center gap-2 text-xs text-slate-400 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={parseUseSecret}
+              onChange={(e) => setParseUseSecret(e.target.checked)}
+            />
+            Store cloud-init in Kubernetes Secret (recommended)
+          </label>
         </div>
       </form>
 
@@ -102,31 +203,38 @@ export default function NlpTab({
               <p className="text-sm font-medium text-slate-300 mb-1">
                 Parsed Specifications:
               </p>
-              <div className="bg-surface-50 rounded p-3 space-y-1">
-                {nlpResponse.parsed_request.name && (
+              <div className="bg-surface-50 rounded p-3 space-y-1 text-sm">
+                <p className="text-slate-300">
+                  <span className="font-medium text-white">Name:</span>{" "}
+                  {nlpResponse.parsed_request.name}
+                </p>
+                <p className="text-slate-300">
+                  <span className="font-medium text-white">CPU:</span>{" "}
+                  {nlpResponse.parsed_request.cpu} cores
+                </p>
+                <p className="text-slate-300">
+                  <span className="font-medium text-white">Memory:</span>{" "}
+                  {nlpResponse.parsed_request.memory}
+                </p>
+                <p className="text-slate-300">
+                  <span className="font-medium text-white">Disk:</span>{" "}
+                  {nlpResponse.parsed_request.disk}
+                </p>
+                <p className="text-slate-300">
+                  <span className="font-medium text-white">Image:</span>{" "}
+                  {nlpResponse.parsed_request.image}
+                </p>
+                {nlpResponse.parsed_request.ssh_keys?.length ? (
                   <p className="text-slate-300">
-                    <span className="font-medium text-white">Name:</span>{" "}
-                    {nlpResponse.parsed_request.name}
+                    <span className="font-medium text-white">SSH keys:</span>{" "}
+                    {nlpResponse.parsed_request.ssh_keys.length} key(s)
                   </p>
-                )}
-                {nlpResponse.parsed_request.cpu && (
+                ) : null}
+                {nlpResponse.parsed_request.initial_root_password ? (
                   <p className="text-slate-300">
-                    <span className="font-medium text-white">CPU:</span>{" "}
-                    {nlpResponse.parsed_request.cpu} cores
+                    <span className="font-medium text-white">Root password:</span> custom
                   </p>
-                )}
-                {nlpResponse.parsed_request.memory && (
-                  <p className="text-slate-300">
-                    <span className="font-medium text-white">Memory:</span>{" "}
-                    {nlpResponse.parsed_request.memory}
-                  </p>
-                )}
-                {nlpResponse.parsed_request.image && (
-                  <p className="text-slate-300">
-                    <span className="font-medium text-white">Image:</span>{" "}
-                    {nlpResponse.parsed_request.image}
-                  </p>
-                )}
+                ) : null}
               </div>
             </div>
 
@@ -154,7 +262,8 @@ export default function NlpTab({
 
             {nlpResponse.understood_intent.includes("Create") && (
               <button
-                onClick={handleCreateVm}
+                type="button"
+                onClick={() => void handleCreateVm()}
                 disabled={creating}
                 className="flex items-center gap-2 px-6 py-2 bg-success text-white rounded-lg hover:bg-success/80 disabled:opacity-50 font-medium"
               >

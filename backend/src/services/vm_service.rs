@@ -1,8 +1,15 @@
 use crate::error::{AppError, Result};
 use crate::kube::{create_client, virt};
-use crate::models::{CreateVmRequest, VirtualMachine, VmStatus};
+use crate::models::{
+    is_valid_ssh_public_key_line, validate_vm_root_password, CreateVmRequest, VirtualMachine,
+    VmStatus,
+};
 use crate::services::state_intelligence::StateIntelligenceService;
+use k8s_openapi::api::core::v1::Secret;
+use k8s_openapi::apimachinery::pkg::apis::meta::v1::ObjectMeta;
+use kube::api::{Api, DeleteParams, PostParams};
 use kube::Client;
+use std::collections::BTreeMap;
 use std::sync::OnceLock;
 use tracing::info;
 
@@ -20,6 +27,16 @@ fn memory_regex() -> &'static regex::Regex {
     MEMORY_RE.get_or_init(|| {
         regex::Regex::new(r"^\d+(Mi|Gi|Ki|M|G|K)$").expect("Memory format regex is valid")
     })
+}
+
+/// Kubernetes Secret name holding cloud-init `userdata` for this VM (same namespace as the VM).
+pub fn cloud_init_secret_name(vm_name: &str) -> String {
+    format!("{vm_name}-ragnarok-ci")
+}
+
+enum CloudInitAttachment {
+    Inline(String),
+    Secret(String),
 }
 
 pub struct VmService {
@@ -80,8 +97,21 @@ impl VmService {
         // Validate request
         self.validate_create_request(&req)?;
 
+        let userdata = self.compose_cloud_init_user_data(&req)?;
+        let use_secret = req.cloud_init_use_secret.unwrap_or(true);
+        let cloud_init = match userdata {
+            None => None,
+            Some(ud) if use_secret => {
+                let secret_name = cloud_init_secret_name(&req.name);
+                self.put_cloud_init_secret(&namespace, &secret_name, &req.name, &ud)
+                    .await?;
+                Some(CloudInitAttachment::Secret(secret_name))
+            }
+            Some(ud) => Some(CloudInitAttachment::Inline(ud)),
+        };
+
         // Build KubeVirt VM spec
-        let kube_vm = self.build_kubevirt_vm(req)?;
+        let kube_vm = self.build_kubevirt_vm(req, cloud_init)?;
 
         // Create in Kubernetes
         let created = virt::create_vm(self.client.clone(), &namespace, kube_vm).await?;
@@ -121,6 +151,19 @@ impl VmService {
     pub async fn delete_vm(&self, namespace: &str, name: &str) -> Result<()> {
         info!("Deleting VM: {}/{}", namespace, name);
         virt::delete_vm(self.client.clone(), namespace, name).await?;
+
+        let secret_name = cloud_init_secret_name(name);
+        let secrets: Api<Secret> = Api::namespaced(self.client.clone(), namespace);
+        match secrets.delete(&secret_name, &DeleteParams::default()).await {
+            Ok(_) => {}
+            Err(kube::Error::Api(e)) if e.code == 404 => {}
+            Err(e) => tracing::warn!(
+                "Failed to delete cloud-init secret {}/{}: {}",
+                namespace,
+                secret_name,
+                e
+            ),
+        }
         Ok(())
     }
 
@@ -270,12 +313,73 @@ impl VmService {
             ));
         }
 
+        if let Some(ref p) = req.initial_root_password {
+            let t = p.trim();
+            if !t.is_empty() {
+                validate_vm_root_password(t).map_err(|e| {
+                    AppError::ValidationError(format!("initial_root_password: {e}"))
+                })?;
+            }
+        }
+
         Ok(())
     }
 
-    /// Builds `#cloud-config` user-data: optional root password (server config) plus optional SSH keys.
+    fn effective_root_password<'a>(&'a self, req: &'a CreateVmRequest) -> Option<&'a str> {
+        let from_req = req
+            .initial_root_password
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty());
+        if from_req.is_some() {
+            from_req
+        } else {
+            self.vm_initial_password.as_deref()
+        }
+    }
+
+    async fn put_cloud_init_secret(
+        &self,
+        namespace: &str,
+        secret_name: &str,
+        vm_name: &str,
+        userdata: &str,
+    ) -> Result<()> {
+        let secret = Secret {
+            metadata: ObjectMeta {
+                name: Some(secret_name.to_string()),
+                namespace: Some(namespace.to_string()),
+                labels: Some(BTreeMap::from([
+                    ("managed-by".to_string(), "ragnarok".to_string()),
+                    ("ragnarok.io/vm-cloudinit".to_string(), vm_name.to_string()),
+                ])),
+                ..Default::default()
+            },
+            string_data: Some(BTreeMap::from([(
+                "userdata".to_string(),
+                userdata.to_string(),
+            )])),
+            type_: Some("Opaque".to_string()),
+            ..Default::default()
+        };
+
+        let api: Api<Secret> = Api::namespaced(self.client.clone(), namespace);
+        match api.delete(secret_name, &DeleteParams::default()).await {
+            Ok(_) => {}
+            Err(kube::Error::Api(e)) if e.code == 404 => {}
+            Err(e) => tracing::warn!("Pre-delete cloud-init secret {}: {}", secret_name, e),
+        }
+        api.create(&PostParams::default(), &secret)
+            .await
+            .map_err(|e| {
+                AppError::Internal(format!("Failed to create cloud-init Secret {secret_name}: {e}"))
+            })?;
+        Ok(())
+    }
+
+    /// Builds `#cloud-config` user-data: optional root password (server or per-VM) plus optional SSH keys.
     fn compose_cloud_init_user_data(&self, req: &CreateVmRequest) -> Result<Option<String>> {
-        let pwd = self.vm_initial_password.as_deref();
+        let pwd = self.effective_root_password(req);
         let keys = req.ssh_keys.as_ref().filter(|v| !v.is_empty());
 
         if pwd.is_none() && keys.is_none() {
@@ -297,14 +401,10 @@ impl VmService {
 
         if let Some(ssh_keys) = keys {
             for key in ssh_keys {
-                if key.contains('\n') || key.contains('\r') {
+                if !is_valid_ssh_public_key_line(key) {
                     return Err(AppError::ValidationError(
-                        "SSH public keys must be single-line values".to_string(),
-                    ));
-                }
-                if !key.starts_with("ssh-") && !key.starts_with("ecdsa-") {
-                    return Err(AppError::ValidationError(
-                        "SSH public keys must start with ssh- or ecdsa-".to_string(),
+                        "Each SSH public key must be a single line starting with ssh-, ecdsa-, or sk-"
+                            .to_string(),
                     ));
                 }
             }
@@ -317,7 +417,11 @@ impl VmService {
         Ok(Some(lines.join("\n")))
     }
 
-    fn build_kubevirt_vm(&self, req: CreateVmRequest) -> Result<virt::VirtualMachine> {
+    fn build_kubevirt_vm(
+        &self,
+        req: CreateVmRequest,
+        cloud_init: Option<CloudInitAttachment>,
+    ) -> Result<virt::VirtualMachine> {
         use k8s_openapi::apimachinery::pkg::apis::meta::v1::ObjectMeta;
 
         // Build boot volume based on source_type
@@ -384,15 +488,21 @@ impl VmService {
             },
         }];
 
-        if let Some(user_data) = self.compose_cloud_init_user_data(&req)? {
+        if let Some(ci) = cloud_init {
+            let cloud_init_no_cloud = match ci {
+                CloudInitAttachment::Inline(user_data) => {
+                    serde_json::json!({ "userData": user_data })
+                }
+                CloudInitAttachment::Secret(secret_name) => {
+                    serde_json::json!({ "userDataSecretRef": { "name": secret_name } })
+                }
+            };
             let ci_volume = virt::Volume {
                 name: "cloudinitdisk".to_string(),
                 container_disk: None,
                 persistent_volume_claim: None,
                 data_volume: None,
-                cloud_init_no_cloud: Some(serde_json::json!({
-                    "userData": user_data
-                })),
+                cloud_init_no_cloud: Some(cloud_init_no_cloud),
                 cloud_init_config_drive: None,
                 empty_disk: None,
             };

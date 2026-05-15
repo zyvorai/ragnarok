@@ -97,6 +97,7 @@ echo "  ── Config & Manifests ──"
 
 for f in k8s/base/backend-deployment.yaml k8s/base/frontend-deployment.yaml \
          k8s/base/namespace.yaml k8s/base/rbac.yaml k8s/base/network-policies.yaml \
+         k8s/extras/kubevirt-vms-alltraffic-networkpolicy.yaml k8s/extras/cilium-cnp-kubevirt-vms.yaml \
          charts/ragnarok/Chart.yaml charts/ragnarok/values.yaml; do
     if [ -f "$REPO_DIR/$f" ]; then
         ok "$f"

@@ -42,4 +42,4 @@ pub use storage_intelligence::StorageIntelligenceService;
 pub use storage_service::StorageService;
 pub use template_service::TemplateService;
 pub use topology_service::TopologyService;
-pub use vm_service::VmService;
+pub use vm_service::{cloud_init_secret_name, VmService};

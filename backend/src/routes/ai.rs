@@ -77,6 +77,12 @@ fn parse_vm_path(path: &str, default_ns: &str) -> crate::error::Result<(String, 
 #[derive(Debug, Deserialize)]
 pub struct NlpParseRequest {
     pub prompt: String,
+    #[serde(default)]
+    pub ssh_keys: Option<Vec<String>>,
+    #[serde(default)]
+    pub initial_root_password: Option<String>,
+    #[serde(default)]
+    pub cloud_init_use_secret: Option<bool>,
 }
 
 async fn parse_nlp_request(
@@ -97,6 +103,9 @@ async fn parse_nlp_request(
     let nlp_request = crate::ai::nlp_provisioner::NlpRequest {
         prompt: payload.prompt,
         context: None,
+        ssh_keys: payload.ssh_keys,
+        initial_root_password: payload.initial_root_password,
+        cloud_init_use_secret: payload.cloud_init_use_secret,
     };
 
     let response = app_state

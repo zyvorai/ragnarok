@@ -32,14 +32,9 @@ impl NetworkService {
         match self.list_net_attach_defs(ns).await {
             Ok(nad_networks) => networks.extend(nad_networks),
             Err(_) => {
-                // Multus/NADs not available, add default Cilium network
-                networks.push(Network {
-                    name: "cilium-network".to_string(),
-                    namespace: ns.to_string(),
-                    network_type: NetworkType::Cilium,
-                    cidr: Some("10.0.0.0/16".to_string()),
-                    vlan_id: None,
-                });
+                // No NADs / Multus CRD unavailable — only pod-network is guaranteed. Secondary
+                // networks (Cilium L2 announcements, bridge, etc.) require a real NAD in this namespace.
+                tracing::debug!("No NetworkAttachmentDefinitions in {ns}; listing pod-network only");
             }
         }
 

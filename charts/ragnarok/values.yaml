@@ -38,6 +38,8 @@ backend:
     JWT_EXPIRY: "3600"
     # TLS is terminated at the Ingress controller; disable backend TLS
     TLS_ENABLED: "false"
+    # VM namespace (create with k8s/base/namespace.yaml — privileged PSS for KubeVirt)
+    DEFAULT_NAMESPACE: "ragnarok-vms"
 
   ## Database configuration
   ## IMPORTANT: Override in your deployment values, never commit real credentials.

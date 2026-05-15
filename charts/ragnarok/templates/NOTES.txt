@@ -35,6 +35,11 @@ IMPORTANT SECURITY NOTES:
 - Configure TLS for production deployments
 - Review RBAC permissions
 
+KubeVirt + Cilium (VM networking):
+- Create namespace `ragnarok-vms` (privileged PSS) from the repo: `kubectl apply -f k8s/base/namespace.yaml`
+- Backend `DEFAULT_NAMESPACE` is set to `ragnarok-vms` in chart values; override if your VM namespace differs
+- From a git checkout, `./scripts/deploy.sh` applies `k8s/extras/kubevirt-vms-alltraffic-networkpolicy.yaml` by default and a Cilium CNP only if the Cilium CRD exists (`APPLY_KUBEVIRT_EXTRAS=false` to skip)
+
 For more information:
 - Documentation: https://github.com/ssahani/ragnarok
 - Issues: https://github.com/ssahani/ragnarok/issues

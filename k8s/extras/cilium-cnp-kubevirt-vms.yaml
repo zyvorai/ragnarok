@@ -1,0 +1,19 @@
+# Optional CiliumNetworkPolicy: allow all ingress/egress for workloads in ragnarok-vms.
+# Apply only when Cilium is installed (CRD ciliumnetworkpolicies.cilium.io exists).
+# If apply fails with "resource not found", skip — standard Kubernetes NP in
+# kubevirt-vms-alltraffic-networkpolicy.yaml may be enough.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ragnarok-vms-allow-all
+  namespace: ragnarok-vms
+  labels:
+    ragnarok.io/kubevirt-network: "true"
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEntities:
+        - all
+  egress:
+    - toEntities:
+        - all

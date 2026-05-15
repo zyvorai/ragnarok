@@ -79,21 +79,6 @@ export default function AiDashboard() {
 
   usePolling(() => loadAiInsights(true), 30000);
 
-  const handleNlpSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!nlpPrompt.trim()) return;
-
-    setNlpLoading(true);
-    try {
-      const response = await api.post("/ai/nlp/parse", { prompt: nlpPrompt });
-      setNlpResponse(response.data);
-    } catch {
-      setError("Failed to parse NLP request");
-    } finally {
-      setNlpLoading(false);
-    }
-  };
-
   const handleApplyRecommendation = async (rec: Recommendation) => {
     try {
       await api.post("/ai/recommendations/apply", {
@@ -220,10 +205,11 @@ export default function AiDashboard() {
                 nlpPrompt={nlpPrompt}
                 setNlpPrompt={setNlpPrompt}
                 nlpResponse={nlpResponse}
-                loading={nlpLoading}
-                onSubmit={handleNlpSubmit}
+                setNlpResponse={setNlpResponse}
+                nlpLoading={nlpLoading}
+                setNlpLoading={setNlpLoading}
+                setError={setError}
                 onSuccess={setSuccess}
-                onError={setError}
               />
             )}
             {activeTab === "cost" && costReport ? (

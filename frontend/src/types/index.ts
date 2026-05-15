@@ -59,6 +59,10 @@ export interface CreateVmRequest {
   datavolume_name?: string;
   source_url?: string;
   ssh_keys?: string[];
+  /** Per-VM root password (overrides server env default when set). */
+  initial_root_password?: string;
+  /** When true (default), userdata is stored in a Secret (`userdata` key). */
+  cloud_init_use_secret?: boolean;
   /** When set, the API loads the template and applies CPU, memory, disk, image, network, keys, labels, then creates the VM. */
   template_id?: string;
   /** Merged with template labels; request keys win on collision. */
@@ -142,12 +146,7 @@ export interface Recommendation {
 
 export interface NlpResponse {
   understood_intent: string;
-  parsed_request: {
-    name?: string;
-    cpu?: number;
-    memory?: string;
-    image?: string;
-  };
+  parsed_request: CreateVmRequest;
   confidence: number;
   warnings: string[];
   suggested_command: string;

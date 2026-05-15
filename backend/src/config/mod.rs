@@ -1,6 +1,8 @@
 use anyhow::Result;
 use std::env;
 
+use crate::models::vm::validate_vm_root_password;
+
 #[derive(Clone)]
 pub struct Config {
     pub environment: String,
@@ -70,25 +72,8 @@ impl std::fmt::Debug for Config {
     }
 }
 
-fn validate_vm_initial_password(s: &str) -> anyhow::Result<()> {
-    if s.is_empty() {
-        return Ok(());
-    }
-    if s.len() > 128 {
-        anyhow::bail!(
-            "RAGNAROK_VM_INITIAL_PASSWORD must be at most 128 characters, got {}",
-            s.len()
-        );
-    }
-    if s.contains('\n') || s.contains('\r') {
-        anyhow::bail!("RAGNAROK_VM_INITIAL_PASSWORD must not contain newline characters");
-    }
-    if s.contains(':') {
-        anyhow::bail!(
-            "RAGNAROK_VM_INITIAL_PASSWORD must not contain ':' (reserved by chpasswd line format)"
-        );
-    }
-    Ok(())
+fn validate_vm_env_password(s: &str) -> anyhow::Result<()> {
+    validate_vm_root_password(s).map_err(|e| anyhow::anyhow!("RAGNAROK_VM_INITIAL_PASSWORD: {}", e))
 }
 
 impl Config {
@@ -173,12 +158,12 @@ impl Config {
                 if t.is_empty() {
                     None
                 } else {
-                    validate_vm_initial_password(t)?;
+                    validate_vm_env_password(t)?;
                     Some(t.to_string())
                 }
             }
             Err(_) => {
-                validate_vm_initial_password("changeme")?;
+                validate_vm_env_password("changeme")?;
                 Some("changeme".to_string())
             }
         };
