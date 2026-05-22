@@ -172,7 +172,11 @@ Ragnarok — 5-minute install
 6. ./test-package.sh
 
 More: README.txt
+
+Packaged by Zyvor — https://zyvor.dev · © @zyvor 2026
 QEOF
+
+cp "\${BUILD_DIR}/scripts/zyvor-branding/ZYVOR_INSTALL.txt" "\${STAGE}/ZYVOR_INSTALL.txt" 2>/dev/null || true
 
 cat > "\${STAGE}/README.txt" <<README_EOF
 Ragnarok ${VERSION} — Linux amd64 client bundle

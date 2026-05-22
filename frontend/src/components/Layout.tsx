@@ -37,6 +37,7 @@ import { useVmStore } from "@/stores/vm";
 import { useThemeStore } from "@/stores/theme";
 import { useToastStore } from "@/stores/toast";
 import { useSSE } from "@/hooks/useSSE";
+import { ZyvorFooter } from "./ZyvorBrand";
 import IncidentBanner from "@/components/IncidentBanner";
 import type { VmStatus, SseEvent } from "@/types";
 
@@ -340,6 +341,7 @@ export default function Layout() {
       <main className="flex-1 overflow-auto px-6 py-6 animate-fade-in">
         <Outlet />
       </main>
+      <ZyvorFooter product="Ragnarok" />
     </div>
   );
 }

@@ -7,6 +7,8 @@ cd "$ROOT"
 [[ -f "${ROOT}/.package-lib/package-ui.sh" ]] && source "${ROOT}/.package-lib/package-ui.sh"
 
 _PKG_SESSION_START=${SECONDS}
+pkg_install_welcome "ragnarok"
+
 pkg_banner "Ragnarok client install" "K8s platform API · client bundle"
 pkg_step_init 4
 
@@ -43,6 +45,7 @@ pkg_step_done
 
 pkg_summary "Install complete"
 pkg_next_steps \
+  "https://zyvor.dev · © @zyvor 2026" \
   "set -a && source ragnarok.env && set +a && ./ragnarok" \
   "Health: curl http://127.0.0.1:5010/health" \
   "./test-package.sh" \
