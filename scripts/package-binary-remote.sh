@@ -177,8 +177,8 @@ Ragnarok — 5-minute install
 ============================
 
 1. tar xzf ragnarok-*-linux-amd64.tar.gz && cd ragnarok-*-linux-amd64
-2. ./install.sh
-3. nano ragnarok.env
+2. ./install.sh   (auto-detects kubeconfig; or --kubeconfig /path/to/config)
+3. nano ragnarok.env   (DATABASE_URL, JWT_SECRET, etc.)
 4. set -a && source ragnarok.env && set +a && ./ragnarok
 5. Serve frontend/dist (nginx-frontend.conf.example) — UI on :8080, API on :5010
 6. ./test-package.sh
