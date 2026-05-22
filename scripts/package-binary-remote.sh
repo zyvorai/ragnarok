@@ -146,6 +146,9 @@ cp "\${LIB}/package-uninstall-lib.sh" "\${STAGE}/.package-lib/"
 cp "\${LIB}/package-uninstall.sh" "\${STAGE}/uninstall.sh"
 chmod +x "\${STAGE}/install.sh" "\${STAGE}/install-client-deps.sh" "\${STAGE}/test-package.sh" \
   "\${STAGE}/install-everything.sh" "\${STAGE}/uninstall.sh"
+chmod +x "\${LIB}/write-customer-help.sh"
+"\${LIB}/write-customer-help.sh" "\${STAGE}" "Ragnarok" k8s
+cp "\${LIB}/START_HERE.txt" "\${STAGE}/"
 cat > "\${STAGE}/.package-lib/product.meta" <<'META'
 PRODUCT_NAME=Ragnarok
 ACCESS_SCHEME=http
@@ -194,6 +197,8 @@ cat > "\${STAGE}/README.txt" <<README_EOF
 Ragnarok ${VERSION} — Linux amd64 client bundle
 ================================================
 
+START: cat START_HERE.txt  |  full help: cat HELP.txt
+
 WHAT IS IN THIS ARCHIVE
   ragnarok              API server (port 5010)
   frontend/dist/        React UI (serve via nginx — see nginx-frontend.conf.example)
@@ -215,7 +220,7 @@ TEST: ./test-package.sh && curl http://127.0.0.1:5010/health
 UNINSTALL: ./uninstall.sh --yes [--remove-dir]
 README_EOF
 
-for req in install.sh uninstall.sh README.txt QUICKSTART.txt install-client-deps.sh test-package.sh ragnarok frontend/dist/index.html; do
+for req in HELP.txt START_HERE.txt install.sh uninstall.sh README.txt QUICKSTART.txt install-client-deps.sh test-package.sh ragnarok frontend/dist/index.html; do
   test -e "\${STAGE}/\${req}" || { echo "missing \${req}" >&2; exit 1; }
 done
 echo "Customer bundle OK"
