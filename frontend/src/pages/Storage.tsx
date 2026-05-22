@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Plus, RefreshCw } from "lucide-react";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
-import { getVolumes, createVolume } from "@/services/api";
+import { getVolumes, createVolume, getStorageClassRecommendations } from "@/services/api";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
 import type { Volume } from "@/types";
@@ -16,6 +16,9 @@ export default function Storage() {
     size: "10Gi",
     storage_class: "standard",
   });
+  const [classRecs, setClassRecs] = useState<
+    Array<{ name: string; recommendation: string; is_default: boolean }>
+  >([]);
 
   const fetchVolumes = useCallback(async () => {
     try {
@@ -31,6 +34,9 @@ export default function Storage() {
 
   useEffect(() => {
     fetchVolumes();
+    getStorageClassRecommendations()
+      .then(setClassRecs)
+      .catch(() => setClassRecs([]));
   }, [fetchVolumes]);
 
   usePolling(fetchVolumes, 15000);
@@ -76,6 +82,20 @@ export default function Storage() {
       </div>
 
       {error && <ErrorAlert message={error} />}
+
+      {classRecs.length > 0 && (
+        <div className="mb-6 p-4 bg-surface-100 border border-primary-700/20 rounded-lg">
+          <h3 className="text-sm font-semibold text-white mb-2">Storage class recommendations</h3>
+          <ul className="text-xs text-slate-400 space-y-1">
+            {classRecs.map((c) => (
+              <li key={c.name}>
+                <span className="font-mono text-primary-300">{c.name}</span>
+                {c.is_default ? " (default)" : ""} — {c.recommendation}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {showCreate && (
         <div className="bg-surface-100 rounded-lg p-6 border border-primary-700/20 mb-6">

@@ -21,11 +21,15 @@ spec:
         app.kubernetes.io/component: frontend
     spec:
       serviceAccountName: {{ include "ragnarok.serviceAccountName" . }}
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       securityContext:
         {{- toYaml .Values.security.podSecurityContext | nindent 8 }}
       containers:
       - name: frontend
-        image: "{{ .Values.frontend.image.repository }}:{{ .Values.frontend.image.tag | default .Chart.AppVersion }}"
+        image: {{ include "ragnarok.image" (dict "registry" .Values.global.imageRegistry "repository" .Values.frontend.image.repository "tag" (.Values.frontend.image.tag | default .Chart.AppVersion)) }}
         imagePullPolicy: {{ .Values.frontend.image.pullPolicy }}
         env:
         - name: BACKEND_HOST

@@ -1,8 +1,10 @@
 # Ragnarok Roadmap
 
-## Current packaging version: **0.2.0** (`backend/Cargo.toml`, Helm `appVersion`)
+## Current packaging version: **0.4.0** (`backend/Cargo.toml`, Helm `appVersion`)
 
 Roadmap headings (v0.3 / v0.4) describe **feature milestones** on `main` and may lead the SemVer on the chart/crate until the next release is cut.
+
+**Recent on `main` (enhancement pass):** Velero restore API/UI, Slack/webhook notification channels + test + incident dispatch, LDAP login, OIDC group→role, GitOps sync log, IPAM page, command palette VM actions, prod k8s overlay (GHCR, HA, Postgres env patch), ExternalSecret example, Playwright e2e scaffold, i18n nav labels.
 
 ### Completed
 - ✅ Project structure and architecture
@@ -105,12 +107,12 @@ Diagnosis, Topology, Changes, Developer
 ### v0.4.0 - Templates & Advanced Networking
 **Target: Q2 2026**
 
-- [ ] VM templates and presets library
-- [ ] Advanced network policy UI
-- [ ] Service mesh integration
-- [ ] Network observability dashboards
-- [ ] IP address management improvements
-- [ ] Multi-cluster management UI
+- [x] VM templates and presets library (Platform CRUD, save VM as template)
+- [x] Network policy summary on Platform (read-only cluster policies)
+- [x] Service mesh integration (Istio/Linkerd detection on Platform)
+- [x] Network observability dashboards (aggregates API + Platform mesh tab)
+- [x] IP address management (`/ipam` page + API)
+- [x] Multi-cluster management UI (cluster selector, registry, health)
 
 **Deliverables:**
 - Template-based VM provisioning
@@ -120,11 +122,11 @@ Diagnosis, Topology, Changes, Developer
 ### v0.5.0 - Advanced Storage & Backup
 **Target: Q2 2026**
 
-- [ ] Backup to S3/MinIO
-- [ ] Backup scheduling and retention policies
-- [ ] One-click restore
-- [ ] Advanced snapshot management
-- [ ] Storage class recommendations
+- [x] Backup to S3/MinIO (policy metadata + Velero hints)
+- [x] Backup scheduling and retention policies (snapshot schedules API)
+- [x] One-click restore (VM snapshot restore + Velero restore on Platform)
+- [x] Advanced snapshot management (VM snapshots panel, schedules)
+- [x] Storage class recommendations (`GET /storage/class-recommendations`)
 
 **Deliverables:**
 - Automated VM backups
@@ -134,12 +136,12 @@ Diagnosis, Topology, Changes, Developer
 ### v0.6.0 - Enhanced Monitoring & GitOps
 **Target: Q3 2026**
 
-- [ ] Advanced monitoring dashboards
-- [ ] Grafana embedding
-- [ ] ArgoCD/Flux integration
-- [ ] Git as source of truth for VM definitions
-- [ ] Automated reconciliation
-- [ ] Mobile-responsive UI improvements
+- [ ] Advanced monitoring dashboards (Grafana embed + sample dashboard JSON; built-in dashboards TBD)
+- [x] Grafana link in Settings (`RAGNAROK_GRAFANA_URL`)
+- [x] GitOps repository registry + sync log timeline
+- [x] Git as source of truth for VM definitions (clone + reconcile + drift)
+- [x] Automated reconciliation (background Velero schedule sync + GitOps reconcile)
+- [x] Mobile-responsive UI improvements (VM list cards, collapsible nav)
 
 **Deliverables:**
 - Customizable dashboards
@@ -154,10 +156,10 @@ Diagnosis, Topology, Changes, Developer
 ### v0.7.0 - Advanced Authentication
 **Target: Q3 2026**
 
-- [ ] OIDC/LDAP integration
-- [ ] User management UI
+- [x] OIDC/LDAP integration (OIDC callback, LDAP bind via env, OIDC group → role mapping)
+- [x] User management UI (`/users`)
 - [ ] Fine-grained permission management
-- [ ] SSO support
+- [x] SSO support (OIDC login path)
 
 **Deliverables:**
 - Enterprise authentication
@@ -166,10 +168,10 @@ Diagnosis, Topology, Changes, Developer
 ### v0.8.0 - Developer Experience
 **Target: Q3 2026**
 
-- [ ] CLI tool
+- [x] CLI tool (`rgn`)
 - [ ] VS Code extension
 - [ ] API client libraries (Go, Python, JS)
-- [ ] Terraform provider
+- [x] Terraform provider (in-repo; registry publish pending)
 - [ ] Ansible modules
 
 **Deliverables:**
@@ -179,13 +181,13 @@ Diagnosis, Topology, Changes, Developer
 ### v1.0.0 - Production Ready
 **Target: Q4 2026**
 
-- [ ] Multi-cluster support (full)
-- [ ] High availability setup
+- [x] Multi-cluster support (API + UI selector; not full federation)
+- [x] High availability setup (Helm/`k8s/overlays/prod` replicas + PDBs; GHCR push still required)
 - [ ] Performance optimization
 - [ ] Security hardening
 - [ ] Production documentation
 - [ ] Migration guides
-- [ ] Operator pattern
+- [x] Operator pattern (scaffold CRD + deployment; full controller TBD)
 
 **Deliverables:**
 - Production-ready release

@@ -6,9 +6,17 @@ use axum::{
 };
 
 use crate::error::AppError;
+use crate::middleware::cluster::ClusterContext;
+use crate::routes::{cluster_opt, parse_vm_id};
 use crate::services::auth_service::Claims;
 use crate::services::template_service::{CreateTemplateRequest, VmTemplate};
 use crate::AppState;
+
+#[derive(Debug, serde::Deserialize)]
+pub struct CreateTemplateFromVmRequest {
+    pub name: String,
+    pub description: Option<String>,
+}
 
 /// List all VM templates
 pub async fn list_templates(
@@ -34,6 +42,38 @@ pub async fn create_template(
     Json(payload): Json<CreateTemplateRequest>,
 ) -> Result<(StatusCode, Json<VmTemplate>), AppError> {
     let template = state.template_service.create(payload, &claims.username).await?;
+    Ok((StatusCode::CREATED, Json(template)))
+}
+
+/// Create a template from an existing VM's current spec.
+pub async fn create_template_from_vm(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+    Extension(claims): Extension<Claims>,
+    Path(vm_id): Path<String>,
+    Json(payload): Json<CreateTemplateFromVmRequest>,
+) -> Result<(StatusCode, Json<VmTemplate>), AppError> {
+    let (namespace, name) = parse_vm_id(&vm_id, &state.config.default_namespace)?;
+    let vm = state
+        .vm_service
+        .get_vm(cluster_opt(&cluster), &namespace, &name)
+        .await?;
+
+    let req = CreateTemplateRequest {
+        name: payload.name,
+        description: payload.description,
+        cpu: vm.cpu,
+        memory: vm.memory,
+        disk: vm.disk,
+        image: vm.image,
+        source_type: Some("container_disk".to_string()),
+        network: None,
+        auto_start: Some(true),
+        ssh_keys: None,
+        labels: None,
+    };
+
+    let template = state.template_service.create(req, &claims.username).await?;
     Ok((StatusCode::CREATED, Json(template)))
 }
 

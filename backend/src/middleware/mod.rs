@@ -1,5 +1,6 @@
 pub mod audit;
 pub mod auth;
+pub mod cluster;
 pub mod prometheus;
 pub mod quota;
 pub mod rate_limit;

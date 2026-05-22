@@ -10,7 +10,7 @@ import {
   MessageSquare,
   Zap,
 } from "lucide-react";
-import api from "@/services/api";
+import api, { getAuthConfig } from "@/services/api";
 import { usePolling } from "@/hooks/usePolling";
 import { useVmStore } from "@/stores/vm";
 import ErrorAlert from "@/components/ui/ErrorAlert";
@@ -42,7 +42,14 @@ export default function AiDashboard() {
   const [nlpLoading, setNlpLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [openaiConfigured, setOpenaiConfigured] = useState<boolean | null>(null);
   const { fetchVms } = useVmStore();
+
+  useEffect(() => {
+    getAuthConfig()
+      .then((c) => setOpenaiConfigured(!!c.openai_configured))
+      .catch(() => setOpenaiConfigured(false));
+  }, []);
 
   const loadAiInsights = useCallback(async (isBackground = false) => {
     if (!isBackground) setInsightsLoading(true);
@@ -133,6 +140,13 @@ export default function AiDashboard() {
           >
             Dismiss
           </button>
+        </div>
+      )}
+
+      {openaiConfigured === false && (
+        <div className="mb-6 p-4 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-200/90 text-sm">
+          <strong>Heuristic mode.</strong> Set <code className="text-amber-100">OPENAI_API_KEY</code> on
+          the API server for GPT-powered natural language provisioning.
         </div>
       )}
 

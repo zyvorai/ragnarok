@@ -23,8 +23,27 @@ pub struct Config {
     pub oidc_redirect_uri: Option<String>,
     /// Full authorization URL template, or base path appended to issuer when unset.
     pub oidc_authorization_endpoint: Option<String>,
+    pub oidc_token_endpoint: Option<String>,
+    pub oidc_userinfo_endpoint: Option<String>,
+    pub oidc_client_secret: Option<String>,
     /// Optional Grafana root URL for dashboard embedding in the UI.
     pub grafana_url: Option<String>,
+    /// Velero installation namespace (default `velero`).
+    pub velero_namespace: String,
+    /// Optional OpenAI-compatible API for NLP provisioning (`OPENAI_API_KEY` + `OPENAI_BASE_URL`).
+    pub openai_api_key: Option<String>,
+    pub openai_base_url: Option<String>,
+    pub openai_model: Option<String>,
+    /// LDAP directory auth (`RAGNAROK_LDAP_URL`, `RAGNAROK_LDAP_BASE_DN`, `RAGNAROK_LDAP_USER_FILTER`).
+    pub ldap_enabled: bool,
+    pub ldap_url: Option<String>,
+    pub ldap_base_dn: Option<String>,
+    /// e.g. `(uid={username})` or `(&(uid={username})(objectClass=person))`
+    pub ldap_user_filter: String,
+    pub ldap_default_role: crate::models::Role,
+    /// Comma-separated OIDC group names mapped to Admin / Developer (checked against `groups` claim).
+    pub oidc_admin_groups: Vec<String>,
+    pub oidc_developer_groups: Vec<String>,
     // TLS
     pub tls_enabled: bool,
     pub tls_cert_path: Option<String>,
@@ -55,7 +74,11 @@ impl std::fmt::Debug for Config {
             .field("oidc_client_id", &self.oidc_client_id)
             .field("oidc_redirect_uri", &self.oidc_redirect_uri)
             .field("oidc_authorization_endpoint", &self.oidc_authorization_endpoint)
+            .field("oidc_token_endpoint", &self.oidc_token_endpoint)
+            .field("oidc_client_secret", &self.oidc_client_secret.as_ref().map(|_| "[REDACTED]"))
             .field("grafana_url", &self.grafana_url)
+            .field("velero_namespace", &self.velero_namespace)
+            .field("openai_api_key", &self.openai_api_key.as_ref().map(|_| "[REDACTED]"))
             .field("tls_enabled", &self.tls_enabled)
             .field("tls_cert_path", &self.tls_cert_path)
             .field("tls_key_path", &self.tls_key_path)
@@ -150,7 +173,46 @@ impl Config {
         let oidc_client_id = env::var("OIDC_CLIENT_ID").ok();
         let oidc_redirect_uri = env::var("OIDC_REDIRECT_URI").ok();
         let oidc_authorization_endpoint = env::var("OIDC_AUTHORIZATION_ENDPOINT").ok();
+        let oidc_token_endpoint = env::var("OIDC_TOKEN_ENDPOINT").ok();
+        let oidc_userinfo_endpoint = env::var("OIDC_USERINFO_ENDPOINT").ok();
+        let oidc_client_secret = env::var("OIDC_CLIENT_SECRET").ok();
         let grafana_url = env::var("GRAFANA_URL").ok();
+        let velero_namespace =
+            env::var("VELERO_NAMESPACE").unwrap_or_else(|_| "velero".to_string());
+        let openai_api_key = env::var("OPENAI_API_KEY").ok();
+        let openai_base_url = env::var("OPENAI_BASE_URL")
+            .ok()
+            .or_else(|| Some("https://api.openai.com/v1".to_string()));
+        let openai_model = env::var("OPENAI_MODEL")
+            .ok()
+            .or_else(|| Some("gpt-4o-mini".to_string()));
+        let ldap_enabled = env::var("RAGNAROK_LDAP_ENABLED")
+            .map(|v| v == "true" || v == "1")
+            .unwrap_or(false);
+        let ldap_url = env::var("RAGNAROK_LDAP_URL").ok();
+        let ldap_base_dn = env::var("RAGNAROK_LDAP_BASE_DN").ok();
+        let ldap_user_filter = env::var("RAGNAROK_LDAP_USER_FILTER")
+            .unwrap_or_else(|_| "(uid={username})".to_string());
+        let ldap_role_str = env::var("RAGNAROK_LDAP_DEFAULT_ROLE").unwrap_or_else(|_| "viewer".to_string());
+        let ldap_default_role = if ldap_role_str.eq_ignore_ascii_case("admin") {
+            crate::models::Role::Admin
+        } else if ldap_role_str.eq_ignore_ascii_case("developer") {
+            crate::models::Role::Developer
+        } else {
+            crate::models::Role::Viewer
+        };
+        let oidc_admin_groups: Vec<String> = env::var("RAGNAROK_OIDC_ADMIN_GROUPS")
+            .unwrap_or_default()
+            .split(',')
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect();
+        let oidc_developer_groups: Vec<String> = env::var("RAGNAROK_OIDC_DEVELOPER_GROUPS")
+            .unwrap_or_default()
+            .split(',')
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect();
 
         let vm_initial_password = match env::var("RAGNAROK_VM_INITIAL_PASSWORD") {
             Ok(s) => {
@@ -185,7 +247,21 @@ impl Config {
             oidc_client_id,
             oidc_redirect_uri,
             oidc_authorization_endpoint,
+            oidc_token_endpoint,
+            oidc_userinfo_endpoint,
+            oidc_client_secret,
             grafana_url,
+            velero_namespace,
+            openai_api_key,
+            openai_base_url,
+            openai_model,
+            ldap_enabled,
+            ldap_url,
+            ldap_base_dn,
+            ldap_user_filter,
+            ldap_default_role,
+            oidc_admin_groups,
+            oidc_developer_groups,
             tls_enabled,
             tls_cert_path,
             tls_key_path,

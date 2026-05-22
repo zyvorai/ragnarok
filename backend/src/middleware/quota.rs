@@ -39,7 +39,7 @@ pub async fn check_quota(
         if let Some(max_vms) = quota.max_vms {
             let current_vms = state
                 .vm_service
-                .list_vms(Some(namespace))
+                .list_vms(None, Some(namespace))
                 .await
                 .map(|vms| vms.len() as i64)
                 .unwrap_or(0);

@@ -4,12 +4,26 @@
     "vms": "Virtual Machines",
     "ai": "AI Intelligence",
     "networks": "Networks",
+    "ipam": "IPAM",
     "storage": "Storage",
     "metrics": "Metrics",
     "security": "Security",
     "incidents": "Incidents",
     "plugins": "Extensions",
-    "templates": "Templates"
+    "templates": "Templates",
+    "clusters": "Clusters",
+    "backups": "Backups",
+    "dr": "DR Wizard",
+    "netpol": "Net policies",
+    "gitops": "GitOps",
+    "activity": "Activity",
+    "settings": "Settings",
+    "users": "Users"
+  },
+  "settings": {
+    "preferences": "Preferences",
+    "language": "Language",
+    "languageHint": "More locales can be added under frontend/src/locales/"
   },
   "auth": {
     "login": "Sign In",

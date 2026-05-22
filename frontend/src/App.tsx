@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Login from "./pages/Login";
@@ -22,6 +22,11 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const ActivityTimeline = lazy(() => import("./pages/ActivityTimeline"));
 const APIPlayground = lazy(() => import("./pages/APIPlayground"));
 const Settings = lazy(() => import("./pages/Settings"));
+const Users = lazy(() => import("./pages/Users"));
+const Ipam = lazy(() => import("./pages/Ipam"));
+const DisasterRecovery = lazy(() => import("./pages/DisasterRecovery"));
+const NetworkPolicies = lazy(() => import("./pages/NetworkPolicies"));
+const OidcCallback = lazy(() => import("./pages/OidcCallback"));
 
 function PageLoader() {
   return <LoadingSpinner className="text-slate-400 justify-center py-12" />;
@@ -31,6 +36,14 @@ function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route
+        path="/auth/callback"
+        element={
+          <Suspense fallback={<PageLoader />}>
+            <OidcCallback />
+          </Suspense>
+        }
+      />
       <Route
         path="/"
         element={
@@ -72,10 +85,34 @@ function App() {
           }
         />
         <Route
+          path="ipam"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <Ipam />
+            </Suspense>
+          }
+        />
+        <Route
           path="networks"
           element={
             <Suspense fallback={<PageLoader />}>
               <Networks />
+            </Suspense>
+          }
+        />
+        <Route
+          path="network-policies"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <NetworkPolicies />
+            </Suspense>
+          }
+        />
+        <Route
+          path="disaster-recovery"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <DisasterRecovery />
             </Suspense>
           }
         />
@@ -103,8 +140,9 @@ function App() {
             </Suspense>
           }
         />
+        <Route path="platform" element={<Navigate to="/platform/templates" replace />} />
         <Route
-          path="platform"
+          path="platform/:section"
           element={
             <Suspense fallback={<PageLoader />}>
               <Platform />
@@ -156,6 +194,14 @@ function App() {
           element={
             <Suspense fallback={<PageLoader />}>
               <Settings />
+            </Suspense>
+          }
+        />
+        <Route
+          path="users"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <Users />
             </Suspense>
           }
         />

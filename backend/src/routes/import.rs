@@ -27,6 +27,10 @@ pub struct ImportVmRequest {
     pub cpu: Option<u32>,
     /// Memory (e.g., "4Gi")
     pub memory: Option<String>,
+    /// Forklift provider CR name override
+    pub forklift_provider: Option<String>,
+    /// vsphere, ovirt, openstack, etc.
+    pub forklift_provider_type: Option<String>,
 }
 
 /// Import a VM from an external source (URL disk image or Forklift)
@@ -104,9 +108,8 @@ pub async fn import_vm(
                 .body(body)
                 .map_err(|e| AppError::Internal(format!("Failed to build request: {}", e)))?;
 
-            state
-                .vm_service
-                .client()
+            let client = state.vm_service.kube_client(None).await?;
+            client
                 .request_text(request)
                 .await
                 .map_err(|e| {
@@ -137,7 +140,10 @@ pub async fn import_vm(
                 labels: None,
             };
 
-            let vm = state.vm_service.create_vm(vm_req, namespace).await?;
+            let vm = state
+                .vm_service
+                .create_vm(None, vm_req, namespace)
+                .await?;
 
             tracing::info!(
                 "Imported VM {} from URL {} (DataVolume: {})",
@@ -157,11 +163,36 @@ pub async fn import_vm(
             ))
         }
         "forklift" => {
-            // Forklift import requires the Forklift operator to be installed.
-            // This is a placeholder that documents the expected API shape.
-            Err(AppError::ValidationError(
-                "Forklift import requires the Forklift/MTV operator. Configure a Forklift Provider and Plan CRD manually.".to_string(),
-            ))
+            let provider_name = payload
+                .forklift_provider
+                .clone()
+                .unwrap_or_else(|| format!("{}-provider", payload.name));
+            let plan_name = format!("{}-plan", payload.name);
+            let example = serde_json::json!({
+                "status": "forklift_manifests",
+                "message": "Apply these CRs in the Forklift/MTV namespace, then run the plan.",
+                "provider": {
+                    "apiVersion": "forklift.konveyor.io/v1beta1",
+                    "kind": "Provider",
+                    "metadata": { "name": provider_name, "namespace": "konveyor-forklift" },
+                    "spec": {
+                        "type": payload.forklift_provider_type.clone().unwrap_or_else(|| "vsphere".to_string()),
+                        "url": payload.source_url.clone().unwrap_or_default(),
+                    }
+                },
+                "plan": {
+                    "apiVersion": "forklift.konveyor.io/v1beta1",
+                    "kind": "Plan",
+                    "metadata": { "name": plan_name, "namespace": "konveyor-forklift" },
+                    "spec": {
+                        "provider": { "source": { "name": provider_name }, "destination": { "name": "host" } },
+                        "targetNamespace": namespace,
+                        "map": { "network": [{ "source": {}, "destination": {} }] }
+                    }
+                },
+                "vm_target_name": payload.name,
+            });
+            Ok((StatusCode::ACCEPTED, Json(example)))
         }
         other => Err(AppError::ValidationError(format!(
             "Unknown import source_type '{}'. Must be 'url' or 'forklift'",

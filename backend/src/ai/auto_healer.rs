@@ -177,7 +177,7 @@ impl AutoHealer {
             return Ok(None);
         }
 
-        let success = match vm_service.restart_vm(namespace, vm_name).await {
+        let success = match vm_service.restart_vm(None, namespace, vm_name).await {
             Ok(_) => true,
             Err(e) => {
                 warn!("Failed to restart VM {vm_name}: {e}");
@@ -261,7 +261,7 @@ impl AutoHealer {
         let scale_ok = self
             .scale_vm_resource(vm_service, namespace, vm_name, None, Some(1.5))
             .await;
-        let restart_ok = match vm_service.restart_vm(namespace, vm_name).await {
+        let restart_ok = match vm_service.restart_vm(None, namespace, vm_name).await {
             Ok(_) => true,
             Err(e) => {
                 warn!("Failed to restart VM {vm_name}: {e}");
@@ -289,7 +289,13 @@ impl AutoHealer {
         cpu_multiplier: Option<f64>,
         memory_multiplier: Option<f64>,
     ) -> bool {
-        let client = vm_service.client().clone();
+        let client = match vm_service.kube_client(None).await {
+            Ok(c) => c,
+            Err(e) => {
+                warn!("Failed to get kube client for scaling: {e}");
+                return false;
+            }
+        };
 
         let mut vm = match virt::get_vm(client.clone(), namespace, vm_name).await {
             Ok(v) => v,

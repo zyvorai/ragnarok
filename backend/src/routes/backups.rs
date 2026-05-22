@@ -7,7 +7,9 @@ use axum::{
 use serde::{Deserialize, Serialize};
 
 use crate::error::AppError;
+use crate::middleware::cluster::ClusterContext;
 use crate::services::auth_service::Claims;
+use crate::services::velero_service::{VeleroBackupSummary, VeleroService};
 use crate::AppState;
 
 #[derive(Debug, Clone, Serialize)]
@@ -26,6 +28,19 @@ pub struct BackupPolicy {
     pub created_by: Option<String>,
     pub created_at: String,
     pub updated_at: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateBackupPolicyRequest {
+    pub description: Option<String>,
+    pub vm_selector: Option<String>,
+    pub namespace: Option<String>,
+    pub s3_endpoint: Option<String>,
+    pub s3_bucket: Option<String>,
+    pub s3_region: Option<String>,
+    pub schedule_cron: Option<String>,
+    pub retention_days: Option<i64>,
+    pub enabled: Option<bool>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -145,6 +160,75 @@ pub async fn create_backup_policy(
     ))
 }
 
+pub async fn update_backup_policy(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(payload): Json<UpdateBackupPolicyRequest>,
+) -> Result<Json<BackupPolicy>, AppError> {
+    let existing = sqlx::query_as::<_, BackupRow>(
+        "SELECT id, name, description, vm_selector, namespace, s3_endpoint, s3_bucket, s3_region, schedule_cron, retention_days, enabled, created_by, created_at, updated_at FROM backup_policies WHERE id = ?",
+    )
+    .bind(&id)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(|e| AppError::Internal(format!("Failed to load backup policy: {}", e)))?;
+
+    let Some(mut row) = existing else {
+        return Err(AppError::NotFound(format!("Backup policy '{}' not found", id)));
+    };
+
+    if let Some(v) = payload.description {
+        row.description = Some(v);
+    }
+    if let Some(v) = payload.vm_selector {
+        row.vm_selector = v;
+    }
+    if let Some(v) = payload.namespace {
+        crate::routes::validate_k8s_name(&v, "Namespace")?;
+        row.namespace = v;
+    }
+    if let Some(v) = payload.s3_endpoint {
+        row.s3_endpoint = v;
+    }
+    if let Some(v) = payload.s3_bucket {
+        row.s3_bucket = v;
+    }
+    if let Some(v) = payload.s3_region {
+        row.s3_region = Some(v);
+    }
+    if let Some(v) = payload.schedule_cron {
+        row.schedule_cron = v;
+    }
+    if let Some(v) = payload.retention_days {
+        row.retention_days = v.clamp(1, 3650);
+    }
+    if let Some(v) = payload.enabled {
+        row.enabled = if v { 1 } else { 0 };
+    }
+    let now = chrono::Utc::now().to_rfc3339();
+    row.updated_at = now.clone();
+
+    sqlx::query(
+        "UPDATE backup_policies SET description = ?, vm_selector = ?, namespace = ?, s3_endpoint = ?, s3_bucket = ?, s3_region = ?, schedule_cron = ?, retention_days = ?, enabled = ?, updated_at = ? WHERE id = ?",
+    )
+    .bind(&row.description)
+    .bind(&row.vm_selector)
+    .bind(&row.namespace)
+    .bind(&row.s3_endpoint)
+    .bind(&row.s3_bucket)
+    .bind(&row.s3_region)
+    .bind(&row.schedule_cron)
+    .bind(row.retention_days)
+    .bind(row.enabled)
+    .bind(&now)
+    .bind(&id)
+    .execute(&state.db)
+    .await
+    .map_err(|e| AppError::Internal(format!("Failed to update backup policy: {}", e)))?;
+
+    Ok(Json(row.into()))
+}
+
 pub async fn delete_backup_policy(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -200,6 +284,162 @@ pub async fn backup_policy_manifest_hint(
         velero_backup_example: example,
         notes: "This is a reference manifest. Wire Velero BackupStorageLocation to s3_endpoint/s3_bucket outside Ragnarok.",
     }))
+}
+
+/// List Velero Backup CRs in the configured Velero namespace.
+pub async fn list_velero_backups(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+) -> Result<Json<Vec<VeleroBackupSummary>>, AppError> {
+    let client = state
+        .cluster_manager
+        .get_client(cluster.0.as_deref())
+        .await?;
+    let list = VeleroService::list_backups(client, &state.config.velero_namespace).await?;
+    Ok(Json(list))
+}
+
+#[derive(Debug, Serialize)]
+pub struct TriggerBackupResponse {
+    pub backup_name: String,
+    pub policy_id: String,
+    pub velero_namespace: String,
+}
+
+/// Create a Velero Backup CR from a stored policy.
+pub async fn trigger_backup_policy(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+    Path(id): Path<String>,
+) -> Result<(StatusCode, Json<TriggerBackupResponse>), AppError> {
+    let row = sqlx::query_as::<_, BackupRow>(
+        "SELECT id, name, description, vm_selector, namespace, s3_endpoint, s3_bucket, s3_region, schedule_cron, retention_days, enabled, created_by, created_at, updated_at FROM backup_policies WHERE id = ?",
+    )
+    .bind(&id)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(|e| AppError::Internal(format!("Failed to load backup policy: {}", e)))?;
+
+    let p: BackupPolicy = match row {
+        Some(r) => r.into(),
+        None => return Err(AppError::NotFound(format!("Backup policy '{}' not found", id))),
+    };
+
+    let client = state
+        .cluster_manager
+        .get_client(cluster.0.as_deref())
+        .await?;
+    let backup_name = format!(
+        "ragnarok-{}-{}",
+        p.name.to_lowercase().replace(' ', "-"),
+        chrono::Utc::now().format("%Y%m%d%H%M%S")
+    );
+    let ns = vec![p.namespace.clone()];
+    let selector = if p.vm_selector.is_empty() {
+        None
+    } else {
+        Some(p.vm_selector.as_str())
+    };
+    VeleroService::create_backup(
+        client,
+        &state.config.velero_namespace,
+        &backup_name,
+        &ns,
+        selector,
+        p.retention_days * 24,
+    )
+    .await?;
+
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(TriggerBackupResponse {
+            backup_name,
+            policy_id: id,
+            velero_namespace: state.config.velero_namespace.clone(),
+        }),
+    ))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct VeleroRestoreRequest {
+    pub backup_name: String,
+    pub restore_name: Option<String>,
+    pub namespace: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct VeleroRestoreResponse {
+    pub restore_name: String,
+    pub backup_name: String,
+    pub velero_namespace: String,
+}
+
+/// Create a Velero Restore CR from an existing Backup.
+pub async fn restore_velero_backup(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+    Json(payload): Json<VeleroRestoreRequest>,
+) -> Result<(StatusCode, Json<VeleroRestoreResponse>), AppError> {
+    crate::routes::validate_k8s_name(&payload.backup_name, "Backup name")?;
+    let ns = payload
+        .namespace
+        .clone()
+        .unwrap_or_else(|| state.config.default_namespace.clone());
+    crate::routes::validate_k8s_name(&ns, "Namespace")?;
+
+    let restore_name = payload.restore_name.clone().unwrap_or_else(|| {
+        format!(
+            "restore-{}-{}",
+            payload.backup_name.replace('/', "-"),
+            chrono::Utc::now().format("%Y%m%d%H%M%S")
+        )
+    });
+    crate::routes::validate_k8s_name(&restore_name, "Restore name")?;
+
+    let client = state
+        .cluster_manager
+        .get_client(cluster.0.as_deref())
+        .await?;
+
+    VeleroService::create_restore(
+        client,
+        &state.config.velero_namespace,
+        &restore_name,
+        &payload.backup_name,
+        &[ns],
+    )
+    .await?;
+
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(VeleroRestoreResponse {
+            restore_name,
+            backup_name: payload.backup_name,
+            velero_namespace: state.config.velero_namespace.clone(),
+        }),
+    ))
+}
+
+/// Sync all enabled backup policies to Velero Schedule CRs (admin).
+pub async fn sync_velero_schedules(
+    State(state): State<AppState>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    crate::services::backup_policy_sync_service::sync_all(&state)
+        .await?;
+    Ok(Json(serde_json::json!({ "status": "synced" })))
+}
+
+/// List Velero Restore CRs.
+pub async fn list_velero_restores(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+) -> Result<Json<Vec<VeleroBackupSummary>>, AppError> {
+    let client = state
+        .cluster_manager
+        .get_client(cluster.0.as_deref())
+        .await?;
+    let list = VeleroService::list_restores(client, &state.config.velero_namespace).await?;
+    Ok(Json(list))
 }
 
 #[derive(sqlx::FromRow)]

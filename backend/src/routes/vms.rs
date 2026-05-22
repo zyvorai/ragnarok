@@ -2,6 +2,7 @@ use axum::{
     extract::{Path, Query, State},
     http::StatusCode,
     response::Json,
+    Extension,
 };
 use k8s_openapi::api::core::v1::Pod;
 use kube::api::ListParams;
@@ -13,7 +14,8 @@ use crate::kube::virt;
 use crate::models::{
     CloneVmRequest, CreateVmRequest, SnapshotRequest, VirtualMachine, VmActionRequest,
 };
-use crate::routes::{parse_vm_id, validate_k8s_name, PaginatedResponse, PaginationParams};
+use crate::middleware::cluster::ClusterContext;
+use crate::routes::{cluster_opt, parse_vm_id, validate_k8s_name, PaginatedResponse, PaginationParams};
 use crate::services::change_tracker::{ChangeHistory, ChangeTracker, DriftReport};
 use crate::services::guest_agent_service::{GuestAgentService, GuestInfo};
 use crate::services::network_debug_service::{NetworkDebugService, NetworkDiagnostics};
@@ -42,11 +44,12 @@ async fn apply_vm_template_if_requested(
 /// List all VMs with pagination
 pub async fn list_vms(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Query(pagination): Query<PaginationParams>,
 ) -> Result<Json<PaginatedResponse<VirtualMachine>>, AppError> {
     let vms = state
         .vm_service
-        .list_vms(Some(&state.config.default_namespace))
+        .list_vms(cluster_opt(&cluster), Some(&state.config.default_namespace))
         .await?;
 
     Ok(Json(PaginatedResponse::from_vec(vms, &pagination)))
@@ -55,10 +58,14 @@ pub async fn list_vms(
 /// Get a specific VM
 pub async fn get_vm(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
 ) -> Result<Json<VirtualMachine>, AppError> {
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    let vm = state.vm_service.get_vm(&namespace, &name).await?;
+    let vm = state
+        .vm_service
+        .get_vm(cluster_opt(&cluster), &namespace, &name)
+        .await?;
 
     Ok(Json(vm))
 }
@@ -66,6 +73,7 @@ pub async fn get_vm(
 /// Create a new VM
 pub async fn create_vm(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Json(payload): Json<CreateVmRequest>,
 ) -> Result<(StatusCode, Json<VirtualMachine>), AppError> {
     let payload = apply_vm_template_if_requested(&state, payload).await?;
@@ -74,7 +82,11 @@ pub async fn create_vm(
 
     let vm = state
         .vm_service
-        .create_vm(payload, &state.config.default_namespace)
+        .create_vm(
+            cluster_opt(&cluster),
+            payload,
+            &state.config.default_namespace,
+        )
         .await?;
 
     Ok((StatusCode::CREATED, Json(vm)))
@@ -83,12 +95,16 @@ pub async fn create_vm(
 /// Delete a VM
 pub async fn delete_vm(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
 ) -> Result<StatusCode, AppError> {
     tracing::info!("Deleting VM: {}", id);
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    state.vm_service.delete_vm(&namespace, &name).await?;
+    state
+        .vm_service
+        .delete_vm(cluster_opt(&cluster), &namespace, &name)
+        .await?;
 
     Ok(StatusCode::NO_CONTENT)
 }
@@ -96,12 +112,16 @@ pub async fn delete_vm(
 /// Start a VM
 pub async fn start_vm(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
 ) -> Result<(StatusCode, Json<Value>), AppError> {
     tracing::info!("Starting VM: {}", id);
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    state.vm_service.start_vm(&namespace, &name).await?;
+    state
+        .vm_service
+        .start_vm(cluster_opt(&cluster), &namespace, &name)
+        .await?;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -117,6 +137,7 @@ pub async fn start_vm(
 /// Stop a VM
 pub async fn stop_vm(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
     payload: Option<Json<VmActionRequest>>,
 ) -> Result<(StatusCode, Json<Value>), AppError> {
@@ -124,7 +145,10 @@ pub async fn stop_vm(
     tracing::info!("Stopping VM: {} (force: {})", id, force);
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    state.vm_service.stop_vm(&namespace, &name, force).await?;
+    state
+        .vm_service
+        .stop_vm(cluster_opt(&cluster), &namespace, &name, force)
+        .await?;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -140,12 +164,16 @@ pub async fn stop_vm(
 /// Restart a VM
 pub async fn restart_vm(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
 ) -> Result<(StatusCode, Json<Value>), AppError> {
     tracing::info!("Restarting VM: {}", id);
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    state.vm_service.restart_vm(&namespace, &name).await?;
+    state
+        .vm_service
+        .restart_vm(cluster_opt(&cluster), &namespace, &name)
+        .await?;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -161,12 +189,16 @@ pub async fn restart_vm(
 /// Pause a VM
 pub async fn pause_vm(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
 ) -> Result<(StatusCode, Json<Value>), AppError> {
     tracing::info!("Pausing VM: {}", id);
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    state.vm_service.pause_vm(&namespace, &name).await?;
+    state
+        .vm_service
+        .pause_vm(cluster_opt(&cluster), &namespace, &name)
+        .await?;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -182,12 +214,16 @@ pub async fn pause_vm(
 /// Resume a VM
 pub async fn resume_vm(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
 ) -> Result<(StatusCode, Json<Value>), AppError> {
     tracing::info!("Resuming VM: {}", id);
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    state.vm_service.resume_vm(&namespace, &name).await?;
+    state
+        .vm_service
+        .resume_vm(cluster_opt(&cluster), &namespace, &name)
+        .await?;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -203,6 +239,7 @@ pub async fn resume_vm(
 /// Create a snapshot of a VM
 pub async fn snapshot_vm(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
     Json(payload): Json<SnapshotRequest>,
 ) -> Result<(StatusCode, Json<Value>), AppError> {
@@ -217,7 +254,12 @@ pub async fn snapshot_vm(
 
     let snapshot_id = state
         .vm_service
-        .snapshot_vm(&namespace, &name, &payload.name)
+        .snapshot_vm(
+            cluster_opt(&cluster),
+            &namespace,
+            &name,
+            &payload.name,
+        )
         .await?;
 
     Ok((
@@ -234,6 +276,7 @@ pub async fn snapshot_vm(
 /// Clone a VM
 pub async fn clone_vm(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
     Json(payload): Json<CloneVmRequest>,
 ) -> Result<(StatusCode, Json<VirtualMachine>), AppError> {
@@ -244,7 +287,12 @@ pub async fn clone_vm(
 
     let cloned_vm = state
         .vm_service
-        .clone_vm(&namespace, &name, &payload.name)
+        .clone_vm(
+            cluster_opt(&cluster),
+            &namespace,
+            &name,
+            &payload.name,
+        )
         .await?;
 
     Ok((StatusCode::CREATED, Json(cloned_vm)))
@@ -253,28 +301,38 @@ pub async fn clone_vm(
 /// Get full state intelligence for a VM (with events, pod, node analysis)
 pub async fn get_vm_state(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
 ) -> Result<Json<StateIntelligence>, AppError> {
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let cluster_id = cluster_opt(&cluster);
     let events = state
         .event_service
-        .get_vm_events(&namespace, &name)
+        .get_vm_events(cluster_id, &namespace, &name)
         .await
         .unwrap_or_default();
-    let si = StateIntelligenceService::new().await?;
-    let analysis = si.analyze_full(&namespace, &name, &events).await?;
+    let si = StateIntelligenceService::new(state.cluster_manager.clone());
+    let analysis = si
+        .analyze_full(cluster_id, &namespace, &name, &events)
+        .await?;
     Ok(Json(analysis))
 }
 
 /// Get root cause analysis for a VM
 pub async fn get_vm_root_cause(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
 ) -> Result<Json<RootCauseAnalysis>, AppError> {
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    let rca = RootCauseService::new().await?;
+    let rca = RootCauseService::new(state.cluster_manager.clone());
     let analysis = rca
-        .analyze(&namespace, &name, &state.event_service)
+        .analyze(
+            cluster_opt(&cluster),
+            &namespace,
+            &name,
+            &state.event_service,
+        )
         .await?;
     Ok(Json(analysis))
 }
@@ -282,12 +340,13 @@ pub async fn get_vm_root_cause(
 /// Get topology graph for a single VM
 pub async fn get_vm_topology(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
 ) -> Result<Json<TopologyGraph>, AppError> {
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
     let graph = state
         .topology_service
-        .build_vm_topology(&namespace, &name)
+        .build_vm_topology(cluster_opt(&cluster), &namespace, &name)
         .await?;
     Ok(Json(graph))
 }
@@ -295,10 +354,14 @@ pub async fn get_vm_topology(
 /// Get cluster-wide topology graph for all VMs
 pub async fn get_cluster_topology(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
 ) -> Result<Json<TopologyGraph>, AppError> {
     let graph = state
         .topology_service
-        .build_cluster_topology(&state.config.default_namespace)
+        .build_cluster_topology(
+            cluster_opt(&cluster),
+            &state.config.default_namespace,
+        )
         .await?;
     Ok(Json(graph))
 }
@@ -306,28 +369,35 @@ pub async fn get_cluster_topology(
 /// Get change history for a VM
 pub async fn get_vm_changes(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
 ) -> Result<Json<ChangeHistory>, AppError> {
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    let tracker = ChangeTracker::new().await?;
-    let history = tracker.get_change_history(&namespace, &name).await?;
+    let tracker = ChangeTracker::new(state.cluster_manager.clone());
+    let history = tracker
+        .get_change_history(cluster_opt(&cluster), &namespace, &name)
+        .await?;
     Ok(Json(history))
 }
 
 /// Get drift report for a VM compared to its baseline
 pub async fn get_vm_drift(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
 ) -> Result<Json<DriftReport>, AppError> {
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    let tracker = ChangeTracker::new().await?;
-    let report = tracker.get_drift_report(&namespace, &name).await?;
+    let tracker = ChangeTracker::new(state.cluster_manager.clone());
+    let report = tracker
+        .get_drift_report(cluster_opt(&cluster), &namespace, &name)
+        .await?;
     Ok(Json(report))
 }
 
 /// Set the baseline spec snapshot for a VM
 pub async fn set_vm_baseline(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
     req: axum::extract::Request,
 ) -> Result<Json<serde_json::Value>, AppError> {
@@ -337,8 +407,10 @@ pub async fn set_vm_baseline(
         .map(|c| c.username.clone())
         .unwrap_or_else(|| "unknown".to_string());
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    let tracker = ChangeTracker::new().await?;
-    tracker.set_baseline(&namespace, &name, &username).await?;
+    let tracker = ChangeTracker::new(state.cluster_manager.clone());
+    tracker
+        .set_baseline(cluster_opt(&cluster), &namespace, &name, &username)
+        .await?;
     Ok(Json(serde_json::json!({"status": "baseline_set", "vm": name})))
 }
 
@@ -347,20 +419,26 @@ pub async fn set_vm_baseline(
 /// Get security scan report for a single VM
 pub async fn get_vm_security(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
 ) -> Result<Json<SecurityReport>, AppError> {
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    let svc = SecurityService::new().await?;
-    let report = svc.scan_vm(&namespace, &name).await?;
+    let svc = SecurityService::new(state.cluster_manager.clone());
+    let report = svc
+        .scan_vm(cluster_opt(&cluster), &namespace, &name)
+        .await?;
     Ok(Json(report))
 }
 
 /// Get cluster-wide security scan report
 pub async fn get_cluster_security(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
 ) -> Result<Json<ClusterSecurityReport>, AppError> {
-    let svc = SecurityService::new().await?;
-    let report = svc.scan_cluster(&state.config.default_namespace).await?;
+    let svc = SecurityService::new(state.cluster_manager.clone());
+    let report = svc
+        .scan_cluster(cluster_opt(&cluster), &state.config.default_namespace)
+        .await?;
     Ok(Json(report))
 }
 
@@ -369,10 +447,15 @@ pub async fn get_cluster_security(
 /// Get raw YAML representation of a VM
 pub async fn get_vm_yaml(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    let vm = virt::get_vm(state.vm_service.client().clone(), &namespace, &name).await?;
+    let client = state
+        .cluster_manager
+        .get_client(cluster_opt(&cluster))
+        .await?;
+    let vm = virt::get_vm(client, &namespace, &name).await?;
     let yaml_str = serde_yaml::to_string(&vm).map_err(|e| AppError::Internal(e.to_string()))?;
     Ok(Json(serde_json::json!({
         "yaml": yaml_str,
@@ -386,44 +469,63 @@ pub async fn get_vm_yaml(
 /// Get guest agent information for a VM
 pub async fn get_vm_guest_info(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
 ) -> Result<Json<GuestInfo>, AppError> {
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    let svc = GuestAgentService::new().await?;
-    let info = svc.get_guest_info(&namespace, &name).await?;
+    let svc = GuestAgentService::new(state.cluster_manager.clone());
+    let info = svc
+        .get_guest_info(cluster_opt(&cluster), &namespace, &name)
+        .await?;
     Ok(Json(info))
 }
 
 /// Get network diagnostics for a VM
 pub async fn get_vm_network_debug(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
 ) -> Result<Json<NetworkDiagnostics>, AppError> {
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    let svc = NetworkDebugService::new().await?;
-    let diag = svc.diagnose(&namespace, &name, &state.event_service).await?;
+    let svc = NetworkDebugService::new(state.cluster_manager.clone());
+    let diag = svc
+        .diagnose(
+            cluster_opt(&cluster),
+            &namespace,
+            &name,
+            &state.event_service,
+        )
+        .await?;
     Ok(Json(diag))
 }
 
 /// Get storage intelligence analysis for a VM
 pub async fn get_vm_storage_intelligence(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
 ) -> Result<Json<StorageIntelligence>, AppError> {
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    let svc = StorageIntelligenceService::new().await?;
-    let intel = svc.analyze(&namespace, &name).await?;
+    let svc = StorageIntelligenceService::new(state.cluster_manager.clone());
+    let intel = svc
+        .analyze(cluster_opt(&cluster), &namespace, &name)
+        .await?;
     Ok(Json(intel))
 }
 
 /// Get virt-launcher pod details for a VM
 pub async fn get_vm_pod(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
 
-    let pods: Api<Pod> = Api::namespaced(state.vm_service.client().clone(), &namespace);
+    let client = state
+        .cluster_manager
+        .get_client(cluster_opt(&cluster))
+        .await?;
+    let pods: Api<Pod> = Api::namespaced(client, &namespace);
     let lp = ListParams::default().labels(&format!("kubevirt.io/domain={}", name));
     let pod_list = pods.list(&lp).await?;
 
@@ -483,24 +585,69 @@ pub async fn get_vm_pod(
 /// Get Kubernetes events for a specific VM
 pub async fn get_vm_events(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
 ) -> Result<Json<Vec<K8sEvent>>, AppError> {
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    let events = state.event_service.get_vm_events(&namespace, &name).await?;
+    let events = state
+        .event_service
+        .get_vm_events(cluster_opt(&cluster), &namespace, &name)
+        .await?;
     Ok(Json(events))
+}
+
+/// List snapshots for a VM (newest first)
+pub async fn list_vm_snapshots(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+    Path(id): Path<String>,
+) -> Result<Json<Vec<Value>>, AppError> {
+    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let snaps = state
+        .vm_service
+        .list_snapshots(cluster_opt(&cluster), &namespace, &name)
+        .await?;
+
+    let items: Vec<Value> = snaps
+        .into_iter()
+        .filter_map(|s| {
+            let snap_name = s.metadata.name?;
+            let ready = s.status.as_ref().and_then(|st| st.ready_to_use);
+            let phase = Some(if ready == Some(true) { "ready" } else { "pending" }.to_string());
+            let created_at = s
+                .metadata
+                .creation_timestamp
+                .map(|t| t.0.to_rfc3339());
+            Some(json!({
+                "name": snap_name,
+                "namespace": namespace,
+                "vm_name": name,
+                "phase": phase,
+                "ready_to_use": ready,
+                "created_at": created_at,
+            }))
+        })
+        .collect();
+
+    Ok(Json(items))
 }
 
 /// Restore a VM from a snapshot
 pub async fn restore_vm(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
     Json(payload): Json<RestoreRequest>,
 ) -> Result<(StatusCode, Json<serde_json::Value>), AppError> {
     crate::routes::validate_k8s_name(&payload.snapshot_name, "Snapshot name")?;
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
 
+    let client = state
+        .cluster_manager
+        .get_client(cluster_opt(&cluster))
+        .await?;
     let restore = crate::kube::virt::create_restore(
-        state.vm_service.client().clone(),
+        client,
         &namespace,
         &name,
         &payload.snapshot_name,

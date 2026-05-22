@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Server, RefreshCw, Activity, ArrowRight, Cpu, MemoryStick, Zap, HardDrive, Plus } from "lucide-react";
 import EstimatedWarning from "@/components/ui/EstimatedWarning";
+import OnboardingBanner from "@/components/OnboardingBanner";
 import { getClusterMetrics, getCapacityForecast } from "@/services/api";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
@@ -127,6 +128,8 @@ export default function Dashboard() {
           <RefreshCw className="h-4 w-4" />
         </button>
       </div>
+
+      <OnboardingBanner />
 
       {error && <ErrorAlert message={error} />}
       {metrics?.is_estimated && <EstimatedWarning />}

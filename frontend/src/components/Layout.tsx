@@ -1,4 +1,5 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Server,
@@ -20,8 +21,17 @@ import {
   X,
   Menu,
   Boxes,
+  Settings as SettingsIcon,
+  Activity,
+  Camera,
+  GitBranch,
+  Cloud,
 } from "lucide-react";
+import CommandPalette from "@/components/CommandPalette";
 import { useAuthStore } from "@/stores/auth";
+import { useClusterStore } from "@/stores/cluster";
+import { getClusters } from "@/services/api";
+import type { ClusterInfo } from "@/types";
 import { useVmStore } from "@/stores/vm";
 import { useThemeStore } from "@/stores/theme";
 import { useToastStore } from "@/stores/toast";
@@ -33,39 +43,47 @@ const navGroups = [
   {
     label: "Overview",
     items: [
-      { name: "Dashboard", href: "/", icon: LayoutDashboard },
-      { name: "Metrics", href: "/metrics", icon: BarChart3 },
-      { name: "Incidents", href: "/incidents", icon: AlertTriangle },
+      { name: "Dashboard", href: "/", icon: LayoutDashboard, i18nKey: "nav.dashboard" },
+      { name: "Metrics", href: "/metrics", icon: BarChart3, i18nKey: "nav.metrics" },
+      { name: "Incidents", href: "/incidents", icon: AlertTriangle, i18nKey: "nav.incidents" },
     ],
   },
   {
     label: "Infrastructure",
     items: [
-      { name: "Virtual Machines", href: "/vms", icon: Server },
-      { name: "Platform", href: "/platform", icon: Boxes },
-      { name: "Networks", href: "/networks", icon: Network },
-      { name: "Storage", href: "/storage", icon: HardDrive },
+      { name: "Virtual Machines", href: "/vms", icon: Server, i18nKey: "nav.vms" },
+      { name: "Templates", href: "/platform/templates", icon: Boxes, i18nKey: "nav.templates" },
+      { name: "Clusters", href: "/platform/clusters", icon: Cloud, i18nKey: "nav.clusters" },
+      { name: "Backups", href: "/platform/backups", icon: Camera, i18nKey: "nav.backups" },
+      { name: "DR Wizard", href: "/disaster-recovery", icon: Camera, i18nKey: "nav.dr" },
+      { name: "GitOps", href: "/platform/gitops", icon: GitBranch, i18nKey: "nav.gitops" },
+      { name: "Networks", href: "/networks", icon: Network, i18nKey: "nav.networks" },
+      { name: "Net policies", href: "/network-policies", icon: ShieldCheck, i18nKey: "nav.netpol" },
+      { name: "IPAM", href: "/ipam", icon: Network, i18nKey: "nav.ipam" },
+      { name: "Storage", href: "/storage", icon: HardDrive, i18nKey: "nav.storage" },
     ],
   },
   {
     label: "Intelligence",
     items: [
-      { name: "AI Dashboard", href: "/ai", icon: Brain },
-      { name: "Security", href: "/security", icon: ShieldCheck },
-      { name: "Extensions", href: "/plugins", icon: Puzzle },
+      { name: "AI Dashboard", href: "/ai", icon: Brain, i18nKey: "nav.ai" },
+      { name: "Security", href: "/security", icon: ShieldCheck, i18nKey: "nav.security" },
+      { name: "Extensions", href: "/plugins", icon: Puzzle, i18nKey: "nav.plugins" },
     ],
   },
   {
     label: "Tools",
     items: [
-      { name: "Activity", href: "/activity", icon: BarChart3 },
+      { name: "Activity", href: "/activity", icon: Activity, i18nKey: "nav.activity" },
       { name: "API Playground", href: "/api-playground", icon: Shield },
-      { name: "Settings", href: "/settings", icon: Puzzle },
+      { name: "Settings", href: "/settings", icon: SettingsIcon, i18nKey: "nav.settings" },
+      { name: "Users", href: "/users", icon: User, i18nKey: "nav.users" },
     ],
   },
 ] as const;
 
 export default function Layout() {
+  const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
@@ -75,6 +93,15 @@ export default function Layout() {
   const addToast = useToastStore((s) => s.addToast);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [clusters, setClusters] = useState<ClusterInfo[]>([]);
+  const selectedClusterId = useClusterStore((s) => s.selectedClusterId);
+  const setSelectedClusterId = useClusterStore((s) => s.setSelectedClusterId);
+
+  useEffect(() => {
+    getClusters()
+      .then(setClusters)
+      .catch(() => setClusters([]));
+  }, []);
 
   const handleSseEvent = useCallback(
     (event: SseEvent) => {
@@ -95,6 +122,7 @@ export default function Layout() {
 
   const isActive = (href: string) => {
     if (href === "/") return location.pathname === "/";
+    if (href.startsWith("/platform/")) return location.pathname === href;
     return location.pathname.startsWith(href);
   };
 
@@ -159,7 +187,7 @@ export default function Layout() {
                           }`}
                         >
                           <Icon className="h-4 w-4" />
-                          <span>{item.name}</span>
+                          <span>{"i18nKey" in item && item.i18nKey ? t(item.i18nKey) : item.name}</span>
                         </Link>
                       );
                     })}
@@ -171,6 +199,22 @@ export default function Layout() {
 
           {/* Right side controls */}
           <div className="flex items-center gap-3 ml-auto">
+            <CommandPalette />
+            {clusters.length > 0 && (
+              <select
+                value={selectedClusterId ?? ""}
+                onChange={(e) => setSelectedClusterId(e.target.value || null)}
+                className="hidden sm:block text-xs bg-surface-200 border border-primary-700/20 rounded-md px-2 py-1.5 text-slate-200 max-w-[140px]"
+                title="Target cluster"
+              >
+                <option value="">Default cluster</option>
+                {clusters.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
             <Link
               to="/vms/create"
               className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-primary-500 to-primary-600 text-white text-sm rounded-md hover:from-primary-400 hover:to-primary-500 transition-all shadow-md shadow-primary-500/20 font-medium"
@@ -249,7 +293,7 @@ export default function Layout() {
                         }`}
                       >
                         <Icon className="w-4 h-4" />
-                        <span>{item.name}</span>
+                        <span>{"i18nKey" in item && item.i18nKey ? t(item.i18nKey) : item.name}</span>
                       </Link>
                     );
                   })}

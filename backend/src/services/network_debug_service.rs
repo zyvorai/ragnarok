@@ -1,6 +1,9 @@
+use std::sync::Arc;
+
 use crate::error::Result;
-use crate::kube::create_client;
 use crate::kube::virt;
+use crate::services::cluster_kube::ClusterKube;
+use crate::services::cluster_manager::ClusterManager;
 use crate::services::event_service::{EventService, K8sEvent};
 use k8s_openapi::api::core::v1::Pod;
 use kube::api::ListParams;
@@ -51,28 +54,26 @@ pub struct ConnectivityTestResult {
 }
 
 pub struct NetworkDebugService {
-    client: Client,
+    kube: ClusterKube,
 }
 
 impl NetworkDebugService {
-    pub async fn new() -> Result<Self> {
-        let client = create_client().await?;
-        Ok(Self { client })
+    pub fn new(clusters: Arc<ClusterManager>) -> Self {
+        Self {
+            kube: ClusterKube::new(clusters),
+        }
     }
 
     /// Perform full network diagnostics for a VM.
-    ///
-    /// Inspects the VM spec for network/interface configuration, the VMI for
-    /// runtime interface info, and the virt-launcher pod for DNS configuration.
-    /// Also fetches network-related events and analyses for common issues.
     pub async fn diagnose(
         &self,
+        cluster_id: Option<&str>,
         namespace: &str,
         vm_name: &str,
         event_service: &EventService,
     ) -> Result<NetworkDiagnostics> {
-        // 1. Get VM spec to extract network/interface configuration
-        let vm = virt::get_vm(self.client.clone(), namespace, vm_name).await?;
+        let client = self.kube.client(cluster_id).await?;
+        let vm = virt::get_vm(client.clone(), namespace, vm_name).await?;
 
         let spec_networks = vm
             .spec
@@ -94,7 +95,7 @@ impl NetworkDebugService {
             .unwrap_or_default();
 
         // 2. Get VMI to extract runtime interface info
-        let vmi = virt::get_vmi(self.client.clone(), namespace, vm_name).await?;
+        let vmi = virt::get_vmi(client.clone(), namespace, vm_name).await?;
 
         let vmi_interfaces = vmi
             .as_ref()
@@ -154,11 +155,10 @@ impl NetworkDebugService {
         }
 
         // 4. Get virt-launcher pod for DNS config
-        let dns_status = self.get_dns_status(namespace, vm_name).await;
+        let dns_status = self.get_dns_status(&client, namespace, vm_name).await;
 
-        // 5. Fetch network-related events
         let network_events = event_service
-            .get_vm_events(namespace, vm_name)
+            .get_vm_events(cluster_id, namespace, vm_name)
             .await
             .unwrap_or_default()
             .into_iter()
@@ -272,10 +272,12 @@ impl NetworkDebugService {
     /// a Kubernetes service or an IP, and return an estimated result.
     pub async fn test_connectivity(
         &self,
+        cluster_id: Option<&str>,
         namespace: &str,
         _vm_name: &str,
         target: &str,
     ) -> Result<ConnectivityTestResult> {
+        let client = self.kube.client(cluster_id).await?;
         // If target looks like a K8s service name (no dots or has .svc suffix)
         if !target.contains('.') || target.contains(".svc") {
             let svc_name = target.split('.').next().unwrap_or(target);
@@ -297,7 +299,7 @@ impl NetworkDebugService {
                 }
             };
 
-            match self.client.request::<serde_json::Value>(request).await {
+            match client.request::<serde_json::Value>(request).await {
                 Ok(_) => {
                     return Ok(ConnectivityTestResult {
                         target: target.to_string(),
@@ -338,8 +340,13 @@ impl NetworkDebugService {
     }
 
     /// Extract DNS configuration from the virt-launcher pod.
-    async fn get_dns_status(&self, namespace: &str, vm_name: &str) -> Option<DnsStatus> {
-        let pod_api: Api<Pod> = Api::namespaced(self.client.clone(), namespace);
+    async fn get_dns_status(
+        &self,
+        client: &Client,
+        namespace: &str,
+        vm_name: &str,
+    ) -> Option<DnsStatus> {
+        let pod_api: Api<Pod> = Api::namespaced(client.clone(), namespace);
         if crate::routes::validate_selector_value(vm_name, "VM name").is_err() {
             return None;
         }

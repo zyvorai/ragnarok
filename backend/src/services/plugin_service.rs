@@ -1,7 +1,7 @@
 use crate::error::AppError;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use sqlx::SqlitePool;
+use crate::db::DbPool;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Plugin {
@@ -107,11 +107,11 @@ pub struct PluginListResponse {
 }
 
 pub struct PluginService {
-    db: SqlitePool,
+    db: DbPool,
 }
 
 impl PluginService {
-    pub fn new(db: SqlitePool) -> Self {
+    pub fn new(db: DbPool) -> Self {
         Self { db }
     }
 

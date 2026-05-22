@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use sqlx::SqlitePool;
+use crate::db::DbPool;
 use tokio::sync::broadcast;
 
 /// Maximum number of audit entries to keep in the database.
@@ -23,12 +23,12 @@ pub struct AuditEntry {
 
 #[derive(Clone)]
 pub struct AuditService {
-    db: SqlitePool,
+    db: DbPool,
     event_tx: Option<broadcast::Sender<crate::SseEvent>>,
 }
 
 impl AuditService {
-    pub fn new(db: SqlitePool) -> Self {
+    pub fn new(db: DbPool) -> Self {
         Self { db, event_tx: None }
     }
 

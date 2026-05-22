@@ -1,19 +1,19 @@
 /// Integration tests for database-backed services using in-memory SQLite
+use ragnarok::db::{connect_and_migrate, DbPool};
 use ragnarok::services::audit_service::{AuditEntry, AuditService};
 use ragnarok::services::plugin_service::{PluginRegistration, PluginService, PluginType};
-use ragnarok::services::template_service::{CreateTemplateRequest, TemplateService};
 use ragnarok::services::ssh_key_service::{CreateSshKeyRequest, SshKeyService};
+use ragnarok::services::template_service::{CreateTemplateRequest, TemplateService};
 
-async fn setup_db() -> sqlx::SqlitePool {
-    let pool = sqlx::SqlitePool::connect("sqlite::memory:")
+async fn setup_db() -> DbPool {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let db_path = dir.path().join("ragnarok.db");
+    let url = format!("sqlite:{}?mode=rwc", db_path.display());
+    let pool = connect_and_migrate(&url)
         .await
-        .expect("Failed to create in-memory SQLite pool");
-
-    sqlx::migrate!("./migrations")
-        .run(&pool)
-        .await
-        .expect("Failed to run migrations");
-
+        .expect("Failed to create test database");
+    // Keep temp directory alive for the duration of the test.
+    std::mem::forget(dir);
     pool
 }
 

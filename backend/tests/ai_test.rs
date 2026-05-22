@@ -4,7 +4,7 @@ use ragnarok::ai::resource_optimizer::{calculate_savings, parse_memory};
 
 #[test]
 fn test_nlp_intent_detection() {
-    let provisioner = NlpProvisioner::new();
+    let provisioner = NlpProvisioner::new_heuristic();
     // Use the public parse_request API via tokio runtime
     let rt = tokio::runtime::Runtime::new().unwrap();
     let result = rt.block_on(provisioner.parse_request(NlpRequest {
@@ -24,7 +24,7 @@ fn test_nlp_intent_detection() {
 
 #[test]
 fn test_nlp_os_detection() {
-    let provisioner = NlpProvisioner::new();
+    let provisioner = NlpProvisioner::new_heuristic();
     let rt = tokio::runtime::Runtime::new().unwrap();
 
     let cases = vec![
@@ -58,7 +58,7 @@ fn test_nlp_os_detection() {
 
 #[test]
 fn test_cpu_extraction() {
-    let provisioner = NlpProvisioner::new();
+    let provisioner = NlpProvisioner::new_heuristic();
     let rt = tokio::runtime::Runtime::new().unwrap();
 
     let result = rt.block_on(provisioner.parse_request(NlpRequest {
@@ -74,7 +74,7 @@ fn test_cpu_extraction() {
 
 #[test]
 fn test_nlp_merges_ssh_keys_and_password_from_request() {
-    let provisioner = NlpProvisioner::new();
+    let provisioner = NlpProvisioner::new_heuristic();
     let rt = tokio::runtime::Runtime::new().unwrap();
 
     let result = rt.block_on(provisioner.parse_request(NlpRequest {
@@ -101,7 +101,7 @@ fn test_nlp_merges_ssh_keys_and_password_from_request() {
 
 #[test]
 fn test_confidence_calculation() {
-    let provisioner = NlpProvisioner::new();
+    let provisioner = NlpProvisioner::new_heuristic();
     let rt = tokio::runtime::Runtime::new().unwrap();
 
     // With OS, CPU, and memory mentioned, confidence should be high

@@ -40,6 +40,7 @@ import type {
   GitopsRepository,
 } from "@/types";
 import { AUTH_STORAGE_KEY, useAuthStore } from "@/stores/auth";
+import { useClusterStore } from "@/stores/cluster";
 
 // Use relative URL by default so requests go through the nginx reverse proxy.
 // Override with VITE_API_URL for local development (e.g., VITE_API_URL=http://localhost:5010).
@@ -60,6 +61,10 @@ api.interceptors.request.use((config) => {
     return config;
   }
   const stored = sessionStorage.getItem(AUTH_STORAGE_KEY);
+  const clusterId = useClusterStore.getState().selectedClusterId;
+  if (clusterId) {
+    config.headers["X-Cluster-Id"] = clusterId;
+  }
   if (stored) {
     try {
       const parsed = JSON.parse(stored);
@@ -464,6 +469,256 @@ export const getTemplates = async (): Promise<VmTemplate[]> => {
   return response.data;
 };
 
+export const createTemplate = async (data: {
+  name: string;
+  description?: string;
+  cpu: number;
+  memory: string;
+  disk: string;
+  image: string;
+  network?: string;
+  auto_start?: boolean;
+  ssh_keys?: string[];
+}): Promise<VmTemplate> => {
+  const response = await api.post("/templates", data);
+  return response.data;
+};
+
+export const deleteTemplate = async (id: string): Promise<void> => {
+  await api.delete(`/templates/${id}`);
+};
+
+export const listVmSnapshots = async (vmId: string): Promise<import("@/types").VmSnapshotInfo[]> => {
+  const response = await api.get(`/vms/${vmId}/snapshots`);
+  return response.data;
+};
+
+export const restoreVm = async (
+  vmId: string,
+  snapshotName: string,
+): Promise<{ status: string; restore_name: string }> => {
+  const response = await api.post(`/vms/${vmId}/restore`, { snapshot_name: snapshotName });
+  return response.data;
+};
+
+export const getClusterHealth = async (clusterId: string): Promise<import("@/types").ClusterHealth> => {
+  const response = await api.get(`/clusters/${clusterId}/health`);
+  return response.data;
+};
+
+export const getComplianceExport = async (): Promise<unknown> => {
+  const response = await api.get("/security/compliance-export");
+  return response.data;
+};
+
+export const getNotificationChannels = async (): Promise<import("@/types").NotificationChannel[]> => {
+  const response = await api.get("/notifications/channels");
+  return response.data;
+};
+
+export const createNotificationChannel = async (data: {
+  name: string;
+  channel_type: string;
+  config: Record<string, unknown>;
+  events?: string[];
+}): Promise<import("@/types").NotificationChannel> => {
+  const response = await api.post("/notifications/channels", data);
+  return response.data;
+};
+
+export const deleteNotificationChannel = async (id: string): Promise<void> => {
+  await api.delete(`/notifications/channels/${id}`);
+};
+
+export const testNotificationChannel = async (id: string): Promise<void> => {
+  await api.post(`/notifications/channels/${id}/test`);
+};
+
+export const restoreVeleroBackup = async (data: {
+  backup_name: string;
+  restore_name?: string;
+  namespace?: string;
+}): Promise<{ restore_name: string; backup_name: string }> => {
+  const response = await api.post("/backups/velero/restore", data);
+  return response.data;
+};
+
+export const listVeleroRestores = async (): Promise<
+  Array<{ name: string; namespace: string; phase?: string; created_at?: string }>
+> => {
+  const response = await api.get("/backups/velero/restores");
+  return response.data;
+};
+
+export const createTemplateFromVm = async (
+  vmId: string,
+  data: { name: string; description?: string },
+): Promise<VmTemplate> => {
+  const response = await api.post(`/vms/${encodeURIComponent(vmId)}/as-template`, data);
+  return response.data;
+};
+
+export const getGitopsSyncLog = async (
+  repoId: string,
+): Promise<Array<{ id: string; status: string; message?: string; created_at: string }>> => {
+  const response = await api.get(`/gitops/repositories/${repoId}/sync-log`);
+  return response.data;
+};
+
+export const getGitopsManifests = async (
+  repoId: string,
+): Promise<Array<{ name: string; namespace: string; api_version: string }>> => {
+  const response = await api.get(`/gitops/repositories/${repoId}/manifests`);
+  return response.data;
+};
+
+export const getGitopsDrift = async (
+  repoId: string,
+): Promise<{
+  only_in_git: Array<{ name: string; namespace: string }>;
+  only_in_cluster: Array<{ name: string; namespace: string }>;
+  in_sync: Array<{ name: string; namespace: string }>;
+}> => {
+  const response = await api.get(`/gitops/repositories/${repoId}/drift`);
+  return response.data;
+};
+
+export const reconcileGitopsRepository = async (
+  repoId: string,
+  dryRun = false,
+  prune = false,
+): Promise<{
+  applied: number;
+  skipped: number;
+  errors: string[];
+  manifests: Array<{ name: string; namespace: string; api_version: string }>;
+}> => {
+  const response = await api.post(`/gitops/repositories/${repoId}/reconcile`, null, {
+    params: { dry_run: dryRun, prune },
+  });
+  return response.data;
+};
+
+export const getLdapSettings = async (): Promise<{
+  enabled: boolean;
+  url?: string;
+  base_dn?: string;
+  user_filter: string;
+  default_role: string;
+  bind_dn?: string;
+  bind_password_configured: boolean;
+  source: string;
+}> => {
+  const response = await api.get("/settings/ldap");
+  return response.data;
+};
+
+export const testLdapSettings = async (): Promise<{ status: string; message: string }> => {
+  const response = await api.post("/settings/ldap/test");
+  return response.data;
+};
+
+export const syncVeleroSchedules = async (): Promise<void> => {
+  await api.post("/backups/policies/sync-velero");
+};
+
+export const getStorageClassRecommendations = async (): Promise<
+  Array<{ name: string; provisioner?: string; is_default: boolean; recommendation: string }>
+> => {
+  const response = await api.get("/storage/class-recommendations");
+  return response.data;
+};
+
+export const dryRunNetworkPolicy = async (
+  policy: Record<string, unknown>,
+  namespace?: string,
+): Promise<unknown> => {
+  const response = await api.post(
+    "/network-policies/dry-run",
+    { policy },
+    { params: namespace ? { namespace } : {} },
+  );
+  return response.data;
+};
+
+export const replaceNetworkPolicy = async (
+  name: string,
+  policy: Record<string, unknown>,
+  namespace?: string,
+): Promise<unknown> => {
+  const response = await api.put(`/network-policies/${encodeURIComponent(name)}`, policy, {
+    params: namespace ? { namespace } : {},
+  });
+  return response.data;
+};
+
+export const updateLdapSettings = async (data: {
+  enabled?: boolean;
+  url?: string;
+  base_dn?: string;
+  user_filter?: string;
+  default_role?: string;
+  bind_dn?: string;
+  bind_password?: string;
+}): Promise<unknown> => {
+  const response = await api.put("/settings/ldap", data);
+  return response.data;
+};
+
+export const updateBackupPolicy = async (
+  id: string,
+  data: Partial<{
+    description: string;
+    enabled: boolean;
+    schedule_cron: string;
+    retention_days: number;
+    s3_endpoint: string;
+    s3_bucket: string;
+  }>,
+): Promise<BackupPolicy> => {
+  const response = await api.put(`/backups/policies/${id}`, data);
+  return response.data;
+};
+
+export const createNetworkPolicy = async (
+  body: Record<string, unknown>,
+  namespace?: string,
+): Promise<unknown> => {
+  const response = await api.post("/network-policies", body, {
+    params: namespace ? { namespace } : {},
+  });
+  return response.data;
+};
+
+export const getNetworkPolicy = async (
+  name: string,
+  namespace?: string,
+): Promise<Record<string, unknown>> => {
+  const response = await api.get(`/network-policies/${encodeURIComponent(name)}`, {
+    params: namespace ? { namespace } : {},
+  });
+  return response.data;
+};
+
+export const deleteNetworkPolicy = async (
+  name: string,
+  namespace?: string,
+): Promise<void> => {
+  await api.delete(`/network-policies/${encodeURIComponent(name)}`, {
+    params: namespace ? { namespace } : {},
+  });
+};
+
+export const getVmiIps = async (namespace?: string) => {
+  const response = await api.get("/ipam/vmi-ips", { params: namespace ? { namespace } : {} });
+  return response.data;
+};
+
+export const getServiceIps = async (namespace?: string) => {
+  const response = await api.get("/ipam/service-ips", { params: namespace ? { namespace } : {} });
+  return response.data;
+};
+
 // Clusters (read: any authenticated user; write: admin in UI)
 export const getClusters = async (): Promise<ClusterInfo[]> => {
   const response = await api.get("/clusters");
@@ -555,6 +810,7 @@ export const createGitopsRepository = async (data: {
   path?: string;
   cluster_id?: string;
   tool?: "flux" | "argocd";
+  auth_token?: string;
 }): Promise<GitopsRepository> => {
   const response = await api.post("/gitops/repositories", data);
   return response.data;
@@ -562,6 +818,129 @@ export const createGitopsRepository = async (data: {
 
 export const deleteGitopsRepository = async (id: string): Promise<void> => {
   await api.delete(`/gitops/repositories/${id}`);
+};
+
+export const refreshGitopsSyncStatus = async (
+  id: string,
+): Promise<{ repository_id: string; last_sync_status: string }> => {
+  const response = await api.post(`/gitops/repositories/${id}/sync-status`);
+  return response.data;
+};
+
+export const triggerBackupPolicy = async (
+  id: string,
+): Promise<{ backup_name: string; policy_id: string; velero_namespace: string }> => {
+  const response = await api.post(`/backups/policies/${id}/trigger`);
+  return response.data;
+};
+
+export const listVeleroBackups = async (): Promise<
+  Array<{ name: string; namespace: string; phase?: string; created_at?: string }>
+> => {
+  const response = await api.get("/backups/velero");
+  return response.data;
+};
+
+export interface SnapshotSchedule {
+  id: string;
+  vm_name: string;
+  namespace: string;
+  cron_expression: string;
+  retention_count: number;
+  last_run?: string | null;
+  next_run?: string | null;
+  enabled: boolean;
+  cluster_id?: string | null;
+  created_by?: string | null;
+  created_at: string;
+}
+
+export const getSnapshotSchedules = async (): Promise<SnapshotSchedule[]> => {
+  const response = await api.get("/snapshot-schedules");
+  return response.data;
+};
+
+export const createSnapshotSchedule = async (data: {
+  vm_name: string;
+  namespace?: string;
+  cron_expression: string;
+  retention_count?: number;
+  cluster_id?: string;
+}): Promise<SnapshotSchedule> => {
+  const response = await api.post("/snapshot-schedules", data);
+  return response.data;
+};
+
+export const deleteSnapshotSchedule = async (id: string): Promise<void> => {
+  await api.delete(`/snapshot-schedules/${id}`);
+};
+
+export interface UserRecord {
+  id: string;
+  username: string;
+  email: string;
+  role: string;
+  allowed_namespaces: string;
+  created_at: string;
+}
+
+export const listUsers = async (): Promise<UserRecord[]> => {
+  const response = await api.get("/users");
+  return response.data;
+};
+
+export const createUser = async (data: {
+  username: string;
+  email: string;
+  password: string;
+  role: string;
+  allowed_namespaces?: string;
+}): Promise<UserRecord> => {
+  const response = await api.post("/users", data);
+  return response.data;
+};
+
+export const deleteUser = async (id: string): Promise<void> => {
+  await api.delete(`/users/${id}`);
+};
+
+export interface ResourceQuota {
+  id: string;
+  scope_type: string;
+  scope_value: string;
+  max_vms?: number;
+  max_cpu_cores?: number;
+  max_memory_gb?: number;
+  max_storage_gb?: number;
+  created_at: string;
+}
+
+export const listQuotas = async (): Promise<ResourceQuota[]> => {
+  const response = await api.get("/quotas");
+  return response.data;
+};
+
+export const createQuota = async (data: {
+  scope_type: "namespace" | "user";
+  scope_value: string;
+  max_vms?: number;
+  max_cpu_cores?: number;
+  max_memory_gb?: number;
+  max_storage_gb?: number;
+}): Promise<ResourceQuota> => {
+  const response = await api.post("/quotas", data);
+  return response.data;
+};
+
+export const deleteQuota = async (id: string): Promise<void> => {
+  await api.delete(`/quotas/${id}`);
+};
+
+export const exchangeOidcCode = async (
+  code: string,
+): Promise<{ token: string; refresh_token: string; user: unknown }> => {
+  const response = await api.post("/auth/oidc/token", { code });
+  return response.data;
 };
 
 export default api;

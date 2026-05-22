@@ -1,6 +1,9 @@
+use std::sync::Arc;
+
 use crate::error::Result;
-use crate::kube::create_client;
 use crate::kube::virt;
+use crate::services::cluster_kube::ClusterKube;
+use crate::services::cluster_manager::ClusterManager;
 use kube::Client;
 use serde::{Deserialize, Serialize};
 
@@ -42,13 +45,14 @@ pub struct GuestInterface {
 }
 
 pub struct GuestAgentService {
-    client: Client,
+    kube: ClusterKube,
 }
 
 impl GuestAgentService {
-    pub async fn new() -> Result<Self> {
-        let client = create_client().await?;
-        Ok(Self { client })
+    pub fn new(clusters: Arc<ClusterManager>) -> Self {
+        Self {
+            kube: ClusterKube::new(clusters),
+        }
     }
 
     /// Get guest agent information for a VM.
@@ -56,13 +60,17 @@ impl GuestAgentService {
     /// Checks whether the QEMU guest agent is connected by inspecting VMI
     /// conditions, then queries the KubeVirt subresource APIs for OS info,
     /// filesystem list, and user list.
-    pub async fn get_guest_info(&self, namespace: &str, name: &str) -> Result<GuestInfo> {
-        // Validate inputs before URL interpolation
+    pub async fn get_guest_info(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+        name: &str,
+    ) -> Result<GuestInfo> {
         crate::routes::validate_k8s_name(namespace, "Namespace")?;
         crate::routes::validate_k8s_name(name, "VM name")?;
 
-        // 1. Get the VMI and check if guest agent is connected
-        let vmi = virt::get_vmi(self.client.clone(), namespace, name).await?;
+        let client = self.kube.client(cluster_id).await?;
+        let vmi = virt::get_vmi(client.clone(), namespace, name).await?;
 
         let agent_connected = vmi
             .as_ref()
@@ -96,13 +104,10 @@ impl GuestAgentService {
 
         // 2. Fetch guest OS info via subresource API
         let (hostname, os_name, os_version, kernel_version, timezone) =
-            self.fetch_guest_os_info(namespace, name).await;
+            self.fetch_guest_os_info(&client, namespace, name).await;
 
-        // 3. Fetch filesystem list
-        let filesystems = self.fetch_filesystems(namespace, name).await;
-
-        // 4. Fetch user list
-        let users = self.fetch_users(namespace, name).await;
+        let filesystems = self.fetch_filesystems(&client, namespace, name).await;
+        let users = self.fetch_users(&client, namespace, name).await;
 
         // 5. Build interface list from VMI status (available even without subresource API)
         let interfaces = vmi
@@ -142,6 +147,7 @@ impl GuestAgentService {
     /// Returns (hostname, os_name, os_version, kernel_version, timezone).
     async fn fetch_guest_os_info(
         &self,
+        client: &Client,
         namespace: &str,
         name: &str,
     ) -> (
@@ -163,7 +169,7 @@ impl GuestAgentService {
             }
         };
 
-        let response: serde_json::Value = match self.client.request(request).await {
+        let response: serde_json::Value = match client.request(request).await {
             Ok(v) => v,
             Err(e) => {
                 tracing::warn!("Guest OS info not available for {}/{}: {}", namespace, name, e);
@@ -181,7 +187,12 @@ impl GuestAgentService {
     }
 
     /// Fetch filesystem list from the KubeVirt subresource API.
-    async fn fetch_filesystems(&self, namespace: &str, name: &str) -> Vec<GuestFilesystem> {
+    async fn fetch_filesystems(
+        &self,
+        client: &Client,
+        namespace: &str,
+        name: &str,
+    ) -> Vec<GuestFilesystem> {
         let url = format!(
             "/apis/subresources.kubevirt.io/v1/namespaces/{}/virtualmachineinstances/{}/filesystemlist",
             namespace, name
@@ -194,7 +205,7 @@ impl GuestAgentService {
             }
         };
 
-        let response: serde_json::Value = match self.client.request(request).await {
+        let response: serde_json::Value = match client.request(request).await {
             Ok(v) => v,
             Err(e) => {
                 tracing::warn!(
@@ -246,7 +257,12 @@ impl GuestAgentService {
     }
 
     /// Fetch user list from the KubeVirt subresource API.
-    async fn fetch_users(&self, namespace: &str, name: &str) -> Vec<GuestUser> {
+    async fn fetch_users(
+        &self,
+        client: &Client,
+        namespace: &str,
+        name: &str,
+    ) -> Vec<GuestUser> {
         let url = format!(
             "/apis/subresources.kubevirt.io/v1/namespaces/{}/virtualmachineinstances/{}/userlist",
             namespace, name
@@ -259,7 +275,7 @@ impl GuestAgentService {
             }
         };
 
-        let response: serde_json::Value = match self.client.request(request).await {
+        let response: serde_json::Value = match client.request(request).await {
             Ok(v) => v,
             Err(e) => {
                 tracing::warn!(

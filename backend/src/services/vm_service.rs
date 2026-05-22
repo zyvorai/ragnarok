@@ -1,5 +1,6 @@
 use crate::error::{AppError, Result};
-use crate::kube::{create_client, virt};
+use crate::kube::virt;
+use crate::services::cluster_manager::ClusterManager;
 use crate::models::{
     is_valid_ssh_public_key_line, validate_vm_root_password, CreateVmRequest, VirtualMachine,
     VmStatus,
@@ -40,37 +41,49 @@ enum CloudInitAttachment {
 }
 
 pub struct VmService {
-    client: Client,
+    clusters: std::sync::Arc<ClusterManager>,
     /// Injected into new VMs via cloud-init (`root` + `chpasswd`) when `Some`.
     vm_initial_password: Option<String>,
 }
 
 impl VmService {
-    pub async fn new(vm_initial_password: Option<String>) -> Result<Self> {
-        let client = create_client().await?;
-        Ok(Self {
-            client,
+    pub fn new(clusters: std::sync::Arc<ClusterManager>, vm_initial_password: Option<String>) -> Self {
+        Self {
+            clusters,
             vm_initial_password,
-        })
+        }
     }
 
-    /// Access the underlying Kubernetes client for reuse.
-    pub fn client(&self) -> &Client {
-        &self.client
+    async fn client(&self, cluster_id: Option<&str>) -> Result<Client> {
+        self.clusters.get_client(cluster_id).await
+    }
+
+    /// Access the Kubernetes client for a cluster (default when `cluster_id` is None).
+    pub async fn kube_client(&self, cluster_id: Option<&str>) -> Result<Client> {
+        self.client(cluster_id).await
     }
 
     /// List all VMs in a specific namespace.
     /// Falls back to "default" namespace if none is provided.
     /// Note: callers should pass the configured default namespace from AppConfig.
-    pub async fn list_vms(&self, namespace: Option<&str>) -> Result<Vec<VirtualMachine>> {
+    pub async fn list_vms(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: Option<&str>,
+    ) -> Result<Vec<VirtualMachine>> {
         let ns = namespace.unwrap_or("default");
+        let client = self.client(cluster_id).await?;
 
-        let kube_vms = virt::list_vms(self.client.clone(), ns).await?;
+        let kube_vms = virt::list_vms(client.clone(), ns).await?;
 
         // Fetch VMI details in parallel instead of sequentially (avoids N+1)
+        let client_for_convert = client.clone();
         let futures: Vec<_> = kube_vms
             .into_iter()
-            .map(|kube_vm| self.convert_vm_with_vmi(kube_vm, ns))
+            .map(|kube_vm| {
+                let c = client_for_convert.clone();
+                self.convert_vm_with_vmi(c, kube_vm, ns)
+            })
             .collect();
 
         let vms = futures_util::future::join_all(futures).await;
@@ -79,17 +92,27 @@ impl VmService {
     }
 
     /// Get a specific VM by name
-    pub async fn get_vm(&self, namespace: &str, name: &str) -> Result<VirtualMachine> {
-        let kube_vm = virt::get_vm(self.client.clone(), namespace, name).await?;
-        Ok(self.convert_vm_with_vmi(kube_vm, namespace).await)
+    pub async fn get_vm(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+        name: &str,
+    ) -> Result<VirtualMachine> {
+        let client = self.client(cluster_id).await?;
+        let kube_vm = virt::get_vm(client.clone(), namespace, name).await?;
+        Ok(self
+            .convert_vm_with_vmi(client, kube_vm, namespace)
+            .await)
     }
 
     /// Create a new VM. Namespace must be provided (routes fill in config default).
     pub async fn create_vm(
         &self,
+        cluster_id: Option<&str>,
         req: CreateVmRequest,
         default_namespace: &str,
     ) -> Result<VirtualMachine> {
+        let client = self.client(cluster_id).await?;
         // Enforce namespace scoping — always use default_namespace regardless of request
         let namespace = default_namespace.to_string();
         info!("Creating VM: {}/{}", namespace, req.name);
@@ -103,7 +126,7 @@ impl VmService {
             None => None,
             Some(ud) if use_secret => {
                 let secret_name = cloud_init_secret_name(&req.name);
-                self.put_cloud_init_secret(&namespace, &secret_name, &req.name, &ud)
+                self.put_cloud_init_secret(&client, &namespace, &secret_name, &req.name, &ud)
                     .await?;
                 Some(CloudInitAttachment::Secret(secret_name))
             }
@@ -114,46 +137,71 @@ impl VmService {
         let kube_vm = self.build_kubevirt_vm(req, cloud_init)?;
 
         // Create in Kubernetes
-        let created = virt::create_vm(self.client.clone(), &namespace, kube_vm).await?;
+        let created = virt::create_vm(client.clone(), &namespace, kube_vm).await?;
 
-        Ok(self.convert_vm_with_vmi(created, &namespace).await)
+        Ok(self.convert_vm_with_vmi(client, created, &namespace).await)
     }
 
     /// Start a VM
-    pub async fn start_vm(&self, namespace: &str, name: &str) -> Result<()> {
+    pub async fn start_vm(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+        name: &str,
+    ) -> Result<()> {
+        let client = self.client(cluster_id).await?;
         info!("Starting VM: {}/{}", namespace, name);
-        virt::start_vm(self.client.clone(), namespace, name).await?;
+        virt::start_vm(client, namespace, name).await?;
         Ok(())
     }
 
     /// Stop a VM
-    pub async fn stop_vm(&self, namespace: &str, name: &str, force: bool) -> Result<()> {
+    pub async fn stop_vm(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+        name: &str,
+        force: bool,
+    ) -> Result<()> {
+        let client = self.client(cluster_id).await?;
         info!("Stopping VM: {}/{} (force: {})", namespace, name, force);
         if force {
             tracing::warn!("Force stop: deleting VMI for {}/{}", namespace, name);
-            if let Err(e) = virt::delete_vmi(self.client.clone(), namespace, name).await {
+            if let Err(e) = virt::delete_vmi(client.clone(), namespace, name).await {
                 tracing::warn!("Failed to delete VMI during force stop: {}", e);
             }
         }
         // Set running=false on the VM spec to prevent automatic restart
-        virt::stop_vm(self.client.clone(), namespace, name).await?;
+        virt::stop_vm(client, namespace, name).await?;
         Ok(())
     }
 
     /// Restart a VM via the KubeVirt restart subresource API (atomic operation).
-    pub async fn restart_vm(&self, namespace: &str, name: &str) -> Result<()> {
+    pub async fn restart_vm(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+        name: &str,
+    ) -> Result<()> {
+        let client = self.client(cluster_id).await?;
         info!("Restarting VM: {}/{}", namespace, name);
-        virt::restart_vm(self.client.clone(), namespace, name).await?;
+        virt::restart_vm(client, namespace, name).await?;
         Ok(())
     }
 
     /// Delete a VM
-    pub async fn delete_vm(&self, namespace: &str, name: &str) -> Result<()> {
+    pub async fn delete_vm(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+        name: &str,
+    ) -> Result<()> {
+        let client = self.client(cluster_id).await?;
         info!("Deleting VM: {}/{}", namespace, name);
-        virt::delete_vm(self.client.clone(), namespace, name).await?;
+        virt::delete_vm(client.clone(), namespace, name).await?;
 
         let secret_name = cloud_init_secret_name(name);
-        let secrets: Api<Secret> = Api::namespaced(self.client.clone(), namespace);
+        let secrets: Api<Secret> = Api::namespaced(client, namespace);
         match secrets.delete(&secret_name, &DeleteParams::default()).await {
             Ok(_) => {}
             Err(kube::Error::Api(e)) if e.code == 404 => {}
@@ -168,26 +216,40 @@ impl VmService {
     }
 
     /// Pause a VM via KubeVirt subresource API
-    pub async fn pause_vm(&self, namespace: &str, name: &str) -> Result<()> {
+    pub async fn pause_vm(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+        name: &str,
+    ) -> Result<()> {
+        let client = self.client(cluster_id).await?;
         info!("Pausing VM: {}/{}", namespace, name);
-        virt::pause_vm(self.client.clone(), namespace, name).await?;
+        virt::pause_vm(client, namespace, name).await?;
         Ok(())
     }
 
     /// Resume a VM via KubeVirt subresource API
-    pub async fn resume_vm(&self, namespace: &str, name: &str) -> Result<()> {
+    pub async fn resume_vm(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+        name: &str,
+    ) -> Result<()> {
+        let client = self.client(cluster_id).await?;
         info!("Resuming VM: {}/{}", namespace, name);
-        virt::unpause_vm(self.client.clone(), namespace, name).await?;
+        virt::unpause_vm(client, namespace, name).await?;
         Ok(())
     }
 
     /// Create a snapshot of a VM
     pub async fn snapshot_vm(
         &self,
+        cluster_id: Option<&str>,
         namespace: &str,
         name: &str,
         snapshot_name: &str,
     ) -> Result<String> {
+        let client = self.client(cluster_id).await?;
         info!(
             "Creating snapshot {} for VM: {}/{}",
             snapshot_name, namespace, name
@@ -195,7 +257,7 @@ impl VmService {
 
         // Create snapshot using VirtualMachineSnapshot CRD
         let snapshot =
-            virt::create_snapshot(self.client.clone(), namespace, name, snapshot_name).await?;
+            virt::create_snapshot(client, namespace, name, snapshot_name).await?;
 
         let snapshot_id = snapshot
             .metadata
@@ -206,17 +268,58 @@ impl VmService {
         Ok(snapshot_id)
     }
 
+    /// List snapshots for a VM (newest first by creation timestamp).
+    pub async fn list_snapshots(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+        vm_name: &str,
+    ) -> Result<Vec<virt::VirtualMachineSnapshot>> {
+        let client = self.client(cluster_id).await?;
+        let mut snaps = virt::list_vm_snapshots(client, namespace, vm_name).await?;
+        snaps.sort_by(|a, b| {
+            let ta = a
+                .metadata
+                .creation_timestamp
+                .as_ref()
+                .map(|t| t.0.to_string())
+                .unwrap_or_default();
+            let tb = b
+                .metadata
+                .creation_timestamp
+                .as_ref()
+                .map(|t| t.0.to_string())
+                .unwrap_or_default();
+            tb.cmp(&ta)
+        });
+        Ok(snaps)
+    }
+
+    /// Delete a snapshot by name.
+    pub async fn delete_snapshot(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+        snapshot_name: &str,
+    ) -> Result<()> {
+        let client = self.client(cluster_id).await?;
+        virt::delete_snapshot(client, namespace, snapshot_name).await?;
+        Ok(())
+    }
+
     /// Clone a VM
     pub async fn clone_vm(
         &self,
+        cluster_id: Option<&str>,
         namespace: &str,
         name: &str,
         new_name: &str,
     ) -> Result<VirtualMachine> {
+        let client = self.client(cluster_id).await?;
         info!("Cloning VM: {}/{} to {}", namespace, name, new_name);
 
         // Get source VM
-        let source_vm = virt::get_vm(self.client.clone(), namespace, name).await?;
+        let source_vm = virt::get_vm(client.clone(), namespace, name).await?;
 
         // Create new VM with modified name and clean metadata
         let mut cloned_vm = source_vm.clone();
@@ -239,9 +342,9 @@ impl VmService {
             }
         }
 
-        let created = virt::create_vm(self.client.clone(), namespace, cloned_vm).await?;
+        let created = virt::create_vm(client.clone(), namespace, cloned_vm).await?;
 
-        Ok(self.convert_vm_with_vmi(created, namespace).await)
+        Ok(self.convert_vm_with_vmi(client, created, namespace).await)
     }
 
     // Helper methods
@@ -340,6 +443,7 @@ impl VmService {
 
     async fn put_cloud_init_secret(
         &self,
+        client: &Client,
         namespace: &str,
         secret_name: &str,
         vm_name: &str,
@@ -363,7 +467,7 @@ impl VmService {
             ..Default::default()
         };
 
-        let api: Api<Secret> = Api::namespaced(self.client.clone(), namespace);
+        let api: Api<Secret> = Api::namespaced(client.clone(), namespace);
         match api.delete(secret_name, &DeleteParams::default()).await {
             Ok(_) => {}
             Err(kube::Error::Api(e)) if e.code == 404 => {}
@@ -621,6 +725,7 @@ impl VmService {
 
     async fn convert_vm_with_vmi(
         &self,
+        client: Client,
         kube_vm: virt::VirtualMachine,
         namespace: &str,
     ) -> VirtualMachine {
@@ -635,7 +740,7 @@ impl VmService {
         let is_running = kube_vm.spec.running.unwrap_or(false);
 
         // Try to get VMI for additional runtime info
-        let vmi = virt::get_vmi(self.client.clone(), &ns, &name)
+        let vmi = virt::get_vmi(client, &ns, &name)
             .await
             .ok()
             .flatten();

@@ -7,7 +7,7 @@
 *Manage VMs on Kubernetes with the simplicity of VMware vCenter + the power of AI*
 
 <p>
-  <a href="https://github.com/ssahani/ragnarok/releases"><img src="https://img.shields.io/badge/version-0.2.0-blue.svg?style=for-the-badge" alt="Version"></a>
+  <a href="https://github.com/ssahani/ragnarok/releases"><img src="https://img.shields.io/badge/version-0.4.0-blue.svg?style=for-the-badge" alt="Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-green.svg?style=for-the-badge" alt="License"></a>
   <a href="https://kubernetes.io/"><img src="https://img.shields.io/badge/kubernetes-1.28+-326CE5.svg?style=for-the-badge&logo=kubernetes&logoColor=white" alt="Kubernetes"></a>
   <a href="https://kubevirt.io/"><img src="https://img.shields.io/badge/KubeVirt-Latest-purple.svg?style=for-the-badge" alt="KubeVirt"></a>
@@ -516,7 +516,7 @@ Each VM detail page provides **9 tabs** for comprehensive management:
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │                      USER LAYER                               │
-│   Web Dashboard  │  REST API  │  WebSocket  │  CLI (soon)    │
+│   Web Dashboard  │  REST API  │  WebSocket  │  CLI (`rgn`)   │
 └─────────────────────────┬────────────────────────────────────┘
                           │
 ┌─────────────────────────┴────────────────────────────────────┐
@@ -574,7 +574,7 @@ Each VM detail page provides **9 tabs** for comprehensive management:
 
 ### **Versioning and intelligence model**
 
-- The **packaged application version** is defined in `backend/Cargo.toml` and `charts/ragnarok/Chart.yaml` (currently **0.2.0**). Sections in this README labeled v0.3 / v0.4 are **feature milestones** on the main branch; they may describe work that is merged before the next SemVer bump and GitHub Release.
+- The **packaged application version** is defined in `backend/Cargo.toml` and `charts/ragnarok/Chart.yaml` (currently **0.4.0**). See [docs/VERSIONING.md](docs/VERSIONING.md).
 - **“AI” features** (natural language, recommendations, anomaly/cost/healer flows) run **inside the Rust backend** as parsing, heuristics, and cluster/metrics-driven logic. They do **not** call third-party hosted LLM APIs unless you add such an integration yourself.
 
 ---
@@ -949,21 +949,27 @@ We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for:
 
 </details>
 
-### **🚧 v0.4.0 - Planned** (Q2 2026)
+### **✅ v0.4.0 - Complete** (feature milestone on `main`)
 
-- [ ] VM Templates & Presets
-- [ ] Advanced monitoring dashboards
-- [ ] Multi-cluster management UI
-- [ ] Enhanced GitOps integration
+- [x] VM Templates & Presets (Platform tab + API)
+- [x] Velero backup policies & restore visibility
+- [x] Snapshot schedules with retention pruning
+- [x] Resource quotas admin (Platform tab)
+- [x] Multi-cluster registry + UI selector (`X-Cluster-Id`)
+- [x] OIDC / SSO login (`/auth/callback`)
+- [x] GitOps sync status (Flux / Argo refresh)
+- [x] `rgn` CLI (VMs, clusters, backups, NLP)
+- [x] Terraform provider scaffold (`terraform/provider/ragnarok`)
+- [ ] Advanced monitoring dashboards (Grafana embed only)
 - [ ] Mobile-responsive UI improvements
 
 ### **🔮 v1.0.0 - Future** (Q3 2026)
 
-- [ ] Advanced disaster recovery
+- [ ] Advanced disaster recovery automation
 - [ ] Compliance automation
 - [ ] Multi-cloud VM migration
 - [ ] Kubernetes-native VM scheduling
-- [ ] CLI tool and Terraform provider
+- [ ] Terraform provider published to registry (`make install` for local dev today)
 
 ---
 
@@ -996,7 +1002,7 @@ Apache License 2.0 - See [LICENSE](LICENSE) for full text.
 | **WebSocket Events** | 20+ real-time events |
 | **Frontend Pages** | 13 pages (3 new in v0.3.0) |
 | **VM Detail Tabs** | 10 tabs (4 in v0.3.0 + 1 in v0.4.0) |
-| **Test Coverage** | 85%+ |
+| **Test Coverage** | Backend integration + frontend unit + Playwright smoke (see CI) |
 | **Documentation** | 5,000+ lines |
 
 </div>
@@ -1051,7 +1057,7 @@ Special thanks to the KubeVirt, Kubernetes, and Cloud Native communities.
 
 ---
 
-<sub>**Ragnarok** (packaging **v0.2.0** — see `backend/Cargo.toml`) • The AI-Powered VM Management Platform • [Apache 2.0 License](LICENSE)</sub>
+<sub>**Ragnarok** (packaging **v0.4.0** — see `backend/Cargo.toml`) • The AI-Powered VM Management Platform • [Apache 2.0 License](LICENSE)</sub>
 
 <sub>Built with ❤️ for the Cloud-Native Community</sub>
 

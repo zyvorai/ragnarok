@@ -3,8 +3,10 @@ use axum::{
     http::StatusCode,
     response::Json,
 };
+use k8s_openapi::api::core::v1::Node;
+use kube::api::ListParams;
+use kube::Api;
 use serde::{Deserialize, Serialize};
-
 use crate::error::AppError;
 use crate::AppState;
 
@@ -108,6 +110,8 @@ pub async fn register_cluster(
         }
     })?;
 
+    state.cluster_manager.invalidate(Some(&id)).await;
+
     Ok((StatusCode::CREATED, Json(ClusterInfo {
         id,
         name: payload.name,
@@ -116,6 +120,70 @@ pub async fn register_cluster(
         is_default,
         created_at: now,
     })))
+}
+
+#[derive(Debug, Serialize)]
+pub struct ClusterHealth {
+    pub cluster_id: String,
+    pub reachable: bool,
+    pub node_count: u32,
+    pub kubevirt_detected: bool,
+    pub message: Option<String>,
+}
+
+/// Probe API connectivity and basic cluster facts for the UI cluster selector.
+pub async fn cluster_health(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<ClusterHealth>, AppError> {
+    let row = sqlx::query_as::<_, ClusterRow>(
+        "SELECT id, name, description, api_server_url, is_default, created_at FROM clusters WHERE id = ?",
+    )
+    .bind(&id)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(|e| AppError::Internal(format!("Failed to load cluster: {}", e)))?;
+
+    let Some(row) = row else {
+        return Err(AppError::NotFound(format!("Cluster '{}' not found", id)));
+    };
+
+    let cluster_key = Some(row.id.as_str());
+    match state.cluster_manager.get_client(cluster_key).await {
+        Ok(client) => {
+            let nodes_api = Api::<Node>::all(client.clone());
+            let node_count = nodes_api
+                .list(&ListParams::default().limit(500))
+                .await
+                .map(|l| l.items.len() as u32)
+                .unwrap_or(0);
+
+            let kubevirt_detected = Api::<k8s_openapi::api::core::v1::Pod>::all(client)
+                .list(
+                    &ListParams::default()
+                        .labels("kubevirt.io=virt-handler")
+                        .limit(1),
+                )
+                .await
+                .map(|l| !l.items.is_empty())
+                .unwrap_or(false);
+
+            Ok(Json(ClusterHealth {
+                cluster_id: row.id,
+                reachable: true,
+                node_count,
+                kubevirt_detected,
+                message: None,
+            }))
+        }
+        Err(e) => Ok(Json(ClusterHealth {
+            cluster_id: row.id,
+            reachable: false,
+            node_count: 0,
+            kubevirt_detected: false,
+            message: Some(e.to_string()),
+        })),
+    }
 }
 
 /// Delete a cluster (admin only)
@@ -132,6 +200,7 @@ pub async fn delete_cluster(
     if result.rows_affected() == 0 {
         return Err(AppError::NotFound(format!("Cluster '{}' not found", id)));
     }
+    state.cluster_manager.invalidate(Some(&id)).await;
     Ok(StatusCode::NO_CONTENT)
 }
 

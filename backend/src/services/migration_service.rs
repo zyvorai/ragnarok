@@ -1,5 +1,8 @@
+use std::sync::Arc;
+
 use crate::error::{AppError, Result};
-use crate::kube::{create_client, virt};
+use crate::kube::virt;
+use crate::services::cluster_manager::ClusterManager;
 use chrono::{DateTime, Utc};
 use kube::Client;
 use serde::{Deserialize, Serialize};
@@ -34,35 +37,42 @@ pub struct MigrationSummary {
 }
 
 pub struct MigrationService {
-    client: Client,
+    clusters: Arc<ClusterManager>,
 }
 
 impl MigrationService {
-    pub async fn new() -> std::result::Result<Self, AppError> {
-        let client = create_client().await?;
-        Ok(Self { client })
+    pub fn new(clusters: Arc<ClusterManager>) -> Self {
+        Self { clusters }
+    }
+
+    async fn client(&self, cluster_id: Option<&str>) -> Result<Client> {
+        self.clusters.get_client(cluster_id).await
     }
 
     /// Trigger a live migration for a VMI, optionally targeting a specific node.
     pub async fn migrate_vm(
         &self,
+        cluster_id: Option<&str>,
         namespace: &str,
         vmi_name: &str,
     ) -> Result<MigrationDetail> {
-        self.migrate_vm_to(namespace, vmi_name, None).await
+        self.migrate_vm_to(cluster_id, namespace, vmi_name, None)
+            .await
     }
 
     /// Trigger a live migration with optional target node.
     pub async fn migrate_vm_to(
         &self,
+        cluster_id: Option<&str>,
         namespace: &str,
         vmi_name: &str,
         target_node: Option<&str>,
     ) -> Result<MigrationDetail> {
-        // If target node specified, annotate the VMI with migration target hint
+        let client = self.client(cluster_id).await?;
+
         if let Some(node) = target_node {
             let api: kube::Api<virt::VirtualMachineInstance> =
-                kube::Api::namespaced(self.client.clone(), namespace);
+                kube::Api::namespaced(client.clone(), namespace);
             let patch = serde_json::json!({
                 "metadata": {
                     "annotations": {
@@ -85,7 +95,7 @@ impl MigrationService {
             tracing::info!("Set migration target node to '{}' for VMI {}", node, vmi_name);
         }
 
-        let migration = virt::create_migration(self.client.clone(), namespace, vmi_name)
+        let migration = virt::create_migration(client, namespace, vmi_name)
             .await
             .map_err(|e| {
                 AppError::Internal(format!(
@@ -100,18 +110,17 @@ impl MigrationService {
     /// Get migration status, enriched with metrics when available.
     pub async fn get_migration_status(
         &self,
+        cluster_id: Option<&str>,
         namespace: &str,
         name: &str,
     ) -> Result<MigrationDetail> {
-        let migration = virt::get_migration(self.client.clone(), namespace, name)
-            .await
-            .map_err(|e| {
-                AppError::Internal(format!("Failed to get migration {}: {}", name, e))
-            })?;
+        let client = self.client(cluster_id).await?;
+        let migration = virt::get_migration(client, namespace, name).await.map_err(|e| {
+            AppError::Internal(format!("Failed to get migration {}: {}", name, e))
+        })?;
 
         let mut detail = migration_to_detail(&migration, namespace);
 
-        // Try to enrich with Prometheus metrics if migration is in progress
         if !detail.completed && !detail.failed {
             self.enrich_with_metrics(&mut detail).await;
         }
@@ -120,24 +129,31 @@ impl MigrationService {
     }
 
     /// List all migrations in a namespace.
-    pub async fn list_migrations(&self, namespace: &str) -> Result<Vec<MigrationSummary>> {
-        let migrations = virt::list_migrations(self.client.clone(), namespace)
-            .await
-            .map_err(|e| {
-                AppError::Internal(format!(
-                    "Failed to list migrations in {}: {}",
-                    namespace, e
-                ))
-            })?;
+    pub async fn list_migrations(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+    ) -> Result<Vec<MigrationSummary>> {
+        let client = self.client(cluster_id).await?;
+        let migrations = virt::list_migrations(client, namespace).await.map_err(|e| {
+            AppError::Internal(format!(
+                "Failed to list migrations in {}: {}",
+                namespace, e
+            ))
+        })?;
 
-        let summaries = migrations.iter().map(migration_to_summary).collect();
-
-        Ok(summaries)
+        Ok(migrations.iter().map(migration_to_summary).collect())
     }
 
     /// Cancel (delete) a migration.
-    pub async fn cancel_migration(&self, namespace: &str, name: &str) -> Result<()> {
-        virt::cancel_migration(self.client.clone(), namespace, name)
+    pub async fn cancel_migration(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+        name: &str,
+    ) -> Result<()> {
+        let client = self.client(cluster_id).await?;
+        virt::cancel_migration(client, namespace, name)
             .await
             .map_err(|e| {
                 AppError::Internal(format!("Failed to cancel migration {}: {}", name, e))
@@ -146,15 +162,17 @@ impl MigrationService {
     }
 
     /// Try to enrich migration detail with Prometheus metrics.
-    /// Falls back to timestamp-based estimation if Prometheus is unavailable.
     async fn enrich_with_metrics(&self, detail: &mut MigrationDetail) {
-        // Validate VMI name before using in PromQL queries
-        if crate::services::metrics_service::MetricsService::validate_promql_label(&detail.vmi_name).is_err() {
-            tracing::warn!("Skipping Prometheus enrichment: invalid VMI name '{}'", detail.vmi_name);
+        if crate::services::metrics_service::MetricsService::validate_promql_label(&detail.vmi_name)
+            .is_err()
+        {
+            tracing::warn!(
+                "Skipping Prometheus enrichment: invalid VMI name '{}'",
+                detail.vmi_name
+            );
             return;
         }
 
-        // Build a reqwest client for Prometheus queries
         let prometheus_url =
             std::env::var("PROMETHEUS_URL").unwrap_or_else(|_| "http://localhost:9090".to_string());
         let http_client = match reqwest::Client::builder()
@@ -165,7 +183,6 @@ impl MigrationService {
             Err(_) => return,
         };
 
-        // Query data processed
         let processed = query_prometheus_value(
             &http_client,
             &prometheus_url,
@@ -176,7 +193,6 @@ impl MigrationService {
         )
         .await;
 
-        // Query data remaining
         let remaining = query_prometheus_value(
             &http_client,
             &prometheus_url,
@@ -195,7 +211,6 @@ impl MigrationService {
                     detail.progress_percent = Some((proc_bytes / total) * 100.0);
                 }
 
-                // Estimate bandwidth and ETA from start_time
                 if let Some(start) = detail.start_time {
                     let elapsed = Utc::now().signed_duration_since(start);
                     let elapsed_secs = elapsed.num_seconds().max(1) as f64;
@@ -207,11 +222,9 @@ impl MigrationService {
                 }
             }
             _ => {
-                // Fallback: estimate progress from timestamps if we have a start time
                 if let Some(start) = detail.start_time {
                     let elapsed = Utc::now().signed_duration_since(start);
                     let elapsed_secs = elapsed.num_seconds().max(0) as f64;
-                    // Rough heuristic: assume a typical migration takes ~60 seconds
                     let estimated_total = 60.0_f64;
                     let progress = (elapsed_secs / estimated_total * 100.0).min(95.0);
                     detail.progress_percent = Some(progress);

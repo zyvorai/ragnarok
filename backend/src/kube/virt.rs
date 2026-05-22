@@ -462,6 +462,33 @@ pub async fn create_snapshot(
     Ok(created)
 }
 
+/// List VirtualMachineSnapshots for a given VM (by spec.source.name).
+pub async fn list_vm_snapshots(
+    client: Client,
+    namespace: &str,
+    vm_name: &str,
+) -> Result<Vec<VirtualMachineSnapshot>> {
+    let api: Api<VirtualMachineSnapshot> = Api::namespaced(client, namespace);
+    let list = api.list(&ListParams::default()).await?;
+    Ok(list
+        .into_iter()
+        .filter(|s| s.spec.source.name == vm_name)
+        .collect())
+}
+
+/// Delete a VirtualMachineSnapshot by name.
+pub async fn delete_snapshot(
+    client: Client,
+    namespace: &str,
+    snapshot_name: &str,
+) -> Result<()> {
+    validate_k8s_name(snapshot_name, "Snapshot name")?;
+    let api: Api<VirtualMachineSnapshot> = Api::namespaced(client, namespace);
+    api.delete(snapshot_name, &DeleteParams::default())
+        .await?;
+    Ok(())
+}
+
 // ─── VirtualMachineRestore CRD ──────────────────────────────────────────────
 
 /// VirtualMachineRestore CRD for restoring from snapshots

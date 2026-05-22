@@ -2,6 +2,17 @@
 // This layer sits between routes and kube clients
 
 pub mod audit_service;
+pub mod cluster_kube;
+pub mod cluster_manager;
+pub mod backup_policy_sync_service;
+pub mod gitops_sync_service;
+pub mod gitops_vm_sync_service;
+pub mod snapshot_scheduler;
+pub mod velero_service;
+pub mod notification_service;
+pub mod notification_worker;
+pub mod settings_service;
+pub mod ldap_auth;
 pub mod auth_service;
 pub mod change_tracker;
 pub mod console_service;

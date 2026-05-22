@@ -491,6 +491,9 @@ _ssh "
     kubectl apply -f k8s/base/backend-service.yaml
     kubectl apply -f k8s/base/frontend-deployment.yaml
     kubectl apply -f k8s/base/frontend-service.yaml
+    if [ -f k8s/base/ingress.yaml ]; then
+      kubectl apply -f k8s/base/ingress.yaml 2>/dev/null || echo '  [k8s] Ingress apply skipped (edit host/TLS in k8s/base/ingress.yaml)'
+    fi
     kubectl rollout restart deploy/ragnarok-backend deploy/ragnarok-frontend -n ragnarok 2>/dev/null || true
     echo \"Admin password: \$ADMIN_PASS\"
 " 2>&1 | sed -e 's/^/  [k8s] /'
@@ -525,5 +528,7 @@ echo "  🌐 UI:      http://${HOST}:30061"
 echo "  🔌 API:     http://${HOST}:30062"
 echo "  🔐 Login:   admin / Admin@321"
 echo "  📊 kubectl: kubectl get pods -n ragnarok"
+echo "  💡 Ingress: kubectl get ingress -n ragnarok  (if configured)"
+echo "  🐳 Images:  build+import on node, or set global.imageRegistry=ghcr.io/ssahani in Helm"
 echo "════════════════════════════════════════"
 echo ""

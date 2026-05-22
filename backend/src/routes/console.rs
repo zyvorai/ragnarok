@@ -5,6 +5,7 @@ use axum::{
         Path, Query, State,
     },
     response::Response,
+    Extension,
 };
 use futures_util::{SinkExt, StreamExt};
 use serde::Deserialize;
@@ -13,6 +14,7 @@ use tokio::net::TcpStream;
 use tokio::process::Command;
 use tracing::{error, info, warn};
 
+use crate::middleware::cluster::ClusterContext;
 use crate::services::console_service::ConsoleType;
 use crate::AppState;
 
@@ -24,6 +26,7 @@ pub struct ConsoleQuery {
 
 pub async fn console_handler(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
     Query(query): Query<ConsoleQuery>,
     ws: WebSocketUpgrade,
@@ -44,7 +47,10 @@ pub async fn console_handler(
         _ => ConsoleType::Serial,
     };
 
-    ws.on_upgrade(move |socket| handle_console(socket, namespace, name, console_type))
+    let cluster_id = cluster.0.clone();
+    ws.on_upgrade(move |socket| {
+        handle_console(socket, namespace, name, console_type, state, cluster_id)
+    })
 }
 
 async fn handle_console(
@@ -52,6 +58,8 @@ async fn handle_console(
     namespace: String,
     vm_name: String,
     console_type: ConsoleType,
+    state: AppState,
+    cluster_id: Option<String>,
 ) {
     info!("Console connected: {namespace}/{vm_name} ({console_type:?})");
 
@@ -62,15 +70,35 @@ async fn handle_console(
         return;
     }
 
+    let kube_args = match state
+        .console_service
+        .virtctl_kubeconfig_args(cluster_id.as_deref())
+        .await
+    {
+        Ok(args) => args,
+        Err(e) => {
+            send_error_and_close(client_socket, &format!("Cluster config error: {e}")).await;
+            return;
+        }
+    };
+
     match console_type {
-        ConsoleType::Serial => handle_serial(client_socket, &namespace, &vm_name).await,
-        ConsoleType::Vnc => handle_vnc(client_socket, &namespace, &vm_name).await,
+        ConsoleType::Serial => {
+            handle_serial(client_socket, &namespace, &vm_name, &kube_args).await
+        }
+        ConsoleType::Vnc => handle_vnc(client_socket, &namespace, &vm_name, &kube_args).await,
     }
 }
 
 /// Serial console: pipe WebSocket ↔ virtctl console stdin/stdout
-async fn handle_serial(client_socket: WebSocket, namespace: &str, vm_name: &str) {
+async fn handle_serial(
+    client_socket: WebSocket,
+    namespace: &str,
+    vm_name: &str,
+    kube_args: &[String],
+) {
     let mut child = match Command::new("virtctl")
+        .args(kube_args)
         .args(["console", vm_name, "-n", namespace])
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
@@ -120,8 +148,14 @@ async fn handle_serial(client_socket: WebSocket, namespace: &str, vm_name: &str)
 
 /// VNC console: virtctl vnc --proxy-only opens a local TCP port.
 /// We read the port from stdout, connect TCP, then proxy TCP ↔ WebSocket.
-async fn handle_vnc(client_socket: WebSocket, namespace: &str, vm_name: &str) {
+async fn handle_vnc(
+    client_socket: WebSocket,
+    namespace: &str,
+    vm_name: &str,
+    kube_args: &[String],
+) {
     let mut child = match Command::new("virtctl")
+        .args(kube_args)
         .args(["vnc", "--proxy-only", vm_name, "-n", namespace])
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())

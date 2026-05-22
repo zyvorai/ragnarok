@@ -1,10 +1,13 @@
+use std::sync::Arc;
+
 use crate::error::{AppError, Result};
-use crate::kube::create_client;
 use crate::kube::virt::{VirtualMachine, VirtualMachineInstance};
+use crate::services::cluster_kube::ClusterKube;
+use crate::services::cluster_manager::ClusterManager;
 use chrono::{DateTime, Utc};
 use k8s_openapi::api::core::v1::{Event, Node, PersistentVolumeClaim};
 use kube::api::ListParams;
-use kube::{Api, Client};
+use kube::Api;
 use serde::{Deserialize, Serialize};
 // tracing::warn available if needed for future diagnostics
 
@@ -38,13 +41,14 @@ pub struct IncidentEvent {
 }
 
 pub struct IncidentService {
-    client: Client,
+    kube: ClusterKube,
 }
 
 impl IncidentService {
-    pub async fn new() -> Result<Self> {
-        let client = create_client().await?;
-        Ok(Self { client })
+    pub fn new(clusters: Arc<ClusterManager>) -> Self {
+        Self {
+            kube: ClusterKube::new(clusters),
+        }
     }
 
     /// Generate a deterministic incident ID from type and affected resources.
@@ -66,13 +70,16 @@ impl IncidentService {
         format!("inc-{:016x}", hash)
     }
 
-    pub async fn detect_incidents(&self, namespace: &str) -> Result<IncidentReport> {
+    pub async fn detect_incidents(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+    ) -> Result<IncidentReport> {
+        let client = self.kube.client(cluster_id).await?;
         let mut incidents: Vec<Incident> = Vec::new();
         let mut all_affected_vms = std::collections::HashSet::new();
 
-        // Get total VM count for the report
-        let vm_api: Api<VirtualMachine> =
-            Api::namespaced(self.client.clone(), namespace);
+        let vm_api: Api<VirtualMachine> = Api::namespaced(client.clone(), namespace);
         let vm_list = vm_api
             .list(&ListParams::default())
             .await
@@ -81,15 +88,14 @@ impl IncidentService {
 
         // Get all VMIs for cross-referencing
         let vmi_api: Api<VirtualMachineInstance> =
-            Api::namespaced(self.client.clone(), namespace);
+            Api::namespaced(client.clone(), namespace);
         let vmi_items = match vmi_api.list(&ListParams::default()).await {
             Ok(list) => list.items,
             Err(_) => Vec::new(),
         };
 
         // ── 1. Node failures ───────────────────────────────────────────────
-        if let Ok(node_incidents) =
-            self.detect_node_failures(&vmi_items).await
+        if let Ok(node_incidents) = self.detect_node_failures(&client, &vmi_items).await
         {
             for inc in &node_incidents {
                 for vm in &inc.affected_vms {
@@ -101,7 +107,7 @@ impl IncidentService {
 
         // ── 2. Storage issues ──────────────────────────────────────────────
         if let Ok(storage_incidents) =
-            self.detect_storage_issues(namespace, &vm_list.items).await
+            self.detect_storage_issues(&client, namespace, &vm_list.items).await
         {
             for inc in &storage_incidents {
                 for vm in &inc.affected_vms {
@@ -122,8 +128,7 @@ impl IncidentService {
         }
 
         // ── 4. Network issues ──────────────────────────────────────────────
-        if let Ok(net_incidents) =
-            self.detect_network_issues(namespace).await
+        if let Ok(net_incidents) = self.detect_network_issues(&client, namespace).await
         {
             for inc in &net_incidents {
                 for vm in &inc.affected_vms {
@@ -155,9 +160,10 @@ impl IncidentService {
     /// Detect nodes with Ready=False and find VMs running on them
     async fn detect_node_failures(
         &self,
+        client: &kube::Client,
         vmis: &[VirtualMachineInstance],
     ) -> Result<Vec<Incident>> {
-        let node_api: Api<Node> = Api::all(self.client.clone());
+        let node_api: Api<Node> = Api::all(client.clone());
         let nodes = node_api
             .list(&ListParams::default())
             .await
@@ -226,11 +232,11 @@ impl IncidentService {
     /// Detect PVCs that are not Bound and map them to VMs
     async fn detect_storage_issues(
         &self,
+        client: &kube::Client,
         namespace: &str,
         vms: &[VirtualMachine],
     ) -> Result<Vec<Incident>> {
-        let pvc_api: Api<PersistentVolumeClaim> =
-            Api::namespaced(self.client.clone(), namespace);
+        let pvc_api: Api<PersistentVolumeClaim> = Api::namespaced(client.clone(), namespace);
         let pvcs = pvc_api
             .list(&ListParams::default())
             .await
@@ -375,10 +381,10 @@ impl IncidentService {
     /// Detect network-related issues from K8s events
     async fn detect_network_issues(
         &self,
+        client: &kube::Client,
         namespace: &str,
     ) -> Result<Vec<Incident>> {
-        let event_api: Api<Event> =
-            Api::namespaced(self.client.clone(), namespace);
+        let event_api: Api<Event> = Api::namespaced(client.clone(), namespace);
         let events = event_api
             .list(&ListParams::default())
             .await

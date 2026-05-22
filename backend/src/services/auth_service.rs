@@ -3,7 +3,7 @@ use crate::models::{LoginResponse, Role, User};
 use chrono::{Duration, Utc};
 use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
-use sqlx::SqlitePool;
+use crate::db::DbPool;
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;
@@ -32,11 +32,11 @@ pub struct AuthService {
     jwt_secret: String,
     jwt_expiry: i64,
     users: Arc<RwLock<HashMap<String, UserRecord>>>,
-    db: SqlitePool,
+    db: DbPool,
 }
 
 impl AuthService {
-    pub fn new(jwt_secret: String, jwt_expiry: i64, db: SqlitePool) -> Self {
+    pub fn new(jwt_secret: String, jwt_expiry: i64, db: DbPool) -> Self {
         Self {
             jwt_secret,
             jwt_expiry,
@@ -192,6 +192,68 @@ impl AuthService {
         Ok(token)
     }
 
+    /// Issue JWT for an externally authenticated user (LDAP / OIDC provisioning).
+    pub async fn issue_login(
+        &self,
+        username: &str,
+        email: String,
+        role: Role,
+    ) -> Result<LoginResponse> {
+        let id = {
+            let users = self.users.read().await;
+            users
+                .get(username)
+                .map(|r| r.id.clone())
+                .unwrap_or_else(|| uuid::Uuid::new_v4().to_string())
+        };
+
+        {
+            let mut users = self.users.write().await;
+            if !users.contains_key(username) {
+                let dummy_hash = bcrypt::hash(
+                    format!("external-{}", uuid::Uuid::new_v4()),
+                    bcrypt::DEFAULT_COST,
+                )
+                .unwrap_or_else(|_| "external".to_string());
+                users.insert(
+                    username.to_string(),
+                    UserRecord {
+                        id: id.clone(),
+                        password_hash: dummy_hash.clone(),
+                        email: email.clone(),
+                        role: role.clone(),
+                        allowed_namespaces: vec![],
+                    },
+                );
+                self.seed_user_to_db(
+                    &id,
+                    username,
+                    &dummy_hash,
+                    &email,
+                    &format!("{:?}", role).to_lowercase(),
+                )
+                .await;
+            }
+        }
+
+        let user = User {
+            id,
+            username: username.to_string(),
+            email,
+            role,
+            allowed_namespaces: vec![],
+            created_at: Utc::now(),
+        };
+
+        let token = self.generate_token(&user)?;
+        let refresh_token = self.generate_refresh_token(&user)?;
+        Ok(LoginResponse {
+            token,
+            refresh_token,
+            user,
+        })
+    }
+
     pub async fn authenticate(&self, username: &str, password: &str) -> Result<LoginResponse> {
         // Clone data out of the lock so we don't hold it across bcrypt
         let (hash_to_verify, user_data) = {
@@ -282,5 +344,72 @@ impl AuthService {
         };
 
         self.generate_token(&user)
+    }
+
+    /// Authenticate or provision a user after successful OIDC token exchange.
+    pub async fn authenticate_oidc_user(
+        &self,
+        username: &str,
+        email: Option<&str>,
+        assigned_role: Role,
+    ) -> Result<LoginResponse> {
+        let email = email
+            .filter(|e| !e.is_empty())
+            .unwrap_or("oidc@ragnarok.local")
+            .to_string();
+
+        let (id, role, allowed_ns) = {
+            let users = self.users.read().await;
+            if let Some(rec) = users.get(username) {
+                (
+                    rec.id.clone(),
+                    assigned_role.clone(),
+                    rec.allowed_namespaces.clone(),
+                )
+            } else {
+                drop(users);
+                let id = uuid::Uuid::new_v4().to_string();
+                let role = assigned_role.clone();
+                let dummy_hash = bcrypt::hash(
+                    format!("oidc-{}", uuid::Uuid::new_v4()),
+                    bcrypt::DEFAULT_COST,
+                )
+                .unwrap_or_else(|_| "oidc".to_string());
+                {
+                    let mut users = self.users.write().await;
+                    users.insert(
+                        username.to_string(),
+                        UserRecord {
+                            id: id.clone(),
+                            password_hash: dummy_hash.clone(),
+                            email: email.clone(),
+                            role: role.clone(),
+                            allowed_namespaces: vec![],
+                        },
+                    );
+                }
+                self.seed_user_to_db(&id, username, &dummy_hash, &email, "developer")
+                    .await;
+                (id, role, vec![])
+            }
+        };
+
+        let user = User {
+            id,
+            username: username.to_string(),
+            email,
+            role,
+            allowed_namespaces: allowed_ns,
+            created_at: Utc::now(),
+        };
+
+        let token = self.generate_token(&user)?;
+        let refresh_token = self.generate_refresh_token(&user)?;
+
+        Ok(LoginResponse {
+            token,
+            refresh_token,
+            user,
+        })
     }
 }

@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { isAxiosError } from "axios";
 import {
   Boxes,
+  Camera,
   Cloud,
+  Gauge,
   GitBranch,
   Layers,
   Network,
   Radar,
+  RefreshCw,
   Shield,
   Trash2,
 } from "lucide-react";
@@ -23,13 +27,33 @@ import {
   getNetworkPolicies,
   getObservabilityOverview,
   getTemplates,
+  createTemplate,
+  deleteTemplate,
+  getClusterHealth,
   createBackupPolicy,
   createGitopsRepository,
   deleteBackupPolicy,
+  triggerBackupPolicy,
+  listVeleroBackups,
+  restoreVeleroBackup,
+  getGitopsSyncLog,
+  getGitopsManifests,
+  getGitopsDrift,
+  reconcileGitopsRepository,
+  getSnapshotSchedules,
+  createSnapshotSchedule,
+  deleteSnapshotSchedule,
+  listQuotas,
+  createQuota,
+  deleteQuota,
+  refreshGitopsSyncStatus,
   deleteCluster,
   deleteGitopsRepository,
   registerCluster,
+  type SnapshotSchedule,
+  type ResourceQuota,
 } from "@/services/api";
+import { canWriteRole, isAdminRole } from "@/utils/roles";
 import type {
   AuthConfig,
   BackupPolicy,
@@ -47,6 +71,8 @@ type TabId =
   | "policies"
   | "mesh"
   | "backups"
+  | "snapshots"
+  | "quotas"
   | "gitops"
   | "grafana";
 
@@ -56,17 +82,33 @@ const tabs: { id: TabId; label: string; icon: typeof Layers }[] = [
   { id: "policies", label: "Network policies", icon: Network },
   { id: "mesh", label: "Service mesh", icon: Radar },
   { id: "backups", label: "Backups (S3)", icon: Shield },
+  { id: "snapshots", label: "Snapshot schedules", icon: Camera },
+  { id: "quotas", label: "Quotas", icon: Gauge },
   { id: "gitops", label: "GitOps", icon: GitBranch },
   { id: "grafana", label: "Grafana", icon: Boxes },
 ];
 
+const VALID_SECTIONS: TabId[] = tabs.map((t) => t.id);
+
 export default function Platform() {
+  const { section } = useParams<{ section?: string }>();
+  const navigate = useNavigate();
   const role = useAuthStore((s) => s.user?.role);
-  const isAdmin = role === "admin";
-  const canWrite = role === "admin" || role === "developer";
+  const isAdmin = isAdminRole(role);
+  const canWrite = canWriteRole(role);
   const addToast = useToastStore((s) => s.addToast);
 
   const [tab, setTab] = useState<TabId>("templates");
+  const [clusterHealth, setClusterHealth] = useState<Record<string, import("@/types").ClusterHealth>>({});
+  const [templateForm, setTemplateForm] = useState({
+    name: "",
+    description: "",
+    cpu: "2",
+    memory: "4Gi",
+    disk: "20Gi",
+    image: "quay.io/containerdisks/ubuntu:22.04",
+    network: "default",
+  });
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -78,13 +120,22 @@ export default function Platform() {
   const [netAggregates, setNetAggregates] = useState<NetworkObservabilityAggregates | null>(null);
   const [meshAggNs, setMeshAggNs] = useState("");
   const [backups, setBackups] = useState<BackupPolicy[]>([]);
+  const [veleroBackups, setVeleroBackups] = useState<
+    Array<{ name: string; namespace: string; phase?: string; created_at?: string }>
+  >([]);
+  const [schedules, setSchedules] = useState<SnapshotSchedule[]>([]);
+  const [quotas, setQuotas] = useState<ResourceQuota[]>([]);
   const [gitops, setGitops] = useState<GitopsRepository[]>([]);
+  const [gitopsLogs, setGitopsLogs] = useState<
+    Record<string, Array<{ id: string; status: string; message?: string; created_at: string }>>
+  >({});
   const [authCfg, setAuthCfg] = useState<AuthConfig | null>(null);
 
   const [clusterForm, setClusterForm] = useState({
     name: "",
     api_server_url: "",
     description: "",
+    kubeconfig_path: "",
   });
   const [backupForm, setBackupForm] = useState({
     name: "",
@@ -93,11 +144,36 @@ export default function Platform() {
     schedule_cron: "0 2 * * *",
     namespace: "default",
   });
+  useEffect(() => {
+    if (section && VALID_SECTIONS.includes(section as TabId)) {
+      setTab(section as TabId);
+    }
+  }, [section]);
+
+  const selectTab = (id: TabId) => {
+    setTab(id);
+    navigate(`/platform/${id}`);
+  };
+
   const [gitForm, setGitForm] = useState({
     name: "",
     repo_url: "",
     branch: "main",
     tool: "flux" as "flux" | "argocd",
+    auth_token: "",
+  });
+  const [scheduleForm, setScheduleForm] = useState({
+    vm_name: "",
+    namespace: "default",
+    cron_expression: "0 2 * * *",
+    retention_count: 3,
+  });
+  const [quotaForm, setQuotaForm] = useState({
+    scope_type: "namespace" as "namespace" | "user",
+    scope_value: "default",
+    max_vms: "",
+    max_cpu_cores: "",
+    max_memory_gb: "",
   });
 
   const loadTab = useCallback(async () => {
@@ -107,7 +183,19 @@ export default function Platform() {
       if (tab === "templates") {
         setTemplates(await getTemplates());
       } else if (tab === "clusters") {
-        setClusters(await getClusters());
+        const list = await getClusters();
+        setClusters(list);
+        const healthMap: Record<string, import("@/types").ClusterHealth> = {};
+        await Promise.all(
+          list.map(async (c) => {
+            try {
+              healthMap[c.id] = await getClusterHealth(c.id);
+            } catch {
+              /* ignore per-cluster probe errors */
+            }
+          }),
+        );
+        setClusterHealth(healthMap);
       } else if (tab === "policies") {
         setPolicies(await getNetworkPolicies(polNs || undefined));
       } else if (tab === "mesh") {
@@ -118,7 +206,16 @@ export default function Platform() {
         setOverview(ov);
         setNetAggregates(agg);
       } else if (tab === "backups") {
-        setBackups(await getBackupPolicies());
+        const [policies, velero] = await Promise.all([
+          getBackupPolicies(),
+          listVeleroBackups().catch(() => []),
+        ]);
+        setBackups(policies);
+        setVeleroBackups(velero);
+      } else if (tab === "snapshots") {
+        setSchedules(await getSnapshotSchedules());
+      } else if (tab === "quotas") {
+        setQuotas(await listQuotas());
       } else if (tab === "gitops") {
         setGitops(await getGitopsRepositories());
       } else if (tab === "grafana") {
@@ -152,9 +249,10 @@ export default function Platform() {
         name: clusterForm.name.trim(),
         api_server_url: clusterForm.api_server_url.trim(),
         description: clusterForm.description.trim() || undefined,
+        kubeconfig_path: clusterForm.kubeconfig_path.trim() || undefined,
       });
       addToast("Cluster registered", "success");
-      setClusterForm({ name: "", api_server_url: "", description: "" });
+      setClusterForm({ name: "", api_server_url: "", description: "", kubeconfig_path: "" });
       setClusters(await getClusters());
     } catch {
       addToast("Failed to register cluster", "error");
@@ -184,6 +282,58 @@ export default function Platform() {
     }
   };
 
+  const onCreateSchedule = async () => {
+    if (!scheduleForm.vm_name.trim()) {
+      addToast("VM name is required", "error");
+      return;
+    }
+    try {
+      await createSnapshotSchedule({
+        vm_name: scheduleForm.vm_name.trim(),
+        namespace: scheduleForm.namespace.trim() || undefined,
+        cron_expression: scheduleForm.cron_expression.trim(),
+        retention_count: scheduleForm.retention_count,
+      });
+      addToast("Snapshot schedule created", "success");
+      setScheduleForm({
+        vm_name: "",
+        namespace: scheduleForm.namespace,
+        cron_expression: "0 2 * * *",
+        retention_count: 3,
+      });
+      setSchedules(await getSnapshotSchedules());
+    } catch {
+      addToast("Failed to create schedule", "error");
+    }
+  };
+
+  const onCreateQuota = async () => {
+    if (!quotaForm.scope_value.trim()) {
+      addToast("Scope value is required", "error");
+      return;
+    }
+    try {
+      await createQuota({
+        scope_type: quotaForm.scope_type,
+        scope_value: quotaForm.scope_value.trim(),
+        max_vms: quotaForm.max_vms ? Number(quotaForm.max_vms) : undefined,
+        max_cpu_cores: quotaForm.max_cpu_cores ? Number(quotaForm.max_cpu_cores) : undefined,
+        max_memory_gb: quotaForm.max_memory_gb ? Number(quotaForm.max_memory_gb) : undefined,
+      });
+      addToast("Quota created", "success");
+      setQuotaForm({
+        scope_type: quotaForm.scope_type,
+        scope_value: "",
+        max_vms: "",
+        max_cpu_cores: "",
+        max_memory_gb: "",
+      });
+      setQuotas(await listQuotas());
+    } catch {
+      addToast("Failed to create quota", "error");
+    }
+  };
+
   const onCreateGitops = async () => {
     try {
       await createGitopsRepository({
@@ -191,9 +341,10 @@ export default function Platform() {
         repo_url: gitForm.repo_url.trim(),
         branch: gitForm.branch.trim() || "main",
         tool: gitForm.tool,
+        auth_token: gitForm.auth_token.trim() || undefined,
       });
       addToast("GitOps repository registered", "success");
-      setGitForm({ name: "", repo_url: "", branch: "main", tool: "flux" });
+      setGitForm({ name: "", repo_url: "", branch: "main", tool: "flux", auth_token: "" });
       setGitops(await getGitopsRepositories());
     } catch {
       addToast("Failed to register repository", "error");
@@ -205,8 +356,8 @@ export default function Platform() {
       <div>
         <h1 className="text-2xl font-bold text-white">Platform</h1>
         <p className="text-slate-400 text-sm mt-1">
-          Templates, multi-cluster registry, network policies, mesh hints, backup targets, and
-          GitOps metadata.
+          Templates, multi-cluster registry, Velero backups, snapshot schedules, quotas, network
+          policies, and GitOps sync.
         </p>
         {!canWrite && (
           <p className="text-amber-500/90 text-sm mt-2">
@@ -225,7 +376,7 @@ export default function Platform() {
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setTab(t.id)}
+                onClick={() => selectTab(t.id)}
                 className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors ${
                   active
                     ? "bg-primary-500/20 text-primary-300 border border-primary-500/40"
@@ -252,21 +403,108 @@ export default function Platform() {
       {loading && <LoadingSpinner className="text-slate-400 justify-center py-8" />}
 
       {!loading && tab === "templates" && (
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 divide-y divide-primary-700/10">
-          {templates.length === 0 ? (
-            <p className="p-6 text-slate-400 text-sm">No templates yet. Create one via API or admin tooling.</p>
-          ) : (
-            templates.map((t) => (
-              <div key={t.id} className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <div>
-                  <div className="text-white font-medium">{t.name}</div>
-                  <div className="text-slate-500 text-xs mt-1">
-                    {t.cpu} CPU · {t.memory} RAM · {t.disk} disk · {t.image}
-                  </div>
-                </div>
+        <div className="space-y-4">
+          {canWrite && (
+            <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 space-y-3">
+              <h2 className="text-white text-sm font-semibold">New template</h2>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <input
+                  placeholder="Name"
+                  value={templateForm.name}
+                  onChange={(e) => setTemplateForm((f) => ({ ...f, name: e.target.value }))}
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                />
+                <input
+                  placeholder="Description"
+                  value={templateForm.description}
+                  onChange={(e) => setTemplateForm((f) => ({ ...f, description: e.target.value }))}
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                />
+                <input
+                  placeholder="CPU"
+                  value={templateForm.cpu}
+                  onChange={(e) => setTemplateForm((f) => ({ ...f, cpu: e.target.value }))}
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                />
+                <input
+                  placeholder="Memory (4Gi)"
+                  value={templateForm.memory}
+                  onChange={(e) => setTemplateForm((f) => ({ ...f, memory: e.target.value }))}
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                />
+                <input
+                  placeholder="Disk (20Gi)"
+                  value={templateForm.disk}
+                  onChange={(e) => setTemplateForm((f) => ({ ...f, disk: e.target.value }))}
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                />
+                <input
+                  placeholder="Container disk image"
+                  value={templateForm.image}
+                  onChange={(e) => setTemplateForm((f) => ({ ...f, image: e.target.value }))}
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm sm:col-span-2"
+                />
               </div>
-            ))
+              <button
+                type="button"
+                disabled={!templateForm.name.trim()}
+                onClick={async () => {
+                  try {
+                    await createTemplate({
+                      name: templateForm.name.trim(),
+                      description: templateForm.description.trim() || undefined,
+                      cpu: Number(templateForm.cpu) || 2,
+                      memory: templateForm.memory,
+                      disk: templateForm.disk,
+                      image: templateForm.image,
+                      network: templateForm.network || undefined,
+                    });
+                    addToast("Template created", "success");
+                    setTemplates(await getTemplates());
+                    setTemplateForm((f) => ({ ...f, name: "", description: "" }));
+                  } catch {
+                    addToast("Failed to create template", "error");
+                  }
+                }}
+                className="px-4 py-2 rounded-lg bg-primary-600 text-white text-sm hover:bg-primary-500 disabled:opacity-50"
+              >
+                Save template
+              </button>
+            </div>
           )}
+          <div className="bg-surface-100 rounded-lg border border-primary-700/20 divide-y divide-primary-700/10">
+            {templates.length === 0 ? (
+              <p className="p-6 text-slate-400 text-sm">No templates yet. Create one above or use the VM wizard.</p>
+            ) : (
+              templates.map((t) => (
+                <div key={t.id} className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <div>
+                    <div className="text-white font-medium">{t.name}</div>
+                    <div className="text-slate-500 text-xs mt-1">
+                      {t.cpu} CPU · {t.memory} RAM · {t.disk} disk · {t.image}
+                    </div>
+                  </div>
+                  {canWrite && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await deleteTemplate(t.id);
+                          addToast("Template deleted", "success");
+                          setTemplates(await getTemplates());
+                        } catch {
+                          addToast("Delete failed", "error");
+                        }
+                      }}
+                      className="text-red-400 hover:text-red-300 text-sm"
+                    >
+                      Delete
+                    </button>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
         </div>
       )}
 
@@ -294,7 +532,17 @@ export default function Platform() {
                   onChange={(e) => setClusterForm((f) => ({ ...f, description: e.target.value }))}
                   className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm sm:col-span-2"
                 />
+                <input
+                  placeholder="Kubeconfig path on API server (e.g. /etc/ragnarok/kubeconfigs/prod.yaml)"
+                  value={clusterForm.kubeconfig_path}
+                  onChange={(e) => setClusterForm((f) => ({ ...f, kubeconfig_path: e.target.value }))}
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm sm:col-span-2 font-mono text-xs"
+                />
               </div>
+              <p className="text-xs text-slate-500">
+                Mount kubeconfig files into the Ragnarok API pod and reference their path here for
+                multi-cluster VM operations.
+              </p>
               <button
                 type="button"
                 onClick={() => void onRegisterCluster()}
@@ -320,6 +568,29 @@ export default function Platform() {
                       )}
                     </div>
                     <div className="text-slate-500 text-xs mt-1 break-all">{c.api_server_url}</div>
+                    {clusterHealth[c.id] && (
+                      <div className="text-xs mt-2 flex flex-wrap gap-2">
+                        <span
+                          className={
+                            clusterHealth[c.id].reachable
+                              ? "text-green-400"
+                              : "text-red-400"
+                          }
+                        >
+                          {clusterHealth[c.id].reachable ? "Reachable" : "Unreachable"}
+                        </span>
+                        {clusterHealth[c.id].reachable && (
+                          <>
+                            <span className="text-slate-500">
+                              {clusterHealth[c.id].node_count} nodes
+                            </span>
+                            <span className="text-slate-500">
+                              KubeVirt {clusterHealth[c.id].kubevirt_detected ? "OK" : "not detected"}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    )}
                   </div>
                   {isAdmin && (
                     <button
@@ -565,15 +836,268 @@ export default function Platform() {
                       {b.s3_endpoint} / {b.s3_bucket} · {b.schedule_cron}
                     </div>
                   </div>
+                  <div className="flex gap-2">
+                    {canWrite && (
+                      <button
+                        type="button"
+                        className="text-xs text-primary-400 hover:text-primary-300"
+                        onClick={async () => {
+                          try {
+                            const r = await triggerBackupPolicy(b.id);
+                            addToast(`Velero backup started: ${r.backup_name}`, "success");
+                          } catch {
+                            addToast("Trigger failed (is Velero installed?)", "error");
+                          }
+                        }}
+                      >
+                        Run now
+                      </button>
+                    )}
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        className="text-xs text-red-400 hover:text-red-300 inline-flex items-center gap-1"
+                        onClick={async () => {
+                          if (!confirm(`Delete backup policy ${b.name}?`)) return;
+                          try {
+                            await deleteBackupPolicy(b.id);
+                            setBackups(await getBackupPolicies());
+                            addToast("Deleted", "success");
+                          } catch {
+                            addToast("Delete failed", "error");
+                          }
+                        }}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+          {veleroBackups.length > 0 && (
+            <div className="bg-surface-100 rounded-lg border border-primary-700/20">
+              <h3 className="px-4 py-3 text-sm font-semibold text-white border-b border-primary-700/10">
+                Velero backups in cluster
+              </h3>
+              <div className="divide-y divide-primary-700/10">
+                {veleroBackups.map((v) => (
+                  <div key={v.name} className="px-4 py-3 flex flex-wrap justify-between items-center gap-2 text-sm">
+                    <span className="text-white font-mono">{v.name}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-slate-500">{v.phase ?? "—"}</span>
+                      {canWrite && v.phase === "Completed" && (
+                        <button
+                          type="button"
+                          className="text-xs text-primary-400 hover:text-primary-300"
+                          onClick={async () => {
+                            if (!confirm(`Restore from Velero backup ${v.name}?`)) return;
+                            try {
+                              const res = await restoreVeleroBackup({ backup_name: v.name });
+                              addToast(`Restore started: ${res.restore_name}`, "success");
+                            } catch {
+                              addToast("Velero restore failed", "error");
+                            }
+                          }}
+                        >
+                          Restore
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {!loading && tab === "snapshots" && (
+        <div className="space-y-4">
+          {canWrite && (
+            <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 space-y-3">
+              <h2 className="text-white text-sm font-semibold">New snapshot schedule</h2>
+              <p className="text-xs text-slate-500">
+                Cron uses UTC (5 fields: minute hour day month weekday). The API worker creates
+                KubeVirt snapshots on schedule.
+              </p>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <input
+                  placeholder="VM name"
+                  value={scheduleForm.vm_name}
+                  onChange={(e) => setScheduleForm((f) => ({ ...f, vm_name: e.target.value }))}
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                />
+                <input
+                  placeholder="Namespace"
+                  value={scheduleForm.namespace}
+                  onChange={(e) => setScheduleForm((f) => ({ ...f, namespace: e.target.value }))}
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                />
+                <input
+                  placeholder="Cron (e.g. 0 2 * * *)"
+                  value={scheduleForm.cron_expression}
+                  onChange={(e) =>
+                    setScheduleForm((f) => ({ ...f, cron_expression: e.target.value }))
+                  }
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                />
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  placeholder="Retention count"
+                  value={scheduleForm.retention_count}
+                  onChange={(e) =>
+                    setScheduleForm((f) => ({
+                      ...f,
+                      retention_count: Number(e.target.value) || 3,
+                    }))
+                  }
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => void onCreateSchedule()}
+                className="px-4 py-2 rounded-lg bg-primary-600 text-white text-sm hover:bg-primary-500"
+              >
+                Save schedule
+              </button>
+            </div>
+          )}
+          <div className="bg-surface-100 rounded-lg border border-primary-700/20 divide-y divide-primary-700/10">
+            {schedules.length === 0 ? (
+              <p className="p-6 text-slate-400 text-sm">No snapshot schedules.</p>
+            ) : (
+              schedules.map((s) => (
+                <div
+                  key={s.id}
+                  className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+                >
+                  <div>
+                    <div className="text-white text-sm font-medium">
+                      {s.namespace}/{s.vm_name}
+                    </div>
+                    <div className="text-slate-500 text-xs mt-1">
+                      {s.cron_expression} · keep {s.retention_count}
+                      {s.last_run && ` · last: ${s.last_run}`}
+                    </div>
+                  </div>
                   {isAdmin && (
                     <button
                       type="button"
                       className="text-xs text-red-400 hover:text-red-300 inline-flex items-center gap-1"
                       onClick={async () => {
-                        if (!confirm(`Delete backup policy ${b.name}?`)) return;
+                        if (!confirm(`Delete schedule for ${s.vm_name}?`)) return;
                         try {
-                          await deleteBackupPolicy(b.id);
-                          setBackups(await getBackupPolicies());
+                          await deleteSnapshotSchedule(s.id);
+                          setSchedules(await getSnapshotSchedules());
+                          addToast("Deleted", "success");
+                        } catch {
+                          addToast("Delete failed", "error");
+                        }
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Delete
+                    </button>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {!loading && tab === "quotas" && (
+        <div className="space-y-4">
+          {isAdmin && (
+            <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 space-y-3">
+              <h2 className="text-white text-sm font-semibold">Resource quota</h2>
+              <p className="text-xs text-slate-500">
+                Enforced on VM create when scope matches namespace or user.
+              </p>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <select
+                  value={quotaForm.scope_type}
+                  onChange={(e) =>
+                    setQuotaForm((f) => ({
+                      ...f,
+                      scope_type: e.target.value as "namespace" | "user",
+                    }))
+                  }
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                >
+                  <option value="namespace">namespace</option>
+                  <option value="user">user</option>
+                </select>
+                <input
+                  placeholder="Scope value (namespace name or username)"
+                  value={quotaForm.scope_value}
+                  onChange={(e) => setQuotaForm((f) => ({ ...f, scope_value: e.target.value }))}
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                />
+                <input
+                  placeholder="Max VMs"
+                  value={quotaForm.max_vms}
+                  onChange={(e) => setQuotaForm((f) => ({ ...f, max_vms: e.target.value }))}
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                />
+                <input
+                  placeholder="Max CPU cores"
+                  value={quotaForm.max_cpu_cores}
+                  onChange={(e) => setQuotaForm((f) => ({ ...f, max_cpu_cores: e.target.value }))}
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                />
+                <input
+                  placeholder="Max memory (GB)"
+                  value={quotaForm.max_memory_gb}
+                  onChange={(e) => setQuotaForm((f) => ({ ...f, max_memory_gb: e.target.value }))}
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm sm:col-span-2"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => void onCreateQuota()}
+                className="px-4 py-2 rounded-lg bg-primary-600 text-white text-sm hover:bg-primary-500"
+              >
+                Create quota
+              </button>
+            </div>
+          )}
+          {!isAdmin && (
+            <p className="text-slate-500 text-sm">Only admins can create or delete quotas.</p>
+          )}
+          <div className="bg-surface-100 rounded-lg border border-primary-700/20 divide-y divide-primary-700/10">
+            {quotas.length === 0 ? (
+              <p className="p-6 text-slate-400 text-sm">No quotas defined.</p>
+            ) : (
+              quotas.map((q) => (
+                <div
+                  key={q.id}
+                  className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+                >
+                  <div>
+                    <div className="text-white text-sm font-medium">
+                      {q.scope_type}: {q.scope_value}
+                    </div>
+                    <div className="text-slate-500 text-xs mt-1">
+                      VMs {q.max_vms ?? "∞"} · CPU {q.max_cpu_cores ?? "∞"} · RAM{" "}
+                      {q.max_memory_gb != null ? `${q.max_memory_gb}Gi` : "∞"}
+                    </div>
+                  </div>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      className="text-xs text-red-400 hover:text-red-300 inline-flex items-center gap-1"
+                      onClick={async () => {
+                        if (!confirm(`Delete quota for ${q.scope_value}?`)) return;
+                        try {
+                          await deleteQuota(q.id);
+                          setQuotas(await listQuotas());
                           addToast("Deleted", "success");
                         } catch {
                           addToast("Delete failed", "error");
@@ -625,6 +1149,13 @@ export default function Platform() {
                   onChange={(e) => setGitForm((f) => ({ ...f, branch: e.target.value }))}
                   className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
                 />
+                <input
+                  placeholder="Git token (private repos, optional)"
+                  type="password"
+                  value={gitForm.auth_token}
+                  onChange={(e) => setGitForm((f) => ({ ...f, auth_token: e.target.value }))}
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm sm:col-span-2"
+                />
               </div>
               <button
                 type="button"
@@ -645,27 +1176,119 @@ export default function Platform() {
                     <div className="text-white text-sm font-medium">{g.name}</div>
                     <div className="text-slate-500 text-xs mt-1 break-all">
                       {g.tool} · {g.repo_url} @ {g.branch}
+                      {g.last_sync_status && (
+                        <span className="block text-slate-600 mt-0.5">
+                          Sync: {g.last_sync_status}
+                        </span>
+                      )}
+                      {gitopsLogs[g.id]?.length > 0 && (
+                        <ul className="mt-2 space-y-1 text-slate-600">
+                          {gitopsLogs[g.id].slice(0, 3).map((e) => (
+                            <li key={e.id} className="font-mono text-[10px]">
+                              {e.created_at.slice(0, 19)} — {e.status}
+                              {e.message ? ` (${e.message})` : ""}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                   </div>
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      className="text-xs text-red-400 hover:text-red-300 inline-flex items-center gap-1"
-                      onClick={async () => {
-                        if (!confirm(`Delete GitOps repo ${g.name}?`)) return;
-                        try {
-                          await deleteGitopsRepository(g.id);
-                          setGitops(await getGitopsRepositories());
-                          addToast("Deleted", "success");
-                        } catch {
-                          addToast("Delete failed", "error");
-                        }
-                      }}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Delete
-                    </button>
-                  )}
+                  <div className="flex gap-2 shrink-0">
+                    {canWrite && (
+                      <button
+                        type="button"
+                        className="text-xs text-primary-400 hover:text-primary-300 inline-flex items-center gap-1"
+                        onClick={async () => {
+                          try {
+                            const r = await refreshGitopsSyncStatus(g.id);
+                            setGitops(await getGitopsRepositories());
+                            const log = await getGitopsSyncLog(g.id);
+                            setGitopsLogs((prev) => ({ ...prev, [g.id]: log }));
+                            addToast(`Sync: ${r.last_sync_status}`, "success");
+                          } catch {
+                            addToast("Sync probe failed (Flux/Argo installed?)", "error");
+                          }
+                        }}
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Refresh
+                      </button>
+                    )}
+                    {canWrite && (
+                      <button
+                        type="button"
+                        className="text-xs text-slate-400 hover:text-slate-300"
+                        onClick={async () => {
+                          try {
+                            const d = await getGitopsDrift(g.id);
+                            addToast(
+                              `Drift: ${d.only_in_git.length} git-only, ${d.only_in_cluster.length} cluster-only, ${d.in_sync.length} in sync`,
+                              "success",
+                            );
+                          } catch {
+                            addToast("Drift check failed", "error");
+                          }
+                        }}
+                      >
+                        Drift
+                      </button>
+                    )}
+                    {canWrite && (
+                      <button
+                        type="button"
+                        className="text-xs text-amber-400 hover:text-amber-300"
+                        onClick={async () => {
+                          try {
+                            const m = await getGitopsManifests(g.id);
+                            addToast(`Found ${m.length} VM manifest(s) in repo`, "success");
+                          } catch {
+                            addToast("Scan manifests failed", "error");
+                          }
+                        }}
+                      >
+                        Scan VMs
+                      </button>
+                    )}
+                    {canWrite && (
+                      <button
+                        type="button"
+                        className="text-xs text-green-400 hover:text-green-300"
+                        onClick={async () => {
+                          if (!confirm(`Reconcile VMs from Git for ${g.name}?`)) return;
+                          try {
+                            const r = await reconcileGitopsRepository(g.id, false);
+                            addToast(
+                              `Reconcile: ${r.applied} applied, ${r.errors.length} errors`,
+                              r.errors.length ? "error" : "success",
+                            );
+                          } catch {
+                            addToast("Git reconcile failed", "error");
+                          }
+                        }}
+                      >
+                        Reconcile
+                      </button>
+                    )}
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        className="text-xs text-red-400 hover:text-red-300 inline-flex items-center gap-1"
+                        onClick={async () => {
+                          if (!confirm(`Delete GitOps repo ${g.name}?`)) return;
+                          try {
+                            await deleteGitopsRepository(g.id);
+                            setGitops(await getGitopsRepositories());
+                            addToast("Deleted", "success");
+                          } catch {
+                            addToast("Delete failed", "error");
+                          }
+                        }}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))
             )}

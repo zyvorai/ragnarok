@@ -1,28 +1,38 @@
+use std::sync::Arc;
+
 use crate::error::{AppError, Result};
 use crate::kube::virt;
 use crate::models::Volume;
+use crate::services::cluster_manager::ClusterManager;
 use k8s_openapi::api::core::v1::PersistentVolumeClaim;
 use kube::api::{ListParams, PostParams};
 use kube::{Api, Client};
 use tracing::info;
 
 pub struct StorageService {
-    client: Client,
+    clusters: Arc<ClusterManager>,
 }
 
 impl StorageService {
-    pub async fn new() -> Result<Self> {
-        let client = crate::kube::create_client().await?;
-        Ok(Self { client })
+    pub fn new(clusters: Arc<ClusterManager>) -> Self {
+        Self { clusters }
+    }
+
+    async fn client(&self, cluster_id: Option<&str>) -> Result<Client> {
+        self.clusters.get_client(cluster_id).await
     }
 
     /// List all PersistentVolumeClaims (storage volumes) in a namespace
-    pub async fn list_volumes(&self, namespace: Option<&str>) -> Result<Vec<Volume>> {
+    pub async fn list_volumes(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: Option<&str>,
+    ) -> Result<Vec<Volume>> {
         let ns = namespace.unwrap_or("default");
+        let client = self.client(cluster_id).await?;
 
-        let pvcs: Api<PersistentVolumeClaim> = Api::namespaced(self.client.clone(), ns);
-        let lp = ListParams::default();
-        let pvc_list = pvcs.list(&lp).await?;
+        let pvcs: Api<PersistentVolumeClaim> = Api::namespaced(client, ns);
+        let pvc_list = pvcs.list(&ListParams::default()).await?;
 
         let volumes: Vec<Volume> = pvc_list
             .items
@@ -68,6 +78,7 @@ impl StorageService {
     /// Attach a volume (PVC) to a VM by updating the VM spec
     pub async fn attach_volume(
         &self,
+        cluster_id: Option<&str>,
         namespace: &str,
         vm_name: &str,
         volume_name: &str,
@@ -78,14 +89,13 @@ impl StorageService {
             volume_name, namespace, vm_name
         );
 
-        // Verify PVC exists
-        let pvcs: Api<PersistentVolumeClaim> = Api::namespaced(self.client.clone(), namespace);
+        let client = self.client(cluster_id).await?;
+
+        let pvcs: Api<PersistentVolumeClaim> = Api::namespaced(client.clone(), namespace);
         pvcs.get(volume_name).await?;
 
-        // Get current VM spec
-        let mut vm = virt::get_vm(self.client.clone(), namespace, vm_name).await?;
+        let mut vm = virt::get_vm(client.clone(), namespace, vm_name).await?;
 
-        // Check if volume is already attached
         let volumes = vm.spec.template.spec.volumes.get_or_insert_with(Vec::new);
         if volumes.iter().any(|v| v.name == volume_name) {
             tracing::warn!(
@@ -100,7 +110,6 @@ impl StorageService {
             )));
         }
 
-        // Add PVC volume reference
         volumes.push(virt::Volume::new(
             volume_name.to_string(),
             virt::VolumeSource::PersistentVolumeClaim(virt::PersistentVolumeClaimSource {
@@ -108,7 +117,6 @@ impl StorageService {
             }),
         ));
 
-        // Add disk device
         let disks = vm
             .spec
             .template
@@ -123,8 +131,8 @@ impl StorageService {
                 bus: "virtio".to_string(),
             },
         });
-        // Apply updated VM spec (Kubernetes enforces optimistic concurrency via resourceVersion)
-        let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
+
+        let api: Api<virt::VirtualMachine> = Api::namespaced(client, namespace);
         api.replace(vm_name, &PostParams::default(), &vm)
             .await
             .map_err(|e| {
@@ -149,6 +157,7 @@ impl StorageService {
     /// Detach a volume from a VM by updating the VM spec
     pub async fn detach_volume(
         &self,
+        cluster_id: Option<&str>,
         namespace: &str,
         vm_name: &str,
         volume_name: &str,
@@ -158,19 +167,18 @@ impl StorageService {
             volume_name, namespace, vm_name
         );
 
-        let mut vm = virt::get_vm(self.client.clone(), namespace, vm_name).await?;
+        let client = self.client(cluster_id).await?;
+        let mut vm = virt::get_vm(client.clone(), namespace, vm_name).await?;
 
-        // Remove volume reference
         if let Some(volumes) = &mut vm.spec.template.spec.volumes {
             volumes.retain(|v| v.name != volume_name);
         }
 
-        // Remove disk device
         if let Some(disks) = &mut vm.spec.template.spec.domain.devices.disks {
             disks.retain(|d| d.name != volume_name);
         }
 
-        let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
+        let api: Api<virt::VirtualMachine> = Api::namespaced(client, namespace);
         api.replace(vm_name, &PostParams::default(), &vm)
             .await
             .map_err(|e| {
@@ -195,6 +203,7 @@ impl StorageService {
     /// Create a new PersistentVolumeClaim
     pub async fn create_volume(
         &self,
+        cluster_id: Option<&str>,
         namespace: &str,
         name: &str,
         size: &str,
@@ -205,7 +214,8 @@ impl StorageService {
             namespace, name, size, storage_class
         );
 
-        let pvcs: Api<PersistentVolumeClaim> = Api::namespaced(self.client.clone(), namespace);
+        let client = self.client(cluster_id).await?;
+        let pvcs: Api<PersistentVolumeClaim> = Api::namespaced(client, namespace);
 
         let pvc = serde_json::from_value(serde_json::json!({
             "apiVersion": "v1",

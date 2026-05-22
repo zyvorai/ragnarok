@@ -83,6 +83,16 @@ pub async fn create_channel(
     })))
 }
 
+/// Send a test payload to a notification channel.
+pub async fn test_channel(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    crate::services::notification_service::NotificationService::send_test(&state.db, &id)
+        .await?;
+    Ok(Json(serde_json::json!({ "status": "sent", "channel_id": id })))
+}
+
 /// Delete a notification channel
 pub async fn delete_channel(
     State(state): State<AppState>,

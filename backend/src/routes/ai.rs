@@ -23,11 +23,11 @@ pub struct AiState {
 }
 
 impl AiState {
-    pub fn new() -> Self {
+    pub fn new(config: &crate::config::Config) -> Self {
         tracing::debug!("Initializing AiState with all AI modules");
         let state = Self {
             resource_optimizer: Arc::new(ResourceOptimizer::new()),
-            nlp_provisioner: Arc::new(NlpProvisioner::new()),
+            nlp_provisioner: Arc::new(NlpProvisioner::new(config)),
             anomaly_detector: Arc::new(AnomalyDetector::new()),
             cost_optimizer: Arc::new(CostOptimizer::new()),
             auto_healer: Arc::new(AutoHealer::new()),
@@ -38,11 +38,6 @@ impl AiState {
     }
 }
 
-impl Default for AiState {
-    fn default() -> Self {
-        Self::new()
-    }
-}
 
 pub fn ai_routes() -> (Router<crate::AppState>, Router<crate::AppState>) {
     let read_routes = Router::new()
@@ -142,7 +137,7 @@ async fn get_vm_recommendations(
         namespace,
         name
     );
-    let vm = s.vm_service.get_vm(&namespace, &name).await?;
+    let vm = s.vm_service.get_vm(None, &namespace, &name).await?;
     tracing::debug!(
         "VM fetched: cpu={} memory={}, running analysis",
         vm.cpu,
@@ -171,7 +166,7 @@ async fn get_cluster_recommendations(
     tracing::debug!("AI cluster recommendations requested");
     let vms = s
         .vm_service
-        .list_vms(Some(&s.config.default_namespace))
+        .list_vms(None, Some(&s.config.default_namespace))
         .await?;
     let recommendations = s
         .ai_state
@@ -218,7 +213,7 @@ async fn apply_recommendation(
     crate::routes::validate_memory_format(&payload.new_memory)?;
 
     // Update the VM spec with new resource allocation
-    let client = s.vm_service.client().clone();
+    let client = s.vm_service.kube_client(None).await?;
     let api: kube::Api<crate::kube::virt::VirtualMachine> =
         kube::Api::namespaced(client, &namespace);
     let mut vm = api
@@ -349,7 +344,7 @@ async fn predict_anomalies(State(s): State<crate::AppState>) -> Result<Json<serd
     tracing::debug!("AI predicting anomalies");
     let vms = s
         .vm_service
-        .list_vms(Some(&s.config.default_namespace))
+        .list_vms(None, Some(&s.config.default_namespace))
         .await
         .unwrap_or_default();
     if vms.is_empty() {
@@ -409,7 +404,7 @@ async fn analyze_vm_cost(
 ) -> Result<Json<serde_json::Value>> {
     tracing::debug!("AI cost analysis for VM: {}", vm_name);
     let (namespace, name) = parse_vm_path(&vm_name, &s.config.default_namespace)?;
-    let vm = s.vm_service.get_vm(&namespace, &name).await?;
+    let vm = s.vm_service.get_vm(None, &namespace, &name).await?;
     let memory_gb = crate::ai::resource_optimizer::parse_memory(&vm.memory);
     let disk_gb = crate::ai::resource_optimizer::parse_disk_size(&vm.disk);
     tracing::debug!(
@@ -438,7 +433,7 @@ async fn get_cluster_cost_report(
     tracing::debug!("AI cluster cost report requested");
     let vms = s
         .vm_service
-        .list_vms(Some(&s.config.default_namespace))
+        .list_vms(None, Some(&s.config.default_namespace))
         .await?;
     tracing::debug!("Generating cost report for {} VMs", vms.len());
     let report = s
@@ -514,7 +509,7 @@ async fn predict_scaling_needs(
 ) -> Result<Json<serde_json::Value>> {
     let (namespace, name) = parse_vm_path(&vm_name, &s.config.default_namespace)?;
     tracing::debug!("AI scaling prediction for VM: {}", vm_name);
-    let vm = s.vm_service.get_vm(&namespace, &name).await?;
+    let vm = s.vm_service.get_vm(None, &namespace, &name).await?;
     let memory_gi = crate::ai::resource_optimizer::parse_memory(&vm.memory);
     let prediction = s
         .ai_state
@@ -565,7 +560,7 @@ async fn execute_predictive_scaling(
         ));
     }
 
-    let client = s.vm_service.client().clone();
+    let client = s.vm_service.kube_client(None).await?;
     let api: kube::Api<crate::kube::virt::VirtualMachine> =
         kube::Api::namespaced(client, &namespace);
     let mut vm = api
@@ -612,7 +607,7 @@ async fn get_cluster_scaling_plan(
     tracing::debug!("AI cluster scaling plan requested");
     let vms = s
         .vm_service
-        .list_vms(Some(&s.config.default_namespace))
+        .list_vms(None, Some(&s.config.default_namespace))
         .await
         .unwrap_or_default();
     let vm_data: Vec<(String, u32, f64)> = vms

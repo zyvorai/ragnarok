@@ -1,8 +1,12 @@
+use std::sync::Arc;
+
 use crate::error::{AppError, Result};
-use crate::kube::{create_client, virt};
+use crate::kube::virt;
+use crate::services::cluster_kube::ClusterKube;
+use crate::services::cluster_manager::ClusterManager;
 use chrono::{DateTime, Utc};
 use kube::api::PatchParams;
-use kube::{Api, Client};
+use kube::Api;
 use serde::{Deserialize, Serialize};
 
 /// History of changes for a single VM.
@@ -65,25 +69,27 @@ const ANN_BASELINE_SPEC: &str = "ragnarok.io/baseline-spec";
 const MAX_HISTORY_LEN: usize = 20;
 
 pub struct ChangeTracker {
-    client: Client,
+    kube: ClusterKube,
 }
 
 impl ChangeTracker {
-    /// Create a new ChangeTracker with its own Kubernetes client.
-    pub async fn new() -> Result<Self> {
-        let client = create_client().await?;
-        Ok(Self { client })
+    pub fn new(clusters: Arc<ClusterManager>) -> Self {
+        Self {
+            kube: ClusterKube::new(clusters),
+        }
     }
 
     /// Record a change against a VM by patching its annotations.
     pub async fn record_change(
         &self,
+        cluster_id: Option<&str>,
         namespace: &str,
         vm_name: &str,
         action: &str,
         changed_by: &str,
     ) -> Result<()> {
-        let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
+        let client = self.kube.client(cluster_id).await?;
+        let api: Api<virt::VirtualMachine> = Api::namespaced(client, namespace);
 
         // Read existing history from annotations
         let vm = api.get(vm_name).await?;
@@ -145,10 +151,12 @@ impl ChangeTracker {
     /// Retrieve the change history for a VM from its annotations.
     pub async fn get_change_history(
         &self,
+        cluster_id: Option<&str>,
         namespace: &str,
         vm_name: &str,
     ) -> Result<ChangeHistory> {
-        let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
+        let client = self.kube.client(cluster_id).await?;
+        let api: Api<virt::VirtualMachine> = Api::namespaced(client, namespace);
         let vm = api.get(vm_name).await?;
         let annotations = vm.metadata.annotations.as_ref();
 
@@ -167,10 +175,12 @@ impl ChangeTracker {
     /// Compare the current VM spec against its saved baseline and return a drift report.
     pub async fn get_drift_report(
         &self,
+        cluster_id: Option<&str>,
         namespace: &str,
         vm_name: &str,
     ) -> Result<DriftReport> {
-        let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
+        let client = self.kube.client(cluster_id).await?;
+        let api: Api<virt::VirtualMachine> = Api::namespaced(client, namespace);
         let vm = api.get(vm_name).await?;
         let annotations = vm.metadata.annotations.as_ref();
 
@@ -257,11 +267,13 @@ impl ChangeTracker {
     /// Snapshot the current VM spec into the baseline annotation.
     pub async fn set_baseline(
         &self,
+        cluster_id: Option<&str>,
         namespace: &str,
         vm_name: &str,
         set_by: &str,
     ) -> Result<()> {
-        let api: Api<virt::VirtualMachine> = Api::namespaced(self.client.clone(), namespace);
+        let client = self.kube.client(cluster_id).await?;
+        let api: Api<virt::VirtualMachine> = Api::namespaced(client, namespace);
         let vm = api.get(vm_name).await?;
 
         let mut spec = Self::snapshot_spec(&vm);

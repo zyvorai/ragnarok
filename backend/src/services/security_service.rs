@@ -1,7 +1,10 @@
+use std::sync::Arc;
+
 use crate::error::Result;
-use crate::kube::{create_client, virt};
+use crate::kube::virt;
+use crate::services::cluster_kube::ClusterKube;
+use crate::services::cluster_manager::ClusterManager;
 use chrono::Utc;
-use kube::Client;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -32,18 +35,25 @@ pub struct ClusterSecurityReport {
 }
 
 pub struct SecurityService {
-    client: Client,
+    kube: ClusterKube,
 }
 
 impl SecurityService {
-    pub async fn new() -> Result<Self> {
-        let client = create_client().await?;
-        Ok(Self { client })
+    pub fn new(clusters: Arc<ClusterManager>) -> Self {
+        Self {
+            kube: ClusterKube::new(clusters),
+        }
     }
 
     /// Scan a single VM for security issues
-    pub async fn scan_vm(&self, namespace: &str, name: &str) -> Result<SecurityReport> {
-        let vm = virt::get_vm(self.client.clone(), namespace, name).await?;
+    pub async fn scan_vm(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+        name: &str,
+    ) -> Result<SecurityReport> {
+        let client = self.kube.client(cluster_id).await?;
+        let vm = virt::get_vm(client, namespace, name).await?;
         let findings = self.check_vm(&vm);
         let overall_score = Self::calculate_score(&findings);
 
@@ -57,8 +67,13 @@ impl SecurityService {
     }
 
     /// Scan all VMs in a namespace and aggregate results
-    pub async fn scan_cluster(&self, namespace: &str) -> Result<ClusterSecurityReport> {
-        let vms = virt::list_vms(self.client.clone(), namespace).await?;
+    pub async fn scan_cluster(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+    ) -> Result<ClusterSecurityReport> {
+        let client = self.kube.client(cluster_id).await?;
+        let vms = virt::list_vms(client, namespace).await?;
         let total_vms = vms.len();
 
         let mut vm_reports = Vec::with_capacity(total_vms);

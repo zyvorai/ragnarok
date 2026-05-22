@@ -1,0 +1,33 @@
+{
+  "nav": {
+    "dashboard": "Panel",
+    "vms": "Máquinas virtuales",
+    "ai": "Inteligencia IA",
+    "networks": "Redes",
+    "ipam": "IPAM",
+    "storage": "Almacenamiento",
+    "metrics": "Métricas",
+    "security": "Seguridad",
+    "incidents": "Incidentes",
+    "plugins": "Extensiones",
+    "templates": "Plantillas",
+    "clusters": "Clústeres",
+    "backups": "Copias de seguridad",
+    "gitops": "GitOps",
+    "dr": "Recuperación",
+    "netpol": "Políticas de red",
+    "activity": "Actividad",
+    "settings": "Ajustes",
+    "users": "Usuarios"
+  },
+  "settings": {
+    "preferences": "Preferencias",
+    "language": "Idioma",
+    "languageHint": "Más idiomas en frontend/src/locales/"
+  },
+  "common": {
+    "loading": "Cargando...",
+    "save": "Guardar",
+    "cancel": "Cancelar"
+  }
+}

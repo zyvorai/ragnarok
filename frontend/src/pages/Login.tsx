@@ -151,7 +151,7 @@ export default function Login() {
                   Continue with OIDC / SSO
                 </a>
                 <p className="text-[10px] text-slate-600 text-center mt-2">
-                  Token exchange must be completed by your IdP redirect; configure OIDC on the API.
+                  Redirect URI should be <code className="text-slate-500">{window.location.origin}/auth/callback</code>
                 </p>
               </>
             )}

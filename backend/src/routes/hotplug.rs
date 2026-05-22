@@ -54,9 +54,8 @@ pub async fn add_disk(
         .body(serde_json::to_vec(&body).unwrap_or_default())
         .map_err(|e| AppError::Internal(format!("Failed to build addvolume request: {}", e)))?;
 
-    state
-        .vm_service
-        .client()
+    let client = state.vm_service.kube_client(None).await?;
+    client
         .request_text(request)
         .await
         .map_err(|e| AppError::Internal(format!("Failed to hot-plug disk: {}", e)))?;
@@ -92,9 +91,8 @@ pub async fn remove_disk(
         .body(serde_json::to_vec(&body).unwrap_or_default())
         .map_err(|e| AppError::Internal(format!("Failed to build removevolume request: {}", e)))?;
 
-    state
-        .vm_service
-        .client()
+    let client = state.vm_service.kube_client(None).await?;
+    client
         .request_text(request)
         .await
         .map_err(|e| AppError::Internal(format!("Failed to remove disk: {}", e)))?;

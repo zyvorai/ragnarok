@@ -1,6 +1,6 @@
 [package]
 name = "ragnarok"
-version = "0.2.0"
+version = "0.4.0"
 edition = "2021"
 authors = ["Zyvor AI Labs"]
 license = "Apache-2.0"
@@ -34,8 +34,10 @@ jsonwebtoken = "9"
 bcrypt = "0.16"
 uuid = { version = "1", features = ["v4", "serde"] }
 
-# Database (SQLite)
-sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "sqlite", "uuid", "chrono", "migrate"] }
+# Database (SQLite + PostgreSQL)
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "sqlite", "postgres", "any", "uuid", "chrono", "migrate"] }
+git2 = "0.19"
+tempfile = "3"
 
 # Observability
 tracing = "0.1"
@@ -62,6 +64,9 @@ scopeguard = "1"
 # AI features
 regex = "1"
 
+# LDAP (optional directory login)
+ldap3 = { version = "0.11", default-features = false, features = ["sync", "tls-rustls"] }
+
 # CLI
 clap = { version = "4", features = ["derive", "env"] }
 
@@ -77,6 +82,7 @@ prometheus = { version = "0.13", features = ["process"] }
 tower = { version = "0.5", features = ["util"] }
 hyper = { version = "1", features = ["full"] }
 mockito = "1"
+tempfile = "3"
 
 [profile.release]
 opt-level = 3

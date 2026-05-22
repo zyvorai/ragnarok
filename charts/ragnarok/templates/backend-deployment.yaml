@@ -23,13 +23,21 @@ spec:
       serviceAccountName: {{ include "ragnarok.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.security.podSecurityContext | nindent 8 }}
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
       - name: backend
-        image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag | default .Chart.AppVersion }}"
+        image: {{ include "ragnarok.image" (dict "registry" .Values.global.imageRegistry "repository" .Values.backend.image.repository "tag" (.Values.backend.image.tag | default .Chart.AppVersion)) }}
         imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
         volumeMounts:
         - name: tmp
           mountPath: /tmp
+        {{- if not .Values.postgresql.enabled }}
+        - name: data
+          mountPath: /app/data
+        {{- end }}
         ports:
         - name: http
           containerPort: {{ .Values.backend.env.PORT }}
@@ -68,6 +76,10 @@ spec:
       volumes:
       - name: tmp
         emptyDir: {}
+      {{- if not .Values.postgresql.enabled }}
+      - name: data
+        emptyDir: {}
+      {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

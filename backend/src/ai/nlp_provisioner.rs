@@ -29,17 +29,36 @@ pub struct NlpResponse {
 }
 
 pub struct NlpProvisioner {
-    // In production, this would connect to GPT-4, Claude, or local LLM
+    openai_api_key: Option<String>,
+    openai_base_url: Option<String>,
+    openai_model: Option<String>,
 }
 
 impl NlpProvisioner {
-    pub fn new() -> Self {
-        Self {}
+    pub fn new(config: &crate::config::Config) -> Self {
+        Self {
+            openai_api_key: config.openai_api_key.clone(),
+            openai_base_url: config.openai_base_url.clone(),
+            openai_model: config.openai_model.clone(),
+        }
+    }
+
+    /// Heuristic-only parser (tests and offline use).
+    pub fn new_heuristic() -> Self {
+        Self {
+            openai_api_key: None,
+            openai_base_url: None,
+            openai_model: None,
+        }
     }
 
     /// Parse natural language request and convert to VM creation request
     pub async fn parse_request(&self, nlp_request: NlpRequest) -> Result<NlpResponse> {
         info!("AI parsing request: {}", nlp_request.prompt);
+
+        if let Some(llm) = self.try_llm_parse(&nlp_request).await? {
+            return Ok(llm);
+        }
 
         let prompt = nlp_request.prompt.to_lowercase();
 
@@ -357,6 +376,104 @@ impl NlpProvisioner {
         )
     }
 
+    async fn try_llm_parse(&self, nlp_request: &NlpRequest) -> Result<Option<NlpResponse>> {
+        let api_key = match &self.openai_api_key {
+            Some(k) if !k.is_empty() => k,
+            _ => return Ok(None),
+        };
+        let base = self
+            .openai_base_url
+            .as_deref()
+            .unwrap_or("https://api.openai.com/v1");
+        let model = self
+            .openai_model
+            .as_deref()
+            .unwrap_or("gpt-4o-mini");
+
+        let system = "You are a VM provisioning assistant. Respond with JSON only: \
+            {\"name\":\"vm-name\",\"cpu\":2,\"memory\":\"4Gi\",\"disk\":\"20Gi\",\"image\":\"ubuntu:22.04\",\
+            \"network\":\"default\",\"auto_start\":true,\"understood_intent\":\"short summary\"}";
+
+        let body = serde_json::json!({
+            "model": model,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": nlp_request.prompt}
+            ],
+            "temperature": 0.2,
+            "response_format": { "type": "json_object" }
+        });
+
+        let http = reqwest::Client::new();
+        let res = http
+            .post(format!("{}/chat/completions", base.trim_end_matches('/')))
+            .bearer_auth(api_key)
+            .json(&body)
+            .send()
+            .await
+            .map_err(|e| crate::error::AppError::Internal(format!("LLM request failed: {}", e)))?;
+
+        if !res.status().is_success() {
+            tracing::warn!("LLM parse failed: {}", res.status());
+            return Ok(None);
+        }
+
+        let v: serde_json::Value = res.json().await.map_err(|e| {
+            crate::error::AppError::Internal(format!("LLM response parse error: {}", e))
+        })?;
+        let content = v["choices"][0]["message"]["content"]
+            .as_str()
+            .unwrap_or("{}");
+        let parsed: serde_json::Value = serde_json::from_str(content).unwrap_or_default();
+
+        let name = parsed["name"]
+            .as_str()
+            .unwrap_or("ai-vm")
+            .to_string();
+        let mut req = CreateVmRequest {
+            name: name.clone(),
+            namespace: None,
+            cpu: parsed["cpu"].as_u64().unwrap_or(2) as u32,
+            memory: parsed["memory"]
+                .as_str()
+                .unwrap_or("4Gi")
+                .to_string(),
+            disk: parsed["disk"].as_str().unwrap_or("20Gi").to_string(),
+            image: parsed["image"]
+                .as_str()
+                .unwrap_or("ubuntu:22.04")
+                .to_string(),
+            network: parsed["network"].as_str().map(String::from),
+            auto_start: Some(parsed["auto_start"].as_bool().unwrap_or(true)),
+            source_type: None,
+            pvc_name: None,
+            datavolume_name: None,
+            source_url: None,
+            ssh_keys: nlp_request.ssh_keys.clone(),
+            initial_root_password: nlp_request.initial_root_password.clone(),
+            cloud_init_use_secret: nlp_request.cloud_init_use_secret,
+            template_id: None,
+            labels: None,
+        };
+
+        if let Some(keys) = nlp_request.ssh_keys.clone().filter(|k| !k.is_empty()) {
+            req.ssh_keys = Some(keys);
+        }
+
+        let intent = parsed["understood_intent"]
+            .as_str()
+            .unwrap_or("Create VM via LLM")
+            .to_string();
+
+        Ok(Some(NlpResponse {
+            understood_intent: intent,
+            parsed_request: req,
+            confidence: 0.92,
+            suggested_command: format!("rgn vms create --name {}", name),
+            warnings: vec!["Parsed via OpenAI-compatible LLM".to_string()],
+        }))
+    }
+
     /// Generate example prompts for users
     pub fn get_example_prompts() -> Vec<String> {
         vec![
@@ -369,8 +486,3 @@ impl NlpProvisioner {
     }
 }
 
-impl Default for NlpProvisioner {
-    fn default() -> Self {
-        Self::new()
-    }
-}

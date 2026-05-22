@@ -2,6 +2,15 @@ pub mod ai;
 pub mod audit;
 pub mod auth;
 pub mod backups;
+pub mod cluster_ctx;
+
+use crate::middleware::cluster::ClusterContext;
+
+pub fn cluster_opt(ctx: &ClusterContext) -> Option<&str> {
+    ctx.0.as_deref()
+}
+pub mod oidc;
+pub mod snapshot_schedules;
 pub mod bulk;
 pub mod clusters;
 pub mod gitops;
@@ -20,6 +29,7 @@ pub mod network_observability;
 pub mod notifications;
 pub mod plugins;
 pub mod quotas;
+pub mod settings;
 pub mod ssh_keys;
 pub mod storage;
 pub mod templates;

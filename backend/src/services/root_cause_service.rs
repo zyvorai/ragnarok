@@ -1,5 +1,8 @@
+use std::sync::Arc;
+
 use crate::error::Result;
-use crate::kube::create_client;
+use crate::services::cluster_kube::ClusterKube;
+use crate::services::cluster_manager::ClusterManager;
 use crate::services::event_service::{EventService, K8sEvent};
 use chrono::{DateTime, Utc};
 use k8s_openapi::api::core::v1::{Node, PersistentVolumeClaim, Pod};
@@ -78,33 +81,34 @@ pub struct VolumeDiagnosis {
 }
 
 pub struct RootCauseService {
-    client: Client,
+    kube: ClusterKube,
 }
 
 impl RootCauseService {
-    pub async fn new() -> Result<Self> {
-        let client = create_client().await?;
-        Ok(Self { client })
+    pub fn new(clusters: Arc<ClusterManager>) -> Self {
+        Self {
+            kube: ClusterKube::new(clusters),
+        }
     }
 
     /// Perform full root cause analysis for a VM.
     pub async fn analyze(
         &self,
+        cluster_id: Option<&str>,
         namespace: &str,
         vm_name: &str,
         event_service: &EventService,
     ) -> Result<RootCauseAnalysis> {
-        // 1. Fetch events for the VM
+        let client = self.kube.client(cluster_id).await?;
+
         let events = event_service
-            .get_vm_events(namespace, vm_name)
+            .get_vm_events(cluster_id, namespace, vm_name)
             .await
             .unwrap_or_default();
 
-        // 2. Build event chain (chronological -- oldest first)
         let event_chain = self.build_event_chain(&events);
 
-        // 3. Fetch virt-launcher pod
-        let pod_api: Api<Pod> = Api::namespaced(self.client.clone(), namespace);
+        let pod_api: Api<Pod> = Api::namespaced(client.clone(), namespace);
         crate::routes::validate_selector_value(vm_name, "VM name")?;
         let lp =
             ListParams::default().labels(&format!("kubevirt.io/domain={}", vm_name));
@@ -127,13 +131,13 @@ impl RootCauseService {
             .and_then(|s| s.node_name.clone());
 
         let node_diagnosis = if let Some(ref nn) = node_name {
-            self.diagnose_node(nn).await
+            self.diagnose_node(&client, nn).await
         } else {
             None
         };
 
         // 6. Analyze storage (PVCs referenced by the VM)
-        let storage_diagnosis = self.diagnose_storage(namespace, vm_name).await;
+        let storage_diagnosis = self.diagnose_storage(&client, namespace, vm_name).await;
 
         // 7. Apply heuristic rules
         let mut signals: Vec<(String, f64)> = Vec::new();
@@ -325,8 +329,8 @@ impl RootCauseService {
         }
     }
 
-    async fn diagnose_node(&self, node_name: &str) -> Option<NodeDiagnosis> {
-        let node_api: Api<Node> = Api::all(self.client.clone());
+    async fn diagnose_node(&self, client: &Client, node_name: &str) -> Option<NodeDiagnosis> {
+        let node_api: Api<Node> = Api::all(client.clone());
         let node = match node_api.get(node_name).await {
             Ok(n) => n,
             Err(e) => {
@@ -385,12 +389,11 @@ impl RootCauseService {
 
     async fn diagnose_storage(
         &self,
+        client: &Client,
         namespace: &str,
         vm_name: &str,
     ) -> Option<StorageDiagnosis> {
-        // List PVCs in the namespace and find ones related to the VM
-        let pvc_api: Api<PersistentVolumeClaim> =
-            Api::namespaced(self.client.clone(), namespace);
+        let pvc_api: Api<PersistentVolumeClaim> = Api::namespaced(client.clone(), namespace);
         let lp = ListParams::default();
         let pvcs = match pvc_api.list(&lp).await {
             Ok(list) => list.items,

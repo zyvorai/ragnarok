@@ -20,6 +20,7 @@ import GuestInfoPanel from "@/components/vm/GuestInfoPanel";
 import NetworkDebugPanel from "@/components/vm/NetworkDebugPanel";
 import StorageIntelligencePanel from "@/components/vm/StorageIntelligencePanel";
 import VmEventsTab from "@/components/vm/VmEventsTab";
+import VmSnapshotsPanel from "@/components/vm/VmSnapshotsPanel";
 import { useToastStore } from "@/stores/toast";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
@@ -39,23 +40,40 @@ import {
   cloneVm,
   migrateVm,
   getMigrations,
+  createTemplateFromVm,
 } from "@/services/api";
 import { MAX_CHART_POINTS } from "@/utils/format";
 import type { VirtualMachine, Network, Volume } from "@/types";
 
-const TABS = [
-  { id: "overview", name: "Overview" },
-  { id: "console", name: "Console" },
-  { id: "hardware", name: "Hardware" },
-  { id: "metrics", name: "Metrics" },
-  { id: "network", name: "Network" },
-  { id: "storage", name: "Storage" },
-  { id: "events", name: "Events" },
-  { id: "diagnosis", name: "Diagnosis" },
-  { id: "topology", name: "Topology" },
-  { id: "changes", name: "Changes" },
-  { id: "dev", name: "Developer" },
+const TAB_GROUPS = [
+  { id: "overview", label: "Overview", tabs: [{ id: "overview", name: "Overview" }] },
+  { id: "console", label: "Console", tabs: [{ id: "console", name: "Console" }] },
+  {
+    id: "ops",
+    label: "Operations",
+    tabs: [
+      { id: "hardware", name: "Hardware" },
+      { id: "metrics", name: "Metrics" },
+      { id: "network", name: "Network" },
+      { id: "storage", name: "Storage" },
+      { id: "events", name: "Events" },
+    ],
+  },
+  {
+    id: "debug",
+    label: "Debug",
+    tabs: [
+      { id: "diagnosis", name: "Diagnosis" },
+      { id: "topology", name: "Topology" },
+      { id: "changes", name: "Changes" },
+      { id: "dev", name: "Developer" },
+    ],
+  },
 ] as const;
+
+function groupForTab(tabId: string) {
+  return TAB_GROUPS.find((g) => g.tabs.some((t) => t.id === tabId))?.id ?? "overview";
+}
 
 export default function VmDetail() {
   const { id } = useParams<{ id: string }>();
@@ -67,6 +85,7 @@ export default function VmDetail() {
   const [vmError, setVmError] = useState<string | null>(null);
   const [metricsError, setMetricsError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("overview");
+  const [activeGroup, setActiveGroup] = useState("overview");
   const [actionLoading, setActionLoading] = useState(false);
   const [activeMigration, setActiveMigration] = useState<string | null>(null);
 
@@ -74,6 +93,8 @@ export default function VmDetail() {
   const [showSnapshot, setShowSnapshot] = useState(false);
   const [showClone, setShowClone] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showTemplateDialog, setShowTemplateDialog] = useState(false);
+  const [templateName, setTemplateName] = useState("");
   const [inputName, setInputName] = useState("");
 
   // Tab data
@@ -242,6 +263,17 @@ export default function VmDetail() {
             <span className="text-slate-400">{vm.namespace}</span>
           </div>
         </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setTemplateName(`${vm.name}-template`);
+              setShowTemplateDialog(true);
+            }}
+            className="px-3 py-1.5 text-sm rounded-lg border border-primary-700/30 text-slate-300 hover:bg-surface-100"
+          >
+            Save as template
+          </button>
         <VmActions
           vm={vm}
           actionLoading={actionLoading}
@@ -269,7 +301,47 @@ export default function VmDetail() {
           }}
           onDelete={() => setShowDeleteConfirm(true)}
         />
+        </div>
       </div>
+
+      {showTemplateDialog && id && (
+        <div className="mb-4 p-4 bg-surface-100 border border-primary-700/20 rounded-lg">
+          <h3 className="text-white font-medium mb-2">Save as template</h3>
+          <div className="flex gap-2">
+            <input
+              value={templateName}
+              onChange={(e) => setTemplateName(e.target.value)}
+              className="flex-1 px-3 py-1.5 bg-surface-50 border border-primary-700/20 rounded text-white text-sm"
+            />
+            <button
+              type="button"
+              disabled={!templateName.trim() || actionLoading}
+              onClick={async () => {
+                setActionLoading(true);
+                try {
+                  await createTemplateFromVm(id, { name: templateName.trim() });
+                  addToast(`Template "${templateName}" created`, "success");
+                  setShowTemplateDialog(false);
+                } catch {
+                  addToast("Failed to save template", "error");
+                } finally {
+                  setActionLoading(false);
+                }
+              }}
+              className="px-4 py-1.5 bg-primary-500 text-white rounded text-sm disabled:opacity-50"
+            >
+              Save
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowTemplateDialog(false)}
+              className="px-4 py-1.5 text-slate-400 text-sm"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
 
       {activeMigration && vm && (
         <MigrationPanel
@@ -316,18 +388,40 @@ export default function VmDetail() {
         </div>
       )}
 
-      {/* Tabs */}
+      {/* Tab groups */}
+      <div className="mb-4 flex flex-wrap gap-2">
+        {TAB_GROUPS.map((g) => (
+          <button
+            key={g.id}
+            type="button"
+            onClick={() => {
+              setActiveGroup(g.id);
+              setActiveTab(g.tabs[0].id);
+            }}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              activeGroup === g.id
+                ? "bg-primary-500/20 text-primary-300 border border-primary-500/40"
+                : "text-slate-400 hover:text-white bg-surface-100 border border-transparent"
+            }`}
+          >
+            {g.label}
+          </button>
+        ))}
+      </div>
       <div className="mb-6">
-        <div className="flex gap-4 border-b border-primary-700/20" role="tablist">
-          {TABS.map((tab) => (
+        <div className="flex gap-2 overflow-x-auto border-b border-primary-700/20 pb-px" role="tablist">
+          {TAB_GROUPS.find((g) => g.id === activeGroup)?.tabs.map((tab) => (
             <button
               key={tab.id}
               id={`tab-${tab.id}`}
               role="tab"
               aria-selected={activeTab === tab.id}
               aria-controls={`panel-${tab.id}`}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2 font-medium transition-colors ${
+              onClick={() => {
+                setActiveTab(tab.id);
+                setActiveGroup(groupForTab(tab.id));
+              }}
+              className={`px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
                 activeTab === tab.id
                   ? "text-primary-400 border-b-2 border-primary-400"
                   : "text-slate-400 hover:text-white"
@@ -367,7 +461,16 @@ export default function VmDetail() {
           tabLoading ? <LoadingSpinner /> : (
             <>
               <VmStorageTab volumes={volumes} />
-              {id && <div className="mt-6"><StorageIntelligencePanel vmId={id} /></div>}
+              {id && (
+                <>
+                  <div className="mt-6">
+                    <VmSnapshotsPanel vmId={id} />
+                  </div>
+                  <div className="mt-6">
+                    <StorageIntelligencePanel vmId={id} />
+                  </div>
+                </>
+              )}
             </>
           )
         )}

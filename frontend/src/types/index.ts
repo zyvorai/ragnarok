@@ -603,8 +603,37 @@ export interface K8sEvent {
 export interface AuthConfig {
   oidc_enabled: boolean;
   oidc_authorize_url: string | null;
+  ldap_enabled?: boolean;
+  openai_configured?: boolean;
   prometheus_url: string;
   grafana_url: string | null;
+}
+
+export interface VmSnapshotInfo {
+  name: string;
+  namespace: string;
+  vm_name: string;
+  phase?: string;
+  ready_to_use?: boolean;
+  created_at?: string;
+}
+
+export interface ClusterHealth {
+  cluster_id: string;
+  reachable: boolean;
+  node_count: number;
+  kubevirt_detected: boolean;
+  message?: string;
+}
+
+export interface NotificationChannel {
+  id: string;
+  name: string;
+  channel_type: string;
+  config: Record<string, unknown>;
+  events: string[];
+  enabled: boolean;
+  created_at: string;
 }
 
 export interface VmTemplate {

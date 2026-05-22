@@ -10,13 +10,14 @@ use std::net::SocketAddr;
 use tower_http::{compression::CompressionLayer, cors::CorsLayer, trace::TraceLayer};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-use ragnarok::{config, error, kube, middleware, routes, services, AppState};
+use ragnarok::{config, db, error, kube, middleware, routes, services, AppState};
 
 use config::Config;
 use error::Result;
 use services::{
-    AuditService, AuthService, ConsoleService, EventService, MetricsService, MigrationService,
-    NetworkService, PluginService, StorageService, TemplateService, TopologyService, VmService,
+    cluster_manager::ClusterManager, AuditService, AuthService, ConsoleService, EventService,
+    MetricsService, MigrationService, NetworkService, PluginService, StorageService,
+    TemplateService, TopologyService, VmService,
 };
 use std::sync::Arc;
 
@@ -60,33 +61,29 @@ async fn main() -> Result<()> {
 
     tracing::debug!("Config: {:?}", config);
 
-    // Initialize database
-    let db = sqlx::SqlitePool::connect(&config.database_url)
-        .await
-        .map_err(|e| error::AppError::Internal(format!("Failed to connect to SQLite: {}", e)))?;
-    sqlx::migrate!("./migrations")
-        .run(&db)
-        .await
-        .map_err(|e| error::AppError::Internal(format!("Failed to run migrations: {}", e)))?;
-    tracing::info!("Database connected and migrated");
+    let db = db::connect_and_migrate(&config.database_url).await?;
 
     // Initialize services
-    let vm_service = VmService::new(config.vm_initial_password.clone()).await?;
-    let network_service = NetworkService::new().await?;
-    let storage_service = StorageService::new().await?;
+    let cluster_manager = Arc::new(ClusterManager::new(db.clone(), &config));
+    let vm_service = VmService::new(
+        cluster_manager.clone(),
+        config.vm_initial_password.clone(),
+    );
+    let network_service = NetworkService::new(cluster_manager.clone());
+    let storage_service = StorageService::new(cluster_manager.clone());
     let metrics_service = MetricsService::new(config.prometheus_url.clone());
     let auth_service = AuthService::new(config.jwt_secret.clone(), config.token_expiry, db.clone());
     auth_service.load_users_from_env().await?;
-    let console_service = ConsoleService::new().await?;
-    let event_service = EventService::new().await?;
-    let migration_service = MigrationService::new().await?;
-    let topology_service = TopologyService::new().await?;
+    let console_service = ConsoleService::new(cluster_manager.clone());
+    let event_service = EventService::new(cluster_manager.clone());
+    let migration_service = MigrationService::new(cluster_manager.clone());
+    let topology_service = TopologyService::new(cluster_manager.clone());
     let plugin_service = PluginService::new(db.clone());
     plugin_service.init_builtin_plugins().await;
     let (event_tx, _) = tokio::sync::broadcast::channel::<ragnarok::SseEvent>(256);
     let audit_service = AuditService::new(db.clone()).with_event_tx(event_tx.clone());
     let template_service = TemplateService::new(db.clone());
-    let ai_state = routes::ai::AiState::new();
+    let ai_state = routes::ai::AiState::new(&config);
     tracing::info!("All services initialized");
     let config = Arc::new(config);
     let app_state = AppState {
@@ -102,6 +99,7 @@ async fn main() -> Result<()> {
         plugin_service: Arc::new(plugin_service),
         audit_service: Arc::new(audit_service),
         template_service: Arc::new(template_service),
+        cluster_manager: cluster_manager.clone(),
         ai_state,
         config: config.clone(),
         login_rate_limiter: routes::auth::LoginRateLimiter::default(),
@@ -113,6 +111,22 @@ async fn main() -> Result<()> {
         event_tx: event_tx.clone(),
     };
 
+    let scheduler_state = app_state.clone();
+    tokio::spawn(async move {
+        services::snapshot_scheduler::run_snapshot_scheduler(scheduler_state).await;
+    });
+
+    let notify_state = app_state.clone();
+    tokio::spawn(async move {
+        services::notification_worker::run_notification_worker(notify_state).await;
+    });
+
+    let backup_sync_state = app_state.clone();
+    tokio::spawn(async move {
+        services::backup_policy_sync_service::run_backup_policy_sync_worker(backup_sync_state)
+            .await;
+    });
+
     let cors = {
         let mut cors = CorsLayer::new()
             .allow_methods([
@@ -122,7 +136,12 @@ async fn main() -> Result<()> {
                 Method::DELETE,
                 Method::PATCH,
             ])
-            .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE, header::ACCEPT]);
+            .allow_headers([
+            header::AUTHORIZATION,
+            header::CONTENT_TYPE,
+            header::ACCEPT,
+            header::HeaderName::from_static("x-cluster-id"),
+        ]);
 
         if config.cors_origins.iter().any(|o| o == "*") {
             tracing::warn!("CORS: Using wildcard origin '*' (development only)");
@@ -254,11 +273,29 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route("/quotas", post(routes::quotas::create_quota))
         .route("/quotas/{id}", delete(routes::quotas::delete_quota))
         .route("/notifications/channels", post(routes::notifications::create_channel))
+        .route(
+            "/notifications/channels/{id}/test",
+            post(routes::notifications::test_channel),
+        )
         .route("/notifications/channels/{id}", delete(routes::notifications::delete_channel))
         .route("/clusters", post(routes::clusters::register_cluster))
         .route("/clusters/{id}", delete(routes::clusters::delete_cluster))
         .route("/backups/policies/{id}", delete(routes::backups::delete_backup_policy))
+        .route(
+            "/backups/policies/{id}",
+            put(routes::backups::update_backup_policy),
+        )
         .route("/gitops/repositories/{id}", delete(routes::gitops::delete_gitops_repository))
+        .route("/settings/ldap", get(routes::settings::get_ldap_settings))
+        .route("/settings/ldap", put(routes::settings::update_ldap_settings))
+        .route(
+            "/settings/ldap/test",
+            post(routes::settings::test_ldap_settings),
+        )
+        .route(
+            "/backups/policies/sync-velero",
+            post(routes::backups::sync_velero_schedules),
+        )
         .route_layer(axum_mw::from_fn(middleware::require_admin));
 
     // Write routes - require Admin or Developer role
@@ -305,8 +342,28 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             post(routes::plugins::toggle_plugin),
         )
         .route("/templates", post(routes::templates::create_template))
+        .route(
+            "/vms/{id}/as-template",
+            post(routes::templates::create_template_from_vm),
+        )
         .route("/backups/policies", post(routes::backups::create_backup_policy))
+        .route(
+            "/backups/velero/restore",
+            post(routes::backups::restore_velero_backup),
+        )
         .route("/gitops/repositories", post(routes::gitops::create_gitops_repository))
+        .route(
+            "/gitops/repositories/{id}/reconcile",
+            post(routes::gitops::reconcile_gitops_repository),
+        )
+        .route(
+            "/snapshot-schedules",
+            post(routes::snapshot_schedules::create_snapshot_schedule),
+        )
+        .route(
+            "/snapshot-schedules/{id}",
+            delete(routes::snapshot_schedules::delete_snapshot_schedule),
+        )
         .route("/ssh-keys", post(routes::ssh_keys::create_ssh_key))
         .route("/vms/import", post(routes::import::import_vm))
         .route("/ssh-keys/{key_id}", delete(routes::ssh_keys::delete_ssh_key))
@@ -359,6 +416,10 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route("/vms/{id}", get(routes::vms::get_vm))
         .route("/networks", get(routes::networks::list_networks))
         .route("/storage/volumes", get(routes::storage::list_volumes))
+        .route(
+            "/storage/class-recommendations",
+            get(routes::storage::storage_class_recommendations),
+        )
         .route("/vms/{id}/metrics", get(routes::metrics::get_vm_metrics))
         .route(
             "/metrics/cluster",
@@ -381,6 +442,11 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             get(routes::vms::get_vm_security),
         )
         .route("/security/report", get(routes::vms::get_cluster_security))
+        .route(
+            "/security/compliance-export",
+            get(routes::vms::get_cluster_security),
+        )
+        .route("/vms/{id}/snapshots", get(routes::vms::list_vm_snapshots))
         .route("/vms/{id}/yaml", get(routes::vms::get_vm_yaml))
         .route("/vms/{id}/pod", get(routes::vms::get_vm_pod))
         .route(
@@ -409,6 +475,7 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route("/templates/{id}", get(routes::templates::get_template))
         .route("/clusters", get(routes::clusters::list_clusters))
         .route("/clusters/{id}", get(routes::clusters::get_cluster))
+        .route("/clusters/{id}/health", get(routes::clusters::cluster_health))
         .route("/backups/policies", get(routes::backups::list_backup_policies))
         .route(
             "/backups/policies/{id}/manifest-hint",
@@ -417,6 +484,39 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route("/backups/policies/{id}", get(routes::backups::get_backup_policy))
         .route("/gitops/repositories", get(routes::gitops::list_gitops_repositories))
         .route("/gitops/repositories/{id}", get(routes::gitops::get_gitops_repository))
+        .route(
+            "/gitops/repositories/{id}/sync-status",
+            post(routes::gitops::refresh_gitops_sync_status),
+        )
+        .route(
+            "/gitops/repositories/{id}/sync-log",
+            get(routes::gitops::list_gitops_sync_log),
+        )
+        .route(
+            "/gitops/repositories/{id}/manifests",
+            get(routes::gitops::list_gitops_manifests),
+        )
+        .route(
+            "/gitops/repositories/{id}/drift",
+            get(routes::gitops::gitops_drift_report),
+        )
+        .route(
+            "/gitops/repositories/{id}/vm-reconcile-log",
+            get(routes::gitops::list_gitops_vm_reconcile_log),
+        )
+        .route("/snapshot-schedules", get(routes::snapshot_schedules::list_snapshot_schedules))
+        .route(
+            "/backups/velero",
+            get(routes::backups::list_velero_backups),
+        )
+        .route(
+            "/backups/velero/restores",
+            get(routes::backups::list_velero_restores),
+        )
+        .route(
+            "/backups/policies/{id}/trigger",
+            post(routes::backups::trigger_backup_policy),
+        )
         .route(
             "/network-policies",
             get(routes::network_policies::list_network_policies),
@@ -468,11 +568,15 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
     let public = Router::new()
         .route("/auth/login", post(routes::auth::login))
         .route("/auth/refresh", post(routes::auth::refresh_token))
-        .route("/auth/config", get(routes::auth::auth_config));
+        .route("/auth/config", get(routes::auth::auth_config))
+        .route("/auth/oidc/callback", get(routes::oidc::oidc_callback))
+        .route("/auth/oidc/token", post(routes::oidc::oidc_token))
+        .route("/auth/oidc/discovery", get(routes::oidc::oidc_discovery));
 
     Router::new()
         .merge(protected)
         .merge(public)
+        .route_layer(axum_mw::from_fn(middleware::cluster::inject_cluster_context))
         .route_layer(axum_mw::from_fn_with_state(
             app_state,
             middleware::global_rate_limit,

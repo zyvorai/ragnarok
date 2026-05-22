@@ -1,12 +1,14 @@
 use axum::{
     extract::{Path, State},
     response::Json,
+    Extension,
 };
 use serde::{Deserialize, Serialize};
 
 use crate::error::AppError;
 use crate::kube::virt;
-use crate::routes::{parse_vm_id, validate_k8s_name, validate_memory_format};
+use crate::middleware::cluster::ClusterContext;
+use crate::routes::{cluster_opt, parse_vm_id, validate_k8s_name, validate_memory_format};
 use crate::AppState;
 
 /// Hardware summary for a VM
@@ -69,7 +71,8 @@ pub async fn get_hardware(
     Path(id): Path<String>,
 ) -> Result<Json<HardwareInfo>, AppError> {
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    let vm = virt::get_vm(state.vm_service.client().clone(), &namespace, &name).await?;
+    let client = state.cluster_manager.get_client(None).await?;
+    let vm = virt::get_vm(client, &namespace, &name).await?;
 
     let resources = &vm.spec.template.spec.domain.resources;
     let cpu_str = &resources.requests.cpu;
@@ -165,7 +168,7 @@ pub async fn set_cpu(
     }
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    let client = state.vm_service.client().clone();
+    let client = state.cluster_manager.get_client(None).await?;
     let api: kube::Api<virt::VirtualMachine> = kube::Api::namespaced(client, &namespace);
 
     let mut vm = api.get(&name).await?;
@@ -197,7 +200,7 @@ pub async fn set_memory(
     validate_memory_format(&payload.memory)?;
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
-    let client = state.vm_service.client().clone();
+    let client = state.cluster_manager.get_client(None).await?;
     let api: kube::Api<virt::VirtualMachine> = kube::Api::namespaced(client, &namespace);
 
     let mut vm = api.get(&name).await?;
@@ -222,6 +225,7 @@ pub async fn set_memory(
 /// POST /vms/{id}/hardware/interfaces — Add a network interface
 pub async fn add_interface(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
     Json(payload): Json<AddInterfaceRequest>,
 ) -> Result<Json<serde_json::Value>, AppError> {
@@ -230,8 +234,15 @@ pub async fn add_interface(
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
 
-    state.network_service
-        .attach_network(&namespace, &name, &payload.network, Some(&payload.name))
+    state
+        .network_service
+        .attach_network(
+            cluster_opt(&cluster),
+            &namespace,
+            &name,
+            &payload.network,
+            Some(&payload.name),
+        )
         .await?;
 
     Ok(Json(serde_json::json!({
@@ -244,14 +255,16 @@ pub async fn add_interface(
 /// DELETE /vms/{id}/hardware/interfaces/{iface_name} — Remove a network interface
 pub async fn remove_interface(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path((id, iface_name)): Path<(String, String)>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     validate_k8s_name(&iface_name, "Interface name")?;
 
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
 
-    state.network_service
-        .detach_network(&namespace, &name, &iface_name)
+    state
+        .network_service
+        .detach_network(cluster_opt(&cluster), &namespace, &name, &iface_name)
         .await?;
 
     Ok(Json(serde_json::json!({"status": "removed", "interface": iface_name})))

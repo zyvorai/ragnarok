@@ -1,0 +1,37 @@
+name: E2E
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install frontend
+        working-directory: frontend
+        run: npm ci && npm run build
+
+      - name: Install E2E
+        working-directory: e2e
+        run: npm ci && npx playwright install chromium
+
+      - name: Start preview server
+        working-directory: frontend
+        run: npm run preview -- --host 127.0.0.1 --port 4173 &
+
+      - name: Wait for UI
+        run: npx wait-on http://127.0.0.1:4173 --timeout 60000
+
+      - name: Run Playwright
+        working-directory: e2e
+        env:
+          BASE_URL: http://127.0.0.1:4173
+        run: npm test

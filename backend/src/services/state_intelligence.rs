@@ -1,6 +1,9 @@
+use std::sync::Arc;
+
 use crate::error::Result;
-use crate::kube::create_client;
 use crate::models::VmStatus;
+use crate::services::cluster_kube::ClusterKube;
+use crate::services::cluster_manager::ClusterManager;
 use crate::services::event_service::K8sEvent;
 use chrono::{DateTime, Utc};
 use k8s_openapi::api::core::v1::{Node, Pod};
@@ -26,13 +29,14 @@ pub struct ContributingFactor {
 }
 
 pub struct StateIntelligenceService {
-    client: Client,
+    kube: ClusterKube,
 }
 
 impl StateIntelligenceService {
-    pub async fn new() -> Result<Self> {
-        let client = create_client().await?;
-        Ok(Self { client })
+    pub fn new(clusters: Arc<ClusterManager>) -> Self {
+        Self {
+            kube: ClusterKube::new(clusters),
+        }
     }
 
     /// Lightweight analysis using only VMI phase/conditions already available.
@@ -115,10 +119,12 @@ impl StateIntelligenceService {
     /// Makes additional API calls -- used by the dedicated /state endpoint.
     pub async fn analyze_full(
         &self,
+        cluster_id: Option<&str>,
         namespace: &str,
         name: &str,
         events: &[K8sEvent],
     ) -> Result<StateIntelligence> {
+        let client = self.kube.client(cluster_id).await?;
         let mut factors: Vec<ContributingFactor> = Vec::new();
         let mut reason_parts: Vec<String> = Vec::new();
         let mut severity = "info".to_string();
@@ -138,7 +144,7 @@ impl StateIntelligenceService {
         }
 
         // 2. Check pod statuses
-        let pod_analysis = self.analyze_pods(namespace, name).await;
+        let pod_analysis = self.analyze_pods(&client, namespace, name).await;
         factors.extend(pod_analysis.factors);
         if let Some(r) = &pod_analysis.primary_reason {
             reason_parts.push(r.clone());
@@ -151,7 +157,7 @@ impl StateIntelligenceService {
         }
 
         // 3. Check node conditions
-        let node_analysis = self.analyze_node(namespace, name).await;
+        let node_analysis = self.analyze_node(&client, namespace, name).await;
         factors.extend(node_analysis.factors);
         if let Some(r) = &node_analysis.primary_reason {
             reason_parts.push(r.clone());
@@ -247,10 +253,15 @@ impl StateIntelligenceService {
         result
     }
 
-    async fn analyze_pods(&self, namespace: &str, vm_name: &str) -> AnalysisResult {
+    async fn analyze_pods(
+        &self,
+        client: &Client,
+        namespace: &str,
+        vm_name: &str,
+    ) -> AnalysisResult {
         let mut result = AnalysisResult::default();
 
-        let api: Api<Pod> = Api::namespaced(self.client.clone(), namespace);
+        let api: Api<Pod> = Api::namespaced(client.clone(), namespace);
         if crate::routes::validate_selector_value(vm_name, "VM name").is_err() {
             return result;
         }
@@ -407,15 +418,19 @@ impl StateIntelligenceService {
         result
     }
 
-    async fn analyze_node(&self, namespace: &str, vm_name: &str) -> AnalysisResult {
+    async fn analyze_node(
+        &self,
+        client: &Client,
+        namespace: &str,
+        vm_name: &str,
+    ) -> AnalysisResult {
         let mut result = AnalysisResult::default();
 
         if crate::routes::validate_selector_value(vm_name, "VM name").is_err() {
             return result;
         }
 
-        // First find the pod to get the node name
-        let pod_api: Api<Pod> = Api::namespaced(self.client.clone(), namespace);
+        let pod_api: Api<Pod> = Api::namespaced(client.clone(), namespace);
         let lp = ListParams::default()
             .labels(&format!("kubevirt.io/domain={}", vm_name));
 
@@ -434,7 +449,7 @@ impl StateIntelligenceService {
             None => return result,
         };
 
-        let node_api: Api<Node> = Api::all(self.client.clone());
+        let node_api: Api<Node> = Api::all(client.clone());
         let node = match node_api.get(&node_name).await {
             Ok(n) => n,
             Err(e) => {

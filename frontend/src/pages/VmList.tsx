@@ -20,7 +20,10 @@ export default function VmList() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(() => {
+    const saved = localStorage.getItem("ragnarok-vm-status-filter");
+    return STATUS_FILTERS.includes(saved as StatusFilter) ? (saved as StatusFilter) : "all";
+  });
   const [deleteTarget, setDeleteTarget] = useState<VirtualMachine | null>(null);
   const [selectedVms, setSelectedVms] = useState<Set<string>>(new Set());
   const [bulkLoading, setBulkLoading] = useState(false);
@@ -185,7 +188,10 @@ export default function VmList() {
             {STATUS_FILTERS.map((s) => (
               <button
                 key={s}
-                onClick={() => setStatusFilter(s)}
+                onClick={() => {
+                  setStatusFilter(s);
+                  localStorage.setItem("ragnarok-vm-status-filter", s);
+                }}
                 aria-pressed={statusFilter === s}
                 className={`px-2.5 py-1 text-xs rounded-md capitalize transition-colors ${
                   statusFilter === s
@@ -234,7 +240,32 @@ export default function VmList() {
           </button>
         </div>
       ) : (
-        <div className="glass-card rounded-lg overflow-hidden">
+        <>
+        <div className="md:hidden space-y-3 mb-4">
+          {filteredVms.map((vm) => (
+            <div key={vm.id} className="glass-card rounded-lg p-4 border border-primary-700/20">
+              <Link to={`/vms/${vm.id}`} className="text-white font-medium">
+                {vm.name}
+              </Link>
+              <p className="text-xs text-slate-500 font-mono">{vm.namespace}</p>
+              <p className={`text-xs capitalize mt-1 ${getStatusColor(vm.status)}`}>{vm.status}</p>
+              <p className="text-xs text-slate-500 mt-1">{vm.cpu} CPU · {vm.memory}</p>
+              <div className="flex gap-2 mt-3">
+                {vm.status === "stopped" && (
+                  <button type="button" onClick={() => handleStart(vm)} className="text-xs text-green-400">
+                    Start
+                  </button>
+                )}
+                {vm.status === "running" && (
+                  <button type="button" onClick={() => handleStop(vm)} className="text-xs text-amber-400">
+                    Stop
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="glass-card rounded-lg overflow-hidden hidden md:block">
           <table className="w-full">
             <thead>
               <tr className="border-b border-primary-700/20 bg-surface-200/50">
@@ -383,6 +414,7 @@ export default function VmList() {
             </div>
           )}
         </div>
+        </>
       )}
 
       {selectedVms.size > 0 && (

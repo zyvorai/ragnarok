@@ -1,11 +1,14 @@
-.PHONY: help dev build test clean deploy
+.PHONY: help dev build test test-e2e test-backend test-frontend clean deploy setup fmt lint helm-lint
 
 help:
 	@echo "Ragnarok - Development Commands"
 	@echo ""
+	@echo "  make setup      - Run dev-setup script"
 	@echo "  make dev        - Start development environment"
 	@echo "  make build      - Build Docker images"
-	@echo "  make test       - Run all tests"
+	@echo "  make test       - Run backend + frontend tests"
+	@echo "  make test-e2e   - Run Playwright smoke tests"
+	@echo "  make helm-lint  - Lint and template Helm chart"
 	@echo "  make clean      - Clean build artifacts"
 	@echo "  make deploy     - Deploy to Kubernetes"
 	@echo "  make fmt        - Format code"
@@ -35,6 +38,21 @@ test-backend:
 
 test-frontend:
 	cd frontend && npm test
+
+test-e2e:
+	cd frontend && npm ci && npm run build
+	cd e2e && npm ci && npx playwright install chromium
+	cd frontend && npx --yes serve -s dist -l 3000 &
+	sleep 2
+	cd e2e && BASE_URL=http://127.0.0.1:3000 npm test
+
+helm-lint:
+	helm dependency update ./charts/ragnarok
+	helm lint ./charts/ragnarok
+	helm template ragnarok ./charts/ragnarok \
+	  --set security.jwtSecret=ci-test \
+	  --set postgresql.auth.password=ci-test \
+	  --set backend.database.url="sqlite:///tmp/ragnarok.db" > /dev/null
 
 clean:
 	cd backend && cargo clean

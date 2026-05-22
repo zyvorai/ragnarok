@@ -1,10 +1,14 @@
+use std::collections::HashMap;
+use std::sync::Arc;
+
 use crate::error::{AppError, Result};
-use crate::kube::{create_client, virt};
+use crate::kube::virt;
+use crate::services::cluster_kube::ClusterKube;
+use crate::services::cluster_manager::ClusterManager;
 use k8s_openapi::api::core::v1::{PersistentVolumeClaim, Pod};
 use kube::api::ListParams;
 use kube::{Api, Client};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TopologyGraph {
@@ -30,22 +34,39 @@ pub struct TopologyEdge {
 }
 
 pub struct TopologyService {
-    client: Client,
+    kube: ClusterKube,
 }
 
 impl TopologyService {
-    pub async fn new() -> std::result::Result<Self, AppError> {
-        let client = create_client().await?;
-        Ok(Self { client })
+    pub fn new(clusters: Arc<ClusterManager>) -> Self {
+        Self {
+            kube: ClusterKube::new(clusters),
+        }
     }
 
     /// Build a topology graph for a single VM.
-    pub async fn build_vm_topology(&self, namespace: &str, name: &str) -> Result<TopologyGraph> {
+    pub async fn build_vm_topology(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+        name: &str,
+    ) -> Result<TopologyGraph> {
+        let client = self.kube.client(cluster_id).await?;
+        self.build_vm_topology_with_client(client, namespace, name)
+            .await
+    }
+
+    async fn build_vm_topology_with_client(
+        &self,
+        client: Client,
+        namespace: &str,
+        name: &str,
+    ) -> Result<TopologyGraph> {
         let mut nodes: Vec<TopologyNode> = Vec::new();
         let mut edges: Vec<TopologyEdge> = Vec::new();
 
         // 1. Get the VM
-        let vm = virt::get_vm(self.client.clone(), namespace, name)
+        let vm = virt::get_vm(client.clone(), namespace, name)
             .await
             .map_err(|e| AppError::Internal(format!("Failed to get VM {}: {}", name, e)))?;
 
@@ -76,7 +97,7 @@ impl TopologyService {
         });
 
         // 2. Get the VMI to find the node it runs on (may be None for stopped VMs)
-        let vmi = virt::get_vmi(self.client.clone(), namespace, name)
+        let vmi = virt::get_vmi(client.clone(), namespace, name)
             .await
             .ok()
             .flatten();
@@ -107,8 +128,7 @@ impl TopologyService {
         // 3. Process volumes - find PVCs and their StorageClasses
         let template_spec = &vm.spec.template.spec;
         if let Some(ref volumes) = template_spec.volumes {
-            let pvc_api: Api<PersistentVolumeClaim> =
-                Api::namespaced(self.client.clone(), namespace);
+            let pvc_api: Api<PersistentVolumeClaim> = Api::namespaced(client.clone(), namespace);
 
             for vol in volumes {
                 if let Some(ref pvc_source) = vol.persistent_volume_claim {
@@ -200,7 +220,7 @@ impl TopologyService {
         }
 
         // 5. Find the virt-launcher pod
-        let pods_api: Api<Pod> = Api::namespaced(self.client.clone(), namespace);
+        let pods_api: Api<Pod> = Api::namespaced(client.clone(), namespace);
         crate::routes::validate_selector_value(name, "VM name")?;
         let lp = ListParams::default().labels(&format!("kubevirt.io/domain={}", name));
         match pods_api.list(&lp).await {
@@ -246,8 +266,13 @@ impl TopologyService {
     }
 
     /// Build a cluster-wide topology graph for all VMs in a namespace.
-    pub async fn build_cluster_topology(&self, namespace: &str) -> Result<TopologyGraph> {
-        let vms = virt::list_vms(self.client.clone(), namespace)
+    pub async fn build_cluster_topology(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+    ) -> Result<TopologyGraph> {
+        let client = self.kube.client(cluster_id).await?;
+        let vms = virt::list_vms(client.clone(), namespace)
             .await
             .map_err(|e| {
                 AppError::Internal(format!("Failed to list VMs in {}: {}", namespace, e))
@@ -267,7 +292,10 @@ impl TopologyService {
                 continue;
             }
 
-            match self.build_vm_topology(namespace, vm_name).await {
+            match self
+                .build_vm_topology_with_client(client.clone(), namespace, vm_name)
+                .await
+            {
                 Ok(graph) => {
                     all_nodes.extend(graph.nodes);
                     all_edges.extend(graph.edges);

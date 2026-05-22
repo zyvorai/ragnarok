@@ -2,10 +2,12 @@ use axum::{
     extract::{Path, Query, State},
     http::StatusCode,
     response::Json,
+    Extension,
 };
 
 use crate::error::AppError;
-use crate::routes::{parse_vm_id, PaginatedResponse, PaginationParams};
+use crate::middleware::cluster::ClusterContext;
+use crate::routes::{cluster_opt, parse_vm_id, PaginatedResponse, PaginationParams};
 use crate::services::migration_service::{MigrationDetail, MigrationSummary};
 use crate::AppState;
 
@@ -17,12 +19,12 @@ pub struct MigrateRequest {
 /// Trigger a live migration for a VM, optionally targeting a specific node.
 pub async fn migrate_vm(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
     payload: Option<Json<MigrateRequest>>,
 ) -> Result<(StatusCode, Json<MigrationDetail>), AppError> {
     let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
 
-    // If a target node is specified, validate it
     if let Some(ref p) = payload {
         if let Some(ref target) = p.target_node {
             crate::routes::validate_k8s_name(target, "Target node")?;
@@ -35,7 +37,7 @@ pub async fn migrate_vm(
 
     let detail = state
         .migration_service
-        .migrate_vm_to(&namespace, &name, target_node)
+        .migrate_vm_to(cluster_opt(&cluster), &namespace, &name, target_node)
         .await?;
     Ok((StatusCode::CREATED, Json(detail)))
 }
@@ -43,11 +45,12 @@ pub async fn migrate_vm(
 /// List all migrations in the default namespace with pagination.
 pub async fn list_migrations(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Query(pagination): Query<PaginationParams>,
 ) -> Result<Json<PaginatedResponse<MigrationSummary>>, AppError> {
     let migrations = state
         .migration_service
-        .list_migrations(&state.config.default_namespace)
+        .list_migrations(cluster_opt(&cluster), &state.config.default_namespace)
         .await?;
     Ok(Json(PaginatedResponse::from_vec(migrations, &pagination)))
 }
@@ -55,12 +58,17 @@ pub async fn list_migrations(
 /// Get a specific migration's status.
 pub async fn get_migration(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(name): Path<String>,
 ) -> Result<Json<MigrationDetail>, AppError> {
     crate::routes::validate_k8s_name(&name, "Migration name")?;
     let detail = state
         .migration_service
-        .get_migration_status(&state.config.default_namespace, &name)
+        .get_migration_status(
+            cluster_opt(&cluster),
+            &state.config.default_namespace,
+            &name,
+        )
         .await?;
     Ok(Json(detail))
 }
@@ -68,12 +76,17 @@ pub async fn get_migration(
 /// Cancel (delete) a migration.
 pub async fn cancel_migration(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(name): Path<String>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     crate::routes::validate_k8s_name(&name, "Migration name")?;
     state
         .migration_service
-        .cancel_migration(&state.config.default_namespace, &name)
+        .cancel_migration(
+            cluster_opt(&cluster),
+            &state.config.default_namespace,
+            &name,
+        )
         .await?;
     Ok(Json(serde_json::json!({
         "status": "cancelled",

@@ -1,9 +1,12 @@
+use std::sync::Arc;
+
 use crate::error::Result;
-use crate::kube::create_client;
 use crate::kube::virt;
+use crate::services::cluster_kube::ClusterKube;
+use crate::services::cluster_manager::ClusterManager;
 use k8s_openapi::api::core::v1::PersistentVolumeClaim;
 use kube::api::ListParams;
-use kube::{Api, Client};
+use kube::Api;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -64,22 +67,25 @@ pub struct StorageIssue {
 }
 
 pub struct StorageIntelligenceService {
-    client: Client,
+    kube: ClusterKube,
 }
 
 impl StorageIntelligenceService {
-    pub async fn new() -> Result<Self> {
-        let client = create_client().await?;
-        Ok(Self { client })
+    pub fn new(clusters: Arc<ClusterManager>) -> Self {
+        Self {
+            kube: ClusterKube::new(clusters),
+        }
     }
 
     /// Perform full storage intelligence analysis for a VM.
-    ///
-    /// Inspects all volumes attached to the VM, checks PVC status, lists
-    /// snapshots, builds snapshot lineage, and detects storage-related issues.
-    pub async fn analyze(&self, namespace: &str, vm_name: &str) -> Result<StorageIntelligence> {
-        // 1. Get VM spec to list all volumes and their types/bus configurations
-        let vm = virt::get_vm(self.client.clone(), namespace, vm_name).await?;
+    pub async fn analyze(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+        vm_name: &str,
+    ) -> Result<StorageIntelligence> {
+        let client = self.kube.client(cluster_id).await?;
+        let vm = virt::get_vm(client.clone(), namespace, vm_name).await?;
 
         let spec_volumes = vm
             .spec
@@ -135,7 +141,7 @@ impl StorageIntelligenceService {
             // Fetch PVC details if applicable
             let (size, storage_class, access_mode, phase) = if let Some(ref claim) = pvc_claim_name
             {
-                self.get_pvc_details(namespace, claim).await
+                self.get_pvc_details(&client, namespace, claim).await
             } else {
                 (None, None, None, None)
             };
@@ -153,7 +159,7 @@ impl StorageIntelligenceService {
 
         // 3. List VirtualMachineSnapshots for this VM
         let (snapshots, snapshot_lineage) =
-            self.list_vm_snapshots(namespace, vm_name).await;
+            self.list_vm_snapshots(&client, namespace, vm_name).await;
 
         // 4. Calculate storage health
         let mut pvc_bound_count: usize = 0;
@@ -317,11 +323,11 @@ impl StorageIntelligenceService {
     /// Fetch PVC details: (size, storage_class, access_mode, phase).
     async fn get_pvc_details(
         &self,
+        client: &kube::Client,
         namespace: &str,
         pvc_name: &str,
     ) -> (Option<String>, Option<String>, Option<String>, Option<String>) {
-        let pvc_api: Api<PersistentVolumeClaim> =
-            Api::namespaced(self.client.clone(), namespace);
+        let pvc_api: Api<PersistentVolumeClaim> = Api::namespaced(client.clone(), namespace);
 
         match pvc_api.get(pvc_name).await {
             Ok(pvc) => {
@@ -366,11 +372,11 @@ impl StorageIntelligenceService {
     /// List VirtualMachineSnapshots for a VM and build lineage.
     async fn list_vm_snapshots(
         &self,
+        client: &kube::Client,
         namespace: &str,
         vm_name: &str,
     ) -> (Vec<SnapshotInfo>, Vec<SnapshotLineageItem>) {
-        let api: Api<virt::VirtualMachineSnapshot> =
-            Api::namespaced(self.client.clone(), namespace);
+        let api: Api<virt::VirtualMachineSnapshot> = Api::namespaced(client.clone(), namespace);
 
         let all_snapshots = match api.list(&ListParams::default()).await {
             Ok(list) => list.items,

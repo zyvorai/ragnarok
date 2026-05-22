@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ragnarok-operator
+  namespace: ragnarok
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ragnarok-operator
+rules:
+  - apiGroups: ["ragnarok.io"]
+    resources: ["ragnarokinstances", "ragnarokinstances/status"]
+    verbs: ["*"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["*"]
+  - apiGroups: [""]
+    resources: ["secrets", "services"]
+    verbs: ["*"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ragnarok-operator
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: ragnarok-operator
+subjects:
+  - kind: ServiceAccount
+    name: ragnarok-operator
+    namespace: ragnarok

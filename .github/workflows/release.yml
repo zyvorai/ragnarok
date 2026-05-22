@@ -7,7 +7,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+  IMAGE_PREFIX: ghcr.io/ssahani
 
 jobs:
   build-and-push:
@@ -33,7 +33,7 @@ jobs:
       id: meta-backend
       uses: docker/metadata-action@v5
       with:
-        images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-backend
+        images: ${{ env.IMAGE_PREFIX }}/ragnarok-backend
 
     - name: Build and push backend
       uses: docker/build-push-action@v5
@@ -50,7 +50,7 @@ jobs:
       id: meta-frontend
       uses: docker/metadata-action@v5
       with:
-        images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-frontend
+        images: ${{ env.IMAGE_PREFIX }}/ragnarok-frontend
 
     - name: Build and push frontend
       uses: docker/build-push-action@v5

@@ -58,3 +58,18 @@ Create the name of the service account to use
 {{- default "default" .Values.rbac.serviceAccount.name }}
 {{- end }}
 {{- end }}
+
+{{/*
+Full image reference: registry + repository + tag
+Usage: include "ragnarok.image" (dict "registry" .Values.global.imageRegistry "repository" .Values.backend.image.repository "tag" (.Values.backend.image.tag | default .Chart.AppVersion))
+*/}}
+{{- define "ragnarok.image" -}}
+{{- $registry := .registry -}}
+{{- $repo := .repository -}}
+{{- $tag := .tag -}}
+{{- if $registry -}}
+{{- printf "%s/%s:%s" $registry $repo $tag -}}
+{{- else -}}
+{{- printf "%s:%s" $repo $tag -}}
+{{- end -}}
+{{- end }}

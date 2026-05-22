@@ -1,8 +1,11 @@
+use std::sync::Arc;
+
 use crate::error::Result;
+use crate::services::cluster_manager::ClusterManager;
 use kube::Client;
 
 pub struct ConsoleService {
-    client: Client,
+    clusters: Arc<ClusterManager>,
 }
 
 #[derive(Debug, Clone)]
@@ -12,18 +15,37 @@ pub enum ConsoleType {
 }
 
 impl ConsoleService {
-    pub async fn new() -> Result<Self> {
-        let client = crate::kube::create_client().await?;
-        Ok(Self { client })
+    pub fn new(clusters: Arc<ClusterManager>) -> Self {
+        Self { clusters }
     }
 
-    pub fn client(&self) -> &Client {
-        &self.client
+    async fn client(&self, cluster_id: Option<&str>) -> Result<Client> {
+        self.clusters.get_client(cluster_id).await
+    }
+
+    /// Extra virtctl arguments for cluster targeting (`--kubeconfig`, path).
+    pub async fn virtctl_kubeconfig_args(
+        &self,
+        cluster_id: Option<&str>,
+    ) -> Result<Vec<String>> {
+        match self.clusters.kubeconfig_path(cluster_id).await? {
+            Some(path) if !path.is_empty() => Ok(vec![
+                "--kubeconfig".to_string(),
+                path,
+            ]),
+            _ => Ok(vec![]),
+        }
     }
 
     /// Check if console access is available for a VM (VMI must exist = VM is running)
-    pub async fn is_console_available(&self, namespace: &str, vm_name: &str) -> Result<bool> {
-        let vmi = crate::kube::virt::get_vmi(self.client.clone(), namespace, vm_name).await?;
+    pub async fn is_console_available(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+        vm_name: &str,
+    ) -> Result<bool> {
+        let client = self.client(cluster_id).await?;
+        let vmi = crate::kube::virt::get_vmi(client, namespace, vm_name).await?;
         Ok(vmi.is_some())
     }
 

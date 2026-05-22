@@ -2,6 +2,7 @@ use axum::{extract::State, Extension, Json};
 use serde::{Deserialize, Serialize};
 
 use crate::error::AppError;
+use crate::middleware::cluster::ClusterContext;
 use crate::routes::parse_vm_id;
 use crate::services::auth_service::Claims;
 use crate::AppState;
@@ -32,6 +33,7 @@ pub struct BulkItemResult {
 pub async fn bulk_vm_action(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
+    Extension(cluster): Extension<ClusterContext>,
     Json(payload): Json<BulkActionRequest>,
 ) -> Result<Json<BulkActionResult>, AppError> {
     let action = payload.action.as_str();
@@ -68,6 +70,7 @@ pub async fn bulk_vm_action(
 
     let force = payload.force.unwrap_or(false);
     let default_ns = state.config.default_namespace.clone();
+    let cluster_id = cluster.0.clone();
 
     // Build futures for each VM
     let futures: Vec<_> = payload
@@ -78,9 +81,18 @@ pub async fn bulk_vm_action(
             let vm_id = vm_id.clone();
             let default_ns = default_ns.clone();
             let action = action.to_string();
+            let cluster_id = cluster_id.clone();
 
             async move {
-                let result = execute_single_action(&state, &vm_id, &action, force, &default_ns).await;
+                let result = execute_single_action(
+                    &state,
+                    cluster_id.as_deref(),
+                    &vm_id,
+                    &action,
+                    force,
+                    &default_ns,
+                )
+                .await;
                 match result {
                     Ok(msg) => BulkItemResult {
                         vm_id,
@@ -114,6 +126,7 @@ pub async fn bulk_vm_action(
 /// Execute a single VM action, returning a success message or an error.
 async fn execute_single_action(
     state: &AppState,
+    cluster_id: Option<&str>,
     vm_id: &str,
     action: &str,
     force: bool,
@@ -123,25 +136,37 @@ async fn execute_single_action(
 
     match action {
         "start" => {
-            state.vm_service.start_vm(&namespace, &name).await?;
+            state
+                .vm_service
+                .start_vm(cluster_id, &namespace, &name)
+                .await?;
             Ok(format!("VM {} started", name))
         }
         "stop" => {
-            state.vm_service.stop_vm(&namespace, &name, force).await?;
+            state
+                .vm_service
+                .stop_vm(cluster_id, &namespace, &name, force)
+                .await?;
             Ok(format!("VM {} stopped", name))
         }
         "restart" => {
-            state.vm_service.restart_vm(&namespace, &name).await?;
+            state
+                .vm_service
+                .restart_vm(cluster_id, &namespace, &name)
+                .await?;
             Ok(format!("VM {} restarted", name))
         }
         "delete" => {
-            state.vm_service.delete_vm(&namespace, &name).await?;
+            state
+                .vm_service
+                .delete_vm(cluster_id, &namespace, &name)
+                .await?;
             Ok(format!("VM {} deleted", name))
         }
         "migrate" => {
             state
                 .migration_service
-                .migrate_vm(&namespace, &name)
+                .migrate_vm(cluster_id, &namespace, &name)
                 .await?;
             Ok(format!("VM {} migration initiated", name))
         }

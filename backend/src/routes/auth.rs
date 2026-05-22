@@ -110,11 +110,39 @@ pub async fn login(
 
     tracing::info!("Login attempt for user: {}", payload.username);
 
-    // Authenticate user and generate tokens
-    let login_response = state
-        .auth_service
-        .authenticate(&payload.username, &payload.password)
-        .await?;
+    let ldap_effective =
+        crate::services::settings_service::SettingsService::effective_ldap_config(
+            &state.db,
+            &state.config,
+        )
+        .await;
+
+    let login_response = if ldap_effective.enabled {
+        let user = payload.username.clone();
+        let pass = payload.password.clone();
+        let ldap_result = tokio::task::spawn_blocking(move || {
+            crate::services::ldap_auth::try_ldap(&ldap_effective, &user, &pass)
+        })
+        .await
+        .map_err(|e| AppError::Internal(format!("LDAP task failed: {}", e)))?;
+
+        if let Some(ldap_user) = ldap_result {
+            state
+                .auth_service
+                .issue_login(&ldap_user.username, ldap_user.email, ldap_user.role)
+                .await?
+        } else {
+            state
+                .auth_service
+                .authenticate(&payload.username, &payload.password)
+                .await?
+        }
+    } else {
+        state
+            .auth_service
+            .authenticate(&payload.username, &payload.password)
+            .await?
+    };
 
     tracing::info!("User {} logged in successfully", payload.username);
 
@@ -189,6 +217,8 @@ pub async fn auth_config(
     Json(json!({
         "oidc_enabled": oidc_enabled,
         "oidc_authorize_url": oidc_authorize_url,
+        "ldap_enabled": state.config.ldap_enabled,
+        "openai_configured": state.config.openai_api_key.is_some(),
         "prometheus_url": state.config.prometheus_url,
         "grafana_url": state.config.grafana_url,
     }))

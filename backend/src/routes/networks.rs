@@ -2,22 +2,28 @@ use axum::{
     extract::{Path, Query, State},
     http::StatusCode,
     response::Json,
+    Extension,
 };
 use serde_json::{json, Value};
 
 use crate::error::AppError;
+use crate::middleware::cluster::ClusterContext;
 use crate::models::{AttachNetworkRequest, Network};
-use crate::routes::{parse_vm_id, validate_k8s_name, PaginatedResponse, PaginationParams};
+use crate::routes::{cluster_opt, parse_vm_id, validate_k8s_name, PaginatedResponse, PaginationParams};
 use crate::AppState;
 
 /// List all available networks with pagination
 pub async fn list_networks(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Query(pagination): Query<PaginationParams>,
 ) -> Result<Json<PaginatedResponse<Network>>, AppError> {
     let networks = state
         .network_service
-        .list_networks(Some(&state.config.default_namespace))
+        .list_networks(
+            cluster_opt(&cluster),
+            Some(&state.config.default_namespace),
+        )
         .await?;
 
     Ok(Json(PaginatedResponse::from_vec(networks, &pagination)))
@@ -26,6 +32,7 @@ pub async fn list_networks(
 /// Attach a network to a VM
 pub async fn attach_network(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
     Json(payload): Json<AttachNetworkRequest>,
 ) -> Result<Json<Value>, AppError> {
@@ -38,6 +45,7 @@ pub async fn attach_network(
     state
         .network_service
         .attach_network(
+            cluster_opt(&cluster),
             &namespace,
             &name,
             &payload.network_name,
@@ -58,6 +66,7 @@ pub async fn attach_network(
 /// Detach a network from a VM
 pub async fn detach_network(
     State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
     Path((id, network_name)): Path<(String, String)>,
 ) -> Result<StatusCode, AppError> {
     tracing::info!("Detaching network {} from VM {}", network_name, id);
@@ -68,7 +77,7 @@ pub async fn detach_network(
 
     state
         .network_service
-        .detach_network(&namespace, &name, &network_name)
+        .detach_network(cluster_opt(&cluster), &namespace, &name, &network_name)
         .await?;
 
     Ok(StatusCode::NO_CONTENT)
