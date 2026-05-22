@@ -47,6 +47,7 @@ pkg_summary "Install complete"
 pkg_next_steps \
   "https://zyvor.dev · © @zyvor 2026" \
   "set -a && source ragnarok.env && set +a && ./ragnarok" \
-  "Health: curl http://127.0.0.1:5010/health" \
+  "API: $(pkg_access_url http 5010)/health ($(pkg_primary_host_label))" \
+  "UI: $(pkg_access_url http 3000) (frontend, when running)" \
   "./test-package.sh" \
   "./uninstall.sh --yes [--remove-dir]"
