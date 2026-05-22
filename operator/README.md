@@ -14,7 +14,20 @@ kubectl apply -f operator/config/deployment.yaml
 
 Set `RAGNAROK_IMAGE` in `deployment.yaml` to your GHCR tag, e.g. `ghcr.io/ssahani/ragnarok-backend:0.2.0`.
 
+## Controller (v0.4.0)
+
+A minimal reconciler watches `RagnarokInstance` CRs and ensures a `ragnarok-<instance>` Deployment exists:
+
+```bash
+cd operator/controller && go build -o ragnarok-operator .
+kubectl apply -f operator/config/crd.yaml
+kubectl apply -f operator/config/rbac.yaml
+kubectl apply -f operator/config/controller-deployment.yaml
+```
+
+Build image locally or set `RAGNAROK_IMAGE` for the backend container tag.
+
 ## Roadmap
 
-- `RagnarokInstance` CRD for desired UI URL, DB backend, and cluster bindings
-- Controller loop to reconcile Deployment + Ingress + Secrets
+- Ingress + Secret reconciliation from CR spec
+- Leader election and status conditions

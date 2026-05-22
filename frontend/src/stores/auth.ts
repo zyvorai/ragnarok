@@ -14,10 +14,12 @@ interface AuthState {
   token: string | null;
   refreshToken: string | null;
   user: User | null;
+  permissions: string[];
   isAuthenticated: boolean;
   login: (token: string, refreshToken: string, user: User) => void;
   logout: () => void;
   setToken: (token: string) => void;
+  setPermissions: (permissions: string[]) => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -26,6 +28,7 @@ export const useAuthStore = create<AuthState>()(
       token: null,
       refreshToken: null,
       user: null,
+      permissions: [],
       isAuthenticated: false,
       login: (token, refreshToken, user) =>
         set({ token, refreshToken, user, isAuthenticated: true }),
@@ -34,9 +37,11 @@ export const useAuthStore = create<AuthState>()(
           token: null,
           refreshToken: null,
           user: null,
+          permissions: [],
           isAuthenticated: false,
         }),
       setToken: (token) => set({ token }),
+      setPermissions: (permissions) => set({ permissions }),
     }),
     {
       name: AUTH_STORAGE_KEY,
@@ -45,6 +50,7 @@ export const useAuthStore = create<AuthState>()(
         token: state.token,
         refreshToken: state.refreshToken,
         user: state.user,
+        permissions: state.permissions,
         isAuthenticated: state.isAuthenticated,
       }),
     },

@@ -9,8 +9,12 @@ use std::sync::Arc;
 use std::time::Instant;
 use tokio::sync::Mutex;
 
+use axum::Extension;
+
 use crate::error::AppError;
+use crate::middleware::permissions::permissions_for_role;
 use crate::models::{LoginRequest, LoginResponse, RefreshTokenRequest};
+use crate::services::auth_service::Claims;
 use crate::AppState;
 
 /// Maximum number of distinct IPs tracked to prevent memory exhaustion.
@@ -221,5 +225,13 @@ pub async fn auth_config(
         "openai_configured": state.config.openai_api_key.is_some(),
         "prometheus_url": state.config.prometheus_url,
         "grafana_url": state.config.grafana_url,
+    }))
+}
+
+/// Return fine-grained permissions for the authenticated user's role.
+pub async fn my_permissions(Extension(claims): Extension<Claims>) -> Json<Value> {
+    Json(json!({
+        "role": claims.role,
+        "permissions": permissions_for_role(&claims.role),
     }))
 }

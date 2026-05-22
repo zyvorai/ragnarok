@@ -454,6 +454,14 @@ export const getVmEvents = async (id: string): Promise<K8sEvent[]> => {
 };
 
 // Public auth / observability config (no bearer required)
+export const getMyPermissions = async (): Promise<{
+  role: string;
+  permissions: string[];
+}> => {
+  const response = await api.get("/auth/permissions");
+  return response.data;
+};
+
 export const getAuthConfig = async (): Promise<AuthConfig> => {
   const base = import.meta.env.VITE_API_URL || "";
   const res = await fetch(`${base}/api/v1/auth/config`);

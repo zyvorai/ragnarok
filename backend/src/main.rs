@@ -544,6 +544,7 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             "/observability/overview",
             get(routes::observability::observability_overview),
         )
+        .route("/auth/permissions", get(routes::auth::my_permissions))
         .nest("/ai", ai_read_routes);
 
     // Wrap mutation routes with audit logging

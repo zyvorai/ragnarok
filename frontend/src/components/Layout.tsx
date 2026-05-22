@@ -26,11 +26,12 @@ import {
   Camera,
   GitBranch,
   Cloud,
+  Radar,
 } from "lucide-react";
 import CommandPalette from "@/components/CommandPalette";
 import { useAuthStore } from "@/stores/auth";
 import { useClusterStore } from "@/stores/cluster";
-import { getClusters } from "@/services/api";
+import { getClusters, getMyPermissions } from "@/services/api";
 import type { ClusterInfo } from "@/types";
 import { useVmStore } from "@/stores/vm";
 import { useThemeStore } from "@/stores/theme";
@@ -45,6 +46,7 @@ const navGroups = [
     items: [
       { name: "Dashboard", href: "/", icon: LayoutDashboard, i18nKey: "nav.dashboard" },
       { name: "Metrics", href: "/metrics", icon: BarChart3, i18nKey: "nav.metrics" },
+      { name: "Observability", href: "/observability", icon: Radar, i18nKey: "nav.observability" },
       { name: "Incidents", href: "/incidents", icon: AlertTriangle, i18nKey: "nav.incidents" },
     ],
   },
@@ -87,6 +89,8 @@ export default function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const setPermissions = useAuthStore((s) => s.setPermissions);
   const logout = useAuthStore((s) => s.logout);
   const theme = useThemeStore((s) => s.theme);
   const toggleTheme = useThemeStore((s) => s.toggle);
@@ -102,6 +106,13 @@ export default function Layout() {
       .then(setClusters)
       .catch(() => setClusters([]));
   }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    getMyPermissions()
+      .then((r) => setPermissions(r.permissions.map(String)))
+      .catch(() => setPermissions([]));
+  }, [isAuthenticated, setPermissions]);
 
   const handleSseEvent = useCallback(
     (event: SseEvent) => {

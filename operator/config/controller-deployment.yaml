@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ragnarok-operator-controller
+  namespace: ragnarok
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ragnarok-operator-controller
+  template:
+    metadata:
+      labels:
+        app: ragnarok-operator-controller
+    spec:
+      serviceAccountName: ragnarok-operator
+      containers:
+        - name: controller
+          image: ghcr.io/ssahani/ragnarok-operator:0.4.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: RAGNAROK_IMAGE
+              value: ghcr.io/ssahani/ragnarok-backend:0.4.0
+            - name: RECONCILE_INTERVAL
+              value: 30s

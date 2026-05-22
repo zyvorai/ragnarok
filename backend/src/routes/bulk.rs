@@ -49,11 +49,8 @@ pub async fn bulk_vm_action(
         }
     }
 
-    // Bulk delete requires admin role
-    if action == "delete" && claims.role != "Admin" {
-        return Err(AppError::Forbidden(
-            "Bulk delete requires admin access".to_string(),
-        ));
+    if action == "delete" {
+        crate::middleware::check_permission(&claims, crate::middleware::Permission::VmDelete)?;
     }
 
     if payload.vm_ids.is_empty() {

@@ -13,6 +13,7 @@ const CreateVm = lazy(() => import("./pages/CreateVm"));
 const Networks = lazy(() => import("./pages/Networks"));
 const Storage = lazy(() => import("./pages/Storage"));
 const Metrics = lazy(() => import("./pages/Metrics"));
+const Observability = lazy(() => import("./pages/Observability"));
 const AiDashboard = lazy(() => import("./pages/AiDashboard"));
 const Platform = lazy(() => import("./pages/Platform"));
 const Security = lazy(() => import("./pages/Security"));
@@ -129,6 +130,14 @@ function App() {
           element={
             <Suspense fallback={<PageLoader />}>
               <Metrics />
+            </Suspense>
+          }
+        />
+        <Route
+          path="observability"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <Observability />
             </Suspense>
           }
         />

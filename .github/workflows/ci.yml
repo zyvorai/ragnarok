@@ -179,6 +179,20 @@ jobs:
         kubectl apply --dry-run=client -f operator/config/crd.yaml
         kubectl apply --dry-run=client -f operator/config/rbac.yaml
         kubectl apply --dry-run=client -f operator/config/deployment.yaml
+        kubectl apply --dry-run=client -f operator/config/controller-deployment.yaml
+
+  operator-controller:
+    name: Operator controller build
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-go@v5
+      with:
+        go-version: '1.22'
+        cache-dependency-path: operator/controller/go.sum
+    - name: Build controller
+      working-directory: ./operator/controller
+      run: go build -o /dev/null .
 
   terraform-provider:
     name: Terraform provider build

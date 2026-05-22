@@ -1,0 +1,153 @@
+//! Fine-grained permission matrix by role (Admin / Developer / Viewer).
+
+use axum::{extract::Request, middleware::Next, response::Response};
+use serde::Serialize;
+
+use crate::error::AppError;
+use crate::services::auth_service::Claims;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Permission {
+    VmRead,
+    VmWrite,
+    VmDelete,
+    VmMigrate,
+    StorageWrite,
+    NetworkWrite,
+    GitopsRead,
+    GitopsWrite,
+    GitopsReconcile,
+    BackupRead,
+    BackupWrite,
+    ClusterManage,
+    UserManage,
+    QuotaManage,
+    SettingsAdmin,
+    PluginManage,
+    AiRun,
+    AuditRead,
+}
+
+impl Permission {
+    pub const ALL: &'static [Permission] = &[
+        Permission::VmRead,
+        Permission::VmWrite,
+        Permission::VmDelete,
+        Permission::VmMigrate,
+        Permission::StorageWrite,
+        Permission::NetworkWrite,
+        Permission::GitopsRead,
+        Permission::GitopsWrite,
+        Permission::GitopsReconcile,
+        Permission::BackupRead,
+        Permission::BackupWrite,
+        Permission::ClusterManage,
+        Permission::UserManage,
+        Permission::QuotaManage,
+        Permission::SettingsAdmin,
+        Permission::PluginManage,
+        Permission::AiRun,
+        Permission::AuditRead,
+    ];
+}
+
+pub fn permissions_for_role(role: &str) -> Vec<Permission> {
+    Permission::ALL
+        .iter()
+        .copied()
+        .filter(|p| has_permission(role, *p))
+        .collect()
+}
+
+pub fn has_permission(role: &str, perm: Permission) -> bool {
+    match role.to_ascii_lowercase().as_str() {
+        "admin" => true,
+        "developer" => !matches!(
+            perm,
+            Permission::VmDelete
+                | Permission::ClusterManage
+                | Permission::UserManage
+                | Permission::QuotaManage
+                | Permission::SettingsAdmin
+        ),
+        "viewer" => matches!(
+            perm,
+            Permission::VmRead
+                | Permission::GitopsRead
+                | Permission::BackupRead
+                | Permission::AuditRead
+        ),
+        _ => false,
+    }
+}
+
+fn claims_from_request(req: &Request) -> Result<&Claims, AppError> {
+    req.extensions()
+        .get::<Claims>()
+        .ok_or_else(|| AppError::AuthError("Missing authentication".to_string()))
+}
+
+pub fn check_permission(claims: &Claims, perm: Permission) -> Result<(), AppError> {
+    if has_permission(claims.role.as_str(), perm) {
+        Ok(())
+    } else {
+        Err(AppError::Forbidden(format!(
+            "Insufficient permissions: {:?} required",
+            perm
+        )))
+    }
+}
+
+/// Middleware factory: require a specific permission (after `require_auth`).
+pub async fn require_permission(
+    req: Request,
+    next: Next,
+    perm: Permission,
+) -> Result<Response, AppError> {
+    let claims = claims_from_request(&req)?;
+    check_permission(claims, perm)?;
+    Ok(next.run(req).await)
+}
+
+pub async fn require_vm_delete(req: Request, next: Next) -> Result<Response, AppError> {
+    require_permission(req, next, Permission::VmDelete).await
+}
+
+pub async fn require_cluster_manage(req: Request, next: Next) -> Result<Response, AppError> {
+    require_permission(req, next, Permission::ClusterManage).await
+}
+
+pub async fn require_user_manage(req: Request, next: Next) -> Result<Response, AppError> {
+    require_permission(req, next, Permission::UserManage).await
+}
+
+pub async fn require_settings_admin(req: Request, next: Next) -> Result<Response, AppError> {
+    require_permission(req, next, Permission::SettingsAdmin).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn admin_has_all() {
+        for p in Permission::ALL {
+            assert!(has_permission("admin", *p));
+            assert!(has_permission("Admin", *p));
+        }
+    }
+
+    #[test]
+    fn developer_cannot_delete_or_manage_cluster() {
+        assert!(!has_permission("developer", Permission::VmDelete));
+        assert!(!has_permission("Developer", Permission::ClusterManage));
+        assert!(has_permission("developer", Permission::VmWrite));
+    }
+
+    #[test]
+    fn viewer_read_only() {
+        assert!(has_permission("viewer", Permission::VmRead));
+        assert!(!has_permission("viewer", Permission::VmWrite));
+    }
+}
