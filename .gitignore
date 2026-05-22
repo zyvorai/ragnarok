@@ -1,3 +1,6 @@
+# Client packages (package-binary-remote.sh --fetch)
+/dist/
+
 # Rust
 backend/target/
 backend/**/*.rs.bk

@@ -729,6 +729,14 @@ Terminal and VNC in browser
 
 </div>
 
+### **Client binary bundle** (tarball for customers)
+
+```bash
+./scripts/package-binary-remote.sh HOST USER --fetch
+```
+
+See **[docs/PACKAGE_BINARY_REMOTE.md](docs/PACKAGE_BINARY_REMOTE.md)** — tarball includes `install.sh`, `README.txt`, `QUICKSTART.txt`, API + UI.
+
 ### **Quick Deploy**
 
 <table>

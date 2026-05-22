@@ -1,0 +1,222 @@
+#!/usr/bin/env bash
+# ============================================================================
+# package-binary-remote.sh — Build Ragnarok on a remote Linux host and tarball it
+# ============================================================================
+# Usage:
+#   ./scripts/package-binary-remote.sh <host> [user] [--fetch] [--reuse-build] [--skip-deps]
+# See: docs/PACKAGE_BINARY_REMOTE.md
+# ============================================================================
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+
+FETCH=false
+REUSE_BUILD=false
+SKIP_DEPS=false
+POSITIONAL=()
+
+for arg in "$@"; do
+    case "$arg" in
+        --fetch) FETCH=true ;;
+        --reuse-build) REUSE_BUILD=true ;;
+        --skip-deps) SKIP_DEPS=true ;;
+        -h|--help)
+            sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+            exit 0
+            ;;
+        *) POSITIONAL+=("$arg") ;;
+    esac
+done
+
+HOST="${POSITIONAL[0]:-${DEPLOY_HOST:-}}"
+USER="${POSITIONAL[1]:-${DEPLOY_USER:-sus}}"
+SSH_TIMEOUT="${DEPLOY_SSH_TIMEOUT:-20}"
+
+[[ -n "${HOST}" ]] || { echo "Usage: $0 <host> [user] [--fetch]" >&2; exit 1; }
+
+VERSION="${RAGNAROK_PACKAGE_VERSION:-$(sed -n 's/^version = "\(.*\)"/\1/p' "${REPO_DIR}/backend/Cargo.toml" | head -1)}"
+VERSION="${VERSION:-0.4.0}"
+ARCH="linux-amd64"
+REMOTE="${USER}@${HOST}"
+REMOTE_HOME=$(ssh -o BatchMode=yes -o ConnectTimeout="${SSH_TIMEOUT}" "${REMOTE}" 'echo "$HOME"')
+BUILD_DIR="${REMOTE_HOME}/.deployment/ragnarok-package"
+OUT_DIR="${RAGNAROK_PACKAGE_DIR:-${REMOTE_HOME}/ragnarok-dist}"
+ARTIFACT="ragnarok-${VERSION}-${ARCH}"
+LOCAL_DIST="${REPO_DIR}/dist"
+
+RSYNC_EXCLUDES=(
+    --exclude='.git/'
+    --exclude='backend/target/'
+    --exclude='frontend/node_modules/'
+    --exclude='frontend/dist/'
+)
+
+log() { printf '  %s\n' "$*"; }
+step() { echo ""; printf '── %s\n' "$*"; }
+
+if [[ "${RAGNAROK_REMOTE_SKIP_SSH_CHECK:-}" != "1" ]]; then
+    step "Preflight: SSH (${REMOTE})"
+    ssh -o BatchMode=yes -o ConnectTimeout="${SSH_TIMEOUT}" -o StrictHostKeyChecking=accept-new "${REMOTE}" "true"
+    log "SSH OK"
+fi
+
+step "Sync source → ${HOST}:${BUILD_DIR}"
+ssh "${REMOTE}" "mkdir -p '${BUILD_DIR}'"
+rsync -az --delete "${RSYNC_EXCLUDES[@]}" \
+    -e "ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=15 -o ServerAliveCountMax=120" \
+    "${REPO_DIR}/" "${REMOTE}:${BUILD_DIR}/"
+
+if ! $SKIP_DEPS; then
+    step "Install build dependencies on remote"
+    ssh "${REMOTE}" bash -s <<REMOTE_DEPS
+set -euo pipefail
+cd '${BUILD_DIR}'
+SUDO=""
+[ "\$(id -u)" -ne 0 ] && command -v sudo &>/dev/null && SUDO=sudo
+if [ -f scripts/install-deps.sh ]; then
+  \$SUDO bash scripts/install-deps.sh --rust --node --build-deps 2>&1 | tail -20
+else
+  if command -v dnf &>/dev/null; then
+    \$SUDO dnf install -y golang gcc git nodejs npm 2>&1 | tail -8
+  fi
+  if ! command -v cargo &>/dev/null; then
+    curl -fsSL https://sh.rustup.rs | sh -s -- -y
+  fi
+fi
+source "\$HOME/.cargo/env" 2>/dev/null || true
+command -v cargo && command -v npm
+REMOTE_DEPS
+fi
+
+BUILD_NEEDED=true
+if $REUSE_BUILD; then
+    if ssh "${REMOTE}" "test -x '${BUILD_DIR}/backend/target/release/ragnarok' && test -f '${BUILD_DIR}/frontend/dist/index.html'"; then
+        BUILD_NEEDED=false
+        log "Reusing existing build (--reuse-build)"
+    fi
+fi
+
+if $BUILD_NEEDED; then
+    step "Build on remote (cargo + npm)"
+    ssh "${REMOTE}" bash -s <<REMOTE_BUILD
+set -euo pipefail
+cd '${BUILD_DIR}'
+source "\$HOME/.cargo/env" 2>/dev/null || true
+cd backend && cargo build --release
+cd ../frontend
+if [ -f package-lock.json ]; then npm ci --prefer-offline; else npm install; fi
+npm run build
+test -f dist/index.html
+REMOTE_BUILD
+fi
+
+step "Assemble tarball in ${OUT_DIR}"
+ssh "${REMOTE}" bash -s <<REMOTE_PACK
+set -euo pipefail
+OUT_DIR='${OUT_DIR}'
+BUILD_DIR='${BUILD_DIR}'
+ARTIFACT='${ARTIFACT}'
+VERSION='${VERSION}'
+
+STAGE="\${OUT_DIR}/\${ARTIFACT}"
+rm -rf "\${STAGE}"
+mkdir -p "\${STAGE}/frontend/dist" "\${STAGE}/scripts"
+cp "\${BUILD_DIR}/backend/target/release/ragnarok" "\${STAGE}/ragnarok"
+chmod +x "\${STAGE}/ragnarok"
+cp -a "\${BUILD_DIR}/frontend/dist/." "\${STAGE}/frontend/dist/"
+cp "\${BUILD_DIR}/backend/.env.example" "\${STAGE}/ragnarok.env.example" 2>/dev/null || true
+cp "\${BUILD_DIR}/scripts/install-deps.sh" "\${STAGE}/scripts/" 2>/dev/null || true
+command -v virtctl &>/dev/null && cp "\$(command -v virtctl)" "\${STAGE}/virtctl" 2>/dev/null && chmod +x "\${STAGE}/virtctl" || true
+
+LIB="\${BUILD_DIR}/scripts/lib"
+cp "\${LIB}/package-install.sh" "\${STAGE}/install.sh"
+cp "\${LIB}/package-client-install.sh" "\${STAGE}/install-client-deps.sh"
+cp "\${LIB}/package-client-test.sh" "\${STAGE}/test-package.sh"
+mkdir -p "\${STAGE}/.package-lib"
+cp "\${LIB}/package-uninstall-lib.sh" "\${STAGE}/.package-lib/"
+cp "\${LIB}/package-uninstall.sh" "\${STAGE}/uninstall.sh"
+chmod +x "\${STAGE}/install.sh" "\${STAGE}/install-client-deps.sh" "\${STAGE}/test-package.sh" "\${STAGE}/uninstall.sh"
+
+cat > "\${STAGE}/nginx-frontend.conf.example" <<'NGX'
+# Example: proxy UI + API (adjust paths and listen port)
+server {
+    listen 8080;
+    root /opt/ragnarok/frontend/dist;
+    index index.html;
+    location /api/ {
+        proxy_pass http://127.0.0.1:5010;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+    }
+    location / { try_files \$uri \$uri/ /index.html; }
+}
+NGX
+
+cat > "\${STAGE}/QUICKSTART.txt" <<'QEOF'
+Ragnarok — 5-minute install
+============================
+
+1. tar xzf ragnarok-*-linux-amd64.tar.gz && cd ragnarok-*-linux-amd64
+2. ./install.sh
+3. nano ragnarok.env
+4. set -a && source ragnarok.env && set +a && ./ragnarok
+5. Serve frontend/dist (nginx-frontend.conf.example) — UI on :8080, API on :5010
+6. ./test-package.sh
+
+More: README.txt
+QEOF
+
+cat > "\${STAGE}/README.txt" <<README_EOF
+Ragnarok ${VERSION} — Linux amd64 client bundle
+================================================
+
+WHAT IS IN THIS ARCHIVE
+  ragnarok              API server (port 5010)
+  frontend/dist/        React UI (serve via nginx — see nginx-frontend.conf.example)
+  virtctl               Optional KubeVirt CLI
+  install.sh, uninstall.sh
+  install-client-deps.sh, test-package.sh, QUICKSTART.txt
+  ragnarok.env.example
+
+REQUIREMENTS: Linux x86_64, Kubernetes + KubeVirt, kubeconfig
+
+CUSTOMER INSTALL
+  tar xzf ragnarok-*-linux-amd64.tar.gz && cd ragnarok-*-linux-amd64
+  ./install.sh
+  Edit ragnarok.env (KUBECONFIG, DATABASE_URL, JWT_SECRET)
+  ./ragnarok
+  Configure nginx for frontend/dist (example included)
+
+TEST: ./test-package.sh && curl http://127.0.0.1:5010/health
+UNINSTALL: ./uninstall.sh --yes [--remove-dir]
+README_EOF
+
+for req in install.sh uninstall.sh README.txt QUICKSTART.txt install-client-deps.sh test-package.sh ragnarok frontend/dist/index.html; do
+  test -e "\${STAGE}/\${req}" || { echo "missing \${req}" >&2; exit 1; }
+done
+echo "Customer bundle OK"
+
+cd "\${OUT_DIR}"
+tar czf "\${ARTIFACT}.tar.gz" "\${ARTIFACT}"
+sha256sum "\${ARTIFACT}.tar.gz" | tee "\${ARTIFACT}.tar.gz.sha256"
+ls -lh "\${ARTIFACT}.tar.gz"
+REMOTE_PACK
+
+if $FETCH; then
+    step "Fetch → ${LOCAL_DIST}/"
+    mkdir -p "${LOCAL_DIST}"
+    scp -o StrictHostKeyChecking=no \
+        "${REMOTE}:${OUT_DIR}/${ARTIFACT}.tar.gz" \
+        "${REMOTE}:${OUT_DIR}/${ARTIFACT}.tar.gz.sha256" \
+        "${LOCAL_DIST}/"
+    (cd "${LOCAL_DIST}" && shasum -a 256 -c "${ARTIFACT}.tar.gz.sha256" 2>/dev/null || sha256sum -c "${ARTIFACT}.tar.gz.sha256")
+fi
+
+echo ""
+echo "════════════════════════════════════════"
+echo "  Ragnarok package complete"
+echo "  ${REMOTE}:${OUT_DIR}/${ARTIFACT}.tar.gz"
+echo "  docs/PACKAGE_BINARY_REMOTE.md"
+echo "════════════════════════════════════════"
