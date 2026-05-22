@@ -3,38 +3,47 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
+# shellcheck source=/dev/null
+[[ -f "${ROOT}/.package-lib/package-ui.sh" ]] && source "${ROOT}/.package-lib/package-ui.sh"
 
-echo ""
-echo "╔══════════════════════════════════════════════════════════╗"
-echo "║  Ragnarok client install                                 ║"
-echo "╚══════════════════════════════════════════════════════════╝"
-echo ""
+_PKG_SESSION_START=${SECONDS}
+pkg_banner "Ragnarok client install" "K8s platform API · client bundle"
+pkg_step_init 4
 
-echo "► Step 1/4 — Dependencies…"
-[ -x ./install-client-deps.sh ] && sudo ./install-client-deps.sh || true
-
-echo ""
-echo "► Step 2/4 — Configuration…"
-if [ -f ragnarok.env.example ] && [ ! -f ragnarok.env ]; then
-  cp ragnarok.env.example ragnarok.env
-  echo "  Created ragnarok.env — set KUBECONFIG, DATABASE_URL, JWT_SECRET"
+pkg_step "System dependencies"
+if [[ -x ./install-client-deps.sh ]]; then
+  ./install-client-deps.sh && pkg_step_done || { pkg_warn "deps had issues"; pkg_step_done; }
+else
+  pkg_skip "install-client-deps.sh not found"; pkg_step_done
 fi
 
-echo ""
-echo "► Step 3/4 — Verify…"
-test -x ./ragnarok && test -f ./frontend/dist/index.html || { echo "ERROR: missing binary or UI"; exit 1; }
-echo "  OK: ragnarok + frontend/dist"
+pkg_step "Configuration"
+if [[ -f ragnarok.env.example ]] && [[ ! -f ragnarok.env ]]; then
+  cp ragnarok.env.example ragnarok.env
+  pkg_ok "Created ragnarok.env"
+  pkg_detail "Set KUBECONFIG, DATABASE_URL, JWT_SECRET"
+elif [[ -f ragnarok.env ]]; then
+  pkg_ok "ragnarok.env present"
+else
+  pkg_warn "ragnarok.env.example missing"
+fi
+pkg_step_done
 
-echo ""
-echo "► Step 4/4 — Test…"
-[ -x ./test-package.sh ] && ./test-package.sh || true
+pkg_step "Verify binaries"
+if [[ -x ./ragnarok ]] && [[ -f ./frontend/dist/index.html ]]; then
+  pkg_ok "ragnarok + frontend/dist"
+else
+  pkg_fail "ragnarok binary or frontend/dist missing"; exit 1
+fi
+pkg_step_done
 
-echo ""
-echo "  Remove: ./uninstall.sh --yes  (add --remove-dir to delete this folder)"
-echo "══════════════════════════════════════════════════════════"
-echo "  Start API:  set -a && source ragnarok.env && set +a && ./ragnarok"
-echo "  UI:         serve frontend/dist (see nginx-frontend.conf.example)"
-echo "  API:        http://<host>:5010/health"
-echo "  Help:       cat README.txt"
-echo "  Remove: ./uninstall.sh --yes  (add --remove-dir to delete this folder)"
-echo "══════════════════════════════════════════════════════════"
+pkg_step "Smoke test"
+[[ -x ./test-package.sh ]] && ./test-package.sh || pkg_skip "test-package.sh"
+pkg_step_done
+
+pkg_summary "Install complete"
+pkg_next_steps \
+  "set -a && source ragnarok.env && set +a && ./ragnarok" \
+  "Health: curl http://127.0.0.1:5010/health" \
+  "./test-package.sh" \
+  "./uninstall.sh --yes [--remove-dir]"

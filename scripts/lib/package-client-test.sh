@@ -1,14 +1,21 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -uo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
-PORT="${RAGNAROK_PORT:-5010}"
-echo "== Ragnarok package test =="
-test -x ./ragnarok && echo "  OK: ragnarok binary"
-test -f ./frontend/dist/index.html && echo "  OK: frontend/dist"
-if curl -sf "http://127.0.0.1:${PORT}/health" >/dev/null 2>&1; then
-  echo "  OK: API health :${PORT}"
+# shellcheck source=/dev/null
+[[ -f "${ROOT}/.package-lib/package-ui.sh" ]] && source "${ROOT}/.package-lib/package-ui.sh"
+
+pkg_counters_reset
+pkg_banner "Ragnarok package test" "API · frontend · optional health"
+
+[[ -x ./ragnarok ]] && pkg_ok "ragnarok binary" || pkg_fail "ragnarok"
+[[ -f ./frontend/dist/index.html ]] && pkg_ok "frontend/dist" || pkg_fail "frontend/dist"
+
+if curl -sf http://127.0.0.1:5010/health >/dev/null 2>&1; then
+  pkg_ok "health :5010"
 else
-  echo "  SKIP: start API (see README.txt) then re-run"
+  pkg_skip "API not listening — start ./ragnarok with ragnarok.env"
 fi
-echo "Done."
+
+pkg_summary "Package test"
+[[ "${_PKG_COUNTERS_FAIL}" -eq 0 ]]
