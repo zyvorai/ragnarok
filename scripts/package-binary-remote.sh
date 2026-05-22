@@ -141,9 +141,21 @@ cp "\${LIB}/package-client-install.sh" "\${STAGE}/install-client-deps.sh"
 cp "\${LIB}/package-client-test.sh" "\${STAGE}/test-package.sh"
 mkdir -p "\${STAGE}/.package-lib"
 cp "\${LIB}/package-ui.sh" "\${STAGE}/.package-lib/"
+cp "\${LIB}/install-everything.sh" "\${STAGE}/"
 cp "\${LIB}/package-uninstall-lib.sh" "\${STAGE}/.package-lib/"
 cp "\${LIB}/package-uninstall.sh" "\${STAGE}/uninstall.sh"
-chmod +x "\${STAGE}/install.sh" "\${STAGE}/install-client-deps.sh" "\${STAGE}/test-package.sh" "\${STAGE}/uninstall.sh"
+chmod +x "\${STAGE}/install.sh" "\${STAGE}/install-client-deps.sh" "\${STAGE}/test-package.sh" \
+  "\${STAGE}/install-everything.sh" "\${STAGE}/uninstall.sh"
+cat > "\${STAGE}/.package-lib/product.meta" <<'META'
+PRODUCT_NAME=Ragnarok
+ACCESS_SCHEME=http
+ACCESS_PORT=5010
+ACCESS_PATH=
+AUTO_FULL_INSTALL=0
+FINISH_EXTRA_1=Start: set -a && source ragnarok.env && set +a && ./ragnarok
+FINISH_EXTRA_2=
+FINISH_EXTRA_3=
+META
 
 cat > "\${STAGE}/nginx-frontend.conf.example" <<'NGX'
 # Example: proxy UI + API (adjust paths and listen port)
