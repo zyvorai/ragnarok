@@ -37,7 +37,7 @@ import { useVmStore } from "@/stores/vm";
 import { useThemeStore } from "@/stores/theme";
 import { useToastStore } from "@/stores/toast";
 import { useSSE } from "@/hooks/useSSE";
-import { ZyvorFooter } from "./ZyvorBrand";
+import { ZyvorInline } from "./ZyvorBrand";
 import IncidentBanner from "@/components/IncidentBanner";
 import type { VmStatus, SseEvent } from "@/types";
 
@@ -244,6 +244,10 @@ export default function Layout() {
               {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
+            <div className="hidden lg:flex items-center pl-3 border-l border-primary-700/30">
+              <ZyvorInline product="Ragnarok" />
+            </div>
+
             {/* User / Logout */}
             {user && (
               <div className="hidden sm:flex items-center gap-2 pl-3 border-l border-primary-700/30">
@@ -341,7 +345,6 @@ export default function Layout() {
       <main className="flex-1 overflow-auto px-6 py-6 animate-fade-in">
         <Outlet />
       </main>
-      <ZyvorFooter product="Ragnarok" />
     </div>
   );
 }
