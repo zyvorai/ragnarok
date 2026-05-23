@@ -155,7 +155,7 @@ ACCESS_SCHEME=http
 ACCESS_PORT=5010
 ACCESS_PATH=
 AUTO_FULL_INSTALL=0
-FINISH_EXTRA_1=Start: set -a && source ragnarok.env && set +a && ./ragnarok
+FINISH_EXTRA_1='Start: set -a && source ragnarok.env && set +a && ./ragnarok'
 FINISH_EXTRA_2=
 FINISH_EXTRA_3=
 META
