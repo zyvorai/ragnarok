@@ -4,6 +4,7 @@ import { Server, Lock, UserIcon } from "lucide-react";
 import { login, getAuthConfig } from "@/services/api";
 import { useAuthStore } from "@/stores/auth";
 import ErrorAlert from "@/components/ui/ErrorAlert";
+import { ZyvorFooter } from "@/components/ZyvorBrand";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -158,10 +159,8 @@ export default function Login() {
           </form>
         </div>
 
-        <p className="text-[10px] text-slate-600 text-center mt-6 font-mono uppercase tracking-widest">
-          Coral-Terracotta Theme
-        </p>
+        <ZyvorFooter className="mt-6" />
       </div>
     </div>
-  );
+  )
 }
