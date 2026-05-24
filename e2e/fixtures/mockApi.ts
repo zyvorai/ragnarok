@@ -122,6 +122,18 @@ export async function installLdapEnabledMocks(page: Page): Promise<void> {
   );
 }
 
+/** Register after installAuthApiMocks — LDAP hint and SSO link together. */
+export async function installLdapOidcMocks(page: Page): Promise<void> {
+  await page.route("**/api/v1/auth/config**", (route) =>
+    json(route, {
+      ...mockAuthConfig,
+      ldap_enabled: true,
+      oidc_enabled: true,
+      oidc_authorize_url: "https://idp.example/oauth/authorize",
+    }),
+  );
+}
+
 /** Register after installAuthApiMocks — forces refresh endpoint to fail. */
 export async function installRefreshFailure(page: Page): Promise<void> {
   await page.route("**/api/v1/auth/refresh**", (route) =>

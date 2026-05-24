@@ -58,8 +58,13 @@ Playwright specs in `/e2e/tests/` run against `npm run preview` (see root `Makef
 | `login-ldap.spec.ts` | LDAP hint when enabled |
 | `login-light-theme.spec.ts` | Light theme on login |
 | `session-extend.spec.ts` | Expiry banner + failed refresh toast |
+| `session-extend-success.spec.ts` | Successful stay signed in |
+| `login-ldap-oidc.spec.ts` | LDAP hint + OIDC link together |
 
 API stubs live in `e2e/fixtures/mockApi.ts` (`installAuthApiMocks`, `seedAuthenticatedSession`).
+
+`resolveLoginAccent` is covered in `frontend/src/auth/ragnarokLoginBrand.test.ts`.
+`useIdleSessionExtend` is covered in `frontend/src/hooks/useIdleSessionExtend.test.ts`.
 
 `refreshAuthSession` is covered in `frontend/src/services/refreshAuthSession.test.ts`.
 
