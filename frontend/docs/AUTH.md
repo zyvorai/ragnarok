@@ -66,8 +66,10 @@ Playwright specs in `/e2e/tests/` run against `npm run preview` (see root `Makef
 | `session-banner-i18n.spec.ts` | Spanish session expiry banner |
 | `session-focus-refresh-failure.spec.ts` | Focus refresh failure stays signed in |
 | `session-expired-redirect.spec.ts` | Expired JWT → login with `session_expired` |
+| `login-session-expired-i18n.spec.ts` | Spanish session-expired login banner |
+| `login-reachability-retry.spec.ts` | Tab-focus retry after API offline |
 
-API stubs live in `e2e/fixtures/mockApi.ts` (`installAuthApiMocks`, `seedAuthenticatedSession`).
+API stubs live in `e2e/fixtures/mockApi.ts` (`installAuthApiMocks`, `seedAuthenticatedSession`, `installReadyOffline`, `installReadyOnline`).
 
 `useSessionExpiryWarning` is covered in `frontend/src/hooks/useSessionExpiryWarning.test.ts`.
 
@@ -75,6 +77,7 @@ Optional violet-accent E2E (CI `playwright-violet` job): build with `VITE_LOGIN_
 
 `resolveLoginAccent` is covered in `frontend/src/auth/ragnarokLoginBrand.test.ts`.
 `useIdleSessionExtend` is covered in `frontend/src/hooks/useIdleSessionExtend.test.ts`.
+`useAuthHydrated` and `useLoginReachability` have unit tests under `frontend/src/hooks/`.
 
 `refreshAuthSession` is covered in `frontend/src/services/refreshAuthSession.test.ts`.
 

@@ -12,7 +12,7 @@
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
     "test": "vitest run",
-    "test:auth": "vitest run src/auth/ src/components/auth/ src/hooks/useAuthSessionSync.ts src/hooks/useLoginForm.test.tsx src/hooks/useRateLimitCountdown.test.ts src/hooks/useTokenRefreshOnFocus.test.ts src/hooks/useIdleSessionExtend.test.ts src/hooks/useSessionExpiryWarning.test.ts src/services/refreshAuthSession.test.ts",
+    "test:auth": "vitest run src/auth/ src/components/auth/ src/hooks/useAuthSessionSync.ts src/hooks/useAuthHydrated.test.ts src/hooks/useLoginForm.test.tsx src/hooks/useLoginReachability.test.ts src/hooks/useRateLimitCountdown.test.ts src/hooks/useTokenRefreshOnFocus.test.ts src/hooks/useIdleSessionExtend.test.ts src/hooks/useSessionExpiryWarning.test.ts src/services/refreshAuthSession.test.ts",
     "test:watch": "vitest"
   },
   "dependencies": {

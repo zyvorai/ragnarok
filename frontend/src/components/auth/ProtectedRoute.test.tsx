@@ -10,8 +10,10 @@ vi.mock("@/stores/auth", () => ({
     mockUseAuthStore(selector),
 }));
 
+const mockUseAuthHydrated = vi.fn(() => true);
+
 vi.mock("@/hooks/useAuthHydrated", () => ({
-  useAuthHydrated: () => true,
+  useAuthHydrated: () => mockUseAuthHydrated(),
 }));
 
 vi.mock("@/components/auth/AuthRouteFallback", () => ({
@@ -21,6 +23,31 @@ vi.mock("@/components/auth/AuthRouteFallback", () => ({
 describe("ProtectedRoute", () => {
   beforeEach(() => {
     mockUseAuthStore.mockReset();
+    mockUseAuthHydrated.mockReturnValue(true);
+  });
+
+  it("shows loading fallback while auth is hydrating", () => {
+    mockUseAuthHydrated.mockReturnValue(false);
+    mockUseAuthStore.mockImplementation((selector) =>
+      selector({ isAuthenticated: false }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/vms"]}>
+        <Routes>
+          <Route
+            path="/vms"
+            element={
+              <ProtectedRoute>
+                <div>VM list</div>
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(/loading auth/i)).toBeInTheDocument();
   });
 
   it("renders children when authenticated", () => {
