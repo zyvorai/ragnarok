@@ -4,13 +4,14 @@ import { useTokenRefreshOnFocus } from "./useTokenRefreshOnFocus";
 
 const mockRefresh = vi.fn();
 const mockUseAuthStore = vi.fn();
+const mockExpiresWithin = vi.fn();
 
 vi.mock("@/services/api", () => ({
   refreshAuthSession: () => mockRefresh(),
 }));
 
 vi.mock("@/auth/jwtExp", () => ({
-  tokenExpiresWithinMs: () => true,
+  tokenExpiresWithinMs: (...args: unknown[]) => mockExpiresWithin(...args),
 }));
 
 vi.mock("@/stores/auth", () => ({
@@ -22,6 +23,7 @@ describe("useTokenRefreshOnFocus", () => {
   beforeEach(() => {
     mockRefresh.mockReset();
     mockRefresh.mockResolvedValue(true);
+    mockExpiresWithin.mockReturnValue(true);
     mockUseAuthStore.mockImplementation((selector) =>
       selector({ token: "jwt", isAuthenticated: true }),
     );
@@ -43,5 +45,40 @@ describe("useTokenRefreshOnFocus", () => {
     });
 
     expect(mockRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes on visibilitychange when the tab becomes visible", async () => {
+    renderHook(() => useTokenRefreshOnFocus());
+
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not refresh when the token is not expiring soon", async () => {
+    mockExpiresWithin.mockReturnValue(false);
+    renderHook(() => useTokenRefreshOnFocus());
+
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it("does not refresh while the document is hidden", async () => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => "hidden",
+    });
+    renderHook(() => useTokenRefreshOnFocus());
+
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    expect(mockRefresh).not.toHaveBeenCalled();
   });
 });

@@ -60,8 +60,13 @@ Playwright specs in `/e2e/tests/` run against `npm run preview` (see root `Makef
 | `session-extend.spec.ts` | Expiry banner + failed refresh toast |
 | `session-extend-success.spec.ts` | Successful stay signed in |
 | `login-ldap-oidc.spec.ts` | LDAP hint + OIDC link together |
+| `session-banner-dismiss.spec.ts` | Dismiss session expiry banner |
+| `session-focus-refresh.spec.ts` | Silent refresh on tab focus |
+| `login-violet-accent.spec.ts` | Violet accent (violet preview build only) |
 
 API stubs live in `e2e/fixtures/mockApi.ts` (`installAuthApiMocks`, `seedAuthenticatedSession`).
+
+Optional violet-accent E2E (CI `playwright-violet` job): build with `VITE_LOGIN_ACCENT=violet`, preview on port 4174, and set `LOGIN_ACCENT_EXPECT=violet` when running Playwright.
 
 `resolveLoginAccent` is covered in `frontend/src/auth/ragnarokLoginBrand.test.ts`.
 `useIdleSessionExtend` is covered in `frontend/src/hooks/useIdleSessionExtend.test.ts`.
