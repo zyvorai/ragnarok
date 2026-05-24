@@ -47,12 +47,19 @@ export function LoginSessionBanner() {
   const navigate = useNavigate();
   const strippedQuery = useRef(false);
   const [dismissed, setDismissed] = useState(false);
+  const [sessionExpiredLatched, setSessionExpiredLatched] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get("reason") === "session_expired") {
+      setSessionExpiredLatched(true);
+    }
+  }, [searchParams]);
 
   const { reason, from } = useMemo(() => {
     const state = location.state as LoginLocationState | null;
     const queryReason = searchParams.get("reason");
     const resolvedReason: LoginBannerReason | null =
-      queryReason === "session_expired"
+      sessionExpiredLatched || queryReason === "session_expired"
         ? "session_expired"
         : state?.reason === "signed_out"
           ? "signed_out"
@@ -60,7 +67,7 @@ export function LoginSessionBanner() {
             ? "auth_required"
             : null;
     return { reason: resolvedReason, from: state?.from };
-  }, [location.state, searchParams]);
+  }, [location.state, searchParams, sessionExpiredLatched]);
 
   useEffect(() => {
     if (strippedQuery.current || searchParams.get("reason") !== "session_expired") return;

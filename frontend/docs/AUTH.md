@@ -1,0 +1,41 @@
+# Frontend authentication
+
+Ragnarok’s sign-in UI is a premium split-panel shell with shared auth utilities under `src/auth/`.
+
+## Routes
+
+| Path | Component | Guard |
+|------|-----------|--------|
+| `/login` | `Login` | `GuestRoute` |
+| `/auth/callback` | `OidcCallback` | `GuestRoute` (lazy) |
+| `/*` (app) | `Layout` | `ProtectedRoute` |
+
+## Session storage
+
+- **Access/refresh tokens** and user profile: `sessionStorage` via Zustand (`ragnarok-auth`).
+- **Remember username**: `localStorage` only (never the password).
+- **Theme / language**: `localStorage`.
+
+## Cross-tab sync
+
+`authBroadcast` uses `BroadcastChannel` with a `localStorage` fallback. On login, the issuing tab broadcasts token + user so other tabs on `/login` can call `performLogin({ broadcast: false })`. Logout clears all tabs and redirects non-auth routes to `/login?reason=signed_out` (via state).
+
+## Session lifetime
+
+- JWT `exp` is read client-side (`jwtExp.ts`) for warnings only (not verified).
+- **Banner** (last 5 minutes): `SessionExpiryBanner` + manual “Stay signed in” (`refreshAuthSession`).
+- **Idle extend**: activity while the banner is visible triggers silent refresh (≥2 min apart).
+- **Focus extend**: returning to the tab refreshes if expiry is within 10 minutes (≥1 min apart).
+- **401 handling**: Axios interceptor in `services/api.ts` refreshes once, then `performLogout` + `redirectToLogin("session_expired")`.
+
+## Theming
+
+Default login accent is **steel** (`login-page-steel`). Override with `VITE_LOGIN_ACCENT` (`violet`, `cyan`, etc.).
+
+## i18n
+
+English and Spanish keys live under `auth.*`, `login.*`, `session.*`, and `notFound.*` in `src/locales/`.
+
+## E2E
+
+Playwright specs in `/e2e/tests/` run against `npm run preview` (see root `Makefile` `test-e2e`).

@@ -10,6 +10,8 @@ backend/**/*.rs.bk
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+e2e/node_modules/
+e2e/test-results/
 
 # Environment files
 .env
