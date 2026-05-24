@@ -63,8 +63,13 @@ Playwright specs in `/e2e/tests/` run against `npm run preview` (see root `Makef
 | `session-banner-dismiss.spec.ts` | Dismiss session expiry banner |
 | `session-focus-refresh.spec.ts` | Silent refresh on tab focus |
 | `login-violet-accent.spec.ts` | Violet accent (violet preview build only) |
+| `session-banner-i18n.spec.ts` | Spanish session expiry banner |
+| `session-focus-refresh-failure.spec.ts` | Focus refresh failure stays signed in |
+| `session-expired-redirect.spec.ts` | Expired JWT → login with `session_expired` |
 
 API stubs live in `e2e/fixtures/mockApi.ts` (`installAuthApiMocks`, `seedAuthenticatedSession`).
+
+`useSessionExpiryWarning` is covered in `frontend/src/hooks/useSessionExpiryWarning.test.ts`.
 
 Optional violet-accent E2E (CI `playwright-violet` job): build with `VITE_LOGIN_ACCENT=violet`, preview on port 4174, and set `LOGIN_ACCENT_EXPECT=violet` when running Playwright.
 

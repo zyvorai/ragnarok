@@ -134,6 +134,42 @@ export async function installLdapOidcMocks(page: Page): Promise<void> {
   );
 }
 
+/** Register after installAuthApiMocks — returns 401 for VM API calls. */
+export async function installVmsUnauthorized(page: Page): Promise<void> {
+  await page.route("**/api/v1/vms**", (route) =>
+    route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "unauthorized" }),
+    }),
+  );
+}
+
+/**
+ * Register after installAuthApiMocks — protected APIs return 401; refresh fails.
+ * Use with an expired JWT to exercise session_expired redirect.
+ */
+export async function installSessionExpiredApi(page: Page): Promise<void> {
+  await page.route("**/api/v1/**", async (route) => {
+    const url = route.request().url();
+    if (url.includes("/auth/config")) {
+      return json(route, mockAuthConfig);
+    }
+    if (url.includes("/auth/refresh")) {
+      return route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "refresh token expired" }),
+      });
+    }
+    return route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "unauthorized" }),
+    });
+  });
+}
+
 /** Register after installAuthApiMocks — forces refresh endpoint to fail. */
 export async function installRefreshFailure(page: Page): Promise<void> {
   await page.route("**/api/v1/auth/refresh**", (route) =>
