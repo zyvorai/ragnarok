@@ -48,5 +48,17 @@ Playwright specs in `/e2e/tests/` run against `npm run preview` (see root `Makef
 | `logout-flow.spec.ts` | Logout → signed-out banner |
 | `login-rate-limit.spec.ts` | HTTP 429 countdown on login |
 | `not-found-auth.spec.ts` | Authenticated 404 page |
+| `cross-tab-logout.spec.ts` | BroadcastChannel logout sync |
+| `remember-username.spec.ts` | Remember-me localStorage |
+| `oidc-callback.spec.ts` | Mock OIDC code exchange → dashboard |
+| `oidc-login-ui.spec.ts` | SSO link when OIDC enabled |
 
 API stubs live in `e2e/fixtures/mockApi.ts` (`installAuthApiMocks`, `seedAuthenticatedSession`).
+
+### Unit tests
+
+```bash
+cd frontend && npm run test:auth
+```
+
+Runs auth utilities, hooks, and `components/auth/` specs only (CI runs this before the full suite).

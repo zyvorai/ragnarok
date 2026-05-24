@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import type { TFunction } from "i18next";
 import { useLoginForm } from "./useLoginForm";
 
 const mockNavigate = vi.fn();
@@ -25,10 +26,10 @@ vi.mock("react-router-dom", async (importOriginal) => {
   };
 });
 
-const t = (key: string, opts?: Record<string, unknown>) => {
+const t = ((key: string, opts?: Record<string, unknown>) => {
   if (key === "login.welcomeUser" && opts?.name) return `Welcome back, ${opts.name}.`;
   return key;
-};
+}) as unknown as TFunction;
 
 function wrapper({ children }: { children: React.ReactNode }) {
   return <MemoryRouter>{children}</MemoryRouter>;

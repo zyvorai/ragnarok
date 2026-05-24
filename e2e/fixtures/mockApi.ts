@@ -1,5 +1,4 @@
 import type { Page, Route } from "@playwright/test";
-export type { Page };
 
 export const mockUser = {
   id: "e2e-user",
@@ -47,6 +46,14 @@ async function handleApiV1(route: Route): Promise<void> {
     });
   }
 
+  if (url.includes("/auth/oidc/token") && method === "POST") {
+    return json(route, {
+      token: fakeJwt(),
+      refresh_token: "e2e-refresh-token",
+      user: mockUser,
+    });
+  }
+
   if (url.includes("/vms")) {
     return json(route, { items: [], total: 0, page: 1, per_page: 20, total_pages: 0 });
   }
@@ -86,6 +93,20 @@ export async function installAuthApiMocks(page: Page): Promise<void> {
   await page.route("**/api/v1/**", handleApiV1);
   await page.route("**/ready**", (route) => json(route, { status: "ready" }));
 }
+
+/** Register after installAuthApiMocks — enables SSO button on login. */
+export async function installOidcEnabledMocks(page: Page): Promise<void> {
+  await page.route("**/api/v1/auth/config**", (route) =>
+    json(route, {
+      ...mockAuthConfig,
+      oidc_enabled: true,
+      oidc_authorize_url: "https://idp.example/oauth/authorize",
+    }),
+  );
+}
+
+export const REMEMBER_USERNAME_KEY = "ragnarok.login.username";
+export const REMEMBER_FLAG_KEY = "ragnarok.login.remember";
 
 /** Override login to return HTTP 429 with Retry-After (register after installAuthApiMocks). */
 export async function installLoginRateLimit(
