@@ -32,7 +32,134 @@
     "username": "Username",
     "password": "Password",
     "loginButton": "Sign in",
-    "loginWithSSO": "Login with SSO"
+    "signingIn": "Signing in…",
+    "loginWithSSO": "Continue with OIDC / SSO",
+    "rememberUsername": "Remember username on this device",
+    "rememberHint": "Only your username is stored locally, never your password.",
+    "errorValidation": "Check your input and try again.",
+    "invalidCredentials": "Invalid username or password",
+    "errorNetwork": "Cannot reach the server. Check your connection and try again.",
+    "errorRateLimit": "Too many sign-in attempts. Wait a moment and try again.",
+    "errorRateLimitSeconds": "Too many sign-in attempts. Try again in {{seconds}} seconds.",
+    "errorServer": "The server is temporarily unavailable. Try again shortly.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "passwordPlaceholder": "Enter password",
+    "usernamePlaceholder": "admin"
+  },
+  "login": {
+    "welcomeBack": "Welcome back",
+    "panelSubtitle": "Sign in to continue",
+    "productSubtitle": "Enterprise VM management",
+    "heroSubheadline": "KubeVirt lifecycle, storage, AI-driven insights, and multi-cluster operations from one pane.",
+    "heroTitleLine1": "Enterprise VM control",
+    "heroTitleLine2": "across your clusters",
+    "panelHintOidc": "Use your local account or organization SSO, depending on server configuration.",
+    "alreadySignedIn": "You are already signed in.",
+    "signedInOtherTab": "Signed in from another tab.",
+    "loadingAuth": "Loading sign-in…",
+    "welcomeUser": "Welcome back, {{name}}.",
+    "ldapHint": "LDAP directory accounts use the same username and password fields when LDAP is enabled on the server.",
+    "skipToForm": "Skip to sign in form",
+    "capsLockOn": "Caps Lock is on",
+    "rateLimitCountdown": "You can try again in {{seconds}} seconds.",
+    "buildInfo": "Ragnarok v{{version}}",
+    "authMethods": {
+      "label": "Available sign-in methods",
+      "loading": "Loading sign-in options…",
+      "configError": "Could not load sign-in options from the server. Local sign-in may still work.",
+      "retry": "Reload options",
+      "local": "Local",
+      "oidc": "SSO",
+      "ldap": "LDAP"
+    },
+    "ssoSetup": "SSO setup",
+    "redirectUriHint": "Register this redirect URI with your identity provider:",
+    "copyRedirectUri": "Copy redirect URI",
+    "redirectUriCopied": "Copied to clipboard",
+    "backend": {
+      "checking": "Checking API connection…",
+      "online": "API reachable",
+      "offline": "API unreachable",
+      "degraded": "API degraded",
+      "retry": "Retry",
+      "offlineHint": "The Ragnarok API does not appear reachable. Sign-in may fail until the backend is available.",
+      "degradedHint": "The API is up but some dependencies are unhealthy. Sign-in may still work."
+    },
+    "themeLight": "Switch to light theme",
+    "themeDark": "Switch to dark theme",
+    "languageLabel": "Language",
+    "pills": {
+      "kubevirt": "KubeVirt",
+      "multiCluster": "Multi-cluster",
+      "rbac": "RBAC",
+      "observability": "Observability"
+    },
+    "features": {
+      "vm": {
+        "title": "Virtual machines",
+        "tag": "Live console",
+        "description": "Start, stop, and console into KubeVirt VMs with bulk ops and Linux or Windows profiles."
+      },
+      "storage": {
+        "title": "Volumes & snapshots",
+        "tag": "PVC health",
+        "description": "Manage disks, snapshots, CDI uploads, and storage class coverage across namespaces."
+      },
+      "ai": {
+        "title": "Cost & capacity",
+        "tag": "AI dashboard",
+        "description": "Metrics-driven cost reports, capacity insights, and cluster health from the AI pane."
+      },
+      "cluster": {
+        "title": "Federated control",
+        "tag": "Multi-cluster",
+        "description": "Switch cluster targets and run VM operations across connected Kubernetes environments."
+      }
+    },
+    "banner": {
+      "sessionExpiredTitle": "Session expired",
+      "sessionExpiredBody": "Your session ended for security. Sign in again to continue.",
+      "signedOut": "You have been signed out.",
+      "authRequired": "Sign in to access this page.",
+      "authRequiredWithPath": "Sign in to access {{path}}.",
+      "dismiss": "Dismiss"
+    },
+    "errorBoundary": {
+      "title": "Sign-in unavailable",
+      "body": "An unexpected error occurred loading the sign-in page.",
+      "reload": "Reload page",
+      "tryAgain": "Try again",
+      "backToSignIn": "Back to sign in"
+    },
+    "oidc": {
+      "signingInTitle": "Signing you in",
+      "signingInSubtitle": "Verifying your organization SSO…",
+      "errorTitle": "Sign-in interrupted",
+      "errorSubtitle": "We could not complete organization SSO.",
+      "loadingBody": "Completing OIDC authentication. You will be redirected to the dashboard shortly.",
+      "pleaseWait": "Please wait…",
+      "backToSignIn": "Back to sign in",
+      "signedInToast": "Signed in with OIDC",
+      "missingCode": "OIDC callback is missing an authorization code.",
+      "exchangeFailed": "OIDC sign-in failed. Your code may have expired—try signing in again.",
+      "accessDenied": "Sign-in was cancelled or denied by your identity provider.",
+      "errorGeneric": "OIDC error: {{code}}"
+    }
+  },
+  "session": {
+    "expiringMinutes": "Your session expires in about {{minutes}} minutes.",
+    "expiringSeconds": "Your session expires in {{seconds}} seconds.",
+    "staySignedIn": "Stay signed in",
+    "extendSuccess": "Session extended.",
+    "extendFailed": "Could not extend your session. Sign in again if you are signed out."
+  },
+  "notFound": {
+    "code": "404",
+    "title": "Page not found",
+    "description": "The page you requested does not exist or you may not have access.",
+    "backHome": "Back to dashboard",
+    "signIn": "Sign in"
   },
   "vm": {
     "create": "Create VM",
@@ -57,7 +184,8 @@
     "refresh": "Refresh",
     "search": "Search",
     "noResults": "No results found",
-    "actions": "Actions"
+    "actions": "Actions",
+    "or": "or"
   },
   "dashboard": {
     "title": "Dashboard",

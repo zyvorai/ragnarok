@@ -1,0 +1,72 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import ProtectedRoute from "@/components/ProtectedRoute";
+
+const mockUseAuthStore = vi.fn();
+
+vi.mock("@/stores/auth", () => ({
+  useAuthStore: (selector: (s: { isAuthenticated: boolean }) => unknown) =>
+    mockUseAuthStore(selector),
+}));
+
+vi.mock("@/hooks/useAuthHydrated", () => ({
+  useAuthHydrated: () => true,
+}));
+
+vi.mock("@/components/auth/AuthRouteFallback", () => ({
+  default: () => <div>Loading auth…</div>,
+}));
+
+describe("ProtectedRoute", () => {
+  beforeEach(() => {
+    mockUseAuthStore.mockReset();
+  });
+
+  it("renders children when authenticated", () => {
+    mockUseAuthStore.mockImplementation((selector) =>
+      selector({ isAuthenticated: true }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/vms"]}>
+        <Routes>
+          <Route
+            path="/vms"
+            element={
+              <ProtectedRoute>
+                <div>VM list</div>
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("VM list")).toBeInTheDocument();
+  });
+
+  it("redirects to login when not authenticated", () => {
+    mockUseAuthStore.mockImplementation((selector) =>
+      selector({ isAuthenticated: false }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/vms"]}>
+        <Routes>
+          <Route
+            path="/vms"
+            element={
+              <ProtectedRoute>
+                <div>VM list</div>
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/login" element={<div>Sign in</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Sign in")).toBeInTheDocument();
+  });
+});

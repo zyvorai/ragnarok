@@ -1,0 +1,19 @@
+import { describe, it, expect } from "vitest";
+import { friendlyPathFrom } from "./friendlyPath";
+
+const t = (key: string) => key;
+
+describe("friendlyPathFrom", () => {
+  it("maps known paths", () => {
+    expect(friendlyPathFrom("/vms", t)).toBe("nav.vms");
+    expect(friendlyPathFrom("/", t)).toBe("nav.dashboard");
+  });
+
+  it("strips query before lookup", () => {
+    expect(friendlyPathFrom("/vms?x=1", t)).toBe("nav.vms");
+  });
+
+  it("returns pathname for unknown routes", () => {
+    expect(friendlyPathFrom("/custom/page", t)).toBe("/custom/page");
+  });
+});

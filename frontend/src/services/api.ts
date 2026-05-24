@@ -39,6 +39,8 @@ import type {
   BackupPolicy,
   GitopsRepository,
 } from "@/types";
+import { redirectToLogin } from "@/auth/redirectToLogin";
+import { performLogout } from "@/auth/session";
 import { AUTH_STORAGE_KEY, useAuthStore } from "@/stores/auth";
 import { useClusterStore } from "@/stores/cluster";
 
@@ -135,8 +137,8 @@ api.interceptors.response.use(
           refreshAttempts++;
           if (refreshAttempts > 2) {
             // Too many refresh attempts, force logout
-            useAuthStore.getState().logout();
-            window.location.href = '/login';
+            performLogout();
+            redirectToLogin("session_expired");
             return Promise.reject(error);
           }
         } else {
@@ -179,19 +181,15 @@ api.interceptors.response.use(
           return api(originalRequest);
         } catch (refreshError) {
           processQueue(refreshError, null);
-          useAuthStore.getState().logout();
-          if (window.location.pathname !== "/login") {
-            window.location.href = "/login";
-          }
+          performLogout();
+          redirectToLogin("session_expired");
         } finally {
           isRefreshing = false;
         }
       } else {
         // No refresh token available
-        useAuthStore.getState().logout();
-        if (window.location.pathname !== "/login") {
-          window.location.href = "/login";
-        }
+        performLogout();
+        redirectToLogin("session_expired");
       }
     }
     return Promise.reject(error);
@@ -206,6 +204,35 @@ export const login = async (
   const response = await api.post("/auth/login", { username, password });
   return response.data;
 };
+
+/** Proactively refresh the access token before it expires (session extend). */
+export async function refreshAuthSession(): Promise<boolean> {
+  const stored = sessionStorage.getItem(AUTH_STORAGE_KEY);
+  if (!stored) return false;
+  let refreshToken: string | null = null;
+  try {
+    refreshToken = JSON.parse(stored).state?.refreshToken ?? null;
+  } catch {
+    return false;
+  }
+  if (!refreshToken) return false;
+
+  try {
+    const res = await api.post("/auth/refresh", { refresh_token: refreshToken });
+    const newToken = res.data?.token;
+    if (typeof newToken !== "string" || !newToken) return false;
+
+    const current = JSON.parse(stored);
+    if (current.state) {
+      current.state.token = newToken;
+      sessionStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(current));
+    }
+    useAuthStore.getState().setToken(newToken);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 // VMs
 export const getVms = async (

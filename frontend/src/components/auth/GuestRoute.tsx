@@ -1,0 +1,39 @@
+import { useEffect, useRef, type ReactNode } from "react";
+import { Navigate, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useAuthStore } from "@/stores/auth";
+import { useAuthHydrated } from "@/hooks/useAuthHydrated";
+import { safeRedirectPath } from "@/auth/safeRedirectPath";
+import { useToastStore } from "@/stores/toast";
+import AuthRouteFallback from "@/components/auth/AuthRouteFallback";
+
+type GuestLocationState = {
+  from?: string;
+};
+
+export default function GuestRoute({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  const hydrated = useAuthHydrated();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const location = useLocation();
+  const addToast = useToastStore((s) => s.addToast);
+  const toastedRef = useRef(false);
+
+  useEffect(() => {
+    if (!hydrated || !isAuthenticated || toastedRef.current) return;
+    toastedRef.current = true;
+    addToast(t("login.alreadySignedIn"), "info");
+  }, [hydrated, isAuthenticated, addToast, t]);
+
+  if (!hydrated) {
+    return <AuthRouteFallback />;
+  }
+
+  if (isAuthenticated) {
+    const state = location.state as GuestLocationState | null;
+    const target = safeRedirectPath(state?.from, "/");
+    return <Navigate to={target} replace />;
+  }
+
+  return <>{children}</>;
+}

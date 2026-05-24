@@ -2,7 +2,16 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_URL?: string;
-  // Add more env variables as needed
+  readonly VITE_APP_VERSION?: string;
+  readonly VITE_LOGIN_ACCENT?:
+    | "blue"
+    | "amber"
+    | "orange"
+    | "violet"
+    | "rose"
+    | "cyan"
+    | "copper"
+    | "steel";
 }
 
 interface ImportMeta {

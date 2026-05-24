@@ -1,0 +1,80 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import GuestRoute from "./GuestRoute";
+
+const mockUseAuthStore = vi.fn();
+const mockAddToast = vi.fn();
+
+vi.mock("@/stores/auth", () => ({
+  useAuthStore: (selector: (s: { isAuthenticated: boolean }) => unknown) =>
+    mockUseAuthStore(selector),
+}));
+
+vi.mock("@/stores/toast", () => ({
+  useToastStore: (selector: (s: { addToast: typeof mockAddToast }) => unknown) =>
+    selector({ addToast: mockAddToast }),
+}));
+
+vi.mock("@/hooks/useAuthHydrated", () => ({
+  useAuthHydrated: () => true,
+}));
+
+vi.mock("@/components/auth/AuthRouteFallback", () => ({
+  default: () => <div>Loading auth…</div>,
+}));
+
+describe("GuestRoute", () => {
+  beforeEach(() => {
+    mockUseAuthStore.mockReset();
+    mockAddToast.mockReset();
+  });
+
+  it("renders children when not authenticated", () => {
+    mockUseAuthStore.mockImplementation((selector) =>
+      selector({ isAuthenticated: false }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <Routes>
+          <Route
+            path="/login"
+            element={
+              <GuestRoute>
+                <div>Sign-in form</div>
+              </GuestRoute>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Sign-in form")).toBeInTheDocument();
+  });
+
+  it("redirects to home when already authenticated", () => {
+    mockUseAuthStore.mockImplementation((selector) =>
+      selector({ isAuthenticated: true }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <Routes>
+          <Route
+            path="/login"
+            element={
+              <GuestRoute>
+                <div>Sign-in form</div>
+              </GuestRoute>
+            }
+          />
+          <Route path="/" element={<div>Dashboard home</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Dashboard home")).toBeInTheDocument();
+    expect(mockAddToast).toHaveBeenCalled();
+  });
+});

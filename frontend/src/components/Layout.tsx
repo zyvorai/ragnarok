@@ -29,6 +29,8 @@ import {
   Radar,
 } from "lucide-react";
 import CommandPalette from "@/components/CommandPalette";
+import { ZyvorFooter } from "@/components/ZyvorBrand";
+import { performLogout } from "@/auth/session";
 import { useAuthStore } from "@/stores/auth";
 import { useClusterStore } from "@/stores/cluster";
 import { getClusters, getMyPermissions } from "@/services/api";
@@ -38,6 +40,7 @@ import { useThemeStore } from "@/stores/theme";
 import { useToastStore } from "@/stores/toast";
 import { useSSE } from "@/hooks/useSSE";
 import IncidentBanner from "@/components/IncidentBanner";
+import SessionExpiryBanner from "@/components/auth/SessionExpiryBanner";
 import type { VmStatus, SseEvent } from "@/types";
 
 const navGroups = [
@@ -91,7 +94,6 @@ export default function Layout() {
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const setPermissions = useAuthStore((s) => s.setPermissions);
-  const logout = useAuthStore((s) => s.logout);
   const theme = useThemeStore((s) => s.theme);
   const toggleTheme = useThemeStore((s) => s.toggle);
   const addToast = useToastStore((s) => s.addToast);
@@ -141,8 +143,8 @@ export default function Layout() {
     group.items.some((item) => isActive(item.href));
 
   const handleLogout = () => {
-    logout();
-    navigate("/login");
+    performLogout();
+    navigate("/login", { state: { reason: "signed_out" }, replace: true });
   };
 
   return (
@@ -332,6 +334,7 @@ export default function Layout() {
         </div>
       )}
 
+      <SessionExpiryBanner />
       <IncidentBanner />
 
       {/* Main content — full width */}

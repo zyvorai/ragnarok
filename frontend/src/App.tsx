@@ -2,7 +2,7 @@ import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
-import Login from "./pages/Login";
+import { authLoginElement, authCallbackElement } from "./components/auth/AuthRoutes";
 import LoadingSpinner from "./components/ui/LoadingSpinner";
 
 // Lazy-loaded page components for code splitting
@@ -27,8 +27,6 @@ const Users = lazy(() => import("./pages/Users"));
 const Ipam = lazy(() => import("./pages/Ipam"));
 const DisasterRecovery = lazy(() => import("./pages/DisasterRecovery"));
 const NetworkPolicies = lazy(() => import("./pages/NetworkPolicies"));
-const OidcCallback = lazy(() => import("./pages/OidcCallback"));
-
 function PageLoader() {
   return <LoadingSpinner className="text-slate-400 justify-center py-12" />;
 }
@@ -36,15 +34,8 @@ function PageLoader() {
 function App() {
   return (
     <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route
-        path="/auth/callback"
-        element={
-          <Suspense fallback={<PageLoader />}>
-            <OidcCallback />
-          </Suspense>
-        }
-      />
+      <Route path="/login" element={authLoginElement} />
+      <Route path="/auth/callback" element={authCallbackElement} />
       <Route
         path="/"
         element={

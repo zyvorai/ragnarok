@@ -1,16 +1,30 @@
 import { Navigate, useLocation } from "react-router-dom";
+import { buildLoginRedirectFrom } from "@/auth/safeRedirectPath";
 import { useAuthStore } from "@/stores/auth";
+import { useAuthHydrated } from "@/hooks/useAuthHydrated";
+import AuthRouteFallback from "@/components/auth/AuthRouteFallback";
 
 export default function ProtectedRoute({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const hydrated = useAuthHydrated();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const location = useLocation();
 
+  if (!hydrated) {
+    return <AuthRouteFallback />;
+  }
+
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    return (
+      <Navigate
+        to="/login"
+        state={{ from: buildLoginRedirectFrom(location), reason: "auth_required" }}
+        replace
+      />
+    );
   }
 
   return <>{children}</>;
