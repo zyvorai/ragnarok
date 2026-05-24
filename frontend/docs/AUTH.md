@@ -52,6 +52,9 @@ Playwright specs in `/e2e/tests/` run against `npm run preview` (see root `Makef
 | `remember-username.spec.ts` | Remember-me localStorage |
 | `oidc-callback.spec.ts` | Mock OIDC code exchange → dashboard |
 | `oidc-login-ui.spec.ts` | SSO link when OIDC enabled |
+| `cross-tab-login.spec.ts` | Login broadcast to another tab |
+| `login-redirect.spec.ts` | Post-login return to `from` path |
+| `login-errors.spec.ts` | Invalid credentials UI |
 
 API stubs live in `e2e/fixtures/mockApi.ts` (`installAuthApiMocks`, `seedAuthenticatedSession`).
 

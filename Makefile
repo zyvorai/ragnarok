@@ -42,9 +42,9 @@ test-frontend:
 test-e2e:
 	cd frontend && npm ci && npm run build
 	cd e2e && npm ci && npx playwright install chromium
-	cd frontend && npx --yes serve -s dist -l 3000 &
-	sleep 2
-	cd e2e && BASE_URL=http://127.0.0.1:3000 npm test
+	cd frontend && npm run preview -- --host 127.0.0.1 --port 4173 &
+	npx wait-on http://127.0.0.1:4173 --timeout 60000
+	cd e2e && BASE_URL=http://127.0.0.1:4173 npm test
 
 helm-lint:
 	helm dependency update ./charts/ragnarok
