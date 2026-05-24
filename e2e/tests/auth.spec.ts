@@ -30,7 +30,9 @@ test.describe("Auth UX", () => {
 
   test("shows session expired banner from query", async ({ page }) => {
     await page.goto("/login?reason=session_expired");
-    await expect(page.getByRole("status")).toContainText(/session expired/i);
+    await expect(
+      page.getByRole("status").filter({ hasText: /session expired/i }),
+    ).toBeVisible();
   });
 
   test("OIDC callback without code shows error state", async ({ page }) => {

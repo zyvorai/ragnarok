@@ -39,3 +39,12 @@ English and Spanish keys live under `auth.*`, `login.*`, `session.*`, and `notFo
 ## E2E
 
 Playwright specs in `/e2e/tests/` run against `npm run preview` (see root `Makefile` `test-e2e`).
+
+| Spec | Coverage |
+|------|----------|
+| `smoke.spec.ts` | Login shell, auth redirects |
+| `auth.spec.ts` | Form a11y, password toggle, banners, OIDC error |
+| `login-flow.spec.ts` | Mocked API login → dashboard |
+| `not-found-auth.spec.ts` | Authenticated 404 page |
+
+API stubs live in `e2e/fixtures/mockApi.ts` (`installAuthApiMocks`, `seedAuthenticatedSession`).

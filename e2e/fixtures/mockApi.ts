@@ -1,0 +1,106 @@
+import type { Page, Route } from "@playwright/test";
+
+export const mockUser = {
+  id: "e2e-user",
+  username: "e2e",
+  email: "e2e@ragnarok.local",
+  role: "admin",
+};
+
+export function fakeJwt(expiresInSec = 3600): string {
+  const payload = Buffer.from(
+    JSON.stringify({ sub: mockUser.id, exp: Math.floor(Date.now() / 1000) + expiresInSec }),
+  ).toString("base64url");
+  return `e30.${payload}.e2e`;
+}
+
+const mockAuthConfig = {
+  oidc_enabled: false,
+  oidc_authorize_url: null,
+  ldap_enabled: false,
+  prometheus_url: "http://localhost:9090",
+  grafana_url: null,
+};
+
+function json(route: Route, body: unknown, status = 200) {
+  return route.fulfill({
+    status,
+    contentType: "application/json",
+    body: JSON.stringify(body),
+  });
+}
+
+async function handleApiV1(route: Route): Promise<void> {
+  const url = route.request().url();
+  const method = route.request().method();
+
+  if (url.includes("/auth/config")) {
+    return json(route, mockAuthConfig);
+  }
+
+  if (url.includes("/auth/login") && method === "POST") {
+    return json(route, {
+      token: fakeJwt(),
+      refresh_token: "e2e-refresh-token",
+      user: mockUser,
+    });
+  }
+
+  if (url.includes("/vms")) {
+    return json(route, { items: [], total: 0, page: 1, per_page: 20, total_pages: 0 });
+  }
+
+  if (url.includes("/metrics/cluster")) {
+    return json(route, {
+      total_vms: 0,
+      running_vms: 0,
+      total_cpu_cores: 0,
+      used_cpu_cores: 0,
+      total_memory_gb: 0,
+      used_memory_gb: 0,
+    });
+  }
+
+  if (url.includes("/metrics/capacity")) {
+    return json(route, { forecasts: [], recommendations: [] });
+  }
+
+  if (url.includes("/clusters")) {
+    return json(route, []);
+  }
+
+  if (url.includes("/auth/permissions")) {
+    return json(route, []);
+  }
+
+  if (url.includes("/incidents")) {
+    return json(route, { severity: "normal", active_incidents: [], affected_vm_count: 0 });
+  }
+
+  return json(route, {});
+}
+
+/** Stub backend endpoints used on login and shell load. */
+export async function installAuthApiMocks(page: Page): Promise<void> {
+  await page.route("**/api/v1/**", handleApiV1);
+  await page.route("**/ready**", (route) => json(route, { status: "ready" }));
+}
+
+export async function seedAuthenticatedSession(page: Page): Promise<void> {
+  const token = fakeJwt();
+  await page.addInitScript(
+    ({ key, state }) => {
+      sessionStorage.setItem(key, JSON.stringify({ state, version: 0 }));
+    },
+    {
+      key: "ragnarok-auth",
+      state: {
+        token,
+        refreshToken: "e2e-refresh-token",
+        user: mockUser,
+        permissions: [],
+        isAuthenticated: true,
+      },
+    },
+  );
+}
