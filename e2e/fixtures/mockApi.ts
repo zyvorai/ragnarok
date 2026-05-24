@@ -1,4 +1,5 @@
 import type { Page, Route } from "@playwright/test";
+export type { Page };
 
 export const mockUser = {
   id: "e2e-user",
@@ -84,6 +85,32 @@ async function handleApiV1(route: Route): Promise<void> {
 export async function installAuthApiMocks(page: Page): Promise<void> {
   await page.route("**/api/v1/**", handleApiV1);
   await page.route("**/ready**", (route) => json(route, { status: "ready" }));
+}
+
+/** Override login to return HTTP 429 with Retry-After (register after installAuthApiMocks). */
+export async function installLoginRateLimit(
+  page: Page,
+  retryAfterSec = 3,
+): Promise<void> {
+  await page.route("**/api/v1/auth/login**", (route) => {
+    if (route.request().method() !== "POST") {
+      return route.continue();
+    }
+    return route.fulfill({
+      status: 429,
+      contentType: "application/json",
+      headers: { "retry-after": String(retryAfterSec) },
+      body: JSON.stringify({ error: "Too many sign-in attempts" }),
+    });
+  });
+}
+
+export async function loginViaUi(page: Page): Promise<void> {
+  await page.goto("/login");
+  await page.getByRole("textbox", { name: "Username" }).fill(mockUser.username);
+  await page.getByRole("textbox", { name: "Password" }).fill("secret");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.waitForURL("/", { timeout: 15_000 });
 }
 
 export async function seedAuthenticatedSession(page: Page): Promise<void> {

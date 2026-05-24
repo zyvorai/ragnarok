@@ -45,6 +45,8 @@ Playwright specs in `/e2e/tests/` run against `npm run preview` (see root `Makef
 | `smoke.spec.ts` | Login shell, auth redirects |
 | `auth.spec.ts` | Form a11y, password toggle, banners, OIDC error |
 | `login-flow.spec.ts` | Mocked API login → dashboard |
+| `logout-flow.spec.ts` | Logout → signed-out banner |
+| `login-rate-limit.spec.ts` | HTTP 429 countdown on login |
 | `not-found-auth.spec.ts` | Authenticated 404 page |
 
 API stubs live in `e2e/fixtures/mockApi.ts` (`installAuthApiMocks`, `seedAuthenticatedSession`).

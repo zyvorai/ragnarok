@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { installAuthApiMocks } from "../fixtures/mockApi";
+import { installAuthApiMocks, loginViaUi } from "../fixtures/mockApi";
 
 test.describe("Login flow (mocked API)", () => {
   test.beforeEach(async ({ page }) => {
@@ -7,12 +7,7 @@ test.describe("Login flow (mocked API)", () => {
   });
 
   test("successful login redirects to dashboard", async ({ page }) => {
-    await page.goto("/login");
-    await page.getByRole("textbox", { name: "Username" }).fill("e2e");
-    await page.getByRole("textbox", { name: "Password" }).fill("secret");
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
-
-    await expect(page).toHaveURL("/", { timeout: 15_000 });
+    await loginViaUi(page);
     await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   });
 

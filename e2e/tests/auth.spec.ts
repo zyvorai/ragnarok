@@ -45,4 +45,9 @@ test.describe("Auth UX", () => {
     await page.goto("/login");
     await expect(page.getByLabel(/language/i)).toBeVisible();
   });
+
+  test("uses steel login theme by default", async ({ page }) => {
+    await page.goto("/login");
+    await expect(page.locator(".login-page.login-accent-steel")).toBeVisible();
+  });
 });
