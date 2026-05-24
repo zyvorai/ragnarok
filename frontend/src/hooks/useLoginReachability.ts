@@ -20,5 +20,18 @@ export function useLoginReachability() {
     void check();
   }, [check]);
 
+  useEffect(() => {
+    const onVisible = () => {
+      if (
+        document.visibilityState === "visible" &&
+        (status === "offline" || status === "degraded")
+      ) {
+        void check();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [status, check]);
+
   return { status, retry: check };
 }

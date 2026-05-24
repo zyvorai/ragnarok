@@ -53,4 +53,22 @@ describe("authBroadcast", () => {
     broadcastAuthLogin(payload);
     expect(handler).toHaveBeenCalledWith({ type: "login", ...payload });
   });
+
+  it("notifies subscribers via storage events", () => {
+    const handler = vi.fn();
+    subscribeAuthBroadcast(handler);
+    const payload = {
+      type: "login" as const,
+      token: "tok",
+      refreshToken: "ref",
+      user: { id: "1", username: "admin", email: "a@b.c", role: "admin" },
+    };
+    window.dispatchEvent(
+      new StorageEvent("storage", {
+        key: "ragnarok-auth-bc",
+        newValue: JSON.stringify({ msg: payload, t: Date.now() }),
+      }),
+    );
+    expect(handler).toHaveBeenCalledWith(payload);
+  });
 });

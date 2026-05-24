@@ -15,7 +15,7 @@ export {
 } from "./safeRedirectPath";
 export { friendlyPathFrom } from "./friendlyPath";
 export { parseLoginError, parseLoginErrorDetails, type LoginErrorDetails } from "./parseLoginError";
-export { decodeJwtPayload, tokenExpiresAtMs } from "./jwtExp";
+export { decodeJwtPayload, tokenExpiresAtMs, tokenExpiresWithinMs } from "./jwtExp";
 export {
   pingBackend,
   pingBackendReady,

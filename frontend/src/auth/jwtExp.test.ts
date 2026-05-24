@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { decodeJwtPayload, tokenExpiresAtMs } from "./jwtExp";
+import { decodeJwtPayload, tokenExpiresAtMs, tokenExpiresWithinMs } from "./jwtExp";
 
 function b64url(obj: object): string {
   return btoa(JSON.stringify(obj)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -19,5 +19,12 @@ describe("jwtExp", () => {
   it("returns null for non-JWT strings", () => {
     expect(tokenExpiresAtMs("not-a-jwt")).toBeNull();
     expect(decodeJwtPayload("x")).toBeNull();
+  });
+
+  it("detects expiry within a window", () => {
+    const exp = Math.floor((Date.now() + 120_000) / 1000);
+    const token = fakeJwt({ exp });
+    expect(tokenExpiresWithinMs(token, 5 * 60 * 1000)).toBe(true);
+    expect(tokenExpiresWithinMs(token, 30_000)).toBe(false);
   });
 });

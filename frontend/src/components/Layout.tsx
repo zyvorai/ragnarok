@@ -41,6 +41,7 @@ import { useToastStore } from "@/stores/toast";
 import { useSSE } from "@/hooks/useSSE";
 import IncidentBanner from "@/components/IncidentBanner";
 import SessionExpiryBanner from "@/components/auth/SessionExpiryBanner";
+import SessionFocusRefresh from "@/components/auth/SessionFocusRefresh";
 import type { VmStatus, SseEvent } from "@/types";
 
 const navGroups = [
@@ -334,6 +335,7 @@ export default function Layout() {
         </div>
       )}
 
+      <SessionFocusRefresh />
       <SessionExpiryBanner />
       <IncidentBanner />
 

@@ -109,6 +109,8 @@ export function useLoginForm(
     }
   };
 
+  const clearError = () => setLoginError(null);
+
   return {
     username,
     password,
@@ -116,6 +118,7 @@ export function useLoginForm(
     setShowPassword,
     remember,
     loginError,
+    clearError,
     loading,
     formValid,
     passwordRef,

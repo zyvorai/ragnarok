@@ -20,3 +20,14 @@ export function tokenExpiresAtMs(token: string | null | undefined): number | nul
   if (typeof exp !== "number" || !Number.isFinite(exp)) return null;
   return exp * 1000;
 }
+
+/** True when the token expires within `withinMs` (still valid now). */
+export function tokenExpiresWithinMs(
+  token: string | null | undefined,
+  withinMs: number,
+): boolean {
+  const expiresAt = tokenExpiresAtMs(token);
+  if (expiresAt == null) return false;
+  const msLeft = expiresAt - Date.now();
+  return msLeft > 0 && msLeft <= withinMs;
+}

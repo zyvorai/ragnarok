@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -54,6 +54,7 @@ export default function Login() {
     setShowPassword,
     remember,
     loginError,
+    clearError,
     loading,
     formValid,
     passwordRef,
@@ -62,6 +63,15 @@ export default function Login() {
     handleSubmit,
     setPassword,
   } = useLoginForm(t, navigate, location, addToast);
+
+  useEffect(() => {
+    if (!loginError) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") clearError();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [loginError, clearError]);
 
   return (
     <RagnarokAuthShell
@@ -82,6 +92,7 @@ export default function Login() {
         id="login-form"
         onSubmit={handleSubmit}
         autoComplete="on"
+        aria-busy={loading}
         aria-describedby={loginError ? formErrorId : undefined}
       >
         <LoginSessionBanner />
