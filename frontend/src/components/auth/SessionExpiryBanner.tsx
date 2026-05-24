@@ -23,6 +23,7 @@ export default function SessionExpiryBanner() {
 
   return (
     <div
+      data-session-expiry-banner
       className="px-4 py-2.5 flex items-center justify-between gap-3 bg-amber-500/10 border-b border-amber-500/30"
       role="status"
       aria-live="polite"

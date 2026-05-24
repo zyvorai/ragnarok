@@ -55,8 +55,13 @@ Playwright specs in `/e2e/tests/` run against `npm run preview` (see root `Makef
 | `cross-tab-login.spec.ts` | Login broadcast to another tab |
 | `login-redirect.spec.ts` | Post-login return to `from` path |
 | `login-errors.spec.ts` | Invalid credentials UI |
+| `login-ldap.spec.ts` | LDAP hint when enabled |
+| `login-light-theme.spec.ts` | Light theme on login |
+| `session-extend.spec.ts` | Expiry banner + failed refresh toast |
 
 API stubs live in `e2e/fixtures/mockApi.ts` (`installAuthApiMocks`, `seedAuthenticatedSession`).
+
+`refreshAuthSession` is covered in `frontend/src/services/refreshAuthSession.test.ts`.
 
 ### Unit tests
 

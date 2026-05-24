@@ -14,7 +14,11 @@ export function useIdleSessionExtend(
   useEffect(() => {
     if (!active) return;
 
-    const tryExtend = () => {
+    const tryExtend = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest("[data-session-expiry-banner]")) {
+        return;
+      }
       const now = Date.now();
       if (extendingRef.current || now - lastExtendRef.current < MIN_INTERVAL_MS) return;
       extendingRef.current = true;

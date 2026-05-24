@@ -38,6 +38,13 @@ async function handleApiV1(route: Route): Promise<void> {
     return json(route, mockAuthConfig);
   }
 
+  if (url.includes("/auth/refresh") && method === "POST") {
+    return json(route, {
+      token: fakeJwt(),
+      refresh_token: "e2e-refresh-token",
+    });
+  }
+
   if (url.includes("/auth/login") && method === "POST") {
     return json(route, {
       token: fakeJwt(),
@@ -105,6 +112,27 @@ export async function installOidcEnabledMocks(page: Page): Promise<void> {
   );
 }
 
+/** Register after installAuthApiMocks — shows LDAP hint on login. */
+export async function installLdapEnabledMocks(page: Page): Promise<void> {
+  await page.route("**/api/v1/auth/config**", (route) =>
+    json(route, {
+      ...mockAuthConfig,
+      ldap_enabled: true,
+    }),
+  );
+}
+
+/** Register after installAuthApiMocks — forces refresh endpoint to fail. */
+export async function installRefreshFailure(page: Page): Promise<void> {
+  await page.route("**/api/v1/auth/refresh**", (route) =>
+    route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "refresh token expired" }),
+    }),
+  );
+}
+
 export const REMEMBER_USERNAME_KEY = "ragnarok.login.username";
 export const REMEMBER_FLAG_KEY = "ragnarok.login.remember";
 
@@ -134,8 +162,11 @@ export async function loginViaUi(page: Page): Promise<void> {
   await page.waitForURL("/", { timeout: 15_000 });
 }
 
-export async function seedAuthenticatedSession(page: Page): Promise<void> {
-  const token = fakeJwt();
+export async function seedAuthenticatedSession(
+  page: Page,
+  expiresInSec = 3600,
+): Promise<void> {
+  const token = fakeJwt(expiresInSec);
   await page.addInitScript(
     ({ key, state }) => {
       sessionStorage.setItem(key, JSON.stringify({ state, version: 0 }));

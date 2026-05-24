@@ -186,6 +186,9 @@ api.interceptors.response.use(
         } finally {
           isRefreshing = false;
         }
+      } else if (originalRequest.url?.includes("/auth/refresh")) {
+        // Proactive refresh (session extend) — caller shows UI feedback
+        return Promise.reject(error);
       } else {
         // No refresh token available
         performLogout();
