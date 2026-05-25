@@ -5,6 +5,7 @@ import { getClusterMetrics, getVmMetrics } from "@/services/api";
 import MetricsChart from "@/components/MetricsChart";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import EstimatedWarning from "@/components/ui/EstimatedWarning";
+import PrometheusHint from "@/components/observability/PrometheusHint";
 import { usePolling } from "@/hooks/usePolling";
 import { useVmStore } from "@/stores/vm";
 import { formatBytes, MAX_CHART_POINTS } from "@/utils/format";
@@ -106,7 +107,14 @@ export default function Metrics() {
         </button>
       </div>
 
-      {error && <ErrorAlert message={error} />}
+      {error && (
+        <>
+          <ErrorAlert message={error} />
+          <div className="mb-4">
+            <PrometheusHint />
+          </div>
+        </>
+      )}
 
       {(metrics?.is_estimated || vmMetrics?.is_estimated) && <EstimatedWarning />}
 

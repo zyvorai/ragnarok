@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { createVm, getNetworks, getTemplates } from "@/services/api";
+import { useAuthStore } from "@/stores/auth";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { Server, Settings, Network, HardDrive, Check, KeyRound } from "lucide-react";
 import type { Network as NetworkType, VmTemplate } from "@/types";
@@ -74,11 +75,23 @@ export default function VmCreateWizard() {
   const [templateId, setTemplateId] = useState<string>("");
   /** When true, show the SSH key field and send `ssh_keys` if any keys are pasted. */
   const [addSshKeysOption, setAddSshKeysOption] = useState(false);
+  const allowedNamespaces = useAuthStore((s) => s.allowedNamespaces);
+  const scopedNamespaces = allowedNamespaces.filter(Boolean);
 
   useEffect(() => {
     getNetworks({ per_page: 200 }).then((r) => setAvailableNetworks(r.items)).catch(() => {});
     getTemplates().then(setTemplates).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (scopedNamespaces.length > 0) {
+      setConfig((prev) =>
+        scopedNamespaces.includes(prev.namespace)
+          ? prev
+          : { ...prev, namespace: scopedNamespaces[0] },
+      );
+    }
+  }, [scopedNamespaces.join(",")]);
 
   const applyTemplate = (id: string) => {
     setTemplateId(id);
@@ -108,6 +121,12 @@ export default function VmCreateWizard() {
           return "Name must be lowercase alphanumeric with hyphens, 1-63 chars";
         if (config.namespace && !NAME_REGEX.test(config.namespace))
           return "Namespace must be lowercase alphanumeric with hyphens";
+        if (
+          scopedNamespaces.length > 0 &&
+          !scopedNamespaces.includes(config.namespace)
+        ) {
+          return `Namespace must be one of: ${scopedNamespaces.join(", ")}`;
+        }
         return null;
       default:
         return null;
@@ -278,13 +297,41 @@ export default function VmCreateWizard() {
               <label htmlFor="vm-namespace" className="block text-sm font-medium text-slate-300 mb-2">
                 Namespace
               </label>
-              <input
-                id="vm-namespace"
-                type="text"
-                value={config.namespace}
-                onChange={(e) => updateConfig({ namespace: e.target.value })}
-                className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
-              />
+              {scopedNamespaces.length > 1 ? (
+                <select
+                  id="vm-namespace"
+                  value={config.namespace}
+                  onChange={(e) => updateConfig({ namespace: e.target.value })}
+                  className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                >
+                  {scopedNamespaces.map((ns) => (
+                    <option key={ns} value={ns}>
+                      {ns}
+                    </option>
+                  ))}
+                </select>
+              ) : scopedNamespaces.length === 1 ? (
+                <input
+                  id="vm-namespace"
+                  type="text"
+                  readOnly
+                  value={scopedNamespaces[0]}
+                  className="w-full px-4 py-2 bg-surface-200 border border-primary-700/20 rounded-lg text-slate-300 cursor-not-allowed"
+                />
+              ) : (
+                <input
+                  id="vm-namespace"
+                  type="text"
+                  value={config.namespace}
+                  onChange={(e) => updateConfig({ namespace: e.target.value })}
+                  className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                />
+              )}
+              {scopedNamespaces.length > 0 && (
+                <p className="text-xs text-slate-500 mt-1">
+                  Restricted to your granted namespaces.
+                </p>
+              )}
             </div>
 
             <div>

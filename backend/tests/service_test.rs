@@ -68,6 +68,25 @@ fn test_ns_check_explicit_namespaces() {
 }
 
 #[test]
+fn namespaces_for_claims_uses_allowed_list() {
+    use ragnarok::routes::namespaces_for_claims;
+    use ragnarok::services::auth_service::Claims;
+
+    let claims = Claims {
+        sub: "u1".into(),
+        username: "dev".into(),
+        role: "developer".into(),
+        allowed_namespaces: vec!["team-a".into(), "team-b".into()],
+        extra_permissions: vec![],
+        exp: 0,
+        iat: 0,
+        token_type: "access".into(),
+    };
+    let ns = namespaces_for_claims(&claims, "default");
+    assert_eq!(ns, vec!["team-a", "team-b"]);
+}
+
+#[test]
 fn admin_may_access_any_namespace() {
     let result = parse_vm_id_with_ns_check("other-ns/my-vm", "default", &[], "admin");
     assert!(result.is_ok());

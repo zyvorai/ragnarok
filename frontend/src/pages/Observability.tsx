@@ -16,6 +16,7 @@ import type {
 } from "@/types";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import ErrorAlert from "@/components/ui/ErrorAlert";
+import PrometheusHint from "@/components/observability/PrometheusHint";
 
 export default function Observability() {
   const [loading, setLoading] = useState(true);
@@ -134,10 +135,18 @@ export default function Observability() {
         </section>
       )}
 
+      {error && (
+        <PrometheusHint reason="Observability API failed — check API logs and Prometheus connectivity." />
+      )}
+
       {overview?.network && (
         <section className="rounded-lg border border-primary-700/20 bg-surface-100/50 p-4">
           <h3 className="text-sm font-semibold text-white mb-2">Prometheus</h3>
-          <p className="text-xs text-slate-400 mb-2 break-all">{overview.network.prometheus_url}</p>
+          {!overview.network.prometheus_url?.trim() ? (
+            <PrometheusHint />
+          ) : (
+            <p className="text-xs text-slate-400 mb-2 break-all">{overview.network.prometheus_url}</p>
+          )}
           <ul className="text-xs font-mono text-slate-300 space-y-1">
             {overview.network.suggested_queries.map((q) => (
               <li key={q}>{q}</li>
