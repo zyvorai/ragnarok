@@ -96,6 +96,10 @@ kubectl apply -f k8s/base/ingress.yaml
 # Defaults (if env not set): host 185.165.240.5, user sus
 ./scripts/deploy-remote.sh
 
+# Example: NLDW3 k3s node (SSH key; no password arg)
+./scripts/deploy-remote.sh 212.8.252.194 sus
+# UI http://212.8.252.194:30061  API http://212.8.252.194:30062  login admin / Admin@321
+
 # VMRogue-style quick: skip compile + image build/import; re-apply manifests + rollout
 ./scripts/deploy-remote.sh <host> <user> --quick
 
