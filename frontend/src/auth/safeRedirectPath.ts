@@ -1,8 +1,12 @@
+import { isAuthPath } from "./redirectToLogin";
+
 /** Prevent open redirects — only same-origin relative paths. */
 export function safeRedirectPath(raw: unknown, fallback = "/"): string {
   if (typeof raw !== "string" || raw.length === 0) return fallback;
   if (!raw.startsWith("/") || raw.startsWith("//")) return fallback;
   if (raw.includes("://") || raw.includes("\\")) return fallback;
+  const pathOnly = raw.split("?")[0]?.split("#")[0] ?? raw;
+  if (isAuthPath(pathOnly)) return fallback;
   return raw;
 }
 

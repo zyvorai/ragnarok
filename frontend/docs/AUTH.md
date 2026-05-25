@@ -73,10 +73,15 @@ Playwright specs in `/e2e/tests/` run against `npm run preview` (see root `Makef
 | `login-auth-config-error.spec.ts` | Auth config error + retry recovery |
 | `login-auth-config-i18n.spec.ts` | Spanish auth config error |
 | `login-auth-config-focus-retry.spec.ts` | Tab-focus retry after config error |
+| `login-auth-methods-loading.spec.ts` | Auth methods loading → OIDC |
+| `login-build-info.spec.ts` | Version label on login |
 
 `LoginAuthMethods` is covered in `frontend/src/components/auth/LoginAuthMethods.test.tsx`.
+`LoginBackendStatus` is covered in `frontend/src/components/auth/LoginBackendStatus.test.tsx`.
 
-API stubs live in `e2e/fixtures/mockApi.ts` (`installAuthApiMocks`, `seedAuthenticatedSession`, `installReadyOffline`, `installReadyOnline`, `installReadyDegraded`, `installAuthConfigFailure`).
+Post-login redirects use `safeRedirectPath` (blocks open redirects and auth routes).
+
+API stubs live in `e2e/fixtures/mockApi.ts` (`installAuthApiMocks`, `seedAuthenticatedSession`, `installReadyOffline`, `installReadyOnline`, `installReadyDegraded`, `installAuthConfigFailure`, `installDelayedOidcAuthConfig`).
 
 `useAuthSessionSync` is covered in `frontend/src/hooks/useAuthSessionSync.test.tsx`.
 

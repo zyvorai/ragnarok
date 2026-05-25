@@ -22,6 +22,12 @@ describe("safeRedirectPath", () => {
     expect(safeRedirectPath(null)).toBe("/");
     expect(safeRedirectPath(undefined, "/dashboard")).toBe("/dashboard");
   });
+
+  it("blocks auth routes as post-login targets", () => {
+    expect(safeRedirectPath("/login")).toBe("/");
+    expect(safeRedirectPath("/login?reason=session_expired")).toBe("/");
+    expect(safeRedirectPath("/auth/callback")).toBe("/");
+  });
 });
 
 describe("buildLoginRedirectFrom", () => {

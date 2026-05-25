@@ -129,6 +129,21 @@ export async function installOidcEnabledMocks(page: Page): Promise<void> {
   );
 }
 
+/** Register after installAuthApiMocks — delays OIDC config (shows loading state). */
+export async function installDelayedOidcAuthConfig(
+  page: Page,
+  delayMs = 700,
+): Promise<void> {
+  await page.route("**/api/v1/auth/config**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    return json(route, {
+      ...mockAuthConfig,
+      oidc_enabled: true,
+      oidc_authorize_url: "https://idp.example/oauth/authorize",
+    });
+  });
+}
+
 /** Register after installAuthApiMocks — auth config request fails. */
 export async function installAuthConfigFailure(page: Page): Promise<void> {
   await page.route("**/api/v1/auth/config**", (route) =>
