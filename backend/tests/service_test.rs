@@ -46,10 +46,10 @@ fn test_parse_vm_id_empty_name() {
 #[test]
 fn test_ns_check_empty_allows_default_only() {
     // Empty allowed_namespaces should restrict to default_namespace
-    let result = parse_vm_id_with_ns_check("prod/my-vm", "default", &[]);
+    let result = parse_vm_id_with_ns_check("prod/my-vm", "default", &[], "viewer");
     assert!(result.is_err());
 
-    let result = parse_vm_id_with_ns_check("default/my-vm", "default", &[]);
+    let result = parse_vm_id_with_ns_check("default/my-vm", "default", &[], "viewer");
     assert!(result.is_ok());
 }
 
@@ -57,14 +57,23 @@ fn test_ns_check_empty_allows_default_only() {
 fn test_ns_check_explicit_namespaces() {
     let allowed = vec!["prod".to_string(), "staging".to_string()];
 
-    let result = parse_vm_id_with_ns_check("prod/my-vm", "default", &allowed);
+    let result = parse_vm_id_with_ns_check("prod/my-vm", "default", &allowed, "developer");
     assert!(result.is_ok());
 
-    let result = parse_vm_id_with_ns_check("staging/my-vm", "default", &allowed);
+    let result = parse_vm_id_with_ns_check("staging/my-vm", "default", &allowed, "developer");
     assert!(result.is_ok());
 
-    let result = parse_vm_id_with_ns_check("dev/my-vm", "default", &allowed);
+    let result = parse_vm_id_with_ns_check("dev/my-vm", "default", &allowed, "developer");
     assert!(result.is_err(), "Unlisted namespace should be rejected");
+}
+
+#[test]
+fn admin_may_access_any_namespace() {
+    let result = parse_vm_id_with_ns_check("other-ns/my-vm", "default", &[], "admin");
+    assert!(result.is_ok());
+    let (ns, name) = result.unwrap();
+    assert_eq!(ns, "other-ns");
+    assert_eq!(name, "my-vm");
 }
 
 // ── validate_k8s_name ────────────────────────────────────────────────────────

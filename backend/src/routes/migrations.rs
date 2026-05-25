@@ -7,7 +7,8 @@ use axum::{
 
 use crate::error::AppError;
 use crate::middleware::cluster::ClusterContext;
-use crate::routes::{cluster_opt, parse_vm_id, PaginatedResponse, PaginationParams};
+use crate::routes::{cluster_opt, parse_vm_id_for_claims, PaginatedResponse, PaginationParams};
+use crate::services::auth_service::Claims;
 use crate::services::migration_service::{MigrationDetail, MigrationSummary};
 use crate::AppState;
 
@@ -19,11 +20,12 @@ pub struct MigrateRequest {
 /// Trigger a live migration for a VM, optionally targeting a specific node.
 pub async fn migrate_vm(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
     payload: Option<Json<MigrateRequest>>,
 ) -> Result<(StatusCode, Json<MigrationDetail>), AppError> {
-    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let (namespace, name) = parse_vm_id_for_claims(&id, &state.config.default_namespace, &claims)?;
 
     if let Some(ref p) = payload {
         if let Some(ref target) = p.target_node {

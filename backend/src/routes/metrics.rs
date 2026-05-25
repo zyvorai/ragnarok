@@ -10,15 +10,17 @@ use crate::routes::cluster_opt;
 use crate::models::{ClusterMetrics, VmMetrics};
 use crate::services::incident_service::{IncidentReport, IncidentService};
 use crate::services::metrics_service::CapacityForecast;
+use crate::services::auth_service::Claims;
 use crate::AppState;
 
 /// Get metrics for a specific VM
 pub async fn get_vm_metrics(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
 ) -> Result<Json<VmMetrics>, AppError> {
-    // Validate VM identifier format and use the validated name for metrics lookup
-    let (_namespace, name) = crate::routes::parse_vm_id(&id, &state.config.default_namespace)?;
+    let (_namespace, name) =
+        crate::routes::parse_vm_id_for_claims(&id, &state.config.default_namespace, &claims)?;
     let metrics = state.metrics_service.get_vm_metrics(&name).await?;
 
     Ok(Json(metrics))

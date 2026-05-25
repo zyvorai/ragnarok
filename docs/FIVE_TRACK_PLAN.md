@@ -4,8 +4,8 @@ Execution plan for the five major feature tracks after auth/login polish. Langua
 
 | Track | Goal | MVP (done / next) |
 |-------|------|-------------------|
-| **1 — RBAC** | Enterprise roles & UI | ✅ Matrix + `/roles`; ✅ R2 UI gates (`usePermissions`, VM delete, Users) |
-| **2 — Production** | Repeatable prod deploy | ✅ GHCR runbook + `USE_GHCR_IMAGES`; P3 Postgres HA pending |
+| **1 — RBAC** | Enterprise roles & UI | ✅ Matrix + `/roles`; ✅ R2 UI gates; ✅ R3 extra permissions; ✅ R2b namespace ACL on VM routes |
+| **2 — Production** | Repeatable prod deploy | ✅ GHCR runbook + `USE_GHCR_IMAGES` + pull secrets; P2/P3 pending |
 | **3 — Monitoring** | In-app observability | ✅ Grafana embed; ✅ M2 cluster metrics cards on Observability |
 | **4 — Operator** | Day-2 install | ✅ Service/Ingress; ✅ O2 `databaseUrl` → Secret + `DATABASE_URL` env |
 | **5 — SDK / IaC** | Integrations | ✅ openapi.yaml + clients; ✅ [TERRAFORM_REGISTRY_PUBLISH.md](./TERRAFORM_REGISTRY_PUBLISH.md) |
@@ -14,8 +14,8 @@ Execution plan for the five major feature tracks after auth/login polish. Langua
 
 - **R1 (MVP):** ✅ `GET /api/v1/rbac/matrix`, Roles & Permissions UI
 - **R2:** ✅ `usePermissions` hook; VM delete/bulk delete; Create VM; Users/Roles nav
-- **R2b:** Namespace-scoped grants audit on all VM routes
-- **R3:** Custom roles stored in DB + policy editor
+- **R2b:** ✅ `parse_vm_id_for_claims` on VM/metrics/bulk/storage/network/hardware/migrations/console/AI routes; multi-ns list
+- **R3:** ✅ Per-user `extra_permissions` in DB/JWT + Users UI (full custom roles editor TBD)
 
 ## Track 2 — Production (phases P1–P3)
 
@@ -31,7 +31,7 @@ Execution plan for the five major feature tracks after auth/login polish. Langua
 ## Track 4 — Operator (phases O1–O2)
 
 - **O1 (MVP):** ✅ Service + Ingress
-- **O2:** ✅ Secret `ragnarok-<instance>-db` from `spec.databaseUrl`; leader election TBD
+- **O2:** ✅ DB + JWT secrets, frontend Deployment/Service; leader election TBD
 
 ## Track 5 — SDK / IaC (phases S1–S2)
 

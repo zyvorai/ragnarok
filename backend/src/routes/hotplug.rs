@@ -2,11 +2,13 @@ use axum::{
     extract::{Path, State},
     http::StatusCode,
     response::Json,
+    Extension,
 };
 use serde::Deserialize;
 
 use crate::error::AppError;
-use crate::routes::parse_vm_id;
+use crate::routes::parse_vm_id_for_claims;
+use crate::services::auth_service::Claims;
 use crate::AppState;
 
 #[derive(Debug, Deserialize)]
@@ -25,10 +27,11 @@ pub struct AddInterfaceRequest {
 /// Hot-plug a disk to a running VM via KubeVirt addvolume subresource API
 pub async fn add_disk(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Path(id): Path<String>,
     Json(payload): Json<AddDiskRequest>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let (namespace, name) = parse_vm_id_for_claims(&id, &state.config.default_namespace, &claims)?;
     crate::routes::validate_k8s_name(&payload.volume_name, "Volume name")?;
     crate::routes::validate_k8s_name(&payload.pvc_name, "PVC name")?;
 
@@ -74,9 +77,10 @@ pub async fn add_disk(
 /// Hot-unplug a disk from a running VM via KubeVirt removevolume subresource API
 pub async fn remove_disk(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Path((id, disk_name)): Path<(String, String)>,
 ) -> Result<StatusCode, AppError> {
-    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let (namespace, name) = parse_vm_id_for_claims(&id, &state.config.default_namespace, &claims)?;
     crate::routes::validate_k8s_name(&disk_name, "Disk name")?;
 
     let body = serde_json::json!({

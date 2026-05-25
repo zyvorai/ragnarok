@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::AppError;
 use crate::middleware::cluster::ClusterContext;
-use crate::routes::parse_vm_id;
+use crate::routes::parse_vm_id_for_claims;
 use crate::services::auth_service::Claims;
 use crate::AppState;
 
@@ -68,6 +68,7 @@ pub async fn bulk_vm_action(
     let force = payload.force.unwrap_or(false);
     let default_ns = state.config.default_namespace.clone();
     let cluster_id = cluster.0.clone();
+    let claims = claims.clone();
 
     // Build futures for each VM
     let futures: Vec<_> = payload
@@ -79,6 +80,7 @@ pub async fn bulk_vm_action(
             let default_ns = default_ns.clone();
             let action = action.to_string();
             let cluster_id = cluster_id.clone();
+            let claims = claims.clone();
 
             async move {
                 let result = execute_single_action(
@@ -88,6 +90,7 @@ pub async fn bulk_vm_action(
                     &action,
                     force,
                     &default_ns,
+                    &claims,
                 )
                 .await;
                 match result {
@@ -128,8 +131,9 @@ async fn execute_single_action(
     action: &str,
     force: bool,
     default_ns: &str,
+    claims: &Claims,
 ) -> Result<String, AppError> {
-    let (namespace, name) = parse_vm_id(vm_id, default_ns)?;
+    let (namespace, name) = parse_vm_id_for_claims(vm_id, default_ns, claims)?;
 
     match action {
         "start" => {

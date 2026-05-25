@@ -9,7 +9,10 @@ use serde_json::{json, Value};
 use crate::error::AppError;
 use crate::middleware::cluster::ClusterContext;
 use crate::models::{AttachNetworkRequest, Network};
-use crate::routes::{cluster_opt, parse_vm_id, validate_k8s_name, PaginatedResponse, PaginationParams};
+use crate::routes::{
+    cluster_opt, parse_vm_id_for_claims, validate_k8s_name, PaginatedResponse, PaginationParams,
+};
+use crate::services::auth_service::Claims;
 use crate::AppState;
 
 /// List all available networks with pagination
@@ -32,6 +35,7 @@ pub async fn list_networks(
 /// Attach a network to a VM
 pub async fn attach_network(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
     Json(payload): Json<AttachNetworkRequest>,
@@ -40,7 +44,7 @@ pub async fn attach_network(
 
     validate_k8s_name(&payload.network_name, "Network name")?;
 
-    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let (namespace, name) = parse_vm_id_for_claims(&id, &state.config.default_namespace, &claims)?;
 
     state
         .network_service
@@ -66,6 +70,7 @@ pub async fn attach_network(
 /// Detach a network from a VM
 pub async fn detach_network(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Extension(cluster): Extension<ClusterContext>,
     Path((id, network_name)): Path<(String, String)>,
 ) -> Result<StatusCode, AppError> {
@@ -73,7 +78,7 @@ pub async fn detach_network(
 
     validate_k8s_name(&network_name, "Network name")?;
 
-    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let (namespace, name) = parse_vm_id_for_claims(&id, &state.config.default_namespace, &claims)?;
 
     state
         .network_service

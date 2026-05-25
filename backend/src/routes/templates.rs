@@ -7,7 +7,7 @@ use axum::{
 
 use crate::error::AppError;
 use crate::middleware::cluster::ClusterContext;
-use crate::routes::{cluster_opt, parse_vm_id};
+use crate::routes::{cluster_opt, parse_vm_id_for_claims};
 use crate::services::auth_service::Claims;
 use crate::services::template_service::{CreateTemplateRequest, VmTemplate};
 use crate::AppState;
@@ -53,7 +53,7 @@ pub async fn create_template_from_vm(
     Path(vm_id): Path<String>,
     Json(payload): Json<CreateTemplateFromVmRequest>,
 ) -> Result<(StatusCode, Json<VmTemplate>), AppError> {
-    let (namespace, name) = parse_vm_id(&vm_id, &state.config.default_namespace)?;
+    let (namespace, name) = parse_vm_id_for_claims(&vm_id, &state.config.default_namespace, &claims)?;
     let vm = state
         .vm_service
         .get_vm(cluster_opt(&cluster), &namespace, &name)

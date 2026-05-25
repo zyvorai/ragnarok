@@ -9,7 +9,10 @@ use serde_json::{json, Value};
 use crate::error::AppError;
 use crate::middleware::cluster::ClusterContext;
 use crate::models::{AttachVolumeRequest, CreateVolumeRequest, Volume};
-use crate::routes::{cluster_opt, parse_vm_id, validate_k8s_name, PaginatedResponse, PaginationParams};
+use crate::routes::{
+    cluster_opt, parse_vm_id_for_claims, validate_k8s_name, PaginatedResponse, PaginationParams,
+};
+use crate::services::auth_service::Claims;
 use crate::AppState;
 
 /// List all storage volumes (PersistentVolumeClaims) with pagination
@@ -76,6 +79,7 @@ pub async fn create_volume(
 /// Attach a volume (PVC) to a VM
 pub async fn attach_volume(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
     Json(payload): Json<AttachVolumeRequest>,
@@ -84,7 +88,7 @@ pub async fn attach_volume(
 
     validate_k8s_name(&payload.volume_name, "Volume name")?;
 
-    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let (namespace, name) = parse_vm_id_for_claims(&id, &state.config.default_namespace, &claims)?;
 
     state
         .storage_service
@@ -116,6 +120,7 @@ pub async fn attach_volume(
 /// Detach a volume from a VM
 pub async fn detach_volume(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Extension(cluster): Extension<ClusterContext>,
     Path((id, volume_name)): Path<(String, String)>,
 ) -> Result<StatusCode, AppError> {
@@ -123,7 +128,7 @@ pub async fn detach_volume(
 
     validate_k8s_name(&volume_name, "Volume name")?;
 
-    let (namespace, name) = parse_vm_id(&id, &state.config.default_namespace)?;
+    let (namespace, name) = parse_vm_id_for_claims(&id, &state.config.default_namespace, &claims)?;
 
     state
         .storage_service

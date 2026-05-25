@@ -15,6 +15,8 @@ use tokio::process::Command;
 use tracing::{error, info, warn};
 
 use crate::middleware::cluster::ClusterContext;
+use crate::routes::parse_vm_id_for_claims;
+use crate::services::auth_service::Claims;
 use crate::services::console_service::ConsoleType;
 use crate::AppState;
 
@@ -26,6 +28,7 @@ pub struct ConsoleQuery {
 
 pub async fn console_handler(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<String>,
     Query(query): Query<ConsoleQuery>,
@@ -33,7 +36,7 @@ pub async fn console_handler(
 ) -> Response {
     info!("Console requested for VM: {id}");
 
-    let (namespace, name) = match crate::routes::parse_vm_id(&id, &state.config.default_namespace) {
+    let (namespace, name) = match parse_vm_id_for_claims(&id, &state.config.default_namespace, &claims) {
         Ok(parsed) => parsed,
         Err(_) => {
             return ws.on_upgrade(|socket| async {

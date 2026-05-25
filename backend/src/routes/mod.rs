@@ -38,6 +38,7 @@ pub mod users;
 pub mod vms;
 
 use crate::error::{AppError, Result};
+use crate::services::auth_service::Claims;
 use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
@@ -51,21 +52,8 @@ fn k8s_name_regex() -> &'static regex::Regex {
     })
 }
 
-/// Parse a VM ID in "namespace/name" or "name" format with validation.
-/// Enforces namespace access based on user's `allowed_namespaces`.
-/// If `allowed_namespaces` is empty, falls back to `default_namespace` restriction.
-pub fn parse_vm_id(id: &str, default_namespace: &str) -> Result<(String, String)> {
-    parse_vm_id_with_ns_check(id, default_namespace, &[])
-}
-
-/// Parse a VM ID with explicit namespace access check.
-/// `allowed_namespaces` empty = restricted to `default_namespace` only.
-/// `allowed_namespaces` non-empty = restricted to those namespaces.
-pub fn parse_vm_id_with_ns_check(
-    id: &str,
-    default_namespace: &str,
-    allowed_namespaces: &[String],
-) -> Result<(String, String)> {
+/// Parse VM id components and validate K8s naming (no namespace ACL).
+pub fn parse_vm_id_parts(id: &str, default_namespace: &str) -> Result<(String, String)> {
     let (ns, name) = if let Some((ns, name)) = id.split_once('/') {
         (ns.to_string(), name.to_string())
     } else {
@@ -85,25 +73,74 @@ pub fn parse_vm_id_with_ns_check(
         )));
     }
 
-    // Enforce namespace scope
+    Ok((ns, name))
+}
+
+/// Legacy helper: default-namespace-only restriction (no JWT context).
+pub fn parse_vm_id(id: &str, default_namespace: &str) -> Result<(String, String)> {
+    parse_vm_id_with_ns_check(id, default_namespace, &[], "viewer")
+}
+
+/// Enforce namespace ACL for authenticated routes (R2b).
+/// Admin: any namespace. Others: `allowed_namespaces` or default only.
+pub fn enforce_namespace_access(
+    ns: &str,
+    default_namespace: &str,
+    role: &str,
+    allowed_namespaces: &[String],
+) -> Result<()> {
+    if role.eq_ignore_ascii_case("admin") {
+        return Ok(());
+    }
     if !allowed_namespaces.is_empty() {
-        // User has explicit namespace restrictions
-        if !allowed_namespaces.iter().any(|n| n == &ns) {
+        if !allowed_namespaces.iter().any(|n| n == ns) {
             return Err(AppError::Forbidden(format!(
                 "Access denied: you do not have access to namespace '{}'",
                 ns
             )));
         }
-    } else {
-        // No per-user restrictions — fall back to global default namespace
-        if ns != default_namespace {
-            return Err(AppError::Forbidden(format!(
-                "Access denied: operations are restricted to namespace '{}'",
-                default_namespace
-            )));
-        }
+        return Ok(());
     }
+    if ns != default_namespace {
+        return Err(AppError::Forbidden(format!(
+            "Access denied: operations are restricted to namespace '{}'",
+            default_namespace
+        )));
+    }
+    Ok(())
+}
 
+/// Namespaces to include when listing VMs for this user.
+pub fn namespaces_for_claims(claims: &Claims, default_namespace: &str) -> Vec<String> {
+    if claims.role.eq_ignore_ascii_case("admin") {
+        return vec![default_namespace.to_string()];
+    }
+    if !claims.allowed_namespaces.is_empty() {
+        return claims.allowed_namespaces.clone();
+    }
+    vec![default_namespace.to_string()]
+}
+
+/// Parse a VM ID with JWT namespace grants (Track 1 R2b).
+pub fn parse_vm_id_for_claims(
+    id: &str,
+    default_namespace: &str,
+    claims: &Claims,
+) -> Result<(String, String)> {
+    let (ns, name) = parse_vm_id_parts(id, default_namespace)?;
+    enforce_namespace_access(&ns, default_namespace, &claims.role, &claims.allowed_namespaces)?;
+    Ok((ns, name))
+}
+
+/// Parse a VM ID with explicit namespace access check (tests / internal).
+pub fn parse_vm_id_with_ns_check(
+    id: &str,
+    default_namespace: &str,
+    allowed_namespaces: &[String],
+    role: &str,
+) -> Result<(String, String)> {
+    let (ns, name) = parse_vm_id_parts(id, default_namespace)?;
+    enforce_namespace_access(ns.as_str(), default_namespace, role, allowed_namespaces)?;
     Ok((ns, name))
 }
 
