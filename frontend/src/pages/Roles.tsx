@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { Shield } from "lucide-react";
 import { getPermissionMatrix, type PermissionMatrixRow } from "@/services/api";
-import { useAuthStore } from "@/stores/auth";
-import { isAdminRole } from "@/utils/roles";
+import { usePermissions } from "@/hooks/usePermissions";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 
 export default function Roles() {
-  const role = useAuthStore((s) => s.user?.role);
+  const { canManageUsers } = usePermissions();
   const [rows, setRows] = useState<PermissionMatrixRow[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -17,8 +16,12 @@ export default function Roles() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (!isAdminRole(role)) {
-    return <div className="p-8 text-slate-400">Admin access required to view the permission matrix.</div>;
+  if (!canManageUsers) {
+    return (
+      <div className="p-8 text-slate-400">
+        You need the user_manage permission to view the permission matrix.
+      </div>
+    );
   }
 
   if (loading) {

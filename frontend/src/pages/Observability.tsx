@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { Radar, Network, Activity } from "lucide-react";
 import {
   getAuthConfig,
+  getClusterMetrics,
   getObservabilityOverview,
   getNetworkObservabilityAggregates,
 } from "@/services/api";
 import GrafanaPanel from "@/components/GrafanaPanel";
+import ClusterMetricsCards from "@/components/observability/ClusterMetricsCards";
+import type { ClusterMetrics } from "@/types";
 import type {
   NetworkObservabilityAggregates,
   ObservabilityOverview,
@@ -19,20 +22,23 @@ export default function Observability() {
   const [overview, setOverview] = useState<ObservabilityOverview | null>(null);
   const [net, setNet] = useState<NetworkObservabilityAggregates | null>(null);
   const [grafanaUrl, setGrafanaUrl] = useState<string | null>(null);
+  const [clusterMetrics, setClusterMetrics] = useState<ClusterMetrics | null>(null);
   const [nsFilter, setNsFilter] = useState("");
 
   const load = async () => {
     setLoading(true);
     setError(null);
     try {
-      const [ov, agg] = await Promise.all([
+      const [ov, agg, cm] = await Promise.all([
         getObservabilityOverview(),
         getNetworkObservabilityAggregates(nsFilter.trim() || undefined).catch(
           () => null,
         ),
+        getClusterMetrics().catch(() => null),
       ]);
       setOverview(ov);
       setNet(agg);
+      setClusterMetrics(cm);
     } catch {
       setError("Failed to load observability data");
     } finally {
@@ -76,6 +82,8 @@ export default function Observability() {
       </div>
 
       {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
+
+      {clusterMetrics ? <ClusterMetricsCards metrics={clusterMetrics} /> : null}
 
       {grafanaUrl ? (
         <GrafanaPanel url={grafanaUrl} title="Grafana dashboards" />

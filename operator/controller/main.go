@@ -104,13 +104,19 @@ func reconcileOne(ctx context.Context, dyn dynamic.Interface, kube kubernetes.In
 	if image == "" {
 		image = defaultImage
 	}
+	databaseURL, _, _ := unstructured.NestedString(inst.Object, "spec", "databaseUrl")
+	secretName, err := ensureDatabaseSecret(ctx, kube, ns, deployName, databaseURL)
+	if err != nil {
+		return err
+	}
+	backendEnv := backendContainerEnv(secretName)
 
 	existing, err := kube.AppsV1().Deployments(ns).Get(ctx, deployName, metav1.GetOptions{})
 	if err == nil {
-		if existing.Spec.Template.Spec.Containers[0].Image != image {
-			existing.Spec.Template.Spec.Containers[0].Image = image
-			_, err = kube.AppsV1().Deployments(ns).Update(ctx, existing, metav1.UpdateOptions{})
-		}
+		c := &existing.Spec.Template.Spec.Containers[0]
+		c.Image = image
+		c.Env = backendEnv
+		_, err = kube.AppsV1().Deployments(ns).Update(ctx, existing, metav1.UpdateOptions{})
 		if err != nil {
 			return err
 		}
@@ -152,9 +158,7 @@ func reconcileOne(ctx context.Context, dyn dynamic.Interface, kube kubernetes.In
 							Name:  "backend",
 							Image: image,
 							Ports: []corev1.ContainerPort{{ContainerPort: 5010, Name: "http"}},
-							Env: []corev1.EnvVar{
-								{Name: "PORT", Value: "5010"},
-							},
+							Env:     backendEnv,
 						},
 					},
 				},
@@ -175,6 +179,58 @@ func reconcileOne(ctx context.Context, dyn dynamic.Interface, kube kubernetes.In
 	}
 
 	return updateStatus(ctx, dyn, inst, "Ready")
+}
+
+func ensureDatabaseSecret(ctx context.Context, kube kubernetes.Interface, ns, deployName, databaseURL string) (string, error) {
+	if databaseURL == "" {
+		return "", nil
+	}
+	secretName := deployName + "-db"
+	secret := &corev1.Secret{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      secretName,
+			Namespace: ns,
+			Labels: map[string]string{
+				"app.kubernetes.io/managed-by": "ragnarok-operator",
+			},
+		},
+		Type: corev1.SecretTypeOpaque,
+		StringData: map[string]string{
+			"database-url": databaseURL,
+		},
+	}
+	existing, err := kube.CoreV1().Secrets(ns).Get(ctx, secretName, metav1.GetOptions{})
+	if err == nil {
+		existing.StringData = secret.StringData
+		_, err = kube.CoreV1().Secrets(ns).Update(ctx, existing, metav1.UpdateOptions{})
+		return secretName, err
+	}
+	if !apierrors.IsNotFound(err) {
+		return "", err
+	}
+	_, err = kube.CoreV1().Secrets(ns).Create(ctx, secret, metav1.CreateOptions{})
+	return secretName, err
+}
+
+func backendContainerEnv(dbSecretName string) []corev1.EnvVar {
+	env := []corev1.EnvVar{{Name: "PORT", Value: "5010"}}
+	if dbSecretName != "" {
+		env = append(env, corev1.EnvVar{
+			Name: "DATABASE_URL",
+			ValueFrom: &corev1.EnvVarSource{
+				SecretKeyRef: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: dbSecretName},
+					Key:                  "database-url",
+				},
+			},
+		})
+	} else {
+		env = append(env, corev1.EnvVar{
+			Name:  "DATABASE_URL",
+			Value: "sqlite:/app/data/ragnarok.db?mode=rwc",
+		})
+	}
+	return env
 }
 
 func ensureService(ctx context.Context, kube kubernetes.Interface, ns, instance, deployName string) error {

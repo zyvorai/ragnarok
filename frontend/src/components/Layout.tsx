@@ -32,7 +32,7 @@ import CommandPalette from "@/components/CommandPalette";
 import { ZyvorFooter } from "@/components/ZyvorBrand";
 import { performLogout } from "@/auth/session";
 import { useAuthStore } from "@/stores/auth";
-import { isAdminRole } from "@/utils/roles";
+import { usePermissions } from "@/hooks/usePermissions";
 import { useClusterStore } from "@/stores/cluster";
 import { getClusters, getMyPermissions } from "@/services/api";
 import type { ClusterInfo } from "@/types";
@@ -96,6 +96,7 @@ export default function Layout() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const { canWriteVm, canManageUsers } = usePermissions();
   const setPermissions = useAuthStore((s) => s.setPermissions);
   const theme = useThemeStore((s) => s.theme);
   const toggleTheme = useThemeStore((s) => s.toggle);
@@ -191,7 +192,9 @@ export default function Layout() {
                   <div className="absolute top-full left-0 mt-1 bg-surface-100 border border-primary-700/30 rounded-xl shadow-2xl p-2 min-w-[200px] z-50">
                     {group.items
                       .filter(
-                        (item) => item.href !== "/roles" || isAdminRole(user?.role),
+                        (item) =>
+                          (item.href !== "/roles" && item.href !== "/users") ||
+                          canManageUsers,
                       )
                       .map((item) => {
                       const Icon = item.icon;
@@ -235,13 +238,15 @@ export default function Layout() {
                 ))}
               </select>
             )}
-            <Link
-              to="/vms/create"
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-primary-500 to-primary-600 text-white text-sm rounded-md hover:from-primary-400 hover:to-primary-500 transition-all shadow-md shadow-primary-500/20 font-medium"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Create VM
-            </Link>
+            {canWriteVm ? (
+              <Link
+                to="/vms/create"
+                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-primary-500 to-primary-600 text-white text-sm rounded-md hover:from-primary-400 hover:to-primary-500 transition-all shadow-md shadow-primary-500/20 font-medium"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Create VM
+              </Link>
+            ) : null}
 
             {/* Theme toggle */}
             <button
@@ -299,7 +304,9 @@ export default function Layout() {
                 <div className="space-y-1">
                   {group.items
                     .filter(
-                      (item) => item.href !== "/roles" || isAdminRole(user?.role),
+                      (item) =>
+                        (item.href !== "/roles" && item.href !== "/users") ||
+                        canManageUsers,
                     )
                     .map((item) => {
                     const Icon = item.icon;

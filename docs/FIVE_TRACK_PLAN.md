@@ -4,16 +4,17 @@ Execution plan for the five major feature tracks after auth/login polish. Langua
 
 | Track | Goal | MVP (done / next) |
 |-------|------|-------------------|
-| **1 — RBAC** | Enterprise roles & UI | Permission matrix API + `/roles` page; gate destructive UI with `hasPermission` |
-| **2 — Production** | Repeatable prod deploy | GHCR images, Postgres HA overlay, runbooks, `USE_GHCR_IMAGES` remote deploy |
-| **3 — Monitoring** | In-app observability | Grafana embed panel on Observability; Prometheus links from overview |
-| **4 — Operator** | Day-2 install | Service + optional Ingress from `RagnarokInstance` spec; status phase |
-| **5 — SDK / IaC** | Integrations | TypeScript + Python minimal clients; Terraform registry publish guide |
+| **1 — RBAC** | Enterprise roles & UI | ✅ Matrix + `/roles`; ✅ R2 UI gates (`usePermissions`, VM delete, Users) |
+| **2 — Production** | Repeatable prod deploy | ✅ GHCR runbook + `USE_GHCR_IMAGES`; P3 Postgres HA pending |
+| **3 — Monitoring** | In-app observability | ✅ Grafana embed; ✅ M2 cluster metrics cards on Observability |
+| **4 — Operator** | Day-2 install | ✅ Service/Ingress; ✅ O2 `databaseUrl` → Secret + `DATABASE_URL` env |
+| **5 — SDK / IaC** | Integrations | ✅ openapi.yaml + clients; ✅ [TERRAFORM_REGISTRY_PUBLISH.md](./TERRAFORM_REGISTRY_PUBLISH.md) |
 
 ## Track 1 — RBAC (phases R1–R3)
 
-- **R1 (MVP):** `GET /api/v1/rbac/matrix`, Roles & Permissions UI, docs sync with `PERMISSIONS.md`
-- **R2:** Namespace-scoped grants on users (`allowed_namespaces` enforcement audit)
+- **R1 (MVP):** ✅ `GET /api/v1/rbac/matrix`, Roles & Permissions UI
+- **R2:** ✅ `usePermissions` hook; VM delete/bulk delete; Create VM; Users/Roles nav
+- **R2b:** Namespace-scoped grants audit on all VM routes
 - **R3:** Custom roles stored in DB + policy editor
 
 ## Track 2 — Production (phases P1–P3)
@@ -24,18 +25,18 @@ Execution plan for the five major feature tracks after auth/login polish. Langua
 
 ## Track 3 — Monitoring (phases M1–M2)
 
-- **M1 (MVP):** `GrafanaPanel` on `/observability` when `grafana_url` is set
-- **M2:** Curated built-in dashboards (VM CPU/memory, cluster capacity) without external Grafana
+- **M1 (MVP):** ✅ `GrafanaPanel` on `/observability`
+- **M2:** ✅ `ClusterMetricsCards` on Observability (`GET /metrics/cluster`)
 
 ## Track 4 — Operator (phases O1–O2)
 
-- **O1 (MVP):** Reconcile ClusterIP Service; Ingress when `spec.ingressHost` set
-- **O2:** Secret for `databaseUrl`, leader election, status conditions
+- **O1 (MVP):** ✅ Service + Ingress
+- **O2:** ✅ Secret `ragnarok-<instance>-db` from `spec.databaseUrl`; leader election TBD
 
 ## Track 5 — SDK / IaC (phases S1–S2)
 
-- **S1 (MVP):** `sdk/typescript`, `sdk/python` thin REST clients
-- **S2:** Terraform Registry publish ([terraform/provider/ragnarok/REGISTRY.md](../terraform/provider/ragnarok/REGISTRY.md)), Go client stub
+- **S1 (MVP):** ✅ `sdk/typescript`, `sdk/python`
+- **S2:** ✅ `docs/openapi.yaml`, `scripts/generate-sdk-clients.sh`, [TERRAFORM_REGISTRY_PUBLISH.md](./TERRAFORM_REGISTRY_PUBLISH.md)
 
 ## Suggested order
 

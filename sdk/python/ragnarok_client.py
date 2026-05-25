@@ -48,3 +48,9 @@ class RagnarokClient:
 
     def permission_matrix(self) -> dict[str, Any]:
         return self._request("GET", "/api/v1/rbac/matrix")
+
+    def my_permissions(self) -> dict[str, Any]:
+        return self._request("GET", "/api/v1/auth/permissions")
+
+    def cluster_metrics(self) -> dict[str, Any]:
+        return self._request("GET", "/api/v1/metrics/cluster")

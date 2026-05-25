@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { Users as UsersIcon, Plus, Trash2, Shield } from "lucide-react";
 import { createUser, deleteUser, listUsers, type UserRecord } from "@/services/api";
-import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
-import { isAdminRole } from "@/utils/roles";
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function Users() {
-  const role = useAuthStore((s) => s.user?.role);
+  const { canManageUsers } = usePermissions();
   const addToast = useToastStore((s) => s.addToast);
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -33,8 +32,8 @@ export default function Users() {
     void load();
   }, []);
 
-  if (!isAdminRole(role)) {
-    return <div className="p-8 text-slate-400">Admin access required to manage users.</div>;
+  if (!canManageUsers) {
+    return <div className="p-8 text-slate-400">You need the user_manage permission to manage users.</div>;
   }
 
   const onCreate = async () => {

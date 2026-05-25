@@ -1,0 +1,68 @@
+openapi: 3.0.3
+info:
+  title: Ragnarok API
+  version: 0.4.0
+  description: Core REST surface for VM management (Track 5 S2). Expand as routes stabilize.
+servers:
+  - url: http://localhost:5010
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: OK
+  /api/v1/auth/login:
+    post:
+      summary: Local login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: Tokens issued
+  /api/v1/auth/permissions:
+    get:
+      summary: Current user permissions
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Role and permission list
+  /api/v1/rbac/matrix:
+    get:
+      summary: Role permission matrix
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Matrix for admin UI
+  /api/v1/vms:
+    get:
+      summary: List VMs
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: VM list
+  /api/v1/metrics/cluster:
+    get:
+      summary: Cluster metrics aggregates
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Cluster metrics
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

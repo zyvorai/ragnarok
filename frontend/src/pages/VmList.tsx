@@ -8,6 +8,7 @@ import BulkActionBar from "@/components/vm/BulkActionBar";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { useToastStore } from "@/stores/toast";
 import { useVmStore } from "@/stores/vm";
+import { usePermissions } from "@/hooks/usePermissions";
 import { usePolling } from "@/hooks/usePolling";
 import { getStatusColor } from "@/utils/vm";
 import type { VirtualMachine } from "@/types";
@@ -31,6 +32,7 @@ export default function VmList() {
   const [currentPage, setCurrentPage] = useState(1);
   const perPage = 50;
   const addToast = useToastStore((s) => s.addToast);
+  const { canDeleteVm, canWriteVm } = usePermissions();
   const error = actionError || storeError;
 
   const pollVms = useCallback(() => {
@@ -371,14 +373,16 @@ export default function VmList() {
                           <Square className="h-3.5 w-3.5" />
                         </button>
                       )}
-                      <button
-                        onClick={() => setDeleteTarget(vm)}
-                        disabled={actionLoading === vm.id}
-                        className="p-1.5 text-danger hover:bg-danger/10 rounded transition-colors disabled:opacity-50"
-                        aria-label={`Delete ${vm.name}`}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      {canDeleteVm ? (
+                        <button
+                          onClick={() => setDeleteTarget(vm)}
+                          disabled={actionLoading === vm.id}
+                          className="p-1.5 text-danger hover:bg-danger/10 rounded transition-colors disabled:opacity-50"
+                          aria-label={`Delete ${vm.name}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      ) : null}
                     </div>
                   </td>
                 </tr>
@@ -424,6 +428,8 @@ export default function VmList() {
           onAction={handleBulkAction}
           onClear={() => setSelectedVms(new Set())}
           loading={bulkLoading}
+          canDelete={canDeleteVm}
+          canWrite={canWriteVm}
         />
       )}
 

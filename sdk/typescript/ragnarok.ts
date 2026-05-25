@@ -45,4 +45,12 @@ export class RagnarokClient {
   permissionMatrix(): Promise<{ roles: string[]; matrix: unknown[] }> {
     return this.request("/api/v1/rbac/matrix");
   }
+
+  myPermissions(): Promise<{ role: string; permissions: string[] }> {
+    return this.request("/api/v1/auth/permissions");
+  }
+
+  observabilityOverview(): Promise<unknown> {
+    return this.request("/api/v1/observability/overview");
+  }
 }

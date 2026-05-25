@@ -1,0 +1,22 @@
+import { useAuthStore } from "@/stores/auth";
+import { hasPermission } from "@/utils/roles";
+
+/** Fine-grained permission checks (Track 1 R2). */
+export function usePermissions() {
+  const role = useAuthStore((s) => s.user?.role);
+  const granted = useAuthStore((s) => s.permissions);
+
+  const can = (permission: string) => hasPermission(role, permission, granted);
+
+  return {
+    can,
+    canReadVms: can("vm_read"),
+    canWriteVm: can("vm_write"),
+    canDeleteVm: can("vm_delete"),
+    canMigrateVm: can("vm_migrate"),
+    canManageUsers: can("user_manage"),
+    canManageCluster: can("cluster_manage"),
+    canManageSettings: can("settings_admin"),
+    canRunAi: can("ai_run"),
+  };
+}
