@@ -520,6 +520,45 @@ export type PermissionMatrixRow = {
   viewer: boolean;
 };
 
+export interface CustomRoleRecord {
+  id: string;
+  name: string;
+  description: string;
+  permissions: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export const listCustomRoles = async (): Promise<CustomRoleRecord[]> => {
+  const response = await api.get("/rbac/custom-roles");
+  return response.data;
+};
+
+export const createCustomRole = async (data: {
+  name: string;
+  description?: string;
+  permissions?: string;
+}): Promise<CustomRoleRecord> => {
+  const response = await api.post("/rbac/custom-roles", data);
+  return response.data;
+};
+
+export const updateCustomRole = async (
+  id: string,
+  data: {
+    name?: string;
+    description?: string;
+    permissions?: string;
+  },
+): Promise<CustomRoleRecord> => {
+  const response = await api.put(`/rbac/custom-roles/${id}`, data);
+  return response.data;
+};
+
+export const deleteCustomRole = async (id: string): Promise<void> => {
+  await api.delete(`/rbac/custom-roles/${id}`);
+};
+
 export const getPermissionMatrix = async (): Promise<{
   roles: string[];
   matrix: PermissionMatrixRow[];
@@ -957,6 +996,7 @@ export interface UserRecord {
   role: string;
   allowed_namespaces: string;
   extra_permissions: string;
+  custom_role_id?: string | null;
   created_at: string;
 }
 
@@ -972,6 +1012,7 @@ export const createUser = async (data: {
   role: string;
   allowed_namespaces?: string;
   extra_permissions?: string;
+  custom_role_id?: string;
 }): Promise<UserRecord> => {
   const response = await api.post("/users", data);
   return response.data;
@@ -984,6 +1025,7 @@ export const updateUser = async (
     role?: string;
     allowed_namespaces?: string;
     extra_permissions?: string;
+    custom_role_id?: string;
   },
 ): Promise<void> => {
   await api.put(`/users/${id}`, data);

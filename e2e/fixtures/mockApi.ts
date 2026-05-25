@@ -105,6 +105,10 @@ async function handleApiV1(route: Route): Promise<void> {
     });
   }
 
+  if (url.includes("/rbac/custom-roles")) {
+    return json(route, []);
+  }
+
   if (url.includes("/auth/permissions")) {
     return json(route, {
       role: "admin",

@@ -18,6 +18,7 @@ pub struct UserInfo {
     pub role: String,
     pub allowed_namespaces: String,
     pub extra_permissions: String,
+    pub custom_role_id: Option<String>,
     pub created_at: String,
 }
 
@@ -30,6 +31,7 @@ pub struct CreateUserRequest {
     pub allowed_namespaces: Option<String>,
     /// Comma-separated permission IDs (e.g. vm_delete,settings_admin).
     pub extra_permissions: Option<String>,
+    pub custom_role_id: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -38,6 +40,7 @@ pub struct UpdateUserRequest {
     pub role: Option<String>,
     pub allowed_namespaces: Option<String>,
     pub extra_permissions: Option<String>,
+    pub custom_role_id: Option<String>,
 }
 
 fn row_to_info(r: UserRow) -> UserInfo {
@@ -48,6 +51,7 @@ fn row_to_info(r: UserRow) -> UserInfo {
         role: r.role,
         allowed_namespaces: r.allowed_namespaces,
         extra_permissions: r.extra_permissions,
+        custom_role_id: r.custom_role_id.filter(|s| !s.is_empty()),
         created_at: r.created_at,
     }
 }
@@ -57,7 +61,7 @@ pub async fn list_users(
     State(state): State<AppState>,
 ) -> Result<Json<Vec<UserInfo>>, AppError> {
     let rows = sqlx::query_as::<_, UserRow>(
-        "SELECT id, username, email, role, allowed_namespaces, extra_permissions, created_at FROM users ORDER BY username",
+        "SELECT id, username, email, role, allowed_namespaces, extra_permissions, custom_role_id, created_at FROM users ORDER BY username",
     )
     .fetch_all(&state.db)
     .await
@@ -72,7 +76,7 @@ pub async fn get_user(
     Path(id): Path<String>,
 ) -> Result<Json<UserInfo>, AppError> {
     let row = sqlx::query_as::<_, UserRow>(
-        "SELECT id, username, email, role, allowed_namespaces, extra_permissions, created_at FROM users WHERE id = ?",
+        "SELECT id, username, email, role, allowed_namespaces, extra_permissions, custom_role_id, created_at FROM users WHERE id = ?",
     )
     .bind(&id)
     .fetch_optional(&state.db)
@@ -117,10 +121,29 @@ pub async fn create_user(
     let now = chrono::Utc::now().to_rfc3339();
     let allowed_ns = payload.allowed_namespaces.unwrap_or_default();
     let extra = sanitize_extra_permissions_csv(payload.extra_permissions.as_deref().unwrap_or(""));
+    let custom_role_id = payload
+        .custom_role_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string);
+
+    if let Some(ref cid) = custom_role_id {
+        let exists = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM custom_roles WHERE id = ?")
+            .bind(cid)
+            .fetch_one(&state.db)
+            .await
+            .map_err(|e| AppError::Internal(format!("Database error: {}", e)))?;
+        if exists == 0 {
+            return Err(AppError::ValidationError(
+                "custom_role_id does not exist".to_string(),
+            ));
+        }
+    }
 
     sqlx::query(
-        "INSERT INTO users (id, username, email, password_hash, role, allowed_namespaces, extra_permissions, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO users (id, username, email, password_hash, role, allowed_namespaces, extra_permissions, custom_role_id, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(&id)
     .bind(&payload.username)
@@ -129,6 +152,7 @@ pub async fn create_user(
     .bind(&role)
     .bind(&allowed_ns)
     .bind(&extra)
+    .bind(&custom_role_id)
     .bind(&now)
     .bind(&now)
     .execute(&state.db)
@@ -166,6 +190,7 @@ pub async fn create_user(
             parsed_role,
             crate::middleware::permissions::parse_extra_permissions(&extra),
             allowed_vec,
+            custom_role_id.clone(),
         )
         .await;
 
@@ -178,6 +203,7 @@ pub async fn create_user(
             role,
             allowed_namespaces: allowed_ns,
             extra_permissions: extra,
+            custom_role_id,
             created_at: now,
         }),
     ))
@@ -193,12 +219,13 @@ pub async fn update_user(
         && payload.role.is_none()
         && payload.allowed_namespaces.is_none()
         && payload.extra_permissions.is_none()
+        && payload.custom_role_id.is_none()
     {
         return Err(AppError::ValidationError("No fields to update".to_string()));
     }
 
     let row = sqlx::query_as::<_, UserRow>(
-        "SELECT id, username, email, role, allowed_namespaces, extra_permissions, created_at FROM users WHERE id = ?",
+        "SELECT id, username, email, role, allowed_namespaces, extra_permissions, custom_role_id, created_at FROM users WHERE id = ?",
     )
     .bind(&id)
     .fetch_optional(&state.db)
@@ -258,6 +285,36 @@ pub async fn update_user(
             .map_err(|e| AppError::Internal(format!("Failed to update extra permissions: {}", e)))?;
     }
 
+    if let Some(ref custom_role_id) = payload.custom_role_id {
+        let cid = custom_role_id.trim();
+        if cid.is_empty() {
+            sqlx::query("UPDATE users SET custom_role_id = NULL, updated_at = ? WHERE id = ?")
+                .bind(&now)
+                .bind(&id)
+                .execute(&state.db)
+                .await
+                .map_err(|e| AppError::Internal(format!("Failed to clear custom role: {}", e)))?;
+        } else {
+            let exists = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM custom_roles WHERE id = ?")
+                .bind(cid)
+                .fetch_one(&state.db)
+                .await
+                .map_err(|e| AppError::Internal(format!("Database error: {}", e)))?;
+            if exists == 0 {
+                return Err(AppError::ValidationError(
+                    "custom_role_id does not exist".to_string(),
+                ));
+            }
+            sqlx::query("UPDATE users SET custom_role_id = ?, updated_at = ? WHERE id = ?")
+                .bind(cid)
+                .bind(&now)
+                .bind(&id)
+                .execute(&state.db)
+                .await
+                .map_err(|e| AppError::Internal(format!("Failed to update custom role: {}", e)))?;
+        }
+    }
+
     state.auth_service.reload_user_from_db(&existing.username).await;
 
     Ok(Json(serde_json::json!({"status": "updated", "user_id": id})))
@@ -301,5 +358,6 @@ struct UserRow {
     role: String,
     allowed_namespaces: String,
     extra_permissions: String,
+    custom_role_id: Option<String>,
     created_at: String,
 }

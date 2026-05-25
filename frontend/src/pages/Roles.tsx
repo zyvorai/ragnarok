@@ -4,9 +4,13 @@ import { Shield } from "lucide-react";
 import { getPermissionMatrix, type PermissionMatrixRow } from "@/services/api";
 import { usePermissions } from "@/hooks/usePermissions";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import CustomRolesPanel from "@/components/rbac/CustomRolesPanel";
+
+type Tab = "matrix" | "custom";
 
 export default function Roles() {
   const { canManageUsers } = usePermissions();
+  const [tab, setTab] = useState<Tab>("matrix");
   const [rows, setRows] = useState<PermissionMatrixRow[]>([]);
   const [validExtras, setValidExtras] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,10 +36,6 @@ export default function Roles() {
     );
   }
 
-  if (loading) {
-    return <LoadingSpinner message="Loading permission matrix…" />;
-  }
-
   return (
     <div className="space-y-6">
       <div>
@@ -44,58 +44,90 @@ export default function Roles() {
           Roles &amp; permissions
         </h2>
         <p className="text-sm text-slate-400 mt-1">
-          Built-in role matrix. Assign users a role on the{" "}
+          Built-in roles, custom templates (R3), and per-user extras on{" "}
           <Link to="/users" className="text-primary-400 hover:text-primary-300">
             Users
-          </Link>{" "}
-          page; grants come from{" "}
-          <code className="text-primary-300">GET /api/v1/auth/permissions</code>.
+          </Link>
+          .
         </p>
       </div>
 
-      {validExtras.length > 0 && (
-        <div className="rounded-lg border border-primary-700/20 bg-surface-100 p-4">
-          <h3 className="text-sm font-semibold text-white mb-2">Valid extra permissions</h3>
-          <p className="text-xs text-slate-400 mb-2">
-            Per-user extras (R3) — use the checkbox picker on Users.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {validExtras.map((id) => (
-              <span
-                key={id}
-                className="font-mono text-xs px-2 py-0.5 rounded bg-primary-700/20 text-primary-200"
-              >
-                {id}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="overflow-x-auto rounded-lg border border-primary-700/20">
-        <table className="min-w-full text-sm text-left">
-          <thead className="bg-surface-200 text-slate-400 uppercase text-xs">
-            <tr>
-              <th className="px-4 py-3">Permission</th>
-              <th className="px-4 py-3">Description</th>
-              <th className="px-4 py-3 text-center">Admin</th>
-              <th className="px-4 py-3 text-center">Developer</th>
-              <th className="px-4 py-3 text-center">Viewer</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-primary-700/10">
-            {rows.map((row) => (
-              <tr key={row.permission} className="bg-surface-100 hover:bg-surface-150">
-                <td className="px-4 py-2 font-mono text-primary-200">{row.permission}</td>
-                <td className="px-4 py-2 text-slate-300">{row.description}</td>
-                <td className="px-4 py-2 text-center">{row.admin ? "✓" : "—"}</td>
-                <td className="px-4 py-2 text-center">{row.developer ? "✓" : "—"}</td>
-                <td className="px-4 py-2 text-center">{row.viewer ? "✓" : "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="flex gap-2 border-b border-primary-700/20 pb-2">
+        <button
+          type="button"
+          onClick={() => setTab("matrix")}
+          className={`px-3 py-1.5 text-sm rounded-md ${
+            tab === "matrix"
+              ? "bg-primary-600/30 text-primary-300"
+              : "text-slate-400 hover:text-slate-200"
+          }`}
+        >
+          Built-in matrix
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("custom")}
+          className={`px-3 py-1.5 text-sm rounded-md ${
+            tab === "custom"
+              ? "bg-primary-600/30 text-primary-300"
+              : "text-slate-400 hover:text-slate-200"
+          }`}
+        >
+          Custom roles
+        </button>
       </div>
+
+      {tab === "custom" ? (
+        <CustomRolesPanel />
+      ) : loading ? (
+        <LoadingSpinner message="Loading permission matrix…" />
+      ) : (
+        <>
+          {validExtras.length > 0 && (
+            <div className="rounded-lg border border-primary-700/20 bg-surface-100 p-4">
+              <h3 className="text-sm font-semibold text-white mb-2">Valid extra permissions</h3>
+              <p className="text-xs text-slate-400 mb-2">
+                Used in custom role templates and per-user extras on Users.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {validExtras.map((id) => (
+                  <span
+                    key={id}
+                    className="font-mono text-xs px-2 py-0.5 rounded bg-primary-700/20 text-primary-200"
+                  >
+                    {id}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="overflow-x-auto rounded-lg border border-primary-700/20">
+            <table className="min-w-full text-sm text-left">
+              <thead className="bg-surface-200 text-slate-400 uppercase text-xs">
+                <tr>
+                  <th className="px-4 py-3">Permission</th>
+                  <th className="px-4 py-3">Description</th>
+                  <th className="px-4 py-3 text-center">Admin</th>
+                  <th className="px-4 py-3 text-center">Developer</th>
+                  <th className="px-4 py-3 text-center">Viewer</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-primary-700/10">
+                {rows.map((row) => (
+                  <tr key={row.permission} className="bg-surface-100 hover:bg-surface-150">
+                    <td className="px-4 py-2 font-mono text-primary-200">{row.permission}</td>
+                    <td className="px-4 py-2 text-slate-300">{row.description}</td>
+                    <td className="px-4 py-2 text-center">{row.admin ? "✓" : "—"}</td>
+                    <td className="px-4 py-2 text-center">{row.developer ? "✓" : "—"}</td>
+                    <td className="px-4 py-2 text-center">{row.viewer ? "✓" : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   );
 }

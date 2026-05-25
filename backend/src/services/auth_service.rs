@@ -1,5 +1,5 @@
 use crate::error::{AppError, Result};
-use crate::middleware::permissions::parse_extra_permissions;
+use crate::middleware::permissions::{merge_permission_ids, parse_extra_permissions};
 use crate::models::{LoginResponse, Role, User};
 use chrono::{Duration, Utc};
 use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
@@ -22,6 +22,8 @@ pub struct Claims {
     /// Comma-separated permission IDs granted in addition to role (R3).
     #[serde(default)]
     pub extra_permissions: Vec<String>,
+    #[serde(default)]
+    pub custom_role_id: Option<String>,
 }
 
 struct UserRecord {
@@ -30,7 +32,9 @@ struct UserRecord {
     email: String,
     role: Role,
     allowed_namespaces: Vec<String>,
+    /// Per-user extras from DB (not including custom role template).
     extra_permissions: Vec<String>,
+    custom_role_id: Option<String>,
 }
 
 pub struct AuthService {
@@ -80,6 +84,7 @@ impl AuthService {
                         role: role.clone(),
                         allowed_namespaces: vec![],
                         extra_permissions: vec![],
+                        custom_role_id: None,
                     },
                 );
                 // Seed into database
@@ -97,6 +102,7 @@ impl AuthService {
                     role: Role::Admin,
                     allowed_namespaces: vec![],
                     extra_permissions: vec![],
+                    custom_role_id: None,
                 },
             );
             self.seed_user_to_db(&id, "admin", &hash, "admin@ragnarok.local", "admin").await;
@@ -115,7 +121,7 @@ impl AuthService {
     /// Merge users from SQLite/Postgres into the in-memory auth cache (API-managed accounts).
     pub async fn load_users_from_db(&self) -> Result<()> {
         let rows = sqlx::query_as::<_, DbUserRow>(
-            "SELECT id, username, email, password_hash, role, allowed_namespaces, extra_permissions FROM users",
+            "SELECT id, username, email, password_hash, role, allowed_namespaces, extra_permissions, custom_role_id FROM users",
         )
         .fetch_all(&self.db)
         .await
@@ -135,11 +141,54 @@ impl AuthService {
                     role,
                     allowed_namespaces: allowed,
                     extra_permissions: extra,
+                    custom_role_id: row.custom_role_id.filter(|s| !s.is_empty()),
                 },
             );
         }
         tracing::info!("Loaded {} users from database into auth cache", users.len());
         Ok(())
+    }
+
+    async fn custom_role_permissions_csv(&self, role_id: &str) -> Option<String> {
+        sqlx::query_scalar::<_, String>("SELECT permissions FROM custom_roles WHERE id = ?")
+            .bind(role_id)
+            .fetch_optional(&self.db)
+            .await
+            .ok()
+            .flatten()
+    }
+
+    /// Effective extras = user extras ∪ custom role template permissions.
+    pub async fn merged_extra_permissions(&self, username: &str) -> Vec<String> {
+        let users = self.users.read().await;
+        let Some(rec) = users.get(username) else {
+            return vec![];
+        };
+        let user_extras = rec.extra_permissions.clone();
+        let custom_role_id = rec.custom_role_id.clone();
+        drop(users);
+
+        let Some(role_id) = custom_role_id else {
+            return user_extras;
+        };
+        let csv = self.custom_role_permissions_csv(&role_id).await.unwrap_or_default();
+        merge_permission_ids(&user_extras, &csv)
+    }
+
+    /// Reload every user assigned to a custom role (after template edit/delete).
+    pub async fn reload_users_with_custom_role(&self, custom_role_id: &str) {
+        let Ok(rows) = sqlx::query_scalar::<_, String>(
+            "SELECT username FROM users WHERE custom_role_id = ?",
+        )
+        .bind(custom_role_id)
+        .fetch_all(&self.db)
+        .await
+        else {
+            return;
+        };
+        for username in rows {
+            self.reload_user_from_db(&username).await;
+        }
     }
 
     pub async fn upsert_memory_user(
@@ -151,6 +200,7 @@ impl AuthService {
         role: Role,
         extra_permissions: Vec<String>,
         allowed_namespaces: Vec<String>,
+        custom_role_id: Option<String>,
     ) {
         let mut users = self.users.write().await;
         users.insert(
@@ -162,13 +212,14 @@ impl AuthService {
                 role,
                 allowed_namespaces,
                 extra_permissions,
+                custom_role_id: custom_role_id.filter(|s| !s.is_empty()),
             },
         );
     }
 
     pub async fn reload_user_from_db(&self, username: &str) {
         let Ok(row) = sqlx::query_as::<_, DbUserRow>(
-            "SELECT id, username, email, password_hash, role, allowed_namespaces, extra_permissions FROM users WHERE username = ?",
+            "SELECT id, username, email, password_hash, role, allowed_namespaces, extra_permissions, custom_role_id FROM users WHERE username = ?",
         )
         .bind(username)
         .fetch_optional(&self.db)
@@ -190,6 +241,7 @@ impl AuthService {
                 role: parse_role(&row.role),
                 allowed_namespaces: parse_csv_list(&row.allowed_namespaces),
                 extra_permissions: parse_extra_permissions(&row.extra_permissions),
+                custom_role_id: row.custom_role_id.filter(|s| !s.is_empty()),
             },
         );
     }
@@ -226,11 +278,12 @@ impl AuthService {
             sub: user.id.clone(),
             exp: exp.timestamp(),
             iat: now.timestamp(),
-            role: format!("{:?}", user.role),
+            role: Self::role_claim(&user.role),
             username: user.username.clone(),
             token_type: "access".to_string(),
             allowed_namespaces: user.allowed_namespaces.clone(),
             extra_permissions: user.extra_permissions.clone(),
+            custom_role_id: user.custom_role_id.clone(),
         };
 
         let token = encode(
@@ -240,6 +293,14 @@ impl AuthService {
         )
         .map_err(|e| AppError::AuthError(format!("Failed to generate token: {}", e)))?;
         Ok(token)
+    }
+
+    fn role_claim(role: &Role) -> String {
+        match role {
+            Role::Admin => "admin".to_string(),
+            Role::Developer => "developer".to_string(),
+            Role::Viewer => "viewer".to_string(),
+        }
     }
 
     pub fn validate_access_token(&self, token: &str) -> Result<Claims> {
@@ -272,11 +333,12 @@ impl AuthService {
             sub: user.id.clone(),
             exp: exp.timestamp(),
             iat: now.timestamp(),
-            role: format!("{:?}", user.role),
+            role: Self::role_claim(&user.role),
             username: user.username.clone(),
             token_type: "refresh".to_string(),
             allowed_namespaces: user.allowed_namespaces.clone(),
             extra_permissions: user.extra_permissions.clone(),
+            custom_role_id: user.custom_role_id.clone(),
         };
 
         let token = encode(
@@ -320,6 +382,7 @@ impl AuthService {
                         role: role.clone(),
                         allowed_namespaces: vec![],
                         extra_permissions: vec![],
+                        custom_role_id: None,
                     },
                 );
                 self.seed_user_to_db(
@@ -333,12 +396,16 @@ impl AuthService {
             }
         }
 
-        let (allowed_ns, extra) = {
+        let allowed_ns = {
             let users = self.users.read().await;
             users
                 .get(username)
-                .map(|r| (r.allowed_namespaces.clone(), r.extra_permissions.clone()))
+                .map(|r| r.allowed_namespaces.clone())
                 .unwrap_or_default()
+        };
+        let custom_role_id = {
+            let users = self.users.read().await;
+            users.get(username).and_then(|r| r.custom_role_id.clone())
         };
 
         let user = User {
@@ -347,7 +414,8 @@ impl AuthService {
             email,
             role,
             allowed_namespaces: allowed_ns,
-            extra_permissions: extra,
+            extra_permissions: self.merged_extra_permissions(username).await,
+            custom_role_id,
             created_at: Utc::now(),
         };
 
@@ -408,12 +476,10 @@ impl AuthService {
             email,
             role,
             allowed_namespaces: allowed_ns,
-            extra_permissions: {
+            extra_permissions: self.merged_extra_permissions(username).await,
+            custom_role_id: {
                 let users = self.users.read().await;
-                users
-                    .get(username)
-                    .map(|r| r.extra_permissions.clone())
-                    .unwrap_or_default()
+                users.get(username).and_then(|r| r.custom_role_id.clone())
             },
             created_at: Utc::now(),
         };
@@ -445,16 +511,18 @@ impl AuthService {
         let email = record.email.clone();
         let current_role = record.role.clone();
         let allowed_ns = record.allowed_namespaces.clone();
-        let extra = record.extra_permissions.clone();
+        let custom_role_id = record.custom_role_id.clone();
+        let username = claims.username.clone();
         drop(users);
 
         let user = User {
             id: claims.sub.clone(),
-            username: claims.username.clone(),
+            username: username.clone(),
             email,
             role: current_role,
             allowed_namespaces: allowed_ns,
-            extra_permissions: extra,
+            extra_permissions: self.merged_extra_permissions(&username).await,
+            custom_role_id,
             created_at: Utc::now(),
         };
 
@@ -501,6 +569,7 @@ impl AuthService {
                             role: role.clone(),
                             allowed_namespaces: vec![],
                             extra_permissions: vec![],
+                            custom_role_id: None,
                         },
                     );
                 }
@@ -510,12 +579,9 @@ impl AuthService {
             }
         };
 
-        let extra = {
+        let custom_role_id = {
             let users = self.users.read().await;
-            users
-                .get(username)
-                .map(|r| r.extra_permissions.clone())
-                .unwrap_or_default()
+            users.get(username).and_then(|r| r.custom_role_id.clone())
         };
 
         let user = User {
@@ -524,7 +590,8 @@ impl AuthService {
             email,
             role,
             allowed_namespaces: allowed_ns,
-            extra_permissions: extra,
+            extra_permissions: self.merged_extra_permissions(username).await,
+            custom_role_id,
             created_at: Utc::now(),
         };
 
@@ -548,6 +615,7 @@ struct DbUserRow {
     role: String,
     allowed_namespaces: String,
     extra_permissions: String,
+    custom_role_id: Option<String>,
 }
 
 fn parse_role(role: &str) -> Role {

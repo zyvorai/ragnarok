@@ -17,6 +17,8 @@ pub struct User {
     pub allowed_namespaces: Vec<String>,
     #[serde(default)]
     pub extra_permissions: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub custom_role_id: Option<String>,
     pub created_at: DateTime<Utc>,
 }
 

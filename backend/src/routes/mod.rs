@@ -30,6 +30,7 @@ pub mod notifications;
 pub mod plugins;
 pub mod quotas;
 pub mod rbac;
+pub mod custom_roles;
 pub mod settings;
 pub mod ssh_keys;
 pub mod storage;

@@ -4,20 +4,25 @@ import {
   createUser,
   deleteUser,
   listUsers,
+  listCustomRoles,
   updateUser,
+  type CustomRoleRecord,
   type UserRecord,
 } from "@/services/api";
 import { useToastStore } from "@/stores/toast";
 import ExtraPermissionsPicker from "@/components/rbac/ExtraPermissionsPicker";
+import CustomRoleSelect from "@/components/rbac/CustomRoleSelect";
 import { usePermissions } from "@/hooks/usePermissions";
 
 export default function Users() {
   const { canManageUsers } = usePermissions();
   const addToast = useToastStore((s) => s.addToast);
   const [users, setUsers] = useState<UserRecord[]>([]);
+  const [customRoles, setCustomRoles] = useState<CustomRoleRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editExtra, setEditExtra] = useState("");
+  const [editCustomRoleId, setEditCustomRoleId] = useState("");
   const [form, setForm] = useState({
     username: "",
     email: "",
@@ -25,12 +30,18 @@ export default function Users() {
     role: "developer",
     allowed_namespaces: "",
     extra_permissions: "",
+    custom_role_id: "",
   });
+
+  const roleNameById = (id: string | null | undefined) =>
+    id ? customRoles.find((r) => r.id === id)?.name ?? id : null;
 
   const load = async () => {
     setLoading(true);
     try {
-      setUsers(await listUsers());
+      const [u, cr] = await Promise.all([listUsers(), listCustomRoles().catch(() => [])]);
+      setUsers(u);
+      setCustomRoles(cr);
     } catch {
       addToast("Failed to load users", "error");
     } finally {
@@ -59,6 +70,7 @@ export default function Users() {
         role: form.role,
         allowed_namespaces: form.allowed_namespaces.trim() || undefined,
         extra_permissions: form.extra_permissions.trim() || undefined,
+        custom_role_id: form.custom_role_id.trim() || undefined,
       });
       addToast("User created", "success");
       setForm({
@@ -68,6 +80,7 @@ export default function Users() {
         role: "developer",
         allowed_namespaces: "",
         extra_permissions: "",
+        custom_role_id: "",
       });
       await load();
     } catch {
@@ -75,10 +88,13 @@ export default function Users() {
     }
   };
 
-  const saveExtra = async (u: UserRecord) => {
+  const saveExtras = async (u: UserRecord) => {
     try {
-      await updateUser(u.id, { extra_permissions: editExtra.trim() });
-      addToast("Extra permissions updated", "success");
+      await updateUser(u.id, {
+        extra_permissions: editExtra.trim(),
+        custom_role_id: editCustomRoleId.trim(),
+      });
+      addToast("User permissions updated", "success");
       setEditingId(null);
       await load();
     } catch {
@@ -134,8 +150,15 @@ export default function Users() {
           }
           className="md:col-span-2 bg-surface-200 border border-primary-700/20 rounded px-3 py-2 text-sm text-white"
         />
+        <div>
+          <p className="text-xs text-slate-500 mb-1">Custom role template</p>
+          <CustomRoleSelect
+            value={form.custom_role_id}
+            onChange={(v) => setForm((f) => ({ ...f, custom_role_id: v }))}
+          />
+        </div>
         <div className="md:col-span-2">
-          <p className="text-xs text-slate-500 mb-1">Extra permissions</p>
+          <p className="text-xs text-slate-500 mb-1">Extra permissions (per-user)</p>
           <ExtraPermissionsPicker
             value={form.extra_permissions}
             onChange={(v) => setForm((f) => ({ ...f, extra_permissions: v }))}
@@ -167,6 +190,12 @@ export default function Users() {
                 <p className="text-xs text-slate-400">{u.email}</p>
                 {editingId === u.id ? (
                   <div className="mt-2 flex flex-wrap gap-2 w-full">
+                    <div className="w-full sm:w-48">
+                      <CustomRoleSelect
+                        value={editCustomRoleId}
+                        onChange={setEditCustomRoleId}
+                      />
+                    </div>
                     <div className="flex-1 min-w-[200px]">
                       <ExtraPermissionsPicker
                         value={editExtra}
@@ -175,7 +204,7 @@ export default function Users() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => void saveExtra(u)}
+                      onClick={() => void saveExtras(u)}
                       className="text-xs text-primary-300 hover:text-primary-200"
                     >
                       Save
@@ -190,6 +219,8 @@ export default function Users() {
                   </div>
                 ) : (
                   <p className="text-xs text-slate-500 mt-1">
+                    Custom role: {roleNameById(u.custom_role_id) ?? "—"}
+                    {" · "}
                     Extras: {u.extra_permissions || "—"}
                   </p>
                 )}
@@ -201,6 +232,7 @@ export default function Users() {
                   onClick={() => {
                     setEditingId(u.id);
                     setEditExtra(u.extra_permissions || "");
+                    setEditCustomRoleId(u.custom_role_id ?? "");
                   }}
                   className="text-slate-400 hover:text-primary-300 p-2"
                 >

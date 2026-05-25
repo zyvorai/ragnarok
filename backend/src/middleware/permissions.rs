@@ -72,6 +72,24 @@ pub fn parse_extra_permissions(raw: &str) -> Vec<String> {
 }
 
 /// Keep only known permission IDs; returns comma-separated storage form.
+/// Merge per-user extras with a custom role permission CSV (deduplicated, sorted).
+pub fn merge_permission_ids(user_extras: &[String], role_permissions_csv: &str) -> Vec<String> {
+    let valid: std::collections::HashSet<&str> =
+        Permission::ALL.iter().map(|p| permission_meta(*p).0).collect();
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for id in user_extras
+        .iter()
+        .chain(parse_extra_permissions(role_permissions_csv).iter())
+    {
+        if valid.contains(id.as_str()) && seen.insert(id.clone()) {
+            out.push(id.clone());
+        }
+    }
+    out.sort();
+    out
+}
+
 pub fn sanitize_extra_permissions_csv(raw: &str) -> String {
     let valid: std::collections::HashSet<&str> =
         Permission::ALL.iter().map(|p| permission_meta(*p).0).collect();
@@ -232,5 +250,12 @@ mod tests {
             sanitize_extra_permissions_csv("vm_delete,not_real,quota_manage"),
             "vm_delete,quota_manage"
         );
+    }
+
+    #[test]
+    fn merge_permission_ids_dedupes() {
+        let user = vec!["vm_delete".to_string()];
+        let merged = merge_permission_ids(&user, "quota_manage,vm_delete");
+        assert_eq!(merged, vec!["quota_manage", "vm_delete"]);
     }
 }

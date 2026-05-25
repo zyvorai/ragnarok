@@ -269,6 +269,26 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             axum::routing::put(routes::users::update_user),
         )
         .route("/users/{id}", delete(routes::users::delete_user))
+        .route(
+            "/rbac/custom-roles",
+            get(routes::custom_roles::list_custom_roles),
+        )
+        .route(
+            "/rbac/custom-roles",
+            post(routes::custom_roles::create_custom_role),
+        )
+        .route(
+            "/rbac/custom-roles/{id}",
+            get(routes::custom_roles::get_custom_role),
+        )
+        .route(
+            "/rbac/custom-roles/{id}",
+            axum::routing::put(routes::custom_roles::update_custom_role),
+        )
+        .route(
+            "/rbac/custom-roles/{id}",
+            delete(routes::custom_roles::delete_custom_role),
+        )
         .route("/quotas", get(routes::quotas::list_quotas))
         .route("/quotas", post(routes::quotas::create_quota))
         .route("/quotas/{id}", delete(routes::quotas::delete_quota))
