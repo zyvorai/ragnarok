@@ -228,10 +228,37 @@ pub async fn auth_config(
     }))
 }
 
+fn permission_ids(role: &str) -> Vec<&'static str> {
+    use crate::middleware::permissions::Permission;
+    permissions_for_role(role)
+        .iter()
+        .map(|p| match p {
+            Permission::VmRead => "vm_read",
+            Permission::VmWrite => "vm_write",
+            Permission::VmDelete => "vm_delete",
+            Permission::VmMigrate => "vm_migrate",
+            Permission::StorageWrite => "storage_write",
+            Permission::NetworkWrite => "network_write",
+            Permission::GitopsRead => "gitops_read",
+            Permission::GitopsWrite => "gitops_write",
+            Permission::GitopsReconcile => "gitops_reconcile",
+            Permission::BackupRead => "backup_read",
+            Permission::BackupWrite => "backup_write",
+            Permission::ClusterManage => "cluster_manage",
+            Permission::UserManage => "user_manage",
+            Permission::QuotaManage => "quota_manage",
+            Permission::SettingsAdmin => "settings_admin",
+            Permission::PluginManage => "plugin_manage",
+            Permission::AiRun => "ai_run",
+            Permission::AuditRead => "audit_read",
+        })
+        .collect()
+}
+
 /// Return fine-grained permissions for the authenticated user's role.
 pub async fn my_permissions(Extension(claims): Extension<Claims>) -> Json<Value> {
     Json(json!({
         "role": claims.role,
-        "permissions": permissions_for_role(&claims.role),
+        "permissions": permission_ids(&claims.role),
     }))
 }

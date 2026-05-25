@@ -84,6 +84,26 @@ async function handleApiV1(route: Route): Promise<void> {
     return json(route, []);
   }
 
+  if (url.includes("/rbac/matrix")) {
+    const perms = [
+      "vm_read",
+      "vm_write",
+      "vm_delete",
+      "cluster_manage",
+      "user_manage",
+    ];
+    return json(route, {
+      roles: ["admin", "developer", "viewer"],
+      matrix: perms.map((permission) => ({
+        permission,
+        description: `${permission} (mock)`,
+        admin: true,
+        developer: permission !== "vm_delete" && permission !== "user_manage",
+        viewer: permission === "vm_read",
+      })),
+    });
+  }
+
   if (url.includes("/auth/permissions")) {
     return json(route, []);
   }

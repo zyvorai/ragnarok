@@ -19,7 +19,8 @@
     "gitops": "GitOps",
     "activity": "Activity",
     "settings": "Settings",
-    "users": "Users"
+    "users": "Users",
+    "roles": "Roles"
   },
   "settings": {
     "preferences": "Preferences",

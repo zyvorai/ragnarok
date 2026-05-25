@@ -29,6 +29,7 @@ pub mod network_observability;
 pub mod notifications;
 pub mod plugins;
 pub mod quotas;
+pub mod rbac;
 pub mod settings;
 pub mod ssh_keys;
 pub mod storage;

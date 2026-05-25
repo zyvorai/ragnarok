@@ -11,9 +11,11 @@ import (
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	networkingv1 "k8s.io/api/networking/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/kubernetes"
@@ -109,7 +111,16 @@ func reconcileOne(ctx context.Context, dyn dynamic.Interface, kube kubernetes.In
 			existing.Spec.Template.Spec.Containers[0].Image = image
 			_, err = kube.AppsV1().Deployments(ns).Update(ctx, existing, metav1.UpdateOptions{})
 		}
-		return err
+		if err != nil {
+			return err
+		}
+		if err := ensureService(ctx, kube, ns, name, deployName); err != nil {
+			return err
+		}
+		if err := ensureIngress(ctx, kube, inst, ns, name, deployName); err != nil {
+			return err
+		}
+		return updateStatus(ctx, dyn, inst, "Ready")
 	}
 	if !apierrors.IsNotFound(err) {
 		return err
@@ -156,7 +167,98 @@ func reconcileOne(ctx context.Context, dyn dynamic.Interface, kube kubernetes.In
 		return err
 	}
 
+	if err := ensureService(ctx, kube, ns, name, deployName); err != nil {
+		return err
+	}
+	if err := ensureIngress(ctx, kube, inst, ns, name, deployName); err != nil {
+		return err
+	}
+
 	return updateStatus(ctx, dyn, inst, "Ready")
+}
+
+func ensureService(ctx context.Context, kube kubernetes.Interface, ns, instance, deployName string) error {
+	svcName := deployName + "-api"
+	existing, err := kube.CoreV1().Services(ns).Get(ctx, svcName, metav1.GetOptions{})
+	port := corev1.ServicePort{Port: 5010, TargetPort: intstrFromInt(5010), Name: "http"}
+	if err == nil {
+		existing.Spec.Ports = []corev1.ServicePort{port}
+		_, err = kube.CoreV1().Services(ns).Update(ctx, existing, metav1.UpdateOptions{})
+		return err
+	}
+	if !apierrors.IsNotFound(err) {
+		return err
+	}
+	svc := &corev1.Service{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      svcName,
+			Namespace: ns,
+			Labels: map[string]string{
+				"app":                  "ragnarok",
+				"ragnarok.io/instance": instance,
+			},
+		},
+		Spec: corev1.ServiceSpec{
+			Selector: map[string]string{"app": "ragnarok", "ragnarok.io/instance": instance},
+			Ports:    []corev1.ServicePort{port},
+			Type:     corev1.ServiceTypeClusterIP,
+		},
+	}
+	_, err = kube.CoreV1().Services(ns).Create(ctx, svc, metav1.CreateOptions{})
+	return err
+}
+
+func intstrFromInt(p int) intstr.IntOrString {
+	return intstr.IntOrString{Type: intstr.Int, IntVal: int32(p)}
+}
+
+func ensureIngress(ctx context.Context, kube kubernetes.Interface, inst *unstructured.Unstructured, ns, instance, deployName string) error {
+	host, _, _ := unstructured.NestedString(inst.Object, "spec", "ingressHost")
+	if host == "" {
+		return nil
+	}
+	ingName := deployName + "-ingress"
+	pathType := networkingv1.PathTypePrefix
+	ing := &networkingv1.Ingress{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      ingName,
+			Namespace: ns,
+			Labels: map[string]string{
+				"app":                  "ragnarok",
+				"ragnarok.io/instance": instance,
+			},
+		},
+		Spec: networkingv1.IngressSpec{
+			Rules: []networkingv1.IngressRule{{
+				Host: host,
+				IngressRuleValue: networkingv1.IngressRuleValue{
+					HTTP: &networkingv1.HTTPIngressRuleValue{
+						Paths: []networkingv1.HTTPIngressPath{{
+							Path:     "/",
+							PathType: &pathType,
+							Backend: networkingv1.IngressBackend{
+								Service: &networkingv1.IngressServiceBackend{
+									Name: deployName + "-api",
+									Port: networkingv1.ServiceBackendPort{Number: 5010},
+								},
+							},
+						}},
+					},
+				},
+			}},
+		},
+	}
+	existing, err := kube.NetworkingV1().Ingresses(ns).Get(ctx, ingName, metav1.GetOptions{})
+	if err == nil {
+		existing.Spec = ing.Spec
+		_, err = kube.NetworkingV1().Ingresses(ns).Update(ctx, existing, metav1.UpdateOptions{})
+		return err
+	}
+	if !apierrors.IsNotFound(err) {
+		return err
+	}
+	_, err = kube.NetworkingV1().Ingresses(ns).Create(ctx, ing, metav1.CreateOptions{})
+	return err
 }
 
 func updateStatus(ctx context.Context, dyn dynamic.Interface, inst *unstructured.Unstructured, phase string) error {

@@ -24,6 +24,7 @@ const ActivityTimeline = lazy(() => import("./pages/ActivityTimeline"));
 const APIPlayground = lazy(() => import("./pages/APIPlayground"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Users = lazy(() => import("./pages/Users"));
+const Roles = lazy(() => import("./pages/Roles"));
 const Ipam = lazy(() => import("./pages/Ipam"));
 const DisasterRecovery = lazy(() => import("./pages/DisasterRecovery"));
 const NetworkPolicies = lazy(() => import("./pages/NetworkPolicies"));
@@ -202,6 +203,14 @@ function App() {
           element={
             <Suspense fallback={<PageLoader />}>
               <Users />
+            </Suspense>
+          }
+        />
+        <Route
+          path="roles"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <Roles />
             </Suspense>
           }
         />

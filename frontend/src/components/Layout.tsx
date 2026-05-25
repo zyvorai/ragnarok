@@ -32,6 +32,7 @@ import CommandPalette from "@/components/CommandPalette";
 import { ZyvorFooter } from "@/components/ZyvorBrand";
 import { performLogout } from "@/auth/session";
 import { useAuthStore } from "@/stores/auth";
+import { isAdminRole } from "@/utils/roles";
 import { useClusterStore } from "@/stores/cluster";
 import { getClusters, getMyPermissions } from "@/services/api";
 import type { ClusterInfo } from "@/types";
@@ -84,6 +85,7 @@ const navGroups = [
       { name: "API Playground", href: "/api-playground", icon: Shield },
       { name: "Settings", href: "/settings", icon: SettingsIcon, i18nKey: "nav.settings" },
       { name: "Users", href: "/users", icon: User, i18nKey: "nav.users" },
+      { name: "Roles", href: "/roles", icon: Shield, i18nKey: "nav.roles" },
     ],
   },
 ] as const;
@@ -187,7 +189,11 @@ export default function Layout() {
                 {/* Dropdown Menu */}
                 {openDropdown === group.label && (
                   <div className="absolute top-full left-0 mt-1 bg-surface-100 border border-primary-700/30 rounded-xl shadow-2xl p-2 min-w-[200px] z-50">
-                    {group.items.map((item) => {
+                    {group.items
+                      .filter(
+                        (item) => item.href !== "/roles" || isAdminRole(user?.role),
+                      )
+                      .map((item) => {
                       const Icon = item.icon;
                       return (
                         <Link
@@ -291,7 +297,11 @@ export default function Layout() {
                   {group.label}
                 </h3>
                 <div className="space-y-1">
-                  {group.items.map((item) => {
+                  {group.items
+                    .filter(
+                      (item) => item.href !== "/roles" || isAdminRole(user?.role),
+                    )
+                    .map((item) => {
                     const Icon = item.icon;
                     return (
                       <Link

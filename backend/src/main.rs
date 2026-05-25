@@ -545,6 +545,7 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             get(routes::observability::observability_overview),
         )
         .route("/auth/permissions", get(routes::auth::my_permissions))
+        .route("/rbac/matrix", get(routes::rbac::permission_matrix))
         .nest("/ai", ai_read_routes);
 
     // Wrap mutation routes with audit logging

@@ -34,6 +34,8 @@
 #                                 Must be set on the machine running this script (exported env), not only on the SSH host.
 #   APPLY_KUBEVIRT_EXTRAS=false — skip k8s/extras/* (allow-all NP + optional Cilium CNP for ragnarok-vms). Default: apply.
 #   RAGNAROK_SKIP_CILIUM_EGRESS_BOOTSTRAP=1 — skip k8s/base/bootstrap/cilium-ragnarok-egress.yaml (Cilium API egress)
+#   USE_GHCR_IMAGES=1 — skip compile/image build; pull ghcr.io/ssahani/ragnarok-{backend,frontend}:${GHCR_TAG:-0.2.0}
+#   GHCR_TAG, GHCR_REGISTRY — image tag/registry when USE_GHCR_IMAGES=1 (see docs/PRODUCTION_GHCR_POSTGRES.md)
 # ============================================================================
 
 set -euo pipefail
@@ -304,9 +306,16 @@ if $FAST && ! $QUICK && ! $BUILD_ONLY; then
     end_phase
 fi
 
+USE_GHCR=false
+[ "${USE_GHCR_IMAGES:-}" = "1" ] && USE_GHCR=true
+GHCR_TAG="${GHCR_TAG:-0.2.0}"
+GHCR_REGISTRY="${GHCR_REGISTRY:-ghcr.io/ssahani}"
+
 # ── [3/7] Compile + frontend ──
 if $QUICK; then
     log_step "⏭️  [3/7] Skipping compile and npm build (--quick)"
+elif $USE_GHCR; then
+    log_step "⏭️  [3/7] Skipping compile (USE_GHCR_IMAGES=1 → ${GHCR_REGISTRY}/ragnarok-*:${GHCR_TAG})"
 else
     start_phase "🦀 [3/7] Building backend + frontend"
     stream_remote "cargo" "
@@ -339,6 +348,8 @@ fi
 # ── [4/7] Container images + import ──
 if $QUICK; then
     log_step "⏭️  [4/7] Skipping image build/import (--quick)"
+elif $USE_GHCR; then
+    log_step "⏭️  [4/7] Skipping local image build (USE_GHCR_IMAGES=1; cluster must pull from registry)"
 else
     start_phase "🐳 [4/7] Building images and importing into ${K8S_RUNTIME}"
     _ssh "
@@ -493,6 +504,13 @@ _ssh "
     kubectl apply -f k8s/base/frontend-service.yaml
     if [ -f k8s/base/ingress.yaml ]; then
       kubectl apply -f k8s/base/ingress.yaml 2>/dev/null || echo '  [k8s] Ingress apply skipped (edit host/TLS in k8s/base/ingress.yaml)'
+    fi
+    if [ \"${USE_GHCR_IMAGES:-}\" = \"1\" ]; then
+      GHCR_TAG='${GHCR_TAG}'
+      GHCR_REGISTRY='${GHCR_REGISTRY}'
+      kubectl set image deployment/ragnarok-backend backend=\${GHCR_REGISTRY}/ragnarok-backend:\${GHCR_TAG} -n ragnarok
+      kubectl set image deployment/ragnarok-frontend frontend=\${GHCR_REGISTRY}/ragnarok-frontend:\${GHCR_TAG} -n ragnarok
+      echo \"[k8s] Images set to \${GHCR_REGISTRY}/ragnarok-*:\${GHCR_TAG}\"
     fi
     kubectl rollout restart deploy/ragnarok-backend deploy/ragnarok-frontend -n ragnarok 2>/dev/null || true
     echo \"Admin password: \$ADMIN_PASS\"

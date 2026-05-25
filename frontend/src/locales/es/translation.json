@@ -19,7 +19,8 @@
     "netpol": "Políticas de red",
     "activity": "Actividad",
     "settings": "Ajustes",
-    "users": "Usuarios"
+    "users": "Usuarios",
+    "roles": "Roles"
   },
   "settings": {
     "preferences": "Preferencias",

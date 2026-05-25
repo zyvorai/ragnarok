@@ -100,6 +100,9 @@ kubectl apply -f k8s/base/ingress.yaml
 ./scripts/deploy-remote.sh 212.8.252.194 sus
 # UI http://212.8.252.194:30061  API http://212.8.252.194:30062  login admin / Admin@321
 
+# Fast redeploy from GHCR (no remote compile): see docs/PRODUCTION_GHCR_POSTGRES.md
+USE_GHCR_IMAGES=1 GHCR_TAG=0.2.0 ./scripts/deploy-remote.sh 212.8.252.194 sus
+
 # VMRogue-style quick: skip compile + image build/import; re-apply manifests + rollout
 ./scripts/deploy-remote.sh <host> <user> --quick
 

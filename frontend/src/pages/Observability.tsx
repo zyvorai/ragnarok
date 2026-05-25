@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Radar, Network, Activity } from "lucide-react";
 import {
+  getAuthConfig,
   getObservabilityOverview,
   getNetworkObservabilityAggregates,
 } from "@/services/api";
+import GrafanaPanel from "@/components/GrafanaPanel";
 import type {
   NetworkObservabilityAggregates,
   ObservabilityOverview,
@@ -16,6 +18,7 @@ export default function Observability() {
   const [error, setError] = useState<string | null>(null);
   const [overview, setOverview] = useState<ObservabilityOverview | null>(null);
   const [net, setNet] = useState<NetworkObservabilityAggregates | null>(null);
+  const [grafanaUrl, setGrafanaUrl] = useState<string | null>(null);
   const [nsFilter, setNsFilter] = useState("");
 
   const load = async () => {
@@ -40,6 +43,12 @@ export default function Observability() {
   useEffect(() => {
     void load();
   }, [nsFilter]);
+
+  useEffect(() => {
+    getAuthConfig()
+      .then((c) => setGrafanaUrl(c.grafana_url))
+      .catch(() => setGrafanaUrl(null));
+  }, []);
 
   if (loading && !overview) {
     return <LoadingSpinner message="Loading observability…" />;
@@ -67,6 +76,15 @@ export default function Observability() {
       </div>
 
       {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
+
+      {grafanaUrl ? (
+        <GrafanaPanel url={grafanaUrl} title="Grafana dashboards" />
+      ) : (
+        <p className="text-xs text-slate-500 rounded-lg border border-primary-700/20 bg-surface-100/50 p-4">
+          Set <code className="text-primary-300">RAGNAROK_GRAFANA_URL</code> on the API server to embed Grafana
+          here. Prometheus queries below still work without Grafana.
+        </p>
+      )}
 
       {overview && (
         <section className="grid md:grid-cols-2 gap-4">

@@ -27,7 +27,13 @@ kubectl apply -f operator/config/controller-deployment.yaml
 
 Build image locally or set `RAGNAROK_IMAGE` for the backend container tag.
 
+## Reconciled resources (v0.4+)
+
+- `Deployment` `ragnarok-<instance>` from `spec.image`
+- `Service` `ragnarok-<instance>-api` (ClusterIP :5010)
+- `Ingress` when `spec.ingressHost` is set (routes `/` to the Service)
+
 ## Roadmap
 
-- Ingress + Secret reconciliation from CR spec
+- Secret reconciliation from `spec.databaseUrl`
 - Leader election and status conditions

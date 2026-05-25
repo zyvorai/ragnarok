@@ -1,0 +1,67 @@
+import { useEffect, useState } from "react";
+import { Shield } from "lucide-react";
+import { getPermissionMatrix, type PermissionMatrixRow } from "@/services/api";
+import { useAuthStore } from "@/stores/auth";
+import { isAdminRole } from "@/utils/roles";
+import LoadingSpinner from "@/components/ui/LoadingSpinner";
+
+export default function Roles() {
+  const role = useAuthStore((s) => s.user?.role);
+  const [rows, setRows] = useState<PermissionMatrixRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    getPermissionMatrix()
+      .then((m) => setRows(m.matrix))
+      .catch(() => setRows([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (!isAdminRole(role)) {
+    return <div className="p-8 text-slate-400">Admin access required to view the permission matrix.</div>;
+  }
+
+  if (loading) {
+    return <LoadingSpinner message="Loading permission matrix…" />;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-white flex items-center gap-3">
+          <Shield className="h-6 w-6 text-primary-400" />
+          Roles &amp; permissions
+        </h2>
+        <p className="text-sm text-slate-400 mt-1">
+          Built-in role matrix. Assign users a role on the Users page; grants come from{" "}
+          <code className="text-primary-300">GET /api/v1/auth/permissions</code>.
+        </p>
+      </div>
+
+      <div className="overflow-x-auto rounded-lg border border-primary-700/20">
+        <table className="min-w-full text-sm text-left">
+          <thead className="bg-surface-200 text-slate-400 uppercase text-xs">
+            <tr>
+              <th className="px-4 py-3">Permission</th>
+              <th className="px-4 py-3">Description</th>
+              <th className="px-4 py-3 text-center">Admin</th>
+              <th className="px-4 py-3 text-center">Developer</th>
+              <th className="px-4 py-3 text-center">Viewer</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-primary-700/10">
+            {rows.map((row) => (
+              <tr key={row.permission} className="bg-surface-100 hover:bg-surface-150">
+                <td className="px-4 py-2 font-mono text-primary-200">{row.permission}</td>
+                <td className="px-4 py-2 text-slate-300">{row.description}</td>
+                <td className="px-4 py-2 text-center">{row.admin ? "✓" : "—"}</td>
+                <td className="px-4 py-2 text-center">{row.developer ? "✓" : "—"}</td>
+                <td className="px-4 py-2 text-center">{row.viewer ? "✓" : "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

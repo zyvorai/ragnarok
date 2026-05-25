@@ -489,6 +489,28 @@ export const getMyPermissions = async (): Promise<{
   permissions: string[];
 }> => {
   const response = await api.get("/auth/permissions");
+  const data = response.data;
+  return {
+    role: data.role,
+    permissions: (data.permissions ?? []).map((p: unknown) =>
+      typeof p === "string" ? p : String(p),
+    ),
+  };
+};
+
+export type PermissionMatrixRow = {
+  permission: string;
+  description: string;
+  admin: boolean;
+  developer: boolean;
+  viewer: boolean;
+};
+
+export const getPermissionMatrix = async (): Promise<{
+  roles: string[];
+  matrix: PermissionMatrixRow[];
+}> => {
+  const response = await api.get("/rbac/matrix");
   return response.data;
 };
 
