@@ -118,6 +118,14 @@ export async function installReadyDegraded(page: Page): Promise<void> {
   await page.route("**/ready**", (route) => json(route, { status: "degraded" }));
 }
 
+/** Register after installAuthApiMocks — delays /ready (login shows checking state). */
+export async function installDelayedReady(page: Page, delayMs = 700): Promise<void> {
+  await page.route("**/ready**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    return json(route, { status: "ready" });
+  });
+}
+
 /** Register after installAuthApiMocks — enables SSO button on login. */
 export async function installOidcEnabledMocks(page: Page): Promise<void> {
   await page.route("**/api/v1/auth/config**", (route) =>

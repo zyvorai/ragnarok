@@ -65,7 +65,9 @@ export default function Login() {
   } = useLoginForm(t, navigate, location, addToast);
 
   const backendOffline = backendStatus === "offline";
-  const submitDisabled = !formValid || backendOffline;
+  const backendChecking = backendStatus === "checking";
+  const backendBlocksSignIn = backendOffline || backendChecking;
+  const submitDisabled = !formValid || backendBlocksSignIn;
 
   useEffect(() => {
     if (!loginError) return;
@@ -95,7 +97,7 @@ export default function Login() {
         id="login-form"
         onSubmit={handleSubmit}
         autoComplete="on"
-        aria-busy={loading}
+        aria-busy={loading || backendChecking || undefined}
         aria-disabled={backendOffline || undefined}
         aria-describedby={loginError ? formErrorId : undefined}
       >
@@ -206,7 +208,14 @@ export default function Login() {
             <LoginDivider label={t("common.or")} />
             <a
               href={oidcAuthorizeUrl}
-              className="login-btn-secondary w-full mt-4 block text-center"
+              aria-disabled={backendBlocksSignIn || undefined}
+              tabIndex={backendBlocksSignIn ? -1 : undefined}
+              className={`login-btn-secondary w-full mt-4 block text-center${
+                backendBlocksSignIn ? " opacity-50 pointer-events-none cursor-not-allowed" : ""
+              }`}
+              onClick={(e) => {
+                if (backendBlocksSignIn) e.preventDefault();
+              }}
             >
               {t("auth.loginWithSSO")}
             </a>
