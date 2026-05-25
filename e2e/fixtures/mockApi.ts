@@ -129,6 +129,17 @@ export async function installOidcEnabledMocks(page: Page): Promise<void> {
   );
 }
 
+/** Register after installAuthApiMocks — auth config request fails. */
+export async function installAuthConfigFailure(page: Page): Promise<void> {
+  await page.route("**/api/v1/auth/config**", (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "config unavailable" }),
+    }),
+  );
+}
+
 /** Register after installAuthApiMocks — shows LDAP hint on login. */
 export async function installLdapEnabledMocks(page: Page): Promise<void> {
   await page.route("**/api/v1/auth/config**", (route) =>

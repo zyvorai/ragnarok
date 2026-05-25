@@ -9,6 +9,7 @@ const mockPerformLogin = vi.fn();
 const mockLogout = vi.fn();
 const mockAddToast = vi.fn();
 let broadcastHandler: ((msg: AuthBroadcastMessage) => void) | null = null;
+let isAuthenticated = false;
 
 vi.mock("react-router-dom", async (importOriginal) => {
   const mod = await importOriginal<typeof import("react-router-dom")>();
@@ -40,7 +41,9 @@ vi.mock("@/auth/session", () => ({
 vi.mock("@/stores/auth", () => ({
   useAuthStore: {
     getState: () => ({
-      isAuthenticated: false,
+      get isAuthenticated() {
+        return isAuthenticated;
+      },
       logout: mockLogout,
     }),
   },
@@ -58,6 +61,7 @@ function SyncHost() {
 
 describe("useAuthSessionSync", () => {
   beforeEach(() => {
+    isAuthenticated = false;
     mockNavigate.mockReset();
     mockPerformLogin.mockReset();
     mockLogout.mockReset();
@@ -111,5 +115,38 @@ describe("useAuthSessionSync", () => {
     );
     expect(mockAddToast).toHaveBeenCalledWith("login.signedInOtherTab", "success");
     expect(mockNavigate).toHaveBeenCalledWith("/", { replace: true });
+  });
+
+  it("does not navigate on logout when already on an auth route", () => {
+    render(
+      <MemoryRouter>
+        <SyncHost />
+      </MemoryRouter>,
+    );
+
+    broadcastHandler?.({ type: "logout" });
+    expect(mockLogout).toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it("ignores login broadcast when already authenticated", () => {
+    isAuthenticated = true;
+
+    render(
+      <MemoryRouter>
+        <SyncHost />
+      </MemoryRouter>,
+    );
+
+    broadcastHandler?.({
+      type: "login",
+      token: "tok",
+      refreshToken: "ref",
+      user: { id: "1", username: "admin", email: "a@b.c", role: "admin" },
+    });
+
+    expect(mockPerformLogin).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(mockAddToast).not.toHaveBeenCalled();
   });
 });

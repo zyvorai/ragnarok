@@ -69,8 +69,12 @@ Playwright specs in `/e2e/tests/` run against `npm run preview` (see root `Makef
 | `login-session-expired-i18n.spec.ts` | Spanish session-expired login banner |
 | `login-reachability-retry.spec.ts` | Tab-focus retry after API offline |
 | `login-reachability-degraded.spec.ts` | Degraded API status and hint |
+| `login-reachability-degraded-retry.spec.ts` | Tab-focus retry after degraded |
+| `login-auth-config-error.spec.ts` | Auth config error + retry recovery |
 
-API stubs live in `e2e/fixtures/mockApi.ts` (`installAuthApiMocks`, `seedAuthenticatedSession`, `installReadyOffline`, `installReadyOnline`, `installReadyDegraded`).
+API stubs live in `e2e/fixtures/mockApi.ts` (`installAuthApiMocks`, `seedAuthenticatedSession`, `installReadyOffline`, `installReadyOnline`, `installReadyDegraded`, `installAuthConfigFailure`).
+
+`useAuthSessionSync` is covered in `frontend/src/hooks/useAuthSessionSync.test.tsx`.
 
 `useSessionExpiryWarning` is covered in `frontend/src/hooks/useSessionExpiryWarning.test.ts`.
 
