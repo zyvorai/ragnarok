@@ -1,6 +1,10 @@
+import { safeRedirectPath } from "./safeRedirectPath";
+
 /** Map app paths to human-readable labels for login banners. */
 export function friendlyPathFrom(raw: string, t: (key: string) => string): string {
-  const pathname = raw.split("?")[0]?.split("#")[0] ?? raw;
+  const safe = safeRedirectPath(raw, "");
+  if (!safe) return "";
+  const pathname = safe.split("?")[0]?.split("#")[0] ?? safe;
   const map: Record<string, string> = {
     "/": t("nav.dashboard"),
     "/vms": t("nav.vms"),

@@ -64,6 +64,9 @@ export default function Login() {
     setPassword,
   } = useLoginForm(t, navigate, location, addToast);
 
+  const backendOffline = backendStatus === "offline";
+  const submitDisabled = !formValid || backendOffline;
+
   useEffect(() => {
     if (!loginError) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -93,6 +96,7 @@ export default function Login() {
         onSubmit={handleSubmit}
         autoComplete="on"
         aria-busy={loading}
+        aria-disabled={backendOffline || undefined}
         aria-describedby={loginError ? formErrorId : undefined}
       >
         <LoginSessionBanner />
@@ -135,6 +139,7 @@ export default function Login() {
               autoComplete="username"
               autoFocus
               required
+              disabled={backendOffline}
               aria-invalid={loginError ? true : undefined}
             />
           </LoginField>
@@ -151,6 +156,7 @@ export default function Login() {
               placeholder={t("auth.passwordPlaceholder")}
               autoComplete="current-password"
               required
+              disabled={backendOffline}
               aria-invalid={loginError ? true : undefined}
             />
             <button
@@ -181,7 +187,7 @@ export default function Login() {
         />
         <p className="text-[10px] text-slate-600 -mt-2 leading-relaxed">{t("auth.rememberHint")}</p>
 
-        <LoginSubmit loading={loading} disabled={!formValid}>
+        <LoginSubmit loading={loading} disabled={submitDisabled}>
           {loading ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin relative z-10" />

@@ -16,4 +16,10 @@ describe("friendlyPathFrom", () => {
   it("returns pathname for unknown routes", () => {
     expect(friendlyPathFrom("/custom/page", t)).toBe("/custom/page");
   });
+
+  it("rejects open-redirect paths", () => {
+    expect(friendlyPathFrom("//evil.com", t)).toBe("");
+    expect(friendlyPathFrom("https://evil.com", t)).toBe("");
+    expect(friendlyPathFrom("/login", t)).toBe("");
+  });
 });

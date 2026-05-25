@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AlertCircle, Info, LogOut, X } from "lucide-react";
 import { friendlyPathFrom } from "@/auth/friendlyPath";
+import { safeRedirectPath } from "@/auth/safeRedirectPath";
 
 export type LoginBannerReason = "session_expired" | "signed_out" | "auth_required";
 
@@ -66,7 +67,8 @@ export function LoginSessionBanner() {
           : state?.reason === "auth_required" || state?.from
             ? "auth_required"
             : null;
-    return { reason: resolvedReason, from: state?.from };
+    const from = state?.from ? safeRedirectPath(state.from, "") : "";
+    return { reason: resolvedReason, from: from || undefined };
   }, [location.state, searchParams, sessionExpiredLatched]);
 
   useEffect(() => {

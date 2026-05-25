@@ -54,6 +54,15 @@ describe("LoginSessionBanner", () => {
     expect(screen.getByText(/sign in to access/i)).toBeInTheDocument();
   });
 
+  it("shows generic auth required when from is an unsafe redirect", () => {
+    renderBanner({
+      pathname: "/login",
+      state: { reason: "auth_required", from: "//evil.com" },
+    });
+    expect(screen.getByText(/sign in to access/i)).toBeInTheDocument();
+    expect(screen.queryByText(/evil/i)).not.toBeInTheDocument();
+  });
+
   it("dismisses the banner", () => {
     renderBanner({ pathname: "/login", state: { reason: "signed_out" } });
     fireEvent.click(screen.getByRole("button", { name: /dismiss/i }));
