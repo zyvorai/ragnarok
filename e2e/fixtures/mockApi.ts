@@ -113,6 +113,11 @@ export async function installReadyOnline(page: Page): Promise<void> {
   await page.route("**/ready**", (route) => json(route, { status: "ready" }));
 }
 
+/** Register after installAuthApiMocks — /ready returns degraded. */
+export async function installReadyDegraded(page: Page): Promise<void> {
+  await page.route("**/ready**", (route) => json(route, { status: "degraded" }));
+}
+
 /** Register after installAuthApiMocks — enables SSO button on login. */
 export async function installOidcEnabledMocks(page: Page): Promise<void> {
   await page.route("**/api/v1/auth/config**", (route) =>

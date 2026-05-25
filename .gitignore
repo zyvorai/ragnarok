@@ -12,6 +12,7 @@ frontend/dist/
 frontend/.vite/
 e2e/node_modules/
 e2e/test-results/
+test-results/
 
 # Environment files
 .env

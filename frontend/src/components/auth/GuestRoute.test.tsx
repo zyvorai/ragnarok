@@ -16,8 +16,10 @@ vi.mock("@/stores/toast", () => ({
     selector({ addToast: mockAddToast }),
 }));
 
+const mockUseAuthHydrated = vi.fn(() => true);
+
 vi.mock("@/hooks/useAuthHydrated", () => ({
-  useAuthHydrated: () => true,
+  useAuthHydrated: () => mockUseAuthHydrated(),
 }));
 
 vi.mock("@/components/auth/AuthRouteFallback", () => ({
@@ -28,6 +30,31 @@ describe("GuestRoute", () => {
   beforeEach(() => {
     mockUseAuthStore.mockReset();
     mockAddToast.mockReset();
+    mockUseAuthHydrated.mockReturnValue(true);
+  });
+
+  it("shows loading fallback while auth is hydrating", () => {
+    mockUseAuthHydrated.mockReturnValue(false);
+    mockUseAuthStore.mockImplementation((selector) =>
+      selector({ isAuthenticated: false }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <Routes>
+          <Route
+            path="/login"
+            element={
+              <GuestRoute>
+                <div>Sign-in form</div>
+              </GuestRoute>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(/loading auth/i)).toBeInTheDocument();
   });
 
   it("renders children when not authenticated", () => {
