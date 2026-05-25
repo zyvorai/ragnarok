@@ -71,6 +71,10 @@ Playwright specs in `/e2e/tests/` run against `npm run preview` (see root `Makef
 | `login-reachability-degraded.spec.ts` | Degraded API status and hint |
 | `login-reachability-degraded-retry.spec.ts` | Tab-focus retry after degraded |
 | `login-auth-config-error.spec.ts` | Auth config error + retry recovery |
+| `login-auth-config-i18n.spec.ts` | Spanish auth config error |
+| `login-auth-config-focus-retry.spec.ts` | Tab-focus retry after config error |
+
+`LoginAuthMethods` is covered in `frontend/src/components/auth/LoginAuthMethods.test.tsx`.
 
 API stubs live in `e2e/fixtures/mockApi.ts` (`installAuthApiMocks`, `seedAuthenticatedSession`, `installReadyOffline`, `installReadyOnline`, `installReadyDegraded`, `installAuthConfigFailure`).
 
