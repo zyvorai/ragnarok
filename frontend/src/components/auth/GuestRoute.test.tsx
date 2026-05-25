@@ -104,4 +104,31 @@ describe("GuestRoute", () => {
     expect(screen.getByText("Dashboard home")).toBeInTheDocument();
     expect(mockAddToast).toHaveBeenCalled();
   });
+
+  it("redirects to a preserved destination when from state is set", () => {
+    mockUseAuthStore.mockImplementation((selector) =>
+      selector({ isAuthenticated: true }),
+    );
+
+    render(
+      <MemoryRouter
+        initialEntries={[{ pathname: "/login", state: { from: "/vms" } }]}
+      >
+        <Routes>
+          <Route
+            path="/login"
+            element={
+              <GuestRoute>
+                <div>Sign-in form</div>
+              </GuestRoute>
+            }
+          />
+          <Route path="/vms" element={<div>VM list</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("VM list")).toBeInTheDocument();
+    expect(screen.queryByText("Sign-in form")).not.toBeInTheDocument();
+  });
 });

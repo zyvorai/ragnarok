@@ -75,8 +75,12 @@ Playwright specs in `/e2e/tests/` run against `npm run preview` (see root `Makef
 | `login-auth-config-focus-retry.spec.ts` | Tab-focus retry after config error |
 | `login-auth-methods-loading.spec.ts` | Auth methods loading → OIDC |
 | `login-build-info.spec.ts` | Version label on login |
+| `login-caps-lock.spec.ts` | Caps Lock warning on password field |
+| `login-authenticated-guest.spec.ts` | Authenticated user redirected off `/login` |
 
 `LoginAuthMethods` is covered in `frontend/src/components/auth/LoginAuthMethods.test.tsx`.
+`LoginRateLimitNotice` is covered in `frontend/src/components/auth/LoginRateLimitNotice.test.tsx`.
+`useCapsLockWarning` is covered in `frontend/src/hooks/useCapsLockWarning.test.ts`.
 `LoginBackendStatus` is covered in `frontend/src/components/auth/LoginBackendStatus.test.tsx`.
 
 Post-login redirects use `safeRedirectPath` (blocks open redirects and auth routes).
