@@ -138,13 +138,25 @@ pub async fn login(
         } else {
             state
                 .auth_service
-                .authenticate(&payload.username, &payload.password)
+                .authenticate(
+                    &payload.username,
+                    &payload.password,
+                    payload.mfa_code.as_deref(),
+                    &client_ip,
+                    "",
+                )
                 .await?
         }
     } else {
         state
             .auth_service
-            .authenticate(&payload.username, &payload.password)
+            .authenticate(
+                &payload.username,
+                &payload.password,
+                payload.mfa_code.as_deref(),
+                &client_ip,
+                "",
+            )
             .await?
     };
 

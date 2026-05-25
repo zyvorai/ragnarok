@@ -13,6 +13,7 @@ pub mod notification_service;
 pub mod notification_worker;
 pub mod settings_service;
 pub mod ldap_auth;
+pub mod mfa_service;
 pub mod auth_service;
 pub mod change_tracker;
 pub mod console_service;

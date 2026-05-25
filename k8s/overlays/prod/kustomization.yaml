@@ -13,6 +13,8 @@ resources:
   - ../../base/ingress.yaml
   - ../../base/network-policies.yaml
   - postgresql.yaml
+  - postgresql-pdb.yaml
+  - externalsecret-ragnarok.yaml
   - ha-patches.yaml
 
 images:
@@ -26,3 +28,4 @@ images:
 patches:
   - path: replicas-patch.yaml
   - path: database-env-patch.yaml
+  - path: postgresql-ha-patch.yaml

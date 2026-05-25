@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ragnarok-postgresql
+  namespace: ragnarok
+spec:
+  replicas: 3
+  podManagementPolicy: Parallel
+  template:
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: ragnarok-postgresql
+                topologyKey: kubernetes.io/hostname

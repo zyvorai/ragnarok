@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
-import { createVm, getNetworks, getTemplates } from "@/services/api";
+import { createVm, getNetworks, getTemplates, listNamespaces } from "@/services/api";
 import { useAuthStore } from "@/stores/auth";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { Server, Settings, Network, HardDrive, Check, KeyRound } from "lucide-react";
@@ -77,10 +77,14 @@ export default function VmCreateWizard() {
   const [addSshKeysOption, setAddSshKeysOption] = useState(false);
   const allowedNamespaces = useAuthStore((s) => s.allowedNamespaces);
   const scopedNamespaces = allowedNamespaces.filter(Boolean);
+  const [clusterNamespaces, setClusterNamespaces] = useState<string[]>([]);
 
   useEffect(() => {
     getNetworks({ per_page: 200 }).then((r) => setAvailableNetworks(r.items)).catch(() => {});
     getTemplates().then(setTemplates).catch(() => {});
+    listNamespaces()
+      .then((r) => setClusterNamespaces(r.items.map((i) => i.name)))
+      .catch(() => setClusterNamespaces([]));
   }, []);
 
   useEffect(() => {
@@ -297,7 +301,20 @@ export default function VmCreateWizard() {
               <label htmlFor="vm-namespace" className="block text-sm font-medium text-slate-300 mb-2">
                 Namespace
               </label>
-              {scopedNamespaces.length > 1 ? (
+              {scopedNamespaces.length === 0 && clusterNamespaces.length > 1 ? (
+                <select
+                  id="vm-namespace"
+                  value={config.namespace}
+                  onChange={(e) => updateConfig({ namespace: e.target.value })}
+                  className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                >
+                  {clusterNamespaces.map((ns) => (
+                    <option key={ns} value={ns}>
+                      {ns}
+                    </option>
+                  ))}
+                </select>
+              ) : scopedNamespaces.length > 1 ? (
                 <select
                   id="vm-namespace"
                   value={config.namespace}

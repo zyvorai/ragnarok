@@ -211,9 +211,68 @@ api.interceptors.response.use(
 export const login = async (
   username: string,
   password: string,
+  mfaCode?: string,
 ): Promise<{ token: string; refresh_token: string; user: { id: string; username: string; email: string; role: string } }> => {
-  const response = await api.post("/auth/login", { username, password });
+  const response = await api.post("/auth/login", {
+    username,
+    password,
+    mfa_code: mfaCode || undefined,
+  });
   return response.data;
+};
+
+export type NamespaceListItem = { name: string; status: string };
+
+export const listNamespaces = async (): Promise<{
+  items: NamespaceListItem[];
+  scoped: boolean;
+  default_namespace: string;
+}> => {
+  const response = await api.get("/namespaces");
+  return response.data;
+};
+
+export type SessionRecord = {
+  id: string;
+  user_id: string;
+  username: string;
+  created_at: string;
+  expires_at: string;
+  revoked_at?: string | null;
+  last_used_at?: string | null;
+  client_ip: string;
+  current?: boolean;
+};
+
+export const listSessions = async (): Promise<SessionRecord[]> => {
+  const response = await api.get("/auth/sessions");
+  return response.data;
+};
+
+export const revokeSession = async (body: {
+  session_id?: string;
+  username?: string;
+  revoke_all?: boolean;
+}): Promise<void> => {
+  await api.post("/auth/sessions/revoke", body);
+};
+
+export const getMfaStatus = async (): Promise<{ mfa_enabled: boolean }> => {
+  const response = await api.get("/auth/mfa/status");
+  return response.data;
+};
+
+export const setupMfa = async (): Promise<{ secret: string; otpauth_url: string }> => {
+  const response = await api.post("/auth/mfa/setup");
+  return response.data;
+};
+
+export const confirmMfa = async (code: string): Promise<void> => {
+  await api.post("/auth/mfa/confirm", { code });
+};
+
+export const disableMfa = async (code: string): Promise<void> => {
+  await api.post("/auth/mfa/disable", { code });
 };
 
 /** Proactively refresh the access token before it expires (session extend). */

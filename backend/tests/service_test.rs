@@ -79,6 +79,7 @@ fn namespaces_for_claims_uses_allowed_list() {
         allowed_namespaces: vec!["team-a".into(), "team-b".into()],
         extra_permissions: vec![],
         custom_role_id: None,
+        jti: None,
         exp: 0,
         iat: 0,
         token_type: "access".into(),

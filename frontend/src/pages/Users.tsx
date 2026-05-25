@@ -12,6 +12,7 @@ import {
 import { useToastStore } from "@/stores/toast";
 import ExtraPermissionsPicker from "@/components/rbac/ExtraPermissionsPicker";
 import CustomRoleSelect from "@/components/rbac/CustomRoleSelect";
+import NamespaceMultiSelect from "@/components/rbac/NamespaceMultiSelect";
 import { usePermissions } from "@/hooks/usePermissions";
 
 export default function Users() {
@@ -142,14 +143,13 @@ export default function Users() {
           <option value="developer">Developer</option>
           <option value="viewer">Viewer</option>
         </select>
-        <input
-          placeholder="Allowed namespaces (comma-separated, optional)"
-          value={form.allowed_namespaces}
-          onChange={(e) =>
-            setForm((f) => ({ ...f, allowed_namespaces: e.target.value }))
-          }
-          className="md:col-span-2 bg-surface-200 border border-primary-700/20 rounded px-3 py-2 text-sm text-white"
-        />
+        <div className="md:col-span-2">
+          <p className="text-xs text-slate-500 mb-1">Allowed namespaces</p>
+          <NamespaceMultiSelect
+            value={form.allowed_namespaces}
+            onChange={(v) => setForm((f) => ({ ...f, allowed_namespaces: v }))}
+          />
+        </div>
         <div>
           <p className="text-xs text-slate-500 mb-1">Custom role template</p>
           <CustomRoleSelect

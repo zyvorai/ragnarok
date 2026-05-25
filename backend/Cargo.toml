@@ -78,6 +78,9 @@ rcgen = "0.13"
 # Prometheus metrics
 prometheus = { version = "0.13", features = ["process"] }
 
+# MFA (TOTP)
+totp-rs = { version = "5", default-features = false, features = ["gen_secret", "otpauth"] }
+
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }
 hyper = { version = "1", features = ["full"] }

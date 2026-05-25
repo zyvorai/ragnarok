@@ -8,6 +8,7 @@ type ApiErrorBody = {
 export type LoginErrorDetails = {
   message: string;
   retryAfterSeconds?: number;
+  mfaRequired?: boolean;
 };
 
 function readApiErrorMessage(data: unknown): string | null {
@@ -48,6 +49,13 @@ export function parseLoginErrorDetails(
       return { message: apiMessage ?? t("auth.errorValidation") };
     }
     if (status === 401 || status === 403) {
+      const code =
+        typeof (error.response.data as ApiErrorBody)?.error === "string"
+          ? (error.response.data as ApiErrorBody).error
+          : apiMessage;
+      if (code === "mfa_required") {
+        return { message: t("auth.mfaRequired", { defaultValue: "Enter your authenticator code" }), mfaRequired: true };
+      }
       return { message: apiMessage ?? t("auth.invalidCredentials") };
     }
     if (apiMessage) {

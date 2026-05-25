@@ -28,6 +28,8 @@ export function useLoginForm(
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(false);
   const [loginError, setLoginError] = useState<LoginErrorDetails | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaStep, setMfaStep] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const formValid = isLoginFormValid(username, password);
@@ -86,7 +88,7 @@ export function useLoginForm(
     setLoading(true);
     setLoginError(null);
     try {
-      const data = await login(trimmedUsername, password);
+      const data = await login(trimmedUsername, password, mfaStep ? mfaCode : undefined);
       performLogin(data.token, data.refresh_token, data.user);
       addToast(t("login.welcomeUser", { name: data.user.username }), "success");
       try {
@@ -103,7 +105,13 @@ export function useLoginForm(
       const state = location.state as LoginLocationState | null;
       navigate(safeRedirectPath(state?.from, "/"), { replace: true });
     } catch (err) {
-      setLoginError(parseLoginErrorDetails(err, t));
+      const details = parseLoginErrorDetails(err, t);
+      if (details.mfaRequired) {
+        setMfaStep(true);
+        setLoginError(null);
+      } else {
+        setLoginError(details);
+      }
     } finally {
       setLoading(false);
     }
@@ -126,5 +134,8 @@ export function useLoginForm(
     handleUsernameChange,
     handleSubmit,
     setPassword,
+    mfaCode,
+    setMfaCode,
+    mfaStep,
   };
 }

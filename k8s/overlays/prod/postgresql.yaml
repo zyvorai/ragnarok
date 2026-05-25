@@ -29,6 +29,7 @@ metadata:
 spec:
   serviceName: ragnarok-postgresql
   replicas: 1
+  # HA replica count and anti-affinity: see postgresql-ha.yaml (kustomize strategic merge)
   selector:
     matchLabels:
       app: ragnarok-postgresql

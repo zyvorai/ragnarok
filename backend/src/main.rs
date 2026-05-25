@@ -565,6 +565,17 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             get(routes::observability::observability_overview),
         )
         .route("/auth/permissions", get(routes::auth::my_permissions))
+        .route("/auth/sessions", get(routes::sessions::list_sessions))
+        .route("/auth/sessions/revoke", post(routes::sessions::revoke_session))
+        .route(
+            "/auth/sessions/user/{username}",
+            get(routes::sessions::list_user_sessions),
+        )
+        .route("/auth/mfa/status", get(routes::mfa::mfa_status))
+        .route("/auth/mfa/setup", post(routes::mfa::mfa_setup))
+        .route("/auth/mfa/confirm", post(routes::mfa::mfa_confirm))
+        .route("/auth/mfa/disable", post(routes::mfa::mfa_disable))
+        .route("/namespaces", get(routes::namespaces::list_namespaces))
         .route("/rbac/matrix", get(routes::rbac::permission_matrix))
         .nest("/ai", ai_read_routes);
 

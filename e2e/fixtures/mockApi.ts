@@ -109,6 +109,22 @@ async function handleApiV1(route: Route): Promise<void> {
     return json(route, []);
   }
 
+  if (url.includes("/namespaces")) {
+    return json(route, {
+      items: [{ name: "ragnarok-vms", status: "Active" }],
+      scoped: false,
+      default_namespace: "ragnarok-vms",
+    });
+  }
+
+  if (url.includes("/auth/sessions")) {
+    return json(route, []);
+  }
+
+  if (url.includes("/auth/mfa")) {
+    return json(route, { mfa_enabled: false });
+  }
+
   if (url.includes("/auth/permissions")) {
     return json(route, {
       role: "admin",

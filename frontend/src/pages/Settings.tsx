@@ -13,6 +13,8 @@ import {
 import api, { getAuthConfig, getComplianceExport } from "@/services/api";
 import NotificationsPanel from "@/components/NotificationsPanel";
 import LdapSettingsPanel from "@/components/LdapSettingsPanel";
+import SessionsPanel from "@/components/settings/SessionsPanel";
+import MfaPanel from "@/components/settings/MfaPanel";
 import { useToastStore } from "@/stores/toast";
 import type { AuthConfig } from "@/types";
 
@@ -190,6 +192,14 @@ export default function Settings() {
           </button>
         </Section>
       </div>
+
+      <Section title="Security — MFA" icon={Shield}>
+        <MfaPanel />
+      </Section>
+
+      <Section title="Security — Sessions" icon={Shield}>
+        <SessionsPanel />
+      </Section>
 
       <Section title="LDAP directory" icon={Shield}>
         <LdapSettingsPanel />

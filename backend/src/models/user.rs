@@ -26,6 +26,9 @@ pub struct User {
 pub struct LoginRequest {
     pub username: String,
     pub password: String,
+    /// Required when MFA is enabled for the account.
+    #[serde(default)]
+    pub mfa_code: Option<String>,
 }
 
 #[derive(Debug, Serialize)]

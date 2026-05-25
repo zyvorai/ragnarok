@@ -24,6 +24,9 @@ pub struct Claims {
     pub extra_permissions: Vec<String>,
     #[serde(default)]
     pub custom_role_id: Option<String>,
+    /// Session id (refresh tokens only).
+    #[serde(default)]
+    pub jti: Option<String>,
 }
 
 struct UserRecord {
@@ -284,6 +287,7 @@ impl AuthService {
             allowed_namespaces: user.allowed_namespaces.clone(),
             extra_permissions: user.extra_permissions.clone(),
             custom_role_id: user.custom_role_id.clone(),
+            jti: None,
         };
 
         let token = encode(
@@ -325,7 +329,7 @@ impl AuthService {
         Ok(result)
     }
 
-    pub fn generate_refresh_token(&self, user: &User) -> Result<String> {
+    fn generate_refresh_token(&self, user: &User, session_id: &str) -> Result<String> {
         let now = Utc::now();
         let exp = now + Duration::days(7);
 
@@ -339,15 +343,33 @@ impl AuthService {
             allowed_namespaces: user.allowed_namespaces.clone(),
             extra_permissions: user.extra_permissions.clone(),
             custom_role_id: user.custom_role_id.clone(),
+            jti: Some(session_id.to_string()),
         };
 
-        let token = encode(
+        encode(
             &Header::default(),
             &claims,
             &EncodingKey::from_secret(self.jwt_secret.as_bytes()),
         )
-        .map_err(|e| AppError::AuthError(format!("Failed to generate refresh token: {}", e)))?;
-        Ok(token)
+        .map_err(|e| AppError::AuthError(format!("Failed to generate refresh token: {}", e)))
+    }
+
+    pub async fn issue_login_response(
+        &self,
+        user: User,
+        client_ip: &str,
+        user_agent: &str,
+    ) -> Result<LoginResponse> {
+        let session_id = self
+            .create_session(&user.id, &user.username, client_ip, user_agent)
+            .await?;
+        let token = self.generate_token(&user)?;
+        let refresh_token = self.generate_refresh_token(&user, &session_id)?;
+        Ok(LoginResponse {
+            token,
+            refresh_token,
+            user,
+        })
     }
 
     /// Issue JWT for an externally authenticated user (LDAP / OIDC provisioning).
@@ -419,16 +441,17 @@ impl AuthService {
             created_at: Utc::now(),
         };
 
-        let token = self.generate_token(&user)?;
-        let refresh_token = self.generate_refresh_token(&user)?;
-        Ok(LoginResponse {
-            token,
-            refresh_token,
-            user,
-        })
+        self.issue_login_response(user, "", "").await
     }
 
-    pub async fn authenticate(&self, username: &str, password: &str) -> Result<LoginResponse> {
+    pub async fn authenticate(
+        &self,
+        username: &str,
+        password: &str,
+        mfa_code: Option<&str>,
+        client_ip: &str,
+        user_agent: &str,
+    ) -> Result<LoginResponse> {
         // Clone data out of the lock so we don't hold it across bcrypt
         let (hash_to_verify, user_data) = {
             let users = self.users.read().await;
@@ -484,14 +507,18 @@ impl AuthService {
             created_at: Utc::now(),
         };
 
-        let token = self.generate_token(&user)?;
-        let refresh_token = self.generate_refresh_token(&user)?;
+        if self.mfa_enabled_for_user(username).await? {
+            let code = mfa_code.unwrap_or("").trim();
+            if code.is_empty() {
+                return Err(AppError::AuthError("mfa_required".to_string()));
+            }
+            let secret = self.mfa_secret_for_user(username).await?;
+            if !crate::services::mfa_service::verify_totp(&secret, code)? {
+                return Err(AppError::AuthError("Invalid MFA code".to_string()));
+            }
+        }
 
-        Ok(LoginResponse {
-            token,
-            refresh_token,
-            user,
-        })
+        self.issue_login_response(user, client_ip, user_agent).await
     }
 
     pub async fn refresh(&self, refresh_token: &str) -> Result<String> {
@@ -501,6 +528,11 @@ impl AuthService {
             return Err(AppError::AuthError(
                 "Invalid token type for refresh".to_string(),
             ));
+        }
+
+        if let Some(ref jti) = claims.jti {
+            self.assert_session_active(jti).await?;
+            self.touch_session(jti).await?;
         }
 
         // Verify user still exists and use their CURRENT role (not stale JWT role)
@@ -595,15 +627,212 @@ impl AuthService {
             created_at: Utc::now(),
         };
 
-        let token = self.generate_token(&user)?;
-        let refresh_token = self.generate_refresh_token(&user)?;
-
-        Ok(LoginResponse {
-            token,
-            refresh_token,
-            user,
-        })
+        self.issue_login_response(user, "", "").await
     }
+
+    pub async fn create_session(
+        &self,
+        user_id: &str,
+        username: &str,
+        client_ip: &str,
+        user_agent: &str,
+    ) -> Result<String> {
+        let id = uuid::Uuid::new_v4().to_string();
+        let now = Utc::now();
+        let expires = now + Duration::days(7);
+        sqlx::query(
+            "INSERT INTO auth_sessions (id, user_id, username, created_at, expires_at, client_ip, user_agent)
+             VALUES (?, ?, ?, ?, ?, ?, ?)",
+        )
+        .bind(&id)
+        .bind(user_id)
+        .bind(username)
+        .bind(now.to_rfc3339())
+        .bind(expires.to_rfc3339())
+        .bind(client_ip)
+        .bind(user_agent)
+        .execute(&self.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to create session: {}", e)))?;
+        Ok(id)
+    }
+
+    pub async fn assert_session_active(&self, session_id: &str) -> Result<()> {
+        let row: Option<(Option<String>,)> =
+            sqlx::query_as("SELECT revoked_at FROM auth_sessions WHERE id = ?")
+                .bind(session_id)
+                .fetch_optional(&self.db)
+                .await
+                .map_err(|e| AppError::Internal(format!("Session lookup failed: {}", e)))?;
+        match row {
+            Some((None,)) => Ok(()),
+            Some((Some(_),)) => Err(AppError::AuthError("Session revoked".to_string())),
+            None => Err(AppError::AuthError("Session not found".to_string())),
+        }
+    }
+
+    pub async fn touch_session(&self, session_id: &str) -> Result<()> {
+        let now = Utc::now().to_rfc3339();
+        sqlx::query("UPDATE auth_sessions SET last_used_at = ? WHERE id = ?")
+            .bind(&now)
+            .bind(session_id)
+            .execute(&self.db)
+            .await
+            .map_err(|e| AppError::Internal(format!("Failed to update session: {}", e)))?;
+        Ok(())
+    }
+
+    pub async fn list_sessions_for_user(
+        &self,
+        user_id: &str,
+        _username: &str,
+    ) -> Result<Vec<SessionRow>> {
+        sqlx::query_as::<_, SessionRow>(
+            "SELECT id, user_id, username, created_at, expires_at, revoked_at, last_used_at, client_ip
+             FROM auth_sessions WHERE user_id = ? ORDER BY created_at DESC LIMIT 50",
+        )
+        .bind(user_id)
+        .fetch_all(&self.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to list sessions: {}", e)))
+    }
+
+    pub async fn revoke_session(
+        &self,
+        session_id: &str,
+        user_id: &str,
+        username: &str,
+        role: &str,
+    ) -> Result<()> {
+        let row: Option<(String, String)> = sqlx::query_as(
+            "SELECT user_id, username FROM auth_sessions WHERE id = ? AND revoked_at IS NULL",
+        )
+        .bind(session_id)
+        .fetch_optional(&self.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("Session lookup failed: {}", e)))?;
+
+        let Some((owner_id, _owner_name)) = row else {
+            return Err(AppError::NotFound("Session not found".to_string()));
+        };
+
+        if owner_id != user_id && !role.eq_ignore_ascii_case("admin") {
+            return Err(AppError::Forbidden(
+                "Cannot revoke another user's session".to_string(),
+            ));
+        }
+
+        let now = Utc::now().to_rfc3339();
+        sqlx::query("UPDATE auth_sessions SET revoked_at = ? WHERE id = ?")
+            .bind(&now)
+            .bind(session_id)
+            .execute(&self.db)
+            .await
+            .map_err(|e| AppError::Internal(format!("Failed to revoke session: {}", e)))?;
+
+        tracing::info!("Session {} revoked by {}", session_id, username);
+        Ok(())
+    }
+
+    pub async fn revoke_all_sessions(&self, username: &str) -> Result<u64> {
+        let now = Utc::now().to_rfc3339();
+        let result = sqlx::query(
+            "UPDATE auth_sessions SET revoked_at = ? WHERE username = ? AND revoked_at IS NULL",
+        )
+        .bind(&now)
+        .bind(username)
+        .execute(&self.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to revoke sessions: {}", e)))?;
+        Ok(result.rows_affected())
+    }
+
+    pub async fn user_id_for_username(&self, username: &str) -> Result<String> {
+        let id: Option<String> = sqlx::query_scalar("SELECT id FROM users WHERE username = ?")
+            .bind(username)
+            .fetch_optional(&self.db)
+            .await
+            .map_err(|e| AppError::Internal(format!("User lookup failed: {}", e)))?;
+        id.ok_or_else(|| AppError::NotFound(format!("User '{}' not found", username)))
+    }
+
+    pub async fn mfa_enabled_for_user(&self, username: &str) -> Result<bool> {
+        let v: Option<i64> = sqlx::query_scalar(
+            "SELECT mfa_enabled FROM users WHERE username = ?",
+        )
+        .bind(username)
+        .fetch_optional(&self.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("MFA lookup failed: {}", e)))?;
+        Ok(v.unwrap_or(0) != 0)
+    }
+
+    pub async fn mfa_secret_for_user(&self, username: &str) -> Result<String> {
+        let v: Option<String> = sqlx::query_scalar(
+            "SELECT mfa_secret FROM users WHERE username = ?",
+        )
+        .bind(username)
+        .fetch_optional(&self.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("MFA lookup failed: {}", e)))?;
+        Ok(v.unwrap_or_default())
+    }
+
+    pub async fn set_mfa_secret(
+        &self,
+        username: &str,
+        secret: &str,
+        enabled: bool,
+    ) -> Result<()> {
+        let en = if enabled { 1 } else { 0 };
+        sqlx::query(
+            "UPDATE users SET mfa_secret = ?, mfa_enabled = ?, updated_at = ? WHERE username = ?",
+        )
+        .bind(secret)
+        .bind(en)
+        .bind(Utc::now().to_rfc3339())
+        .bind(username)
+        .execute(&self.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to update MFA: {}", e)))?;
+        Ok(())
+    }
+
+    pub async fn set_mfa_enabled(&self, username: &str, enabled: bool) -> Result<()> {
+        let en = if enabled { 1 } else { 0 };
+        sqlx::query("UPDATE users SET mfa_enabled = ?, updated_at = ? WHERE username = ?")
+            .bind(en)
+            .bind(Utc::now().to_rfc3339())
+            .bind(username)
+            .execute(&self.db)
+            .await
+            .map_err(|e| AppError::Internal(format!("Failed to enable MFA: {}", e)))?;
+        Ok(())
+    }
+
+    pub async fn disable_mfa(&self, username: &str) -> Result<()> {
+        sqlx::query(
+            "UPDATE users SET mfa_enabled = 0, mfa_secret = '', updated_at = ? WHERE username = ?",
+        )
+        .bind(Utc::now().to_rfc3339())
+        .bind(username)
+        .execute(&self.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to disable MFA: {}", e)))?;
+        Ok(())
+    }
+}
+
+#[derive(Debug, sqlx::FromRow)]
+pub struct SessionRow {
+    pub id: String,
+    pub user_id: String,
+    pub username: String,
+    pub created_at: String,
+    pub expires_at: String,
+    pub revoked_at: Option<String>,
+    pub last_used_at: Option<String>,
+    pub client_ip: String,
 }
 
 #[derive(sqlx::FromRow)]

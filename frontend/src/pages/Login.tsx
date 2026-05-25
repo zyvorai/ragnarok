@@ -62,6 +62,9 @@ export default function Login() {
     handleUsernameChange,
     handleSubmit,
     setPassword,
+    mfaCode,
+    setMfaCode,
+    mfaStep,
   } = useLoginForm(t, navigate, location, addToast);
 
   const backendOffline = backendStatus === "offline";
@@ -181,6 +184,23 @@ export default function Login() {
             </p>
           ) : null}
         </div>
+
+        {mfaStep ? (
+          <LoginField label={t("auth.mfaCode", { defaultValue: "Authenticator code" })} id="mfa-code">
+            <Lock className="login-field-icon" />
+            <input
+              id="mfa-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={mfaCode}
+              onChange={(e) => setMfaCode(e.target.value)}
+              className="login-input"
+              placeholder="000000"
+              required
+            />
+          </LoginField>
+        ) : null}
 
         <LoginRemember
           checked={remember}
