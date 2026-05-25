@@ -4,11 +4,13 @@ import type { Anomaly } from "@/types";
 interface AnomaliesTabProps {
   anomalies: Anomaly[];
   onAutoHeal: (vmName: string) => void;
+  canRunAi?: boolean;
 }
 
 export default function AnomaliesTab({
   anomalies,
   onAutoHeal,
+  canRunAi = true,
 }: AnomaliesTabProps) {
   return (
     <div>
@@ -76,14 +78,16 @@ export default function AnomaliesTab({
                 <p className="text-white">{anomaly.recommended_action}</p>
               </div>
 
-              <div className="mt-4">
-                <button
-                  onClick={() => onAutoHeal(anomaly.vm_name)}
-                  className="px-4 py-2 bg-primary-500 text-white rounded hover:bg-primary-600 text-sm"
-                >
-                  Auto-Heal Now
-                </button>
-              </div>
+              {canRunAi ? (
+                <div className="mt-4">
+                  <button
+                    onClick={() => onAutoHeal(anomaly.vm_name)}
+                    className="px-4 py-2 bg-primary-500 text-white rounded hover:bg-primary-600 text-sm"
+                  >
+                    Auto-Heal Now
+                  </button>
+                </div>
+              ) : null}
             </div>
           ))}
         </div>

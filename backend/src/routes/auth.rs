@@ -235,6 +235,7 @@ pub async fn my_permissions(Extension(claims): Extension<Claims>) -> Json<Value>
     Json(json!({
         "role": claims.role,
         "extra_permissions": claims.extra_permissions,
+        "allowed_namespaces": claims.allowed_namespaces,
         "permissions": ids,
     }))
 }

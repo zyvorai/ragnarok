@@ -33,6 +33,8 @@ import { ZyvorFooter } from "@/components/ZyvorBrand";
 import { performLogout } from "@/auth/session";
 import { useAuthStore } from "@/stores/auth";
 import { usePermissions } from "@/hooks/usePermissions";
+import { navItemAllowed } from "@/utils/navPermissions";
+import NamespaceScopeBanner from "@/components/NamespaceScopeBanner";
 import { useClusterStore } from "@/stores/cluster";
 import { getClusters, getMyPermissions } from "@/services/api";
 import type { ClusterInfo } from "@/types";
@@ -96,8 +98,9 @@ export default function Layout() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const { canWriteVm, canManageUsers } = usePermissions();
+  const { can, canWriteVm } = usePermissions();
   const setPermissions = useAuthStore((s) => s.setPermissions);
+  const setAllowedNamespaces = useAuthStore((s) => s.setAllowedNamespaces);
   const theme = useThemeStore((s) => s.theme);
   const toggleTheme = useThemeStore((s) => s.toggle);
   const addToast = useToastStore((s) => s.addToast);
@@ -116,9 +119,15 @@ export default function Layout() {
   useEffect(() => {
     if (!isAuthenticated) return;
     getMyPermissions()
-      .then((r) => setPermissions(r.permissions.map(String)))
-      .catch(() => setPermissions([]));
-  }, [isAuthenticated, setPermissions]);
+      .then((r) => {
+        setPermissions(r.permissions.map(String));
+        setAllowedNamespaces(r.allowed_namespaces ?? []);
+      })
+      .catch(() => {
+        setPermissions([]);
+        setAllowedNamespaces([]);
+      });
+  }, [isAuthenticated, setPermissions, setAllowedNamespaces]);
 
   const handleSseEvent = useCallback(
     (event: SseEvent) => {
@@ -191,11 +200,7 @@ export default function Layout() {
                 {openDropdown === group.label && (
                   <div className="absolute top-full left-0 mt-1 bg-surface-100 border border-primary-700/30 rounded-xl shadow-2xl p-2 min-w-[200px] z-50">
                     {group.items
-                      .filter(
-                        (item) =>
-                          (item.href !== "/roles" && item.href !== "/users") ||
-                          canManageUsers,
-                      )
+                      .filter((item) => navItemAllowed(item.href, can))
                       .map((item) => {
                       const Icon = item.icon;
                       return (
@@ -303,11 +308,7 @@ export default function Layout() {
                 </h3>
                 <div className="space-y-1">
                   {group.items
-                    .filter(
-                      (item) =>
-                        (item.href !== "/roles" && item.href !== "/users") ||
-                        canManageUsers,
-                    )
+                    .filter((item) => navItemAllowed(item.href, can))
                     .map((item) => {
                     const Icon = item.icon;
                     return (
@@ -332,14 +333,16 @@ export default function Layout() {
 
             {/* Mobile Create VM + Logout */}
             <div className="px-4 py-3 border-t border-primary-700/30 space-y-1">
-              <Link
-                to="/vms/create"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm text-primary-400 hover:bg-surface-50 transition-colors"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Create VM</span>
-              </Link>
+              {canWriteVm ? (
+                <Link
+                  to="/vms/create"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm text-primary-400 hover:bg-surface-50 transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Create VM</span>
+                </Link>
+              ) : null}
               <button
                 onClick={handleLogout}
                 className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm text-red-400 hover:bg-surface-50 transition-colors"
@@ -358,6 +361,7 @@ export default function Layout() {
 
       {/* Main content — full width */}
       <main className="flex-1 overflow-auto px-6 py-6 animate-fade-in">
+        <NamespaceScopeBanner />
         <Outlet />
       </main>
       <ZyvorFooter />

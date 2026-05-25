@@ -4,6 +4,8 @@ import { Command, Search, Server, LayoutDashboard, Brain, Boxes, Play, Square, M
 import { useVmStore } from "@/stores/vm";
 import { startVm, stopVm } from "@/services/api";
 import { useToastStore } from "@/stores/toast";
+import { usePermissions } from "@/hooks/usePermissions";
+import { navItemAllowed } from "@/utils/navPermissions";
 
 const PAGES = [
   { id: "home", label: "Dashboard", href: "/", icon: LayoutDashboard, kind: "nav" as const },
@@ -38,6 +40,7 @@ export default function CommandPalette() {
   const navigate = useNavigate();
   const vms = useVmStore((s) => s.vms);
   const addToast = useToastStore((s) => s.addToast);
+  const { can, canWriteVm } = usePermissions();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -54,7 +57,10 @@ export default function CommandPalette() {
   const items = useMemo((): PaletteItem[] => {
     const q = query.trim().toLowerCase();
     const pageHits: PaletteItem[] = PAGES.filter(
-      (p) => !q || p.label.toLowerCase().includes(q) || (p.href && p.href.includes(q)),
+      (p) =>
+        (!p.href || navItemAllowed(p.href, can)) &&
+        (p.id !== "create" || canWriteVm) &&
+        (!q || p.label.toLowerCase().includes(q) || (p.href && p.href.includes(q))),
     ).map((p) => ({ ...p, kind: "nav" as const }));
 
     const vmHits: PaletteItem[] = vms
@@ -72,7 +78,7 @@ export default function CommandPalette() {
             vmId: v.id,
           },
         ];
-        if (v.status === "stopped") {
+        if (canWriteVm && v.status === "stopped") {
           base.push({
             id: `start-${v.id}`,
             label: `Start ${v.name}`,
@@ -82,7 +88,7 @@ export default function CommandPalette() {
             action: "start",
           });
         }
-        if (v.status === "running") {
+        if (canWriteVm && v.status === "running") {
           base.push(
             {
               id: `stop-${v.id}`,
@@ -106,7 +112,7 @@ export default function CommandPalette() {
       });
 
     return [...pageHits, ...vmHits];
-  }, [query, vms]);
+  }, [query, vms, can, canWriteVm]);
 
   const run = useCallback(
     async (item: PaletteItem) => {

@@ -11,6 +11,7 @@ import {
   Zap,
 } from "lucide-react";
 import api, { getAuthConfig } from "@/services/api";
+import { usePermissions } from "@/hooks/usePermissions";
 import { usePolling } from "@/hooks/usePolling";
 import { useVmStore } from "@/stores/vm";
 import ErrorAlert from "@/components/ui/ErrorAlert";
@@ -32,6 +33,7 @@ const tabs = [
 ];
 
 export default function AiDashboard() {
+  const { canRunAi } = usePermissions();
   const [activeTab, setActiveTab] = useState("overview");
   const [costReport, setCostReport] = useState<CostReport | null>(null);
   const [anomalies, setAnomalies] = useState<Anomaly[]>([]);
@@ -234,7 +236,11 @@ export default function AiDashboard() {
               </p>
             ) : null}
             {activeTab === "anomalies" && (
-              <AnomaliesTab anomalies={anomalies} onAutoHeal={handleAutoHeal} />
+              <AnomaliesTab
+                anomalies={anomalies}
+                onAutoHeal={handleAutoHeal}
+                canRunAi={canRunAi}
+              />
             )}
             {activeTab === "recommendations" && (
               <RecommendationsTab

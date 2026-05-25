@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Shield } from "lucide-react";
 import { getPermissionMatrix, type PermissionMatrixRow } from "@/services/api";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -7,12 +8,19 @@ import LoadingSpinner from "@/components/ui/LoadingSpinner";
 export default function Roles() {
   const { canManageUsers } = usePermissions();
   const [rows, setRows] = useState<PermissionMatrixRow[]>([]);
+  const [validExtras, setValidExtras] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     getPermissionMatrix()
-      .then((m) => setRows(m.matrix))
-      .catch(() => setRows([]))
+      .then((m) => {
+        setRows(m.matrix);
+        setValidExtras(m.valid_extra_permissions ?? []);
+      })
+      .catch(() => {
+        setRows([]);
+        setValidExtras([]);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -36,10 +44,33 @@ export default function Roles() {
           Roles &amp; permissions
         </h2>
         <p className="text-sm text-slate-400 mt-1">
-          Built-in role matrix. Assign users a role on the Users page; grants come from{" "}
+          Built-in role matrix. Assign users a role on the{" "}
+          <Link to="/users" className="text-primary-400 hover:text-primary-300">
+            Users
+          </Link>{" "}
+          page; grants come from{" "}
           <code className="text-primary-300">GET /api/v1/auth/permissions</code>.
         </p>
       </div>
+
+      {validExtras.length > 0 && (
+        <div className="rounded-lg border border-primary-700/20 bg-surface-100 p-4">
+          <h3 className="text-sm font-semibold text-white mb-2">Valid extra permissions</h3>
+          <p className="text-xs text-slate-400 mb-2">
+            Per-user extras (R3) — use the checkbox picker on Users.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {validExtras.map((id) => (
+              <span
+                key={id}
+                className="font-mono text-xs px-2 py-0.5 rounded bg-primary-700/20 text-primary-200"
+              >
+                {id}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="overflow-x-auto rounded-lg border border-primary-700/20">
         <table className="min-w-full text-sm text-left">

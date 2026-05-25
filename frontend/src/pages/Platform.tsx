@@ -95,8 +95,9 @@ export default function Platform() {
   const { section } = useParams<{ section?: string }>();
   const navigate = useNavigate();
   const role = useAuthStore((s) => s.user?.role);
-  const { canManageCluster, canManageQuotas } = usePermissions();
+  const { canManageCluster, canManageQuotas, canGitopsWrite } = usePermissions();
   const canWrite = canWriteRole(role);
+  const canEditGitops = canWrite && canGitopsWrite;
   const addToast = useToastStore((s) => s.addToast);
 
   const [tab, setTab] = useState<TabId>("templates");
@@ -1118,7 +1119,7 @@ export default function Platform() {
 
       {!loading && tab === "gitops" && (
         <div className="space-y-4">
-          {canWrite && (
+          {canEditGitops && (
             <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 space-y-3">
               <h2 className="text-white text-sm font-semibold">Register Git repository</h2>
               <div className="grid sm:grid-cols-2 gap-3">

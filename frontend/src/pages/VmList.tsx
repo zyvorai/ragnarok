@@ -161,12 +161,14 @@ export default function VmList() {
           >
             <RefreshCw className="h-4 w-4" />
           </button>
-          <Link
-            to="/vms/create"
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-500 text-white text-sm rounded-md hover:bg-primary-600 transition-colors font-medium"
-          >
-            Create VM
-          </Link>
+          {canWriteVm ? (
+            <Link
+              to="/vms/create"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-500 text-white text-sm rounded-md hover:bg-primary-600 transition-colors font-medium"
+            >
+              Create VM
+            </Link>
+          ) : null}
         </div>
       </div>
 
@@ -219,12 +221,16 @@ export default function VmList() {
           <p className="text-slate-400 text-sm mb-4">
             No virtual machines found
           </p>
-          <Link
-            to="/vms/create"
-            className="px-3 py-1.5 bg-primary-500 text-white text-sm rounded-md hover:bg-primary-600 transition-colors"
-          >
-            Create your first VM
-          </Link>
+          {canWriteVm ? (
+            <Link
+              to="/vms/create"
+              className="px-3 py-1.5 bg-primary-500 text-white text-sm rounded-md hover:bg-primary-600 transition-colors"
+            >
+              Create your first VM
+            </Link>
+          ) : (
+            <p className="text-xs text-slate-500">You need vm_write to create VMs.</p>
+          )}
         </div>
       ) : filteredVms.length === 0 ? (
         <div className="bg-surface-100 rounded-lg p-12 border border-primary-700/20 text-center">

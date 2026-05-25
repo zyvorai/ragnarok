@@ -4,6 +4,7 @@ import { Server, RefreshCw, Activity, ArrowRight, Cpu, MemoryStick, Zap, HardDri
 import EstimatedWarning from "@/components/ui/EstimatedWarning";
 import OnboardingBanner from "@/components/OnboardingBanner";
 import { getClusterMetrics, getCapacityForecast } from "@/services/api";
+import { usePermissions } from "@/hooks/usePermissions";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
 import { useVmStore } from "@/stores/vm";
@@ -75,6 +76,7 @@ function StatCard({ icon: Icon, label, value, color, bgColor, trend }: {
 }
 
 export default function Dashboard() {
+  const { canWriteVm } = usePermissions();
   const [metrics, setMetrics] = useState<ClusterMetrics | null>(null);
   const [capacity, setCapacity] = useState<CapacityForecast | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -223,13 +225,15 @@ export default function Dashboard() {
               <Server className="h-6 w-6 text-slate-600" />
             </div>
             <p className="text-slate-500 text-sm">No virtual machines found</p>
-            <Link
-              to="/vms/create"
-              className="inline-flex items-center gap-1.5 mt-3 text-sm text-primary-400 hover:text-primary-300 transition-colors"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Create your first VM
-            </Link>
+            {canWriteVm ? (
+              <Link
+                to="/vms/create"
+                className="inline-flex items-center gap-1.5 mt-3 text-sm text-primary-400 hover:text-primary-300 transition-colors"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Create your first VM
+              </Link>
+            ) : null}
           </div>
         ) : (
           <div className="divide-y divide-primary-700/10">

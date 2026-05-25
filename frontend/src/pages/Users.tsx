@@ -8,10 +8,8 @@ import {
   type UserRecord,
 } from "@/services/api";
 import { useToastStore } from "@/stores/toast";
+import ExtraPermissionsPicker from "@/components/rbac/ExtraPermissionsPicker";
 import { usePermissions } from "@/hooks/usePermissions";
-
-const EXTRA_HINT =
-  "Comma-separated extras, e.g. vm_delete,quota_manage (see Roles page)";
 
 export default function Users() {
   const { canManageUsers } = usePermissions();
@@ -136,14 +134,13 @@ export default function Users() {
           }
           className="md:col-span-2 bg-surface-200 border border-primary-700/20 rounded px-3 py-2 text-sm text-white"
         />
-        <input
-          placeholder={EXTRA_HINT}
-          value={form.extra_permissions}
-          onChange={(e) =>
-            setForm((f) => ({ ...f, extra_permissions: e.target.value }))
-          }
-          className="md:col-span-2 bg-surface-200 border border-primary-700/20 rounded px-3 py-2 text-sm text-white"
-        />
+        <div className="md:col-span-2">
+          <p className="text-xs text-slate-500 mb-1">Extra permissions</p>
+          <ExtraPermissionsPicker
+            value={form.extra_permissions}
+            onChange={(v) => setForm((f) => ({ ...f, extra_permissions: v }))}
+          />
+        </div>
         <button
           type="button"
           onClick={() => void onCreate()}
@@ -169,13 +166,13 @@ export default function Users() {
                 </p>
                 <p className="text-xs text-slate-400">{u.email}</p>
                 {editingId === u.id ? (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <input
-                      value={editExtra}
-                      onChange={(e) => setEditExtra(e.target.value)}
-                      className="flex-1 min-w-[200px] bg-surface-200 border border-primary-700/20 rounded px-2 py-1 text-xs text-white"
-                      placeholder={EXTRA_HINT}
-                    />
+                  <div className="mt-2 flex flex-wrap gap-2 w-full">
+                    <div className="flex-1 min-w-[200px]">
+                      <ExtraPermissionsPicker
+                        value={editExtra}
+                        onChange={setEditExtra}
+                      />
+                    </div>
                     <button
                       type="button"
                       onClick={() => void saveExtra(u)}

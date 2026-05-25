@@ -43,6 +43,8 @@ import { redirectToLogin } from "@/auth/redirectToLogin";
 import { performLogout } from "@/auth/session";
 import { AUTH_STORAGE_KEY, useAuthStore } from "@/stores/auth";
 import { useClusterStore } from "@/stores/cluster";
+import { useToastStore } from "@/stores/toast";
+import { getApiErrorMessage } from "@/utils/apiError";
 
 // Use relative URL by default so requests go through the nginx reverse proxy.
 // Override with VITE_API_URL for local development (e.g., VITE_API_URL=http://localhost:5010).
@@ -195,6 +197,12 @@ api.interceptors.response.use(
         redirectToLogin("session_expired");
       }
     }
+
+    if (error.response?.status === 403) {
+      const msg = getApiErrorMessage(error, "You do not have permission for this action.");
+      useToastStore.getState().addToast(msg, "error");
+    }
+
     return Promise.reject(error);
   },
 );
@@ -487,14 +495,20 @@ export const getVmEvents = async (id: string): Promise<K8sEvent[]> => {
 export const getMyPermissions = async (): Promise<{
   role: string;
   permissions: string[];
+  allowed_namespaces: string[];
+  extra_permissions: string[];
 }> => {
   const response = await api.get("/auth/permissions");
   const data = response.data;
+  const toStrings = (arr: unknown) =>
+    Array.isArray(arr)
+      ? arr.map((p) => (typeof p === "string" ? p : String(p)))
+      : [];
   return {
     role: data.role,
-    permissions: (data.permissions ?? []).map((p: unknown) =>
-      typeof p === "string" ? p : String(p),
-    ),
+    permissions: toStrings(data.permissions),
+    allowed_namespaces: toStrings(data.allowed_namespaces),
+    extra_permissions: toStrings(data.extra_permissions),
   };
 };
 
@@ -509,6 +523,7 @@ export type PermissionMatrixRow = {
 export const getPermissionMatrix = async (): Promise<{
   roles: string[];
   matrix: PermissionMatrixRow[];
+  valid_extra_permissions?: string[];
 }> => {
   const response = await api.get("/rbac/matrix");
   return response.data;

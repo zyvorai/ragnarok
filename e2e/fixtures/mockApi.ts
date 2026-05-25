@@ -94,6 +94,7 @@ async function handleApiV1(route: Route): Promise<void> {
     ];
     return json(route, {
       roles: ["admin", "developer", "viewer"],
+      valid_extra_permissions: perms,
       matrix: perms.map((permission) => ({
         permission,
         description: `${permission} (mock)`,
@@ -105,7 +106,27 @@ async function handleApiV1(route: Route): Promise<void> {
   }
 
   if (url.includes("/auth/permissions")) {
-    return json(route, []);
+    return json(route, {
+      role: "admin",
+      permissions: [
+        "vm_read",
+        "vm_write",
+        "vm_delete",
+        "vm_migrate",
+        "cluster_manage",
+        "user_manage",
+        "settings_admin",
+        "quota_manage",
+        "ai_run",
+        "gitops_read",
+        "gitops_write",
+        "backup_read",
+        "audit_read",
+        "plugin_manage",
+      ],
+      allowed_namespaces: [],
+      extra_permissions: [],
+    });
   }
 
   if (url.includes("/incidents")) {

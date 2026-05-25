@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
+import PermissionRoute from "./components/PermissionRoute";
 import { authLoginElement, authCallbackElement } from "./components/auth/AuthRoutes";
 import LoadingSpinner from "./components/ui/LoadingSpinner";
 
@@ -65,7 +66,9 @@ function App() {
           path="vms/create"
           element={
             <Suspense fallback={<PageLoader />}>
-              <CreateVm />
+              <PermissionRoute permission="vm_write">
+                <CreateVm />
+              </PermissionRoute>
             </Suspense>
           }
         />
@@ -105,7 +108,9 @@ function App() {
           path="disaster-recovery"
           element={
             <Suspense fallback={<PageLoader />}>
-              <DisasterRecovery />
+              <PermissionRoute permission="backup_read">
+                <DisasterRecovery />
+              </PermissionRoute>
             </Suspense>
           }
         />
@@ -137,7 +142,9 @@ function App() {
           path="ai"
           element={
             <Suspense fallback={<PageLoader />}>
-              <AiDashboard />
+              <PermissionRoute permission="ai_run">
+                <AiDashboard />
+              </PermissionRoute>
             </Suspense>
           }
         />
@@ -146,7 +153,9 @@ function App() {
           path="platform/:section"
           element={
             <Suspense fallback={<PageLoader />}>
-              <Platform />
+              <PermissionRoute>
+                <Platform />
+              </PermissionRoute>
             </Suspense>
           }
         />
@@ -154,7 +163,9 @@ function App() {
           path="security"
           element={
             <Suspense fallback={<PageLoader />}>
-              <Security />
+              <PermissionRoute permission="audit_read">
+                <Security />
+              </PermissionRoute>
             </Suspense>
           }
         />
@@ -162,7 +173,9 @@ function App() {
           path="incidents"
           element={
             <Suspense fallback={<PageLoader />}>
-              <Incidents />
+              <PermissionRoute permission="audit_read">
+                <Incidents />
+              </PermissionRoute>
             </Suspense>
           }
         />
@@ -178,7 +191,9 @@ function App() {
           path="activity"
           element={
             <Suspense fallback={<PageLoader />}>
-              <ActivityTimeline />
+              <PermissionRoute permission="audit_read">
+                <ActivityTimeline />
+              </PermissionRoute>
             </Suspense>
           }
         />
@@ -202,7 +217,9 @@ function App() {
           path="users"
           element={
             <Suspense fallback={<PageLoader />}>
-              <Users />
+              <PermissionRoute permission="user_manage">
+                <Users />
+              </PermissionRoute>
             </Suspense>
           }
         />
@@ -210,7 +227,9 @@ function App() {
           path="roles"
           element={
             <Suspense fallback={<PageLoader />}>
-              <Roles />
+              <PermissionRoute permission="user_manage">
+                <Roles />
+              </PermissionRoute>
             </Suspense>
           }
         />

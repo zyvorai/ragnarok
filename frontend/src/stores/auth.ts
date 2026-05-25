@@ -15,11 +15,13 @@ interface AuthState {
   refreshToken: string | null;
   user: User | null;
   permissions: string[];
+  allowedNamespaces: string[];
   isAuthenticated: boolean;
   login: (token: string, refreshToken: string, user: User) => void;
   logout: () => void;
   setToken: (token: string) => void;
   setPermissions: (permissions: string[]) => void;
+  setAllowedNamespaces: (namespaces: string[]) => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -29,6 +31,7 @@ export const useAuthStore = create<AuthState>()(
       refreshToken: null,
       user: null,
       permissions: [],
+      allowedNamespaces: [],
       isAuthenticated: false,
       login: (token, refreshToken, user) =>
         set({ token, refreshToken, user, isAuthenticated: true }),
@@ -38,10 +41,12 @@ export const useAuthStore = create<AuthState>()(
           refreshToken: null,
           user: null,
           permissions: [],
+          allowedNamespaces: [],
           isAuthenticated: false,
         }),
       setToken: (token) => set({ token }),
       setPermissions: (permissions) => set({ permissions }),
+      setAllowedNamespaces: (allowedNamespaces) => set({ allowedNamespaces }),
     }),
     {
       name: AUTH_STORAGE_KEY,
@@ -51,6 +56,7 @@ export const useAuthStore = create<AuthState>()(
         refreshToken: state.refreshToken,
         user: state.user,
         permissions: state.permissions,
+        allowedNamespaces: state.allowedNamespaces,
         isAuthenticated: state.isAuthenticated,
       }),
     },

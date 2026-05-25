@@ -22,6 +22,7 @@ import StorageIntelligencePanel from "@/components/vm/StorageIntelligencePanel";
 import VmEventsTab from "@/components/vm/VmEventsTab";
 import VmSnapshotsPanel from "@/components/vm/VmSnapshotsPanel";
 import { useToastStore } from "@/stores/toast";
+import { usePermissions } from "@/hooks/usePermissions";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
 import { getStatusDotColor } from "@/utils/vm";
@@ -79,6 +80,7 @@ export default function VmDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const addToast = useToastStore((s) => s.addToast);
+  const { canWriteVm, canDeleteVm, canMigrateVm } = usePermissions();
 
   const [vm, setVm] = useState<VirtualMachine | null>(null);
   const [loading, setLoading] = useState(true);
@@ -264,19 +266,24 @@ export default function VmDetail() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setTemplateName(`${vm.name}-template`);
-              setShowTemplateDialog(true);
-            }}
-            className="px-3 py-1.5 text-sm rounded-lg border border-primary-700/30 text-slate-300 hover:bg-surface-100"
-          >
-            Save as template
-          </button>
+          {canWriteVm ? (
+            <button
+              type="button"
+              onClick={() => {
+                setTemplateName(`${vm.name}-template`);
+                setShowTemplateDialog(true);
+              }}
+              className="px-3 py-1.5 text-sm rounded-lg border border-primary-700/30 text-slate-300 hover:bg-surface-100"
+            >
+              Save as template
+            </button>
+          ) : null}
         <VmActions
           vm={vm}
           actionLoading={actionLoading}
+          canWrite={canWriteVm}
+          canDelete={canDeleteVm}
+          canMigrate={canMigrateVm}
           onAction={handleAction}
           onStart={() => startVm(vm.id)}
           onStop={() => stopVm(vm.id)}
