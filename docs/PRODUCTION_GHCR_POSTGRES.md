@@ -8,8 +8,11 @@ Build and push from your laptop or CI:
 
 ```bash
 ./scripts/publish-ghcr.sh
-# or: gh workflow run ghcr-images.yml
+# or (manual only — not triggered on push to main):
+# gh workflow run ghcr-images.yml
 ```
+
+The `GHCR Images` GitHub Action runs on **version tags** (`v*`) and **workflow_dispatch** only, not on every `main` push.
 
 Deploy without compiling on the node (~2 min instead of ~10 min):
 

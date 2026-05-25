@@ -1,8 +1,9 @@
+# Build and push container images to GHCR.
+# Disabled on push to main (avoids billing failures); run manually or on version tags.
 name: GHCR Images
 
 on:
   push:
-    branches: [main]
     tags: ['v*']
   workflow_dispatch:
 
