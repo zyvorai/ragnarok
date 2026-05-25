@@ -8,6 +8,7 @@ import {
 } from "@/services/api";
 import GrafanaPanel from "@/components/GrafanaPanel";
 import ClusterMetricsCards from "@/components/observability/ClusterMetricsCards";
+import VmMetricsSummary from "@/components/observability/VmMetricsSummary";
 import type { ClusterMetrics } from "@/types";
 import type {
   NetworkObservabilityAggregates,
@@ -84,6 +85,8 @@ export default function Observability() {
       {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
       {clusterMetrics ? <ClusterMetricsCards metrics={clusterMetrics} /> : null}
+
+      <VmMetricsSummary />
 
       {grafanaUrl ? (
         <GrafanaPanel url={grafanaUrl} title="Grafana dashboards" />

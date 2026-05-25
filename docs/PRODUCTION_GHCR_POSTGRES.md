@@ -24,6 +24,9 @@ Environment:
 | `USE_GHCR_IMAGES` | (unset) | Set to `1` to skip remote compile and image build |
 | `GHCR_TAG` | `0.2.0` | Image tag for `ghcr.io/ssahani/ragnarok-*` |
 | `GHCR_REGISTRY` | `ghcr.io/ssahani` | Registry prefix |
+| `GHCR_IMAGE_PULL_SECRET` | (unset) | Name of `imagePullSecret` in namespace `ragnarok` (private GHCR) |
+
+When `USE_GHCR_IMAGES=1`, deploy also sets `imagePullPolicy: Always` on backend/frontend Deployments.
 
 Helm equivalent:
 

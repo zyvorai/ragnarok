@@ -1,0 +1,22 @@
+{
+  "title": "Ragnarok Overview",
+  "uid": "ragnarok-overview",
+  "tags": ["ragnarok"],
+  "timezone": "browser",
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Running VMs",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "targets": [{ "expr": "ragnarok_running_vms", "legendFormat": "running" }]
+    },
+    {
+      "type": "graph",
+      "title": "Cluster CPU %",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "targets": [{ "expr": "ragnarok_cluster_cpu_usage_percent" }]
+    }
+  ],
+  "schemaVersion": 39,
+  "version": 1
+}

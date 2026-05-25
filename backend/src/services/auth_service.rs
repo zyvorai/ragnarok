@@ -1,4 +1,5 @@
 use crate::error::{AppError, Result};
+use crate::middleware::permissions::parse_extra_permissions;
 use crate::models::{LoginResponse, Role, User};
 use chrono::{Duration, Utc};
 use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
@@ -18,6 +19,9 @@ pub struct Claims {
     pub token_type: String,
     #[serde(default)]
     pub allowed_namespaces: Vec<String>,
+    /// Comma-separated permission IDs granted in addition to role (R3).
+    #[serde(default)]
+    pub extra_permissions: Vec<String>,
 }
 
 struct UserRecord {
@@ -26,6 +30,7 @@ struct UserRecord {
     email: String,
     role: Role,
     allowed_namespaces: Vec<String>,
+    extra_permissions: Vec<String>,
 }
 
 pub struct AuthService {
@@ -74,6 +79,7 @@ impl AuthService {
                         email: parts[2].to_string(),
                         role: role.clone(),
                         allowed_namespaces: vec![],
+                        extra_permissions: vec![],
                     },
                 );
                 // Seed into database
@@ -90,6 +96,7 @@ impl AuthService {
                     email: "admin@ragnarok.local".to_string(),
                     role: Role::Admin,
                     allowed_namespaces: vec![],
+                    extra_permissions: vec![],
                 },
             );
             self.seed_user_to_db(&id, "admin", &hash, "admin@ragnarok.local", "admin").await;
@@ -101,7 +108,94 @@ impl AuthService {
             );
         }
 
+        self.load_users_from_db().await?;
         Ok(())
+    }
+
+    /// Merge users from SQLite/Postgres into the in-memory auth cache (API-managed accounts).
+    pub async fn load_users_from_db(&self) -> Result<()> {
+        let rows = sqlx::query_as::<_, DbUserRow>(
+            "SELECT id, username, email, password_hash, role, allowed_namespaces, extra_permissions FROM users",
+        )
+        .fetch_all(&self.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to load users from database: {}", e)))?;
+
+        let mut users = self.users.write().await;
+        for row in rows {
+            let role = parse_role(&row.role);
+            let allowed = parse_csv_list(&row.allowed_namespaces);
+            let extra = parse_extra_permissions(&row.extra_permissions);
+            users.insert(
+                row.username.clone(),
+                UserRecord {
+                    id: row.id,
+                    password_hash: row.password_hash,
+                    email: row.email,
+                    role,
+                    allowed_namespaces: allowed,
+                    extra_permissions: extra,
+                },
+            );
+        }
+        tracing::info!("Loaded {} users from database into auth cache", users.len());
+        Ok(())
+    }
+
+    pub async fn upsert_memory_user(
+        &self,
+        username: &str,
+        id: &str,
+        password_hash: &str,
+        email: &str,
+        role: Role,
+        extra_permissions: Vec<String>,
+        allowed_namespaces: Vec<String>,
+    ) {
+        let mut users = self.users.write().await;
+        users.insert(
+            username.to_string(),
+            UserRecord {
+                id: id.to_string(),
+                password_hash: password_hash.to_string(),
+                email: email.to_string(),
+                role,
+                allowed_namespaces,
+                extra_permissions,
+            },
+        );
+    }
+
+    pub async fn reload_user_from_db(&self, username: &str) {
+        let Ok(row) = sqlx::query_as::<_, DbUserRow>(
+            "SELECT id, username, email, password_hash, role, allowed_namespaces, extra_permissions FROM users WHERE username = ?",
+        )
+        .bind(username)
+        .fetch_optional(&self.db)
+        .await
+        else {
+            return;
+        };
+        let Some(row) = row else {
+            self.remove_memory_user(username).await;
+            return;
+        };
+        let mut users = self.users.write().await;
+        users.insert(
+            username.to_string(),
+            UserRecord {
+                id: row.id,
+                password_hash: row.password_hash,
+                email: row.email,
+                role: parse_role(&row.role),
+                allowed_namespaces: parse_csv_list(&row.allowed_namespaces),
+                extra_permissions: parse_extra_permissions(&row.extra_permissions),
+            },
+        );
+    }
+
+    pub async fn remove_memory_user(&self, username: &str) {
+        self.users.write().await.remove(username);
     }
 
     async fn seed_user_to_db(&self, id: &str, username: &str, password_hash: &str, email: &str, role: &str) {
@@ -136,6 +230,7 @@ impl AuthService {
             username: user.username.clone(),
             token_type: "access".to_string(),
             allowed_namespaces: user.allowed_namespaces.clone(),
+            extra_permissions: user.extra_permissions.clone(),
         };
 
         let token = encode(
@@ -181,6 +276,7 @@ impl AuthService {
             username: user.username.clone(),
             token_type: "refresh".to_string(),
             allowed_namespaces: user.allowed_namespaces.clone(),
+            extra_permissions: user.extra_permissions.clone(),
         };
 
         let token = encode(
@@ -223,6 +319,7 @@ impl AuthService {
                         email: email.clone(),
                         role: role.clone(),
                         allowed_namespaces: vec![],
+                        extra_permissions: vec![],
                     },
                 );
                 self.seed_user_to_db(
@@ -236,12 +333,21 @@ impl AuthService {
             }
         }
 
+        let (allowed_ns, extra) = {
+            let users = self.users.read().await;
+            users
+                .get(username)
+                .map(|r| (r.allowed_namespaces.clone(), r.extra_permissions.clone()))
+                .unwrap_or_default()
+        };
+
         let user = User {
             id,
             username: username.to_string(),
             email,
             role,
-            allowed_namespaces: vec![],
+            allowed_namespaces: allowed_ns,
+            extra_permissions: extra,
             created_at: Utc::now(),
         };
 
@@ -302,6 +408,13 @@ impl AuthService {
             email,
             role,
             allowed_namespaces: allowed_ns,
+            extra_permissions: {
+                let users = self.users.read().await;
+                users
+                    .get(username)
+                    .map(|r| r.extra_permissions.clone())
+                    .unwrap_or_default()
+            },
             created_at: Utc::now(),
         };
 
@@ -332,6 +445,7 @@ impl AuthService {
         let email = record.email.clone();
         let current_role = record.role.clone();
         let allowed_ns = record.allowed_namespaces.clone();
+        let extra = record.extra_permissions.clone();
         drop(users);
 
         let user = User {
@@ -340,6 +454,7 @@ impl AuthService {
             email,
             role: current_role,
             allowed_namespaces: allowed_ns,
+            extra_permissions: extra,
             created_at: Utc::now(),
         };
 
@@ -385,6 +500,7 @@ impl AuthService {
                             email: email.clone(),
                             role: role.clone(),
                             allowed_namespaces: vec![],
+                            extra_permissions: vec![],
                         },
                     );
                 }
@@ -394,12 +510,21 @@ impl AuthService {
             }
         };
 
+        let extra = {
+            let users = self.users.read().await;
+            users
+                .get(username)
+                .map(|r| r.extra_permissions.clone())
+                .unwrap_or_default()
+        };
+
         let user = User {
             id,
             username: username.to_string(),
             email,
             role,
             allowed_namespaces: allowed_ns,
+            extra_permissions: extra,
             created_at: Utc::now(),
         };
 
@@ -412,4 +537,33 @@ impl AuthService {
             user,
         })
     }
+}
+
+#[derive(sqlx::FromRow)]
+struct DbUserRow {
+    id: String,
+    username: String,
+    email: String,
+    password_hash: String,
+    role: String,
+    allowed_namespaces: String,
+    extra_permissions: String,
+}
+
+fn parse_role(role: &str) -> Role {
+    match role.to_ascii_lowercase().as_str() {
+        "admin" => Role::Admin,
+        "developer" => Role::Developer,
+        _ => Role::Viewer,
+    }
+}
+
+fn parse_csv_list(raw: &str) -> Vec<String> {
+    if raw.is_empty() {
+        return vec![];
+    }
+    raw.split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect()
 }

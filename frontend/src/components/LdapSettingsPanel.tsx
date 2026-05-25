@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import { getLdapSettings, updateLdapSettings, testLdapSettings } from "@/services/api";
 import { useToastStore } from "@/stores/toast";
-import { useAuthStore } from "@/stores/auth";
-import { isAdminRole } from "@/utils/roles";
+import { usePermissions } from "@/hooks/usePermissions";
 
 export default function LdapSettingsPanel() {
-  const role = useAuthStore((s) => s.user?.role);
+  const { canManageSettings } = usePermissions();
   const addToast = useToastStore((s) => s.addToast);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -20,7 +19,7 @@ export default function LdapSettingsPanel() {
   });
 
   useEffect(() => {
-    if (!isAdminRole(role)) return;
+    if (!canManageSettings) return;
     getLdapSettings()
       .then((s) => {
         setForm({
@@ -35,10 +34,14 @@ export default function LdapSettingsPanel() {
       })
       .catch(() => addToast("Failed to load LDAP settings", "error"))
       .finally(() => setLoading(false));
-  }, [role, addToast]);
+  }, [canManageSettings, addToast]);
 
-  if (!isAdminRole(role)) {
-    return <p className="text-sm text-slate-500">LDAP configuration requires admin role.</p>;
+  if (!canManageSettings) {
+    return (
+      <p className="text-sm text-slate-500">
+        LDAP configuration requires the settings_admin permission.
+      </p>
+    );
   }
 
   if (loading) return <p className="text-sm text-slate-500">Loading LDAP settings…</p>;

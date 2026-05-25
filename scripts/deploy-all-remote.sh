@@ -510,7 +510,16 @@ _ssh "
       GHCR_REGISTRY='${GHCR_REGISTRY}'
       kubectl set image deployment/ragnarok-backend backend=\${GHCR_REGISTRY}/ragnarok-backend:\${GHCR_TAG} -n ragnarok
       kubectl set image deployment/ragnarok-frontend frontend=\${GHCR_REGISTRY}/ragnarok-frontend:\${GHCR_TAG} -n ragnarok
-      echo \"[k8s] Images set to \${GHCR_REGISTRY}/ragnarok-*:\${GHCR_TAG}\"
+      for dep in ragnarok-backend ragnarok-frontend; do
+        kubectl patch deployment \"\$dep\" -n ragnarok --type=json -p='[
+          {\"op\":\"replace\",\"path\":\"/spec/template/spec/containers/0/imagePullPolicy\",\"value\":\"Always\"}
+        ]' 2>/dev/null || true
+      done
+      if [ -n \"\${GHCR_IMAGE_PULL_SECRET:-}\" ]; then
+        kubectl patch serviceaccount default -n ragnarok --type=merge -p \"{\\\"imagePullSecrets\\\":[{\\\"name\\\":\\\"\${GHCR_IMAGE_PULL_SECRET}\\\"}]}\" 2>/dev/null || true
+        echo \"[k8s] imagePullSecret \${GHCR_IMAGE_PULL_SECRET} patched on default SA\"
+      fi
+      echo \"[k8s] Images set to \${GHCR_REGISTRY}/ragnarok-*:\${GHCR_TAG} (pullPolicy=Always)\"
     fi
     kubectl rollout restart deploy/ragnarok-backend deploy/ragnarok-frontend -n ragnarok 2>/dev/null || true
     echo \"Admin password: \$ADMIN_PASS\"

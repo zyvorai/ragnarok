@@ -17,6 +17,7 @@ export function usePermissions() {
     canManageUsers: can("user_manage"),
     canManageCluster: can("cluster_manage"),
     canManageSettings: can("settings_admin"),
+    canManageQuotas: can("quota_manage"),
     canRunAi: can("ai_run"),
   };
 }

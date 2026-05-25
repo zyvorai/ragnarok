@@ -27,10 +27,17 @@ spec:
                   type: string
                 ingressHost:
                   type: string
+                frontendImage:
+                  type: string
+                jwtSecret:
+                  type: string
+                  description: JWT signing secret for the backend (stored in a Secret).
             status:
               type: object
               properties:
                 phase:
+                  type: string
+                message:
                   type: string
       subresources:
         status: {}

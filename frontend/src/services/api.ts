@@ -941,6 +941,7 @@ export interface UserRecord {
   email: string;
   role: string;
   allowed_namespaces: string;
+  extra_permissions: string;
   created_at: string;
 }
 
@@ -955,9 +956,22 @@ export const createUser = async (data: {
   password: string;
   role: string;
   allowed_namespaces?: string;
+  extra_permissions?: string;
 }): Promise<UserRecord> => {
   const response = await api.post("/users", data);
   return response.data;
+};
+
+export const updateUser = async (
+  id: string,
+  data: {
+    email?: string;
+    role?: string;
+    allowed_namespaces?: string;
+    extra_permissions?: string;
+  },
+): Promise<void> => {
+  await api.put(`/users/${id}`, data);
 };
 
 export const deleteUser = async (id: string): Promise<void> => {

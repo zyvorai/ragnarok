@@ -15,6 +15,8 @@ pub struct User {
     pub email: String,
     pub role: Role,
     pub allowed_namespaces: Vec<String>,
+    #[serde(default)]
+    pub extra_permissions: Vec<String>,
     pub created_at: DateTime<Utc>,
 }
 

@@ -53,7 +53,8 @@ import {
   type SnapshotSchedule,
   type ResourceQuota,
 } from "@/services/api";
-import { canWriteRole, isAdminRole } from "@/utils/roles";
+import { canWriteRole } from "@/utils/roles";
+import { usePermissions } from "@/hooks/usePermissions";
 import type {
   AuthConfig,
   BackupPolicy,
@@ -94,7 +95,7 @@ export default function Platform() {
   const { section } = useParams<{ section?: string }>();
   const navigate = useNavigate();
   const role = useAuthStore((s) => s.user?.role);
-  const isAdmin = isAdminRole(role);
+  const { canManageCluster, canManageQuotas } = usePermissions();
   const canWrite = canWriteRole(role);
   const addToast = useToastStore((s) => s.addToast);
 
@@ -510,7 +511,7 @@ export default function Platform() {
 
       {!loading && tab === "clusters" && (
         <div className="space-y-6">
-          {isAdmin && (
+          {canManageCluster && (
             <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 space-y-3">
               <h2 className="text-white text-sm font-semibold">Register cluster</h2>
               <div className="grid sm:grid-cols-2 gap-3">
@@ -592,7 +593,7 @@ export default function Platform() {
                       </div>
                     )}
                   </div>
-                  {isAdmin && (
+                  {canManageCluster && (
                     <button
                       type="button"
                       className="inline-flex items-center gap-1 text-xs text-red-400 hover:text-red-300"
@@ -853,7 +854,7 @@ export default function Platform() {
                         Run now
                       </button>
                     )}
-                    {isAdmin && (
+                    {canManageCluster && (
                       <button
                         type="button"
                         className="text-xs text-red-400 hover:text-red-300 inline-flex items-center gap-1"
@@ -986,7 +987,7 @@ export default function Platform() {
                       {s.last_run && ` · last: ${s.last_run}`}
                     </div>
                   </div>
-                  {isAdmin && (
+                  {canManageCluster && (
                     <button
                       type="button"
                       className="text-xs text-red-400 hover:text-red-300 inline-flex items-center gap-1"
@@ -1014,7 +1015,7 @@ export default function Platform() {
 
       {!loading && tab === "quotas" && (
         <div className="space-y-4">
-          {isAdmin && (
+          {canManageQuotas && (
             <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 space-y-3">
               <h2 className="text-white text-sm font-semibold">Resource quota</h2>
               <p className="text-xs text-slate-500">
@@ -1068,8 +1069,8 @@ export default function Platform() {
               </button>
             </div>
           )}
-          {!isAdmin && (
-            <p className="text-slate-500 text-sm">Only admins can create or delete quotas.</p>
+          {!canManageQuotas && (
+            <p className="text-slate-500 text-sm">You need quota_manage permission to create or delete quotas.</p>
           )}
           <div className="bg-surface-100 rounded-lg border border-primary-700/20 divide-y divide-primary-700/10">
             {quotas.length === 0 ? (
@@ -1089,7 +1090,7 @@ export default function Platform() {
                       {q.max_memory_gb != null ? `${q.max_memory_gb}Gi` : "∞"}
                     </div>
                   </div>
-                  {isAdmin && (
+                  {canManageQuotas && (
                     <button
                       type="button"
                       className="text-xs text-red-400 hover:text-red-300 inline-flex items-center gap-1"
@@ -1269,7 +1270,7 @@ export default function Platform() {
                         Reconcile
                       </button>
                     )}
-                    {isAdmin && (
+                    {canManageCluster && (
                       <button
                         type="button"
                         className="text-xs text-red-400 hover:text-red-300 inline-flex items-center gap-1"

@@ -60,7 +60,41 @@ pub fn permissions_for_role(role: &str) -> Vec<Permission> {
         .collect()
 }
 
+pub fn permission_id(perm: Permission) -> &'static str {
+    permission_meta(perm).0
+}
+
+pub fn parse_extra_permissions(raw: &str) -> Vec<String> {
+    raw.split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect()
+}
+
+/// Keep only known permission IDs; returns comma-separated storage form.
+pub fn sanitize_extra_permissions_csv(raw: &str) -> String {
+    let valid: std::collections::HashSet<&str> =
+        Permission::ALL.iter().map(|p| permission_meta(*p).0).collect();
+    parse_extra_permissions(raw)
+        .into_iter()
+        .filter(|id| valid.contains(id.as_str()))
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
 pub fn has_permission(role: &str, perm: Permission) -> bool {
+    has_permission_with_extras(role, perm, &[] as &[String])
+}
+
+pub fn has_permission_with_extras(role: &str, perm: Permission, extra: &[String]) -> bool {
+    if has_role_permission(role, perm) {
+        return true;
+    }
+    let id = permission_id(perm);
+    extra.iter().any(|e| e == id)
+}
+
+fn has_role_permission(role: &str, perm: Permission) -> bool {
     match role.to_ascii_lowercase().as_str() {
         "admin" => true,
         "developer" => !matches!(
@@ -82,6 +116,29 @@ pub fn has_permission(role: &str, perm: Permission) -> bool {
     }
 }
 
+pub fn permission_meta(p: Permission) -> (&'static str, &'static str) {
+    match p {
+        Permission::VmRead => ("vm_read", "View VMs and details"),
+        Permission::VmWrite => ("vm_write", "Create and update VMs"),
+        Permission::VmDelete => ("vm_delete", "Delete VMs"),
+        Permission::VmMigrate => ("vm_migrate", "Live-migrate VMs"),
+        Permission::StorageWrite => ("storage_write", "Manage storage and snapshots"),
+        Permission::NetworkWrite => ("network_write", "Manage networks"),
+        Permission::GitopsRead => ("gitops_read", "View GitOps repos and sync log"),
+        Permission::GitopsWrite => ("gitops_write", "Edit GitOps configuration"),
+        Permission::GitopsReconcile => ("gitops_reconcile", "Trigger GitOps reconcile"),
+        Permission::BackupRead => ("backup_read", "View backups and schedules"),
+        Permission::BackupWrite => ("backup_write", "Create/restore backups"),
+        Permission::ClusterManage => ("cluster_manage", "Register and manage clusters"),
+        Permission::UserManage => ("user_manage", "Manage users and roles"),
+        Permission::QuotaManage => ("quota_manage", "Manage resource quotas"),
+        Permission::SettingsAdmin => ("settings_admin", "Change system settings"),
+        Permission::PluginManage => ("plugin_manage", "Install and configure plugins"),
+        Permission::AiRun => ("ai_run", "Run AI provisioning and automation"),
+        Permission::AuditRead => ("audit_read", "View audit logs"),
+    }
+}
+
 fn claims_from_request(req: &Request) -> Result<&Claims, AppError> {
     req.extensions()
         .get::<Claims>()
@@ -89,14 +146,22 @@ fn claims_from_request(req: &Request) -> Result<&Claims, AppError> {
 }
 
 pub fn check_permission(claims: &Claims, perm: Permission) -> Result<(), AppError> {
-    if has_permission(claims.role.as_str(), perm) {
+    if has_permission_with_extras(claims.role.as_str(), perm, &claims.extra_permissions) {
         Ok(())
     } else {
         Err(AppError::Forbidden(format!(
-            "Insufficient permissions: {:?} required",
-            perm
+            "Insufficient permissions: {} required",
+            permission_id(perm)
         )))
     }
+}
+
+pub fn permissions_for_user(role: &str, extra: &[String]) -> Vec<Permission> {
+    Permission::ALL
+        .iter()
+        .copied()
+        .filter(|p| has_permission_with_extras(role, *p, extra))
+        .collect()
 }
 
 /// Middleware factory: require a specific permission (after `require_auth`).
@@ -149,5 +214,23 @@ mod tests {
     fn viewer_read_only() {
         assert!(has_permission("viewer", Permission::VmRead));
         assert!(!has_permission("viewer", Permission::VmWrite));
+    }
+
+    #[test]
+    fn extra_permission_grants_vm_delete_to_developer() {
+        let extra = vec!["vm_delete".to_string()];
+        assert!(has_permission_with_extras(
+            "developer",
+            Permission::VmDelete,
+            &extra,
+        ));
+    }
+
+    #[test]
+    fn sanitize_strips_unknown_ids() {
+        assert_eq!(
+            sanitize_extra_permissions_csv("vm_delete,not_real,quota_manage"),
+            "vm_delete,quota_manage"
+        );
     }
 }

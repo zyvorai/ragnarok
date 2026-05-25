@@ -1,0 +1,1 @@
+ALTER TABLE users ADD COLUMN IF NOT EXISTS extra_permissions TEXT NOT NULL DEFAULT '';

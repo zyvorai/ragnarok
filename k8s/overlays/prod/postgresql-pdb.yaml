@@ -1,0 +1,11 @@
+# Track 2 P3 — protect Postgres during node drains (single replica; HA replication is a future step).
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ragnarok-postgresql
+  namespace: ragnarok
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: ragnarok-postgresql
