@@ -46,7 +46,8 @@ Migration risk assessment surfaces confidential blockers in the UI.
 | Kata + CoCo | `./scripts/install-confidential-kata.sh` |
 | SPIRE | `./scripts/install-confidential-spire.sh` |
 | Both | `./scripts/install-confidential-fabric.sh` |
-| Enable API | `./scripts/enable-confidential-production.sh --spire --mount-agent-socket` |
+| Enable API | `./scripts/enable-confidential-production.sh --spire` (CSI socket) |
+| E2E smoke | `API_BASE=... SPIRE_EXPECT_AGENT=1 ./scripts/confidential-fabric-e2e.sh` |
 | Composite lab | `./scripts/deploy-composite-fabric-remote.sh <host> <user>` |
 
 Set `ENABLE_CONFIDENTIAL_PRODUCTION=1` on composite deploy to patch `RAGNAROK_SPIRE_ENABLED` on the backend.

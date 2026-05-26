@@ -116,7 +116,7 @@ if [ "${ENABLE_CONFIDENTIAL_PRODUCTION:-0}" = "1" ]; then
   log "Enabling SPIRE on ragnarok-backend..."
   rsync -az "${REPO_ROOT}/scripts/enable-confidential-production.sh" "${USER}@${HOST}:~/.deployment/ragnarok/"
   ${SSH} "cd ~/.deployment/ragnarok && chmod +x enable-confidential-production.sh && \
-    ./enable-confidential-production.sh --spire --mount-agent-socket" \
+    ./enable-confidential-production.sh --spire" \
     || log "WARN: enable-confidential-production failed"
 fi
 

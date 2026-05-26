@@ -7,7 +7,7 @@ Deploy SPIRE to issue SPIFFE SVIDs for confidential workloads. Ragnarok reads th
 ```bash
 ./scripts/install-confidential-spire.sh
 ./scripts/enable-confidential-production.sh --spire
-# Optional hostPath agent socket (requires non-restricted PSS on ragnarok namespace):
+# Uses SPIFFE CSI driver volume (works with restricted PSS). For hostPath instead:
 # ./scripts/enable-confidential-production.sh --spire --mount-agent-socket
 ```
 
