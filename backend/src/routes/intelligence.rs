@@ -318,20 +318,20 @@ async fn preview_feature(
 ) -> Json<crate::intelligence::types::PreviewFeatureResponse> {
     let (status, message) = match feature.as_str() {
         "spiffe" | "spire" => (
-            "preview",
-            "SPIFFE/SPIRE workload identity — trust graph refs planned; SPIRE operator integration not shipped.",
+            "available",
+            "SPIRE install path: deploy/confidential/spire/ — GET /confidential/spire/status",
         ),
         "gpu-snp" | "kata-clh-gpu-snp" => (
-            "preview",
-            "Encrypted GPU runtime classes (kata-clh-gpu-snp) — catalog and policy stubs reserved.",
+            "available",
+            "GPU TEE RuntimeClass kata-clh-gpu-snp — deploy/confidential/kata-clh-gpu/runtime-classes.yaml",
         ),
         "side-channel" => (
             "preview",
-            "Side-channel defense scoring uses heuristic weights in trust composite; research-backed tuning planned.",
+            "Side-channel defense scoring uses heuristic weights in trust composite; research tuning ongoing.",
         ),
         "ai-trust-engine" => (
-            "preview",
-            "Automated quarantine/revoke (not advisory-only) — production enforcement planned; use POST /confidential/trust/evaluate for preview today.",
+            "available",
+            "Automated quarantine/revoke via RAGNAROK_TRUST_ENFORCE=1 or POST /confidential/trust/enforce",
         ),
         "unified-preflight" => (
             "available",

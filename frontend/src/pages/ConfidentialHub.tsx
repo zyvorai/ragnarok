@@ -7,6 +7,8 @@ import {
   getSovereignStatus,
 } from "@/services/api";
 import Phase3PreviewCard from "@/components/confidential/Phase3PreviewCard";
+import SpireStatusCard from "@/components/confidential/SpireStatusCard";
+import QuarantineFleetCard from "@/components/confidential/QuarantineFleetCard";
 import CompositeModeBanner from "@/components/confidential/CompositeModeBanner";
 import TeeInventoryCard from "@/components/confidential/TeeInventoryCard";
 import SovereignStatusCard from "@/components/confidential/SovereignStatusCard";
@@ -91,6 +93,11 @@ export default function ConfidentialHub() {
           <SovereignStatusCard sovereign={sovereign} />
         </div>
         <TeeInventoryCard caps={caps} />
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <SpireStatusCard />
+        <QuarantineFleetCard />
       </div>
 
       <div className="mb-6">

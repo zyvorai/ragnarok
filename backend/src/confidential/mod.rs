@@ -20,7 +20,9 @@ pub mod preflight;
 pub mod secrets;
 pub mod sovereign;
 pub mod tee;
+pub mod spire;
 pub mod trust;
+pub mod trust_enforcement;
 pub mod trust_evaluate;
 pub mod vault;
 

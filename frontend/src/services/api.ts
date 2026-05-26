@@ -15,6 +15,7 @@ import type {
   PlacementResult,
   PreflightResult,
   TrustEvaluateResult,
+  TrustEnforceResult,
   PaginationParams,
   PaginatedResponse,
   Network,
@@ -1321,9 +1322,19 @@ export const postConfidentialPreflight = async (body: {
 export const postTrustEvaluate = async (body: {
   vm_id: string;
   confidential?: ConfidentialVmSpec;
-}): Promise<TrustEvaluateResult> => {
-  const response = await api.post<ConfidentialEnvelope<TrustEvaluateResult>>(
-    "/confidential/trust/evaluate",
+}): Promise<TrustEvaluateResult | TrustEnforceResult> => {
+  const response = await api.post<
+    ConfidentialEnvelope<TrustEvaluateResult | TrustEnforceResult>
+  >("/confidential/trust/evaluate", body);
+  return unwrapConfidential(response.data);
+};
+
+export const postTrustEnforce = async (body: {
+  vm_id: string;
+  confidential?: ConfidentialVmSpec;
+}): Promise<TrustEnforceResult> => {
+  const response = await api.post<ConfidentialEnvelope<TrustEnforceResult>>(
+    "/confidential/trust/enforce",
     body,
   );
   return unwrapConfidential(response.data);

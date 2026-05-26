@@ -81,19 +81,13 @@ pub fn probe_host_tee() -> HostTeeStatus {
 
 /// Kata / CLH runtime classes advertised for composite deployments (Aether path).
 pub fn supported_runtime_classes() -> Vec<String> {
-    let mut classes = vec![
+    vec![
         "kata-clh-snp".into(),
         "kata-clh-tdx".into(),
+        "kata-clh-gpu-snp".into(),
         "kata-qemu-snp".into(),
         "kata-qemu-tdx".into(),
-    ];
-    if std::env::var("RAGNAROK_PREVIEW_GPU_TEE")
-        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
-        .unwrap_or(false)
-    {
-        classes.push("kata-clh-gpu-snp".into());
-    }
-    classes
+    ]
 }
 
 pub fn capabilities_with_inventory(

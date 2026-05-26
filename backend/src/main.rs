@@ -479,6 +479,10 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             post(routes::confidential::post_trust_evaluate),
         )
         .route(
+            "/confidential/trust/enforce",
+            post(routes::confidential::post_trust_enforce),
+        )
+        .route(
             "/confidential/images/sign",
             post(routes::confidential::post_image_sign),
         )
@@ -672,6 +676,14 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route(
             "/confidential/composite/status",
             get(routes::confidential::get_composite_status),
+        )
+        .route(
+            "/confidential/spire/status",
+            get(routes::confidential::get_spire_status),
+        )
+        .route(
+            "/confidential/trust/quarantine",
+            get(routes::confidential::get_quarantine_list),
         );
 
     // Wrap mutation routes with audit logging

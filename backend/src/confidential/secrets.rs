@@ -108,6 +108,17 @@ impl SecretBroker {
                 req.vm_id
             );
         }
+        if crate::confidential::trust_enforcement::QuarantineStore::load(
+            &crate::confidential::data_dir(),
+        )
+        .is_quarantined(&req.vm_id)
+        {
+            bail!(
+                "secret '{}' blocked: VM '{}' is quarantined by trust enforcement",
+                req.secret_name,
+                req.vm_id
+            );
+        }
 
         let provider = provider_label(req.provider);
         let material = self.fetch_secret_material(req).await?;

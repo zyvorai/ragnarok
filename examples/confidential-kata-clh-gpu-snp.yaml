@@ -1,0 +1,20 @@
+# Confidential Kata GPU workload — Cloud Hypervisor + SEV-SNP
+apiVersion: v1
+kind: Pod
+metadata:
+  name: confidential-kata-gpu-snp
+  labels:
+    ragnarok.zyvor.dev/confidential: "true"
+    ragnarok.zyvor.dev/tee: sev-snp
+    ragnarok.zyvor.dev/runtime-class: kata-clh-gpu-snp
+spec:
+  runtimeClassName: kata-clh-gpu-snp
+  containers:
+    - name: gpu-workload
+      image: nvcr.io/nvidia/cuda:12.2.0-base-ubuntu22.04
+      command: ["sleep", "3600"]
+      resources:
+        limits:
+          nvidia.com/gpu: "1"
+          memory: "4Gi"
+          cpu: "2"

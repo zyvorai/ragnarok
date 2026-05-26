@@ -197,6 +197,8 @@ run_remote_api_smoke() {
     smoke_authed_get "GET /api/v1/settings/security" "/api/v1/settings/security" "$token"
     smoke_authed_get "GET /api/v1/intelligence/forecast/cluster" "/api/v1/intelligence/forecast/cluster" "$token"
     smoke_authed_get "GET /api/v1/intelligence/federation/summary" "/api/v1/intelligence/federation/summary" "$token"
+    smoke_authed_get "GET /confidential/spire/status" "/api/v1/confidential/spire/status" "$token"
+    smoke_authed_get "GET /confidential/trust/quarantine" "/api/v1/confidential/trust/quarantine" "$token"
     smoke_authed_get "GET /confidential/capabilities" "/api/v1/confidential/capabilities" "$token"
     smoke_test_endpoint "GET /confidential/composite/status" "$(smoke_http_code "${API_BASE}/api/v1/confidential/composite/status")"
 

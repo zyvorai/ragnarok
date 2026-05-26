@@ -67,9 +67,9 @@ Aether ships `kata-clh-snp` and `kata-clh-tdx` RuntimeClasses under `deploy/conf
 | Unified preflight API | Shipped — GuestKit + policy checks (no hyper2kvm) |
 | `confidential.apiVersion: v1` | Shipped |
 | Settings composite/sovereign | Shipped — read-only panel |
-| SPIFFE/SPIRE | **Next** — production SPIRE deployment |
-| GPU TEE runtime classes | **Next** — `kata-clh-gpu-snp` manifests |
-| AI trust engine | **Next** — automated quarantine/revoke (beyond advisory) |
+| SPIFFE/SPIRE | **Shipped** — `deploy/confidential/spire/`, `GET /confidential/spire/status` |
+| GPU TEE runtime classes | **Shipped** — `kata-clh-gpu-snp` manifests + example |
+| AI trust engine | **Shipped** — `RAGNAROK_TRUST_ENFORCE` + `POST /confidential/trust/enforce` |
 | Side-channel scoring | Heuristic in trust composite (preview weights) |
 
 ## Out of scope (confidential fabric)

@@ -72,6 +72,7 @@ pub async fn post_attestation_verify(
         }
         AttestationVerdict::Fail => {
             broker.on_attestation_failure(&report.vm_id, AttestationVerdict::Fail);
+            crate::confidential::trust_enforcement::enforce_on_attestation_failure(&report.vm_id);
         }
         AttestationVerdict::Pending => {}
     }
@@ -256,11 +257,39 @@ pub async fn post_preflight(
     ok_json(crate::confidential::preflight::run_preflight(&body))
 }
 
-/// POST /confidential/trust/evaluate — AI trust engine preview (advisory only)
+/// POST /confidential/trust/evaluate — AI trust engine (advisory or enforced)
 pub async fn post_trust_evaluate(
     Json(body): Json<crate::confidential::trust_evaluate::TrustEvaluateRequest>,
-) -> Json<serde_json::Value> {
-    ok_json(crate::confidential::trust_evaluate::evaluate_trust(&body))
+) -> Result<Json<serde_json::Value>, AppError> {
+    if crate::confidential::trust_enforcement::enforcement_enabled() {
+        let result = crate::confidential::trust_enforcement::enforce_trust(&body, false)
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+        return Ok(ok_json(result));
+    }
+    Ok(ok_json(
+        crate::confidential::trust_evaluate::evaluate_trust(&body),
+    ))
+}
+
+/// POST /confidential/trust/enforce — always apply quarantine/revoke when policy triggers
+pub async fn post_trust_enforce(
+    Json(body): Json<crate::confidential::trust_evaluate::TrustEvaluateRequest>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let result = crate::confidential::trust_enforcement::enforce_trust(&body, true)
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+    Ok(ok_json(result))
+}
+
+/// GET /confidential/spire/status
+pub async fn get_spire_status() -> Json<serde_json::Value> {
+    ok_json(crate::confidential::spire::status())
+}
+
+/// GET /confidential/trust/quarantine
+pub async fn get_quarantine_list() -> Json<serde_json::Value> {
+    let store =
+        crate::confidential::trust_enforcement::QuarantineStore::load(&crate::confidential::data_dir());
+    ok_json(store.list())
 }
 
 /// POST /confidential/guestkit/inspect

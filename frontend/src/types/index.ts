@@ -116,6 +116,30 @@ export interface TrustEvaluateResult {
   evidence: string[];
 }
 
+export interface TrustEnforceResult {
+  evaluation: TrustEvaluateResult;
+  enforced: boolean;
+  quarantined: boolean;
+  secrets_revoked: number;
+  message: string;
+}
+
+export interface SpireStatus {
+  enabled: boolean;
+  agent_socket: string;
+  agent_reachable: boolean;
+  trust_domain: string;
+  federation_enabled: boolean;
+  notes: string[];
+}
+
+export interface QuarantineRecord {
+  vm_id: string;
+  action: string;
+  reason: string;
+  enforced_at: string;
+}
+
 export interface PreflightResult {
   vm_id: string;
   ready: boolean;

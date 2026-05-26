@@ -43,7 +43,7 @@ pub fn compute_trust_score(
         + side_channel_score * 0.15_f64;
     let composite = composite.clamp(0.0_f64, 1.0_f64);
 
-    let spiffe_id = launch_digest.map(|d| format!("spiffe://ragnarok.zyvor.dev/workload/{workload}/digest/{d}"));
+    let spiffe_id = Some(super::spire::workload_spiffe_id(workload, launch_digest));
 
     NetworkTrustScore {
         workload: workload.to_string(),

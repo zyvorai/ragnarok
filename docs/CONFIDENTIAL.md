@@ -21,7 +21,10 @@ Ragnarok ships confidential VM support in the **`ragnarok` binary + `frontend/di
 | Sovereign mode status | `GET /confidential/sovereign/status` | Confidential hub |
 | Attested migration gate | Pre-migrate hook in `migrate_vm_to` | Migration intelligence card |
 | Unified preflight | `POST /confidential/preflight` | Create VM wizard |
-| AI trust evaluate (preview) | `POST /confidential/trust/evaluate` | VM attestation card |
+| AI trust enforce | `POST /confidential/trust/enforce` | VM attestation + hub quarantine list |
+| SPIRE status | `GET /confidential/spire/status` | Confidential hub |
+| Trust quarantine fleet | `GET /confidential/trust/quarantine` | Confidential hub |
+| GPU TEE runtime | `kata-clh-gpu-snp` in capabilities | Hub + `deploy/confidential/kata-clh-gpu/` |
 | Trust-aware placement | `POST /intelligence/placement/confidential` | VM create wizard advisory card |
 | Trust policy gate | `RAGNAROK_TRUST_POLICY` env | VM create rejection |
 
@@ -79,6 +82,9 @@ KubeVirt receives `domain.launchSecurity`, vTPM, UEFI firmware, and TEE node sel
 
 | Variable | Purpose |
 |----------|---------|
+| `RAGNAROK_TRUST_ENFORCE` | `1` — auto quarantine/revoke on trust evaluate + attestation fail |
+| `RAGNAROK_SPIRE_ENABLED` | `1` — SPIRE-backed SPIFFE IDs in trust scores |
+| `SPIRE_AGENT_SOCKET` | SPIRE agent socket path |
 | `RAGNAROK_DATA_DIR` | Attestation + image catalog state (default `/var/lib/ragnarok`) |
 | `RAGNAROK_TEE_SNP` | Dev: simulate SNP on non-TEE hosts |
 | `RAGNAROK_REGION_LOCK` | Sovereign region pinning |

@@ -752,6 +752,16 @@ impl VmService {
                 conf,
                 &crate::confidential::sovereign::SovereignConfig::from_env(),
             )?;
+            if crate::confidential::trust_enforcement::QuarantineStore::load(
+                &crate::confidential::data_dir(),
+            )
+            .is_quarantined(&req.name)
+            {
+                return Err(crate::error::AppError::ValidationError(format!(
+                    "VM '{}' is quarantined by trust enforcement",
+                    req.name
+                )));
+            }
             if conf.enabled {
                 let host_tee = crate::confidential::tee::TeeCapabilities {
                     host: crate::confidential::tee::probe_host_tee(),

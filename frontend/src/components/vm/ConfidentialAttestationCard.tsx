@@ -6,6 +6,7 @@ import {
   getConfidentialTrustScore,
   getSecretStatus,
   postTrustEvaluate,
+  postTrustEnforce,
 } from "@/services/api";
 import type {
   AttestationStatus,
@@ -13,6 +14,7 @@ import type {
   ExplainReport,
   NetworkTrustScore,
   TrustEvaluateResult,
+  TrustEnforceResult,
 } from "@/types";
 
 function TrustBar({ label, value }: { label: string; value: number }) {
@@ -46,7 +48,9 @@ export default function ConfidentialAttestationCard({ vmName, vmId }: Props) {
   const [secrets, setSecrets] = useState<AttestGatedSecretStatus[]>([]);
   const [explain, setExplain] = useState<ExplainReport | null>(null);
   const [showExplain, setShowExplain] = useState(false);
-  const [trustEval, setTrustEval] = useState<TrustEvaluateResult | null>(null);
+  const [trustEval, setTrustEval] = useState<TrustEvaluateResult | TrustEnforceResult | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -85,6 +89,11 @@ export default function ConfidentialAttestationCard({ vmName, vmId }: Props) {
 
   const loadTrustEval = async () => {
     const r = await postTrustEvaluate({ vm_id: vmName });
+    setTrustEval(r);
+  };
+
+  const enforceTrust = async () => {
+    const r = await postTrustEnforce({ vm_id: vmName });
     setTrustEval(r);
   };
 
@@ -181,16 +190,32 @@ export default function ConfidentialAttestationCard({ vmName, vmId }: Props) {
           onClick={() => void loadTrustEval()}
           className="text-xs text-violet-400 hover:text-violet-300"
         >
-          AI trust evaluate (preview)
+          Evaluate trust
+        </button>
+        <button
+          type="button"
+          onClick={() => void enforceTrust()}
+          className="text-xs text-red-400 hover:text-red-300"
+        >
+          Enforce quarantine/revoke
         </button>
       </div>
       {trustEval && (
         <div className="text-xs border-t border-primary-700/20 pt-2 space-y-1">
-          <p className="text-slate-300">{trustEval.summary}</p>
-          <p className="text-slate-500">
-            Action: <span className="text-amber-300">{trustEval.action}</span> · label:{" "}
-            {trustEval.label}
+          <p className="text-slate-300">
+            {"message" in trustEval ? trustEval.message : trustEval.summary}
           </p>
+          {"enforced" in trustEval && trustEval.enforced && (
+            <p className="text-red-300">
+              Enforced — {trustEval.secrets_revoked} secret(s) revoked
+            </p>
+          )}
+          {"action" in trustEval && !("enforced" in trustEval) && (
+            <p className="text-slate-500">
+              Action: <span className="text-amber-300">{trustEval.action}</span> ·{" "}
+              {trustEval.label}
+            </p>
+          )}
         </div>
       )}
       {showExplain && explain && (
