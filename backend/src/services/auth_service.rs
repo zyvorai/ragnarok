@@ -61,9 +61,10 @@ impl AuthService {
     /// Format: RAGNAROK_USERS="username:bcrypt_hash:email:role,..."
     /// Falls back to RAGNAROK_ADMIN_PASSWORD_HASH for single-admin setup.
     pub async fn load_users_from_env(&self) -> Result<()> {
-        let mut users = self.users.write().await;
+        {
+            let mut users = self.users.write().await;
 
-        if let Ok(users_csv) = std::env::var("RAGNAROK_USERS") {
+            if let Ok(users_csv) = std::env::var("RAGNAROK_USERS") {
             for entry in users_csv.split(',') {
                 let parts: Vec<&str> = entry.trim().splitn(4, ':').collect();
                 if parts.len() != 4 {
@@ -115,6 +116,7 @@ impl AuthService {
                 "No user credentials configured. Set RAGNAROK_USERS or RAGNAROK_ADMIN_PASSWORD_HASH. \
                  Authentication will reject all logins."
             );
+            }
         }
 
         self.load_users_from_db().await?;
