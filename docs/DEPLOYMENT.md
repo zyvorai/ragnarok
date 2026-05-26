@@ -100,6 +100,10 @@ kubectl apply -f k8s/base/ingress.yaml
 ./scripts/deploy-remote.sh 212.8.252.194 sus
 # UI http://212.8.252.194:30061  API http://212.8.252.194:30062  login admin / Admin@321
 
+# Confidential fabric: Kata via Helm + Aether composite hub (see docs/CONFIDENTIAL.md)
+./scripts/install-confidential-kata.sh
+./scripts/deploy-composite-fabric-remote.sh 212.8.252.194 sus
+
 # Fast redeploy from GHCR (no remote compile): see docs/PRODUCTION_GHCR_POSTGRES.md
 USE_GHCR_IMAGES=1 GHCR_TAG=0.2.0 ./scripts/deploy-remote.sh 212.8.252.194 sus
 

@@ -48,6 +48,7 @@ EOF
       cat <<'EOF'
   PREREQUISITES.txt   checklist before install
   CLUSTER_SETUP.txt   cluster bootstrap flags and order
+  deploy/confidential/README.md   Kata / CoCo Helm install for confidential fabric
 EOF
       ;;
     host)
@@ -118,6 +119,15 @@ SCRIPTS — install & remove
 
   ./test-package.sh
   ./test-package.sh --help
+
+=== scripts/install-confidential-kata.sh ===
+  Helm install Confidential Containers (coco) + Zyvor RuntimeClasses for
+  kata-clh-snp / kata-clh-tdx. Requires helm 3.8+ and cluster admin.
+
+  ./scripts/install-confidential-kata.sh
+  ./scripts/install-confidential-kata.sh --runtime-classes-only
+  ./scripts/install-confidential-kata.sh --gpu --dry-run
+  K8S_DISTRIBUTION=k3s ./scripts/install-confidential-kata.sh
 
 EOF
 

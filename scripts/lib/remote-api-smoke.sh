@@ -48,6 +48,26 @@ smoke_test_endpoint() {
     fi
 }
 
+# Confidential fabric routes must return HTTP 200 (not 404 from stale backend).
+smoke_test_endpoint_200() {
+    local desc="$1"
+    local code="$2"
+    if [ "$code" = "200" ]; then
+        smoke_ok "$desc (HTTP $code)"
+    else
+        smoke_fail "$desc (HTTP $code, expected 200)"
+    fi
+}
+
+smoke_authed_get_200() {
+    local desc="$1"
+    local path="$2"
+    local token="$3"
+    local code
+    code=$(smoke_http_code -H "Authorization: Bearer ${token}" "${API_BASE}${path}")
+    smoke_test_endpoint_200 "$desc" "$code"
+}
+
 smoke_extract_token() {
     if command -v python3 &>/dev/null && [ -f "$SMOKE_LOGIN_JSON" ]; then
         python3 -c "import json; print(json.load(open('$SMOKE_LOGIN_JSON'))['token'])" 2>/dev/null || true
@@ -197,10 +217,11 @@ run_remote_api_smoke() {
     smoke_authed_get "GET /api/v1/settings/security" "/api/v1/settings/security" "$token"
     smoke_authed_get "GET /api/v1/intelligence/forecast/cluster" "/api/v1/intelligence/forecast/cluster" "$token"
     smoke_authed_get "GET /api/v1/intelligence/federation/summary" "/api/v1/intelligence/federation/summary" "$token"
-    smoke_authed_get "GET /confidential/spire/status" "/api/v1/confidential/spire/status" "$token"
-    smoke_authed_get "GET /confidential/trust/quarantine" "/api/v1/confidential/trust/quarantine" "$token"
-    smoke_authed_get "GET /confidential/capabilities" "/api/v1/confidential/capabilities" "$token"
-    smoke_test_endpoint "GET /confidential/composite/status" "$(smoke_http_code "${API_BASE}/api/v1/confidential/composite/status")"
+    smoke_authed_get_200 "GET /confidential/spire/status" "/api/v1/confidential/spire/status" "$token"
+    smoke_authed_get_200 "GET /confidential/trust/quarantine" "/api/v1/confidential/trust/quarantine" "$token"
+    smoke_authed_get_200 "GET /confidential/capabilities" "/api/v1/confidential/capabilities" "$token"
+    smoke_test_endpoint_200 "GET /confidential/composite/status" \
+        "$(smoke_http_code "${API_BASE}/api/v1/confidential/composite/status")"
 
     local copilot_code
     copilot_code=$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 \

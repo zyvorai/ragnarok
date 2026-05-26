@@ -112,7 +112,27 @@ rgn confidential image-sign --name ubuntu --path ./disk.qcow2
 
 ## Kata / Cloud Hypervisor (Aether)
 
-Runtime classes `kata-clh-snp` and `kata-clh-tdx` are defined in the Aether repo under `deploy/confidential/kata-clh/`. Ragnarok hub displays cluster TEE inventory from node labels; Kata runtime selection is configured in Aether.
+## Kata / Confidential Containers (Helm)
+
+Install on the cluster (lab, customer, or bundle extract):
+
+```bash
+./scripts/install-confidential-kata.sh
+```
+
+This installs the official [Confidential Containers Helm chart](https://github.com/confidential-containers/charts) (`coco` in `coco-system`) and Zyvor RuntimeClasses from `charts/zyvor-confidential-kata/` (`kata-clh-snp`, `kata-clh-tdx`). Handlers default to `kata-qemu-*` shims from the CoCo chart; override in `values.yaml` when Cloud Hypervisor shims are registered.
+
+Customer tarballs ship `scripts/install-confidential-kata.sh`, the chart, and `deploy/confidential/`. See [deploy/confidential/README.md](../deploy/confidential/README.md).
+
+Composite deploy (Aether + hub link):
+
+```bash
+./scripts/deploy-composite-fabric-remote.sh <host> <user>
+```
+
+Legacy static manifests remain under Aether `deploy/confidential/kata-clh/` for reference; prefer the Helm path above.
+
+Ragnarok hub displays cluster TEE inventory from node labels; Kata runtime selection is configured in Aether.
 
 ## Packaging
 

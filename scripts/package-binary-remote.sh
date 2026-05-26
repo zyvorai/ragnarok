@@ -133,6 +133,11 @@ chmod +x "\${STAGE}/ragnarok"
 cp -a "\${BUILD_DIR}/frontend/dist/." "\${STAGE}/frontend/dist/"
 cp "\${BUILD_DIR}/backend/.env.example" "\${STAGE}/ragnarok.env.example" 2>/dev/null || true
 cp "\${BUILD_DIR}/scripts/install-deps.sh" "\${STAGE}/scripts/" 2>/dev/null || true
+cp "\${BUILD_DIR}/scripts/install-confidential-kata.sh" "\${STAGE}/scripts/" 2>/dev/null || true
+chmod +x "\${STAGE}/scripts/install-confidential-kata.sh" 2>/dev/null || true
+mkdir -p "\${STAGE}/charts" "\${STAGE}/deploy"
+cp -a "\${BUILD_DIR}/charts/zyvor-confidential-kata" "\${STAGE}/charts/" 2>/dev/null || true
+cp -a "\${BUILD_DIR}/deploy/confidential" "\${STAGE}/deploy/" 2>/dev/null || true
 command -v virtctl &>/dev/null && cp "\$(command -v virtctl)" "\${STAGE}/virtctl" 2>/dev/null && chmod +x "\${STAGE}/virtctl" || true
 
 LIB="\${BUILD_DIR}/scripts/lib"
@@ -209,6 +214,10 @@ WHAT IS IN THIS ARCHIVE
   ragnarok.env.example
 
 REQUIREMENTS: Linux x86_64, Kubernetes + KubeVirt, kubeconfig
+
+CONFIDENTIAL / KATA (optional)
+  ./scripts/install-confidential-kata.sh   (Helm: CoCo + Zyvor RuntimeClasses)
+  See deploy/confidential/README.md
 
 CUSTOMER INSTALL
   tar xzf ragnarok-*-linux-amd64.tar.gz && cd ragnarok-*-linux-amd64
