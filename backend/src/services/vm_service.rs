@@ -40,6 +40,8 @@ enum CloudInitAttachment {
     Secret(String),
 }
 
+pub use crate::namespace_scope::{NamespaceScope, VmListScope};
+
 pub struct VmService {
     clusters: std::sync::Arc<ClusterManager>,
     /// Injected into new VMs via cloud-init (`root` + `chpasswd`) when `Some`.
@@ -91,6 +93,28 @@ impl VmService {
         Ok(vms)
     }
 
+    /// List VMs according to namespace scope (cluster-wide or explicit namespaces).
+    pub async fn list_vms_with_scope(
+        &self,
+        cluster_id: Option<&str>,
+        scope: NamespaceScope,
+    ) -> Result<Vec<VirtualMachine>> {
+        let client = self.client(cluster_id).await?;
+        let kube_vms = crate::kube::scoped_list::list_vms(client.clone(), &scope).await?;
+
+        let client_for_convert = client.clone();
+        let futures: Vec<_> = kube_vms
+            .into_iter()
+            .map(|kube_vm| {
+                let c = client_for_convert.clone();
+                // Namespace comes from kube_vm.metadata; fallback only if missing.
+                self.convert_vm_with_vmi(c, kube_vm, "default")
+            })
+            .collect();
+
+        Ok(futures_util::future::join_all(futures).await)
+    }
+
     /// Get a specific VM by name
     pub async fn get_vm(
         &self,
@@ -110,11 +134,10 @@ impl VmService {
         &self,
         cluster_id: Option<&str>,
         req: CreateVmRequest,
-        default_namespace: &str,
+        namespace: &str,
     ) -> Result<VirtualMachine> {
         let client = self.client(cluster_id).await?;
-        // Enforce namespace scoping — always use default_namespace regardless of request
-        let namespace = default_namespace.to_string();
+        let namespace = namespace.to_string();
         info!("Creating VM: {}/{}", namespace, req.name);
 
         // Validate request

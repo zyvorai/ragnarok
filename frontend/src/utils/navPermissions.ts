@@ -11,7 +11,7 @@ export function navItemAllowed(
   if (href === "/disaster-recovery") return can("backup_read");
   if (href === "/api-playground") return can("vm_read");
   if (href === "/plugins") return can("vm_read");
-  if (href === "/ai") return can("ai_run");
+  if (href === "/ai" || href === "/intelligence") return can("ai_run");
   if (href === "/security") return can("audit_read");
   if (href === "/incidents") return can("audit_read");
   if (href === "/activity") return can("audit_read");
@@ -31,7 +31,7 @@ export function routePermission(pathname: string): string | null {
   if (pathname === "/vms/create") return "vm_write";
   if (pathname === "/api-playground") return "vm_read";
   if (pathname === "/plugins") return "vm_read";
-  if (pathname === "/ai") return "ai_run";
+  if (pathname === "/ai" || pathname === "/intelligence") return "ai_run";
   if (pathname === "/security" || pathname === "/incidents" || pathname === "/activity") {
     return "audit_read";
   }

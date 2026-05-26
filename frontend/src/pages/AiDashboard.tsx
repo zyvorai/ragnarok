@@ -32,7 +32,7 @@ const tabs = [
   { id: "healing", name: "Auto-Healer", icon: Shield },
 ];
 
-export default function AiDashboard() {
+export default function AiDashboard({ embedded }: { embedded?: boolean } = {}) {
   const { canRunAi } = usePermissions();
   const [activeTab, setActiveTab] = useState("overview");
   const [costReport, setCostReport] = useState<CostReport | null>(null);
@@ -117,18 +117,20 @@ export default function AiDashboard() {
   return (
     <div>
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <Brain className="h-10 w-10 text-primary-400" />
-          <h1 className="text-3xl font-bold text-white">
-            AI Intelligence Center
-          </h1>
+      {!embedded && (
+        <div className="mb-8">
+          <div className="flex items-center gap-3 mb-2">
+            <Brain className="h-10 w-10 text-primary-400" />
+            <h1 className="text-3xl font-bold text-white">
+              AI Intelligence Center
+            </h1>
+          </div>
+          <p className="text-slate-400">
+            AI-powered VM management with natural language, predictive scaling,
+            and auto-healing
+          </p>
         </div>
-        <p className="text-slate-400">
-          AI-powered VM management with natural language, predictive scaling,
-          and auto-healing
-        </p>
-      </div>
+      )}
 
       {success && (
         <div

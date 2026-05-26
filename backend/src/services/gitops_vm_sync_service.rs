@@ -90,18 +90,23 @@ impl GitopsVmSyncService {
 
         let mut only_in_cluster = Vec::new();
         let mut cluster_vms = Vec::new();
-        let namespaces: std::collections::HashSet<_> =
-            git_manifests.iter().map(|m| m.namespace.as_str()).collect();
-        for ns in namespaces {
-            if let Ok(vms) = crate::kube::virt::list_vms(client.clone(), ns).await {
-                for vm in vms {
-                    let name = vm.metadata.name.unwrap_or_default();
-                    cluster_vms.push(GitopsVmManifest {
-                        name: name.clone(),
-                        namespace: ns.to_string(),
-                        api_version: "kubevirt.io/v1".to_string(),
-                    });
-                }
+        if let Ok(vms) = crate::kube::scoped_list::list_vms(
+            client.clone(),
+            &crate::namespace_scope::NamespaceScope::ClusterWide,
+        )
+        .await
+        {
+            for vm in vms {
+                let name = vm.metadata.name.unwrap_or_default();
+                let namespace = vm
+                    .metadata
+                    .namespace
+                    .unwrap_or_else(|| "default".to_string());
+                cluster_vms.push(GitopsVmManifest {
+                    name,
+                    namespace,
+                    api_version: "kubevirt.io/v1".to_string(),
+                });
             }
         }
 

@@ -234,6 +234,13 @@ pub async fn list_vms(client: Client, namespace: &str) -> Result<Vec<VirtualMach
     Ok(vms.items)
 }
 
+/// List VirtualMachines across all namespaces (requires cluster-scoped list RBAC).
+pub async fn list_vms_all(client: Client) -> Result<Vec<VirtualMachine>> {
+    let api: Api<VirtualMachine> = Api::all(client);
+    let vms = api.list(&ListParams::default()).await?;
+    Ok(vms.items)
+}
+
 /// Get a specific VirtualMachine
 pub async fn get_vm(client: Client, namespace: &str, name: &str) -> Result<VirtualMachine> {
     let api: Api<VirtualMachine> = Api::namespaced(client, namespace);
@@ -731,6 +738,29 @@ pub async fn list_migrations(
     let lp = ListParams::default();
     let migrations = api.list(&lp).await?;
     Ok(migrations.items)
+}
+
+/// List VirtualMachineInstanceMigrations across all namespaces.
+pub async fn list_migrations_all(
+    client: Client,
+) -> Result<Vec<VirtualMachineInstanceMigration>> {
+    let api: Api<VirtualMachineInstanceMigration> = Api::all(client);
+    let migrations = api.list(&ListParams::default()).await?;
+    Ok(migrations.items)
+}
+
+/// List VirtualMachineInstances in a namespace.
+pub async fn list_vmis(client: Client, namespace: &str) -> Result<Vec<VirtualMachineInstance>> {
+    let api: Api<VirtualMachineInstance> = Api::namespaced(client, namespace);
+    let list = api.list(&ListParams::default()).await?;
+    Ok(list.items)
+}
+
+/// List VirtualMachineInstances across all namespaces.
+pub async fn list_vmis_all(client: Client) -> Result<Vec<VirtualMachineInstance>> {
+    let api: Api<VirtualMachineInstance> = Api::all(client);
+    let list = api.list(&ListParams::default()).await?;
+    Ok(list.items)
 }
 
 /// Get a specific VirtualMachineInstanceMigration

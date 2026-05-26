@@ -12,6 +12,8 @@ use crate::ai::{
     AnomalyDetector, AutoHealer, CostOptimizer, NlpProvisioner, PredictiveScaler, ResourceOptimizer,
 };
 use crate::error::{AppError, Result};
+use crate::models::VirtualMachine;
+use crate::routes::vm_list_scope_for_claims;
 
 #[derive(Clone)]
 pub struct AiState {
@@ -39,6 +41,13 @@ impl AiState {
     }
 }
 
+async fn list_vms_for_claims(
+    state: &crate::AppState,
+    claims: &Claims,
+) -> Result<Vec<VirtualMachine>> {
+    let scope = vm_list_scope_for_claims(claims, &state.config.default_namespace);
+    state.vm_service.list_vms_with_scope(None, scope).await
+}
 
 pub fn ai_routes() -> (Router<crate::AppState>, Router<crate::AppState>) {
     let read_routes = Router::new()
@@ -168,12 +177,10 @@ async fn get_vm_recommendations(
 
 async fn get_cluster_recommendations(
     State(s): State<crate::AppState>,
+    Extension(claims): Extension<Claims>,
 ) -> Result<Json<serde_json::Value>> {
     tracing::debug!("AI cluster recommendations requested");
-    let vms = s
-        .vm_service
-        .list_vms(None, Some(&s.config.default_namespace))
-        .await?;
+    let vms = list_vms_for_claims(&s, &claims).await?;
     let recommendations = s
         .ai_state
         .resource_optimizer
@@ -348,13 +355,12 @@ async fn get_vm_anomalies(
     })))
 }
 
-async fn predict_anomalies(State(s): State<crate::AppState>) -> Result<Json<serde_json::Value>> {
+async fn predict_anomalies(
+    State(s): State<crate::AppState>,
+    Extension(claims): Extension<Claims>,
+) -> Result<Json<serde_json::Value>> {
     tracing::debug!("AI predicting anomalies");
-    let vms = s
-        .vm_service
-        .list_vms(None, Some(&s.config.default_namespace))
-        .await
-        .unwrap_or_default();
+    let vms = list_vms_for_claims(&s, &claims).await.unwrap_or_default();
     if vms.is_empty() {
         return Err(AppError::ValidationError(
             "No VMs found to predict anomalies for".to_string(),
@@ -439,12 +445,10 @@ async fn analyze_vm_cost(
 
 async fn get_cluster_cost_report(
     State(s): State<crate::AppState>,
+    Extension(claims): Extension<Claims>,
 ) -> Result<Json<serde_json::Value>> {
     tracing::debug!("AI cluster cost report requested");
-    let vms = s
-        .vm_service
-        .list_vms(None, Some(&s.config.default_namespace))
-        .await?;
+    let vms = list_vms_for_claims(&s, &claims).await?;
     tracing::debug!("Generating cost report for {} VMs", vms.len());
     let report = s
         .ai_state
@@ -616,13 +620,10 @@ async fn execute_predictive_scaling(
 
 async fn get_cluster_scaling_plan(
     State(s): State<crate::AppState>,
+    Extension(claims): Extension<Claims>,
 ) -> Result<Json<serde_json::Value>> {
     tracing::debug!("AI cluster scaling plan requested");
-    let vms = s
-        .vm_service
-        .list_vms(None, Some(&s.config.default_namespace))
-        .await
-        .unwrap_or_default();
+    let vms = list_vms_for_claims(&s, &claims).await.unwrap_or_default();
     let vm_data: Vec<(String, u32, f64)> = vms
         .iter()
         .map(|v| {

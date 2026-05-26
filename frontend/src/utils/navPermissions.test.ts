@@ -13,8 +13,9 @@ describe("navItemAllowed", () => {
     expect(navItemAllowed("/vms", can)).toBe(true);
   });
 
-  it("hides AI without ai_run", () => {
+  it("hides Intelligence without ai_run", () => {
     expect(navItemAllowed("/ai", can)).toBe(false);
+    expect(navItemAllowed("/intelligence", can)).toBe(false);
   });
 });
 

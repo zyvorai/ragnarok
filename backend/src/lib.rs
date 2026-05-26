@@ -1,4 +1,6 @@
 pub mod ai;
+pub mod intelligence;
+pub mod namespace_scope;
 pub mod config;
 pub mod db;
 pub mod error;

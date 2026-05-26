@@ -27,9 +27,8 @@ async fn tick(
     state: &AppState,
     incident_service: &IncidentService,
 ) -> crate::error::Result<()> {
-    let ns = state.config.default_namespace.clone();
     let report = incident_service
-        .detect_incidents(None, &ns)
+        .detect_incidents(None, crate::namespace_scope::NamespaceScope::ClusterWide)
         .await?;
 
     if report.active_incidents.is_empty() {

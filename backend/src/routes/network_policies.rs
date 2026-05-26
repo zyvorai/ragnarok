@@ -3,6 +3,7 @@ use axum::{
     extract::{Path, Query, State},
     http::StatusCode,
     response::Json,
+    Extension,
 };
 use k8s_openapi::api::networking::v1::NetworkPolicy;
 use kube::api::{
@@ -14,6 +15,8 @@ use serde_json::{json, Value};
 
 use crate::error::AppError;
 use crate::kube::create_client;
+use crate::routes::namespace_scope_from_query;
+use crate::services::auth_service::Claims;
 use crate::AppState;
 use kube::Client;
 
@@ -30,13 +33,50 @@ pub struct NetworkPolicySummary {
     pub policy_types: Vec<String>,
 }
 
-fn default_ns(state: &AppState, q: &NetworkPolicyQuery) -> Result<String, AppError> {
-    let ns = q
-        .namespace
-        .clone()
-        .unwrap_or_else(|| state.config.default_namespace.clone());
-    crate::routes::validate_k8s_name(&ns, "Namespace")?;
-    Ok(ns)
+fn default_ns(
+    state: &AppState,
+    claims: &Claims,
+    q: &NetworkPolicyQuery,
+) -> Result<String, AppError> {
+    let scope = namespace_scope_from_query(
+        claims,
+        &state.config.default_namespace,
+        q.namespace.as_deref(),
+    )?;
+    match scope {
+        crate::namespace_scope::NamespaceScope::Namespaces(ns) if ns.len() == 1 => Ok(ns[0].clone()),
+        _ => Ok(state.config.default_namespace.clone()),
+    }
+}
+
+async fn namespaces_in_scope(
+    state: &AppState,
+    claims: &Claims,
+    q: &NetworkPolicyQuery,
+) -> Result<Vec<String>, AppError> {
+    let scope = namespace_scope_from_query(
+        claims,
+        &state.config.default_namespace,
+        q.namespace.as_deref(),
+    )?;
+    match scope {
+        crate::namespace_scope::NamespaceScope::ClusterWide => {
+            let client = create_client()
+                .await
+                .map_err(|e| AppError::Internal(format!("Kubernetes client: {}", e)))?;
+            let api: Api<k8s_openapi::api::core::v1::Namespace> = Api::all(client);
+            Ok(api
+                .list(&ListParams::default().limit(500))
+                .await
+                .map_err(crate::error::AppError::from)?
+                .items
+                .into_iter()
+                .filter_map(|n| n.metadata.name)
+                .filter(|ns| crate::namespace_scope::include_namespace(ns, &scope))
+                .collect())
+        }
+        crate::namespace_scope::NamespaceScope::Namespaces(ns) => Ok(ns),
+    }
 }
 
 fn cilium_api(client: Client, ns: &str) -> Api<DynamicObject> {
@@ -48,20 +88,23 @@ fn cilium_api(client: Client, ns: &str) -> Api<DynamicObject> {
 /// List NetworkPolicies in a namespace (defaults to configured default namespace).
 pub async fn list_network_policies(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Query(q): Query<NetworkPolicyQuery>,
 ) -> Result<Json<Vec<NetworkPolicySummary>>, AppError> {
-    let ns = default_ns(&state, &q)?;
+    let namespaces = namespaces_in_scope(&state, &claims, &q).await?;
     let client = create_client()
         .await
         .map_err(|e| AppError::Internal(format!("Kubernetes client: {}", e)))?;
-    let api: Api<NetworkPolicy> = Api::namespaced(client, &ns);
-    let list = api
-        .list(&ListParams::default().limit(500))
-        .await
-        .map_err(crate::error::AppError::from)?;
 
     let mut out = Vec::new();
-    for np in list.items {
+    for ns in namespaces {
+        let api: Api<NetworkPolicy> = Api::namespaced(client.clone(), &ns);
+        let list = api
+            .list(&ListParams::default().limit(500))
+            .await
+            .map_err(crate::error::AppError::from)?;
+
+        for np in list.items {
         let name = np.metadata.name.clone().unwrap_or_default();
         let namespace = np
             .metadata
@@ -85,6 +128,7 @@ pub async fn list_network_policies(
             pod_selector: pod_sel,
             policy_types,
         });
+        }
     }
 
     Ok(Json(out))
@@ -93,11 +137,12 @@ pub async fn list_network_policies(
 /// Get one NetworkPolicy by name.
 pub async fn get_network_policy(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Path(name): Path<String>,
     Query(q): Query<NetworkPolicyQuery>,
 ) -> Result<Json<NetworkPolicy>, AppError> {
     crate::routes::validate_k8s_name(&name, "Policy name")?;
-    let ns = default_ns(&state, &q)?;
+    let ns = default_ns(&state, &claims, &q)?;
     let client = create_client()
         .await
         .map_err(|e| AppError::Internal(format!("Kubernetes client: {}", e)))?;
@@ -115,10 +160,11 @@ pub async fn get_network_policy(
 /// Create a NetworkPolicy (body must include `metadata.name` matching path is optional — we set namespace).
 pub async fn create_network_policy(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Query(q): Query<NetworkPolicyQuery>,
     Json(mut np): Json<NetworkPolicy>,
 ) -> Result<(StatusCode, Json<NetworkPolicy>), AppError> {
-    let ns = default_ns(&state, &q)?;
+    let ns = default_ns(&state, &claims, &q)?;
     if np
         .metadata
         .name
@@ -145,12 +191,13 @@ pub async fn create_network_policy(
 /// Replace a NetworkPolicy (full object including resourceVersion).
 pub async fn replace_network_policy(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Path(name): Path<String>,
     Query(q): Query<NetworkPolicyQuery>,
     Json(mut np): Json<NetworkPolicy>,
 ) -> Result<Json<NetworkPolicy>, AppError> {
     crate::routes::validate_k8s_name(&name, "Policy name")?;
-    let ns = default_ns(&state, &q)?;
+    let ns = default_ns(&state, &claims, &q)?;
     np.metadata.namespace = Some(ns.clone());
     np.metadata.name = Some(name.clone());
 
@@ -168,12 +215,13 @@ pub async fn replace_network_policy(
 /// JSON merge patch (RFC7386) for `.spec` and labels.
 pub async fn patch_network_policy(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Path(name): Path<String>,
     Query(q): Query<NetworkPolicyQuery>,
     Json(patch): Json<Value>,
 ) -> Result<Json<NetworkPolicy>, AppError> {
     crate::routes::validate_k8s_name(&name, "Policy name")?;
-    let ns = default_ns(&state, &q)?;
+    let ns = default_ns(&state, &claims, &q)?;
 
     let client = create_client()
         .await
@@ -192,11 +240,12 @@ pub async fn patch_network_policy(
 
 pub async fn delete_network_policy(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Path(name): Path<String>,
     Query(q): Query<NetworkPolicyQuery>,
 ) -> Result<StatusCode, AppError> {
     crate::routes::validate_k8s_name(&name, "Policy name")?;
-    let ns = default_ns(&state, &q)?;
+    let ns = default_ns(&state, &claims, &q)?;
     let client = create_client()
         .await
         .map_err(|e| AppError::Internal(format!("Kubernetes client: {}", e)))?;
@@ -219,10 +268,11 @@ pub struct DryRunNetworkPolicyBody {
 /// Server-side dry-run create (validates admission; no object persisted).
 pub async fn dry_run_create_network_policy(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Query(q): Query<NetworkPolicyQuery>,
     Json(body): Json<DryRunNetworkPolicyBody>,
 ) -> Result<Json<Value>, AppError> {
-    let ns = default_ns(&state, &q)?;
+    let ns = default_ns(&state, &claims, &q)?;
     let mut np = body.policy;
     np.metadata.namespace = Some(ns.clone());
     if np
@@ -301,10 +351,11 @@ fn shallow_spec_diff(existing: &Value, proposed: &Value) -> Value {
 /// Dry-run create plus optional shallow diff vs an existing policy's `.spec`.
 pub async fn simulate_network_policy(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Query(q): Query<NetworkPolicyQuery>,
     Json(body): Json<SimulateNetworkPolicyBody>,
 ) -> Result<Json<NetworkPolicySimulateResponse>, AppError> {
-    let ns = default_ns(&state, &q)?;
+    let ns = default_ns(&state, &claims, &q)?;
     let mut proposed = body.proposed;
     proposed.metadata.namespace = Some(ns.clone());
     if proposed
@@ -360,9 +411,10 @@ pub struct CiliumPolicySummary {
 
 pub async fn list_cilium_network_policies(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Query(q): Query<NetworkPolicyQuery>,
 ) -> Result<Json<Vec<CiliumPolicySummary>>, AppError> {
-    let ns = default_ns(&state, &q)?;
+    let ns = default_ns(&state, &claims, &q)?;
     let client = create_client()
         .await
         .map_err(|e| AppError::Internal(format!("Kubernetes client: {}", e)))?;
@@ -393,11 +445,12 @@ pub async fn list_cilium_network_policies(
 
 pub async fn get_cilium_network_policy(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Path(name): Path<String>,
     Query(q): Query<NetworkPolicyQuery>,
 ) -> Result<Json<Value>, AppError> {
     crate::routes::validate_k8s_name(&name, "Policy name")?;
-    let ns = default_ns(&state, &q)?;
+    let ns = default_ns(&state, &claims, &q)?;
     let client = create_client()
         .await
         .map_err(|e| AppError::Internal(format!("Kubernetes client: {}", e)))?;
@@ -408,10 +461,11 @@ pub async fn get_cilium_network_policy(
 
 pub async fn create_cilium_network_policy(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Query(q): Query<NetworkPolicyQuery>,
     Json(value): Json<Value>,
 ) -> Result<(StatusCode, Json<Value>), AppError> {
-    let ns = default_ns(&state, &q)?;
+    let ns = default_ns(&state, &claims, &q)?;
     let mut obj: DynamicObject = serde_json::from_value(value).map_err(|e| {
         AppError::ValidationError(format!("Invalid CiliumNetworkPolicy JSON: {}", e))
     })?;
@@ -443,12 +497,13 @@ pub async fn create_cilium_network_policy(
 
 pub async fn replace_cilium_network_policy(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Path(name): Path<String>,
     Query(q): Query<NetworkPolicyQuery>,
     Json(value): Json<Value>,
 ) -> Result<Json<Value>, AppError> {
     crate::routes::validate_k8s_name(&name, "Policy name")?;
-    let ns = default_ns(&state, &q)?;
+    let ns = default_ns(&state, &claims, &q)?;
     let mut obj: DynamicObject = serde_json::from_value(value).map_err(|e| {
         AppError::ValidationError(format!("Invalid CiliumNetworkPolicy JSON: {}", e))
     })?;
@@ -468,11 +523,12 @@ pub async fn replace_cilium_network_policy(
 
 pub async fn delete_cilium_network_policy(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Path(name): Path<String>,
     Query(q): Query<NetworkPolicyQuery>,
 ) -> Result<StatusCode, AppError> {
     crate::routes::validate_k8s_name(&name, "Policy name")?;
-    let ns = default_ns(&state, &q)?;
+    let ns = default_ns(&state, &claims, &q)?;
     let client = create_client()
         .await
         .map_err(|e| AppError::Internal(format!("Kubernetes client: {}", e)))?;

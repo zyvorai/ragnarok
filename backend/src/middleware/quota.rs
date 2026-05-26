@@ -37,9 +37,10 @@ pub async fn check_quota(
     if let Some(quota) = quota {
         // Count current VMs
         if let Some(max_vms) = quota.max_vms {
+            let scope = crate::namespace_scope::NamespaceScope::Namespaces(vec![namespace.clone()]);
             let current_vms = state
                 .vm_service
-                .list_vms(None, Some(namespace))
+                .list_vms_with_scope(None, scope)
                 .await
                 .map(|vms| vms.len() as i64)
                 .unwrap_or(0);

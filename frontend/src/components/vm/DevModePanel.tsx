@@ -2,7 +2,9 @@ import { useState, useEffect, useCallback } from "react";
 import { Copy, Check, ChevronDown, ChevronRight } from "lucide-react";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import ErrorAlert from "@/components/ui/ErrorAlert";
-import { getVmYaml, getVmPod } from "@/services/api";
+import { getVmYaml, getVmPod, simulateTwin } from "@/services/api";
+import ExplainableCard from "@/components/intelligence/ExplainableCard";
+import type { TwinSimulationResult } from "@/types";
 import type { VmYamlResponse, VmPodDetails } from "@/types";
 
 interface DevModePanelProps {
@@ -12,6 +14,7 @@ interface DevModePanelProps {
 const DEV_TABS = [
   { id: "yaml", name: "YAML Spec" },
   { id: "pod", name: "Pod Details" },
+  { id: "twin", name: "Digital Twin" },
 ] as const;
 
 type DevTabId = (typeof DEV_TABS)[number]["id"];
@@ -233,6 +236,74 @@ function PodTab({ vmId }: { vmId: string }) {
   );
 }
 
+function TwinTab({ vmId }: { vmId: string }) {
+  const [cpu, setCpu] = useState("4");
+  const [mem, setMem] = useState("8");
+  const [result, setResult] = useState<TwinSimulationResult | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const runSim = async () => {
+    setLoading(true);
+    try {
+      const res = await simulateTwin({
+        vm_id: vmId,
+        cpu_cores: parseInt(cpu, 10) || undefined,
+        memory_gi: parseFloat(mem) || undefined,
+      });
+      setResult(res);
+    } catch {
+      setResult(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4 max-w-lg">
+      <p className="text-xs text-slate-500">What-if simulation — no changes applied to the cluster.</p>
+      <div className="flex gap-3">
+        <label className="text-sm text-slate-400">
+          CPU
+          <input
+            type="number"
+            value={cpu}
+            onChange={(e) => setCpu(e.target.value)}
+            className="block mt-1 w-20 px-2 py-1 rounded bg-surface-50 border border-primary-700/20 text-white text-sm"
+          />
+        </label>
+        <label className="text-sm text-slate-400">
+          Memory (Gi)
+          <input
+            type="number"
+            value={mem}
+            onChange={(e) => setMem(e.target.value)}
+            className="block mt-1 w-20 px-2 py-1 rounded bg-surface-50 border border-primary-700/20 text-white text-sm"
+          />
+        </label>
+        <button
+          type="button"
+          onClick={runSim}
+          disabled={loading}
+          className="self-end px-3 py-1.5 rounded bg-primary-600 text-white text-sm disabled:opacity-50"
+        >
+          {loading ? "Simulating…" : "Simulate"}
+        </button>
+      </div>
+      {result && (
+        <div className="text-sm space-y-2">
+          <div className="text-slate-300">
+            CPU throttle risk: {(result.cpu_throttle_risk * 100).toFixed(0)}% · Memory pressure:{" "}
+            {(result.memory_pressure_risk * 100).toFixed(0)}%
+          </div>
+          {result.recommendations.map((rec, i) => (
+            <ExplainableCard key={i} rec={rec} compact />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function DevModePanel({ vmId }: DevModePanelProps) {
   const [activeTab, setActiveTab] = useState<DevTabId>("yaml");
 
@@ -258,6 +329,7 @@ export default function DevModePanel({ vmId }: DevModePanelProps) {
       {/* Tab content */}
       {activeTab === "yaml" && <YamlTab vmId={vmId} />}
       {activeTab === "pod" && <PodTab vmId={vmId} />}
+      {activeTab === "twin" && <TwinTab vmId={vmId} />}
     </div>
   );
 }

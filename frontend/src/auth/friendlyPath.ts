@@ -10,6 +10,7 @@ export function friendlyPathFrom(raw: string, t: (key: string) => string): strin
     "/vms": t("nav.vms"),
     "/vms/create": t("vm.create"),
     "/ai": t("nav.ai"),
+    "/intelligence": t("nav.ai"),
     "/metrics": t("nav.metrics"),
     "/observability": t("nav.observability"),
     "/settings": t("nav.settings"),

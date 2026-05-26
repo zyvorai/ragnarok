@@ -10,7 +10,8 @@ use crate::error::AppError;
 use crate::middleware::cluster::ClusterContext;
 use crate::models::{AttachNetworkRequest, Network};
 use crate::routes::{
-    cluster_opt, parse_vm_id_for_claims, validate_k8s_name, PaginatedResponse, PaginationParams,
+    cluster_opt, namespace_scope_for_claims, parse_vm_id_for_claims, validate_k8s_name,
+    PaginatedResponse, PaginationParams,
 };
 use crate::services::auth_service::Claims;
 use crate::AppState;
@@ -18,15 +19,14 @@ use crate::AppState;
 /// List all available networks with pagination
 pub async fn list_networks(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Extension(cluster): Extension<ClusterContext>,
     Query(pagination): Query<PaginationParams>,
 ) -> Result<Json<PaginatedResponse<Network>>, AppError> {
+    let scope = namespace_scope_for_claims(&claims, &state.config.default_namespace);
     let networks = state
         .network_service
-        .list_networks(
-            cluster_opt(&cluster),
-            Some(&state.config.default_namespace),
-        )
+        .list_networks(cluster_opt(&cluster), scope)
         .await?;
 
     Ok(Json(PaginatedResponse::from_vec(networks, &pagination)))

@@ -23,7 +23,14 @@ import type {
   VmYamlResponse,
   VmPodDetails,
   CapacityForecast,
+  ClusterIntelligenceForecast,
+  CopilotResponse,
+  ExplainableRecommendation,
+  FederationSummary,
+  IncidentGraph,
   IncidentReport,
+  MigrationRiskAssessment,
+  TwinSimulationResult,
   GuestInfo,
   NetworkDiagnostics,
   StorageIntelligence,
@@ -459,18 +466,22 @@ export const migrateVm = async (id: string): Promise<MigrationDetail> => {
   return response.data;
 };
 
+export const migrationResourceId = (namespace: string, name: string): string =>
+  `${namespace}/${name}`;
+
 export const getMigrations = async (): Promise<MigrationSummary[]> => {
-  const response = await api.get("/migrations");
+  const response = await api.get("/migrations", { params: { per_page: 500 } });
+  const data = response.data as MigrationSummary[] | { items: MigrationSummary[] };
+  return Array.isArray(data) ? data : data.items ?? [];
+};
+
+export const getMigration = async (id: string): Promise<MigrationDetail> => {
+  const response = await api.get(`/migrations/${encodeURIComponent(id)}`);
   return response.data;
 };
 
-export const getMigration = async (name: string): Promise<MigrationDetail> => {
-  const response = await api.get(`/migrations/${name}`);
-  return response.data;
-};
-
-export const cancelMigration = async (name: string): Promise<void> => {
-  await api.delete(`/migrations/${name}`);
+export const cancelMigration = async (id: string): Promise<void> => {
+  await api.delete(`/migrations/${encodeURIComponent(id)}`);
 };
 
 // Change Tracking
@@ -1159,6 +1170,71 @@ export const exchangeOidcCode = async (
   code: string,
 ): Promise<{ token: string; refresh_token: string; user: unknown }> => {
   const response = await api.post("/auth/oidc/token", { code });
+  return response.data;
+};
+
+// Intelligence engine
+export const askCopilot = async (body: {
+  question: string;
+  vm_id?: string;
+  incident_id?: string;
+}): Promise<CopilotResponse> => {
+  const response = await api.post("/intelligence/copilot/ask", body);
+  return response.data;
+};
+
+export const getClusterIntelligenceForecast =
+  async (): Promise<ClusterIntelligenceForecast> => {
+    const response = await api.get("/intelligence/forecast/cluster");
+    return response.data;
+  };
+
+export const getMigrationRisk = async (
+  vmId: string,
+  targetNode?: string,
+): Promise<MigrationRiskAssessment> => {
+  const response = await api.get(`/intelligence/migrations/${encodeURIComponent(vmId)}/risk`, {
+    params: targetNode ? { target_node: targetNode } : undefined,
+  });
+  return response.data;
+};
+
+export const getVmIntelligenceRecommendations = async (
+  vmId: string,
+): Promise<ExplainableRecommendation[]> => {
+  const response = await api.get(
+    `/intelligence/recommendations/${encodeURIComponent(vmId)}`,
+  );
+  return response.data;
+};
+
+export const getIncidentGraph = async (incidentId: string): Promise<IncidentGraph> => {
+  const response = await api.get(`/intelligence/incidents/${encodeURIComponent(incidentId)}/graph`);
+  return response.data;
+};
+
+export const getIntelligenceAnomalies = async (
+  vmNames?: string,
+): Promise<ExplainableRecommendation[]> => {
+  const response = await api.get("/intelligence/anomalies", {
+    params: vmNames ? { vm_names: vmNames } : undefined,
+  });
+  return response.data;
+};
+
+export const getFederationSummary = async (): Promise<FederationSummary> => {
+  const response = await api.get("/intelligence/federation/summary");
+  return response.data;
+};
+
+export const simulateTwin = async (body: {
+  vm_id: string;
+  cpu_cores?: number;
+  memory_gi?: number;
+  target_node?: string;
+  storage_class?: string;
+}): Promise<TwinSimulationResult> => {
+  const response = await api.post("/intelligence/twin/simulate", body);
   return response.data;
 };
 

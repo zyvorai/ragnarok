@@ -25,12 +25,12 @@ SMOKE_PASS=0
 SMOKE_FAIL=0
 
 smoke_ok() {
-    echo "  OK: $*"
+    echo "  OK: $*" >&2
     SMOKE_PASS=$((SMOKE_PASS + 1))
 }
 
 smoke_fail() {
-    echo "  FAIL: $*"
+    echo "  FAIL: $*" >&2
     SMOKE_FAIL=$((SMOKE_FAIL + 1))
 }
 
@@ -94,8 +94,47 @@ smoke_authed_get() {
     smoke_test_endpoint "$desc" "$code"
 }
 
+# When cluster metrics report VMs, list endpoint should not return empty (cluster-wide scope).
+smoke_vm_list_matches_cluster_metrics() {
+    local token="$1"
+    local vms_file metrics_file vms_code metrics_code
+    vms_file=$(mktemp)
+    metrics_file=$(mktemp)
+    vms_code=$(curl -s -o "$vms_file" -w '%{http_code}' --connect-timeout 5 \
+        -H "Authorization: Bearer ${token}" "${API_BASE}/api/v1/vms?per_page=5")
+    metrics_code=$(curl -s -o "$metrics_file" -w '%{http_code}' --connect-timeout 5 \
+        -H "Authorization: Bearer ${token}" "${API_BASE}/api/v1/metrics/cluster")
+    if [ "$vms_code" != "200" ] || [ "$metrics_code" != "200" ]; then
+        smoke_fail "VM list / cluster metrics must return HTTP 200 (got vms=${vms_code} metrics=${metrics_code})"
+        rm -f "$vms_file" "$metrics_file"
+        return
+    fi
+    if command -v python3 &>/dev/null; then
+        if python3 - "$vms_file" "$metrics_file" <<'PY' 2>/dev/null; then
+import json, sys
+vms_path, metrics_path = sys.argv[1], sys.argv[2]
+with open(vms_path) as f:
+    vms = json.load(f)
+with open(metrics_path) as f:
+    metrics = json.load(f)
+cluster_total = int(metrics.get("total_vms", 0) or 0)
+list_total = int(vms.get("total", len(vms.get("items", []))) or 0)
+if cluster_total > 0 and list_total == 0:
+    sys.exit(1)
+sys.exit(0)
+PY
+            smoke_ok "VM list total aligns with cluster metrics (cluster-wide)"
+        else
+            smoke_fail "VM list empty while cluster metrics report VMs (namespace scope bug?)"
+        fi
+    else
+        smoke_ok "VM list / cluster metrics check skipped (no python3)"
+    fi
+    rm -f "$vms_file" "$metrics_file"
+}
+
 run_remote_api_smoke_minimal() {
-    echo "  API smoke (minimal): ${API_BASE}"
+    echo "  API smoke (minimal): ${API_BASE}" >&2
     SMOKE_PASS=0
     SMOKE_FAIL=0
 
@@ -110,18 +149,19 @@ run_remote_api_smoke_minimal() {
     token=$(smoke_login)
     if [ -n "$token" ]; then
         smoke_authed_get "GET /api/v1/vms" "/api/v1/vms" "$token"
+        smoke_vm_list_matches_cluster_metrics "$token"
         smoke_authed_get "GET /api/v1/rbac/matrix" "/api/v1/rbac/matrix" "$token"
     else
         smoke_fail "No JWT from login — skipping authed checks"
     fi
 
     rm -f "$SMOKE_LOGIN_JSON"
-    echo "  Smoke results: ${SMOKE_PASS} passed, ${SMOKE_FAIL} failed"
+    echo "  Smoke results: ${SMOKE_PASS} passed, ${SMOKE_FAIL} failed" >&2
     [ "$SMOKE_FAIL" -eq 0 ]
 }
 
 run_remote_api_smoke() {
-    echo "  API smoke (full): ${API_BASE}"
+    echo "  API smoke (full): ${API_BASE}" >&2
     SMOKE_PASS=0
     SMOKE_FAIL=0
 
@@ -139,22 +179,35 @@ run_remote_api_smoke() {
     if [ -z "$token" ]; then
         smoke_fail "No JWT from login — skipping authed checks"
         rm -f "$SMOKE_LOGIN_JSON"
-        echo "  Smoke results: ${SMOKE_PASS} passed, ${SMOKE_FAIL} failed"
+        echo "  Smoke results: ${SMOKE_PASS} passed, ${SMOKE_FAIL} failed" >&2
         return 1
     fi
 
     smoke_authed_get "GET /api/v1/auth/permissions" "/api/v1/auth/permissions" "$token"
     smoke_authed_get "GET /api/v1/vms" "/api/v1/vms" "$token"
+    smoke_vm_list_matches_cluster_metrics "$token"
     smoke_authed_get "GET /api/v1/metrics/cluster" "/api/v1/metrics/cluster" "$token"
+    smoke_authed_get "GET /api/v1/metrics/incidents" "/api/v1/metrics/incidents" "$token"
+    smoke_authed_get "GET /api/v1/migrations" "/api/v1/migrations?per_page=10" "$token"
     smoke_authed_get "GET /api/v1/rbac/matrix" "/api/v1/rbac/matrix" "$token"
     smoke_authed_get "GET /api/v1/rbac/custom-roles" "/api/v1/rbac/custom-roles" "$token"
     smoke_authed_get "GET /api/v1/namespaces" "/api/v1/namespaces" "$token"
     smoke_authed_get "GET /api/v1/auth/mfa/status" "/api/v1/auth/mfa/status" "$token"
     smoke_authed_get "GET /api/v1/auth/sessions" "/api/v1/auth/sessions" "$token"
     smoke_authed_get "GET /api/v1/settings/security" "/api/v1/settings/security" "$token"
+    smoke_authed_get "GET /api/v1/intelligence/forecast/cluster" "/api/v1/intelligence/forecast/cluster" "$token"
+    smoke_authed_get "GET /api/v1/intelligence/federation/summary" "/api/v1/intelligence/federation/summary" "$token"
+
+    local copilot_code
+    copilot_code=$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 \
+        -X POST "${API_BASE}/api/v1/intelligence/copilot/ask" \
+        -H "Authorization: Bearer ${token}" \
+        -H "Content-Type: application/json" \
+        -d '{"question":"cluster health check"}')
+    smoke_test_endpoint "POST /api/v1/intelligence/copilot/ask" "$copilot_code"
 
     rm -f "$SMOKE_LOGIN_JSON"
-    echo "  Smoke results: ${SMOKE_PASS} passed, ${SMOKE_FAIL} failed"
+    echo "  Smoke results: ${SMOKE_PASS} passed, ${SMOKE_FAIL} failed" >&2
     [ "$SMOKE_FAIL" -eq 0 ]
 }
 

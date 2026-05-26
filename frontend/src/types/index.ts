@@ -270,6 +270,7 @@ export interface MigrationDetail {
 
 export interface MigrationSummary {
   name: string;
+  namespace: string;
   vmi_name: string;
   phase: string;
   source_node?: string;
@@ -741,4 +742,129 @@ export interface GitopsRepository {
   last_sync_status?: string;
   created_at: string;
   updated_at: string;
+}
+
+// Intelligence engine types
+export type RollbackSafety = "safe" | "low_risk" | "medium_risk" | "high_risk" | "irreversible";
+export type IntelligenceLabel = "learned" | "correlated" | "heuristic" | "llm_assisted";
+
+export interface EvidenceRef {
+  kind: string;
+  label: string;
+  detail: Record<string, unknown>;
+}
+
+export interface SuggestedAction {
+  action_type: string;
+  description: string;
+  params: Record<string, unknown>;
+}
+
+export interface ExplainableRecommendation {
+  title: string;
+  why: string;
+  confidence: number;
+  evidence: EvidenceRef[];
+  impact: string;
+  rollback_safety: RollbackSafety;
+  actions: SuggestedAction[];
+  label?: IntelligenceLabel;
+}
+
+export interface Hypothesis {
+  rank: number;
+  cause: string;
+  confidence: number;
+  evidence: EvidenceRef[];
+}
+
+export interface InvestigationStep {
+  step: string;
+  status: string;
+  summary: string;
+  duration_ms?: number;
+}
+
+export interface CopilotResponse {
+  question: string;
+  scope: {
+    kind: string;
+    vm_id?: string;
+    incident_id?: string;
+    namespace?: string;
+    vm_name?: string;
+  };
+  hypotheses: Hypothesis[];
+  recommendations: ExplainableRecommendation[];
+  trace: InvestigationStep[];
+  narrative?: string;
+  session_id?: string;
+}
+
+export interface ClusterIntelligenceForecast {
+  cpu_exhaustion_hours?: number;
+  memory_exhaustion_hours?: number;
+  storage_exhaustion_hours?: number;
+  confidence: number;
+  drivers: string[];
+  recommendations: ExplainableRecommendation[];
+  timestamp: string;
+}
+
+export type MigrationRiskLevel = "low" | "medium" | "high" | "critical";
+
+export interface MigrationRiskAssessment {
+  vm_id: string;
+  risk_level: MigrationRiskLevel;
+  predicted_downtime_sec: number;
+  bandwidth_required_bps: number;
+  rollback_confidence: number;
+  recommendations: ExplainableRecommendation[];
+  evidence: EvidenceRef[];
+}
+
+export interface IncidentGraphNode {
+  id: string;
+  kind: string;
+  label: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface IncidentGraphEdge {
+  from: string;
+  to: string;
+  relation: string;
+}
+
+export interface IncidentGraph {
+  incident_id: string;
+  nodes: IncidentGraphNode[];
+  edges: IncidentGraphEdge[];
+}
+
+export interface PlacementScore {
+  node_name: string;
+  score: number;
+  reasons: string[];
+}
+
+export interface FederationSummary {
+  clusters: Array<{
+    cluster_id: string;
+    cluster_name: string;
+    active_incidents: number;
+    total_vms: number;
+    cpu_usage_percent: number;
+    memory_usage_percent: number;
+  }>;
+  recommendations: ExplainableRecommendation[];
+}
+
+export interface TwinSimulationResult {
+  vm_id: string;
+  cpu_throttle_risk: number;
+  memory_pressure_risk: number;
+  migration_copy_time_sec?: number;
+  recommendations: ExplainableRecommendation[];
+  feature_status: string;
 }

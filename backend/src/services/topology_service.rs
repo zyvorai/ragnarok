@@ -265,18 +265,16 @@ impl TopologyService {
         Ok(TopologyGraph { nodes, edges })
     }
 
-    /// Build a cluster-wide topology graph for all VMs in a namespace.
+    /// Build a topology graph for all VMs in the given namespace scope.
     pub async fn build_cluster_topology(
         &self,
         cluster_id: Option<&str>,
-        namespace: &str,
+        scope: crate::namespace_scope::NamespaceScope,
     ) -> Result<TopologyGraph> {
         let client = self.kube.client(cluster_id).await?;
-        let vms = virt::list_vms(client.clone(), namespace)
+        let vms = crate::kube::scoped_list::list_vms(client.clone(), &scope)
             .await
-            .map_err(|e| {
-                AppError::Internal(format!("Failed to list VMs in {}: {}", namespace, e))
-            })?;
+            .map_err(|e| AppError::Internal(format!("Failed to list VMs: {}", e)))?;
 
         let mut all_nodes: Vec<TopologyNode> = Vec::new();
         let mut all_edges: Vec<TopologyEdge> = Vec::new();
@@ -287,6 +285,11 @@ impl TopologyService {
                 .name
                 .as_deref()
                 .unwrap_or_default();
+            let namespace = vm
+                .metadata
+                .namespace
+                .as_deref()
+                .unwrap_or("default");
 
             if vm_name.is_empty() {
                 continue;

@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
+import IncidentGraphView from "@/components/intelligence/IncidentGraphView";
+import CopilotPanel from "@/components/intelligence/CopilotPanel";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
@@ -65,6 +67,9 @@ function getSeverityBadge(severity: "normal" | "degraded" | "outage") {
 }
 
 function IncidentCard({ incident }: { incident: Incident }) {
+  const [showGraph, setShowGraph] = useState(false);
+  const [showCopilot, setShowCopilot] = useState(false);
+
   return (
     <div
       className={`bg-surface-100 rounded-lg border-l-4 p-4 ${
@@ -122,6 +127,36 @@ function IncidentCard({ incident }: { incident: Incident }) {
           </div>
         )}
       </div>
+
+      <div className="flex gap-2 mb-3">
+        <button
+          type="button"
+          onClick={() => setShowGraph(!showGraph)}
+          className="text-xs px-2 py-1 rounded bg-surface-200 text-slate-300 hover:text-white"
+        >
+          {showGraph ? "Hide" : "Show"} correlation graph
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowCopilot(!showCopilot)}
+          className="text-xs px-2 py-1 rounded bg-primary-500/20 text-primary-300 hover:text-white"
+        >
+          {showCopilot ? "Hide" : "Ask"} Copilot
+        </button>
+      </div>
+      {showGraph && (
+        <div className="mb-3">
+          <IncidentGraphView incidentId={incident.id} />
+        </div>
+      )}
+      {showCopilot && (
+        <div className="mb-3 border-t border-primary-700/20 pt-3">
+          <CopilotPanel
+            incidentId={incident.id}
+            placeholder={`What caused: ${incident.title}?`}
+          />
+        </div>
+      )}
 
       {/* Event timeline */}
       {incident.events.length > 0 && (

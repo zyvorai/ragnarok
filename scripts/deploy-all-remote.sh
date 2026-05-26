@@ -40,6 +40,11 @@
 
 set -euo pipefail
 
+SCRIPT_DIR_EARLY="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib/deploy-ui.sh
+source "${SCRIPT_DIR_EARLY}/lib/deploy-ui.sh"
+deploy_ui_init
+
 timestamp() { date +"%H:%M:%S"; }
 now_epoch() { date +%s; }
 
@@ -50,7 +55,13 @@ format_duration() {
     printf "%02dm %02ds" "${mins}" "${secs}"
 }
 
-log_step() { echo "[$(timestamp)] $*"; }
+log_step() {
+    if [ "${DEPLOY_UI_ACTIVE:-}" = "1" ]; then
+        deploy_ui_log_step "$*"
+    else
+        echo "[$(timestamp)] $*"
+    fi
+}
 
 STEP_STARTED_AT=0
 STEP_NAME=""
@@ -59,25 +70,66 @@ RUN_STARTED_AT="$(now_epoch)"
 start_phase() {
     STEP_NAME="$1"
     STEP_STARTED_AT="$(now_epoch)"
-    log_step "▶ ${STEP_NAME}"
+    if [ "${DEPLOY_UI_ACTIVE:-}" = "1" ]; then
+        deploy_ui_start_phase "${STEP_NAME}"
+    else
+        log_step "▶ ${STEP_NAME}"
+    fi
 }
 
 end_phase() {
-    local ended_at elapsed
+    local ended_at elapsed dur
     ended_at="$(now_epoch)"
     elapsed=$((ended_at - STEP_STARTED_AT))
-    log_step "✔ ${STEP_NAME} finished in $(format_duration "${elapsed}")"
+    dur="$(format_duration "${elapsed}")"
+    if [ "${DEPLOY_UI_ACTIVE:-}" = "1" ]; then
+        deploy_ui_end_phase "${dur}" "${STEP_NAME}"
+    else
+        log_step "✔ ${STEP_NAME} finished in ${dur}"
+    fi
 }
 
 stream_remote() {
     local label="$1"
     local cmd="$2"
-    _ssh "${cmd}" 2>&1 | sed -e "s/^/  [${label}] /"
+    local prefix="  [${label}] "
+    if [ "${DEPLOY_UI_ACTIVE:-}" = "1" ]; then
+        case "$label" in
+            cargo|rustup) prefix="$(deploy_ui_stream_prefix "$label" "$DEPLOY_UI_MAGENTA")" ;;
+            npm)          prefix="$(deploy_ui_stream_prefix "$label" "$DEPLOY_UI_GREEN")" ;;
+            img|import)   prefix="$(deploy_ui_stream_prefix "$label" "$DEPLOY_UI_CYAN")" ;;
+            k8s)          prefix="$(deploy_ui_stream_prefix "$label" "$DEPLOY_UI_BLUE")" ;;
+            verify)       prefix="$(deploy_ui_stream_prefix "$label" "$DEPLOY_UI_YELLOW")" ;;
+            *)            prefix="$(deploy_ui_stream_prefix "$label" "$DEPLOY_UI_DIM")" ;;
+        esac
+    fi
+    _ssh "${cmd}" 2>&1 | sed -e "s/^/${prefix}/"
 }
 
-info()  { echo "  ✅ $*"; }
-warn()  { echo "  ⚠️  $*"; }
-error() { echo "  ❌ $*"; exit 1; }
+info() {
+    if [ "${DEPLOY_UI_ACTIVE:-}" = "1" ]; then
+        deploy_ui_info "$*"
+    else
+        echo "  ✅ $*"
+    fi
+}
+
+warn() {
+    if [ "${DEPLOY_UI_ACTIVE:-}" = "1" ]; then
+        deploy_ui_warn "$*"
+    else
+        echo "  ⚠️  $*"
+    fi
+}
+
+error() {
+    if [ "${DEPLOY_UI_ACTIVE:-}" = "1" ]; then
+        deploy_ui_error "$*"
+    else
+        echo "  ❌ $*" >&2
+        exit 1
+    fi
+}
 
 QUICK=false
 FAST=false
@@ -118,7 +170,7 @@ PASS="${POSITIONAL[2]:-${DEPLOY_PASS:-}}"
 # DEPLOY_DIR env is relative to remote $HOME (same convention as VMRogue .deployment/vmrogue)
 REMOTE_RELDIR="${DEPLOY_DIR:-.deployment/ragnarok}"
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="${SCRIPT_DIR_EARLY}"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 REMOTE="${USER}@${HOST}"
 SSH_OPTS=(-o StrictHostKeyChecking=no)
@@ -186,10 +238,19 @@ FRONTEND_IMAGE="ragnarok-frontend:0.2.0"
 # ── Uninstall ──
 if $UNINSTALL_MODE; then
     echo ""
-    echo "  ╔══════════════════════════════════════════════════╗"
-    echo "  ║     Ragnarok remote uninstall                    ║"
-    echo "  ╚══════════════════════════════════════════════════╝"
-    echo "  Target: ${REMOTE}"
+    if [ "${DEPLOY_UI_ACTIVE:-}" = "1" ]; then
+        echo -e "${DEPLOY_UI_RED}${DEPLOY_UI_BOLD}"
+        echo "  ╔══════════════════════════════════════════════════╗"
+        echo "  ║  🗑️   Ragnarok remote uninstall                  ║"
+        echo "  ╚══════════════════════════════════════════════════╝"
+        echo -e "${DEPLOY_UI_RESET}"
+        echo -e "  ${DEPLOY_UI_MAGENTA}🎯 Target${DEPLOY_UI_RESET}  ${REMOTE}"
+    else
+        echo "  ╔══════════════════════════════════════════════════╗"
+        echo "  ║     Ragnarok remote uninstall                    ║"
+        echo "  ╚══════════════════════════════════════════════════╝"
+        echo "  Target: ${REMOTE}"
+    fi
     start_phase "Removing Kubernetes resources + checkout"
     _ssh "
         kubectl delete namespace ragnarok 2>/dev/null || true
@@ -204,18 +265,26 @@ if $UNINSTALL_MODE; then
     exit 0
 fi
 
+if [ "${DEPLOY_UI_ACTIVE:-}" != "1" ]; then
+    deploy_ui_banner "${HOST}" "${USER}"
+fi
 echo ""
-echo "  🔥 Ragnarok full K8s deploy (VMRogue-style driver)"
-echo "  📡 Target:    ${REMOTE}"
-echo "  📁 Remote:    ${CHECKOUT_DIR}"
-echo "  🐳 Builder:   ${CTR_BUILD}"
-echo "  ☸️  Import:    ${K8S_RUNTIME}"
-echo "  🧭 Cluster:   ${CLUSTER_FLAVOR}"
-echo "  🕒 Started:   $(timestamp)"
-if $QUICK; then echo "  ⏭️  Mode:      --quick (no compile / no image build / no import)"; fi
-if $FAST; then echo "  ⚡ Mode:      --fast (skip preflight; compile + images)"; fi
-if $WITH_DEPS || $DEPS_ONLY; then echo "  📦 Bootstrap: install-deps enabled"; fi
-echo ""
+if [ "${DEPLOY_UI_ACTIVE:-}" = "1" ]; then
+    deploy_ui_header_lines "${REMOTE}" "${CHECKOUT_DIR}" "${CTR_BUILD}" "${K8S_RUNTIME}" \
+        "${CLUSTER_FLAVOR}" "$(timestamp)" "$QUICK" "$FAST" "$([ $WITH_DEPS ] || [ $DEPS_ONLY ] && echo true || echo false)"
+else
+    echo "  🔥 Ragnarok full K8s deploy (VMRogue-style driver)"
+    echo "  📡 Target:    ${REMOTE}"
+    echo "  📁 Remote:    ${CHECKOUT_DIR}"
+    echo "  🐳 Builder:   ${CTR_BUILD}"
+    echo "  ☸️  Import:    ${K8S_RUNTIME}"
+    echo "  🧭 Cluster:   ${CLUSTER_FLAVOR}"
+    echo "  🕒 Started:   $(timestamp)"
+    if $QUICK; then echo "  ⏭️  Mode:      --quick (no compile / no image build / no import)"; fi
+    if $FAST; then echo "  ⚡ Mode:      --fast (skip preflight; compile + images)"; fi
+    if $WITH_DEPS || $DEPS_ONLY; then echo "  📦 Bootstrap: install-deps enabled"; fi
+    echo ""
+fi
 
 if [ "$CTR_BUILD" = "none" ] && ! $QUICK && ! $BUILD_ONLY; then
     error "No podman/docker/nerdctl on ${HOST} (install one or use --quick if images already loaded)"
@@ -553,16 +622,21 @@ else
 fi
 end_phase
 
-echo ""
-echo "════════════════════════════════════════"
-echo "  ✅ Deployment complete"
-echo "════════════════════════════════════════"
-echo "  ⏱️  Total: $(format_duration "$(( $(now_epoch) - RUN_STARTED_AT ))")"
-echo "  🌐 UI:      http://${HOST}:30061"
-echo "  🔌 API:     http://${HOST}:30062"
-echo "  🔐 Login:   admin / Admin@321"
-echo "  📊 kubectl: kubectl get pods -n ragnarok"
-echo "  💡 Ingress: kubectl get ingress -n ragnarok  (if configured)"
-echo "  🐳 Images:  build+import on node, or set global.imageRegistry=ghcr.io/ssahani in Helm"
-echo "════════════════════════════════════════"
-echo ""
+TOTAL_DUR="$(format_duration "$(( $(now_epoch) - RUN_STARTED_AT ))")"
+if [ "${DEPLOY_UI_ACTIVE:-}" = "1" ]; then
+    deploy_ui_success_box "${TOTAL_DUR}" "${HOST}"
+else
+    echo ""
+    echo "════════════════════════════════════════"
+    echo "  ✅ Deployment complete"
+    echo "════════════════════════════════════════"
+    echo "  ⏱️  Total: ${TOTAL_DUR}"
+    echo "  🌐 UI:      http://${HOST}:30061"
+    echo "  🔌 API:     http://${HOST}:30062"
+    echo "  🔐 Login:   admin / Admin@321"
+    echo "  📊 kubectl: kubectl get pods -n ragnarok"
+    echo "  💡 Ingress: kubectl get ingress -n ragnarok  (if configured)"
+    echo "  🐳 Images:  build+import on node, or set global.imageRegistry=ghcr.io/ssahani in Helm"
+    echo "════════════════════════════════════════"
+    echo ""
+fi

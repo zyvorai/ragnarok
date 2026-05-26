@@ -6,7 +6,16 @@ Roadmap headings (v0.3 / v0.4) describe **feature milestones** on `main` and may
 
 **Recent on `main` (enhancement pass):** Velero restore API/UI, Slack/webhook notification channels + test + incident dispatch, LDAP login, OIDC group→role, GitOps sync log, IPAM page, command palette VM actions, prod k8s overlay (GHCR, HA, Postgres env patch), ExternalSecret example, Playwright e2e scaffold, i18n nav labels.
 
-### Completed
+### v0.5.0 - Intelligence Engine (in progress on `main`)
+
+- [x] Dedicated `backend/src/intelligence/` module with collectors, engines, copilot
+- [x] Ops Copilot (`POST /api/v1/intelligence/copilot/ask`) — deterministic-first, optional LLM narrative
+- [x] Incident correlation graph + cluster forecast + migration risk intelligence
+- [x] Explainable recommendations schema across AI/intelligence outputs
+- [x] Placement scoring, drift remediation plans, digital twin simulation, federation summary
+- [x] Per-VM behavioral baselines (hourly worker) + `/intelligence` UI hub
+- See [docs/INTELLIGENCE.md](docs/INTELLIGENCE.md)
+
 - ✅ Project structure and architecture
 - ✅ Rust backend with Axum
 - ✅ React frontend with Tailwind

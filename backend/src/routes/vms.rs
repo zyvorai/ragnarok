@@ -16,7 +16,7 @@ use crate::models::{
 };
 use crate::middleware::cluster::ClusterContext;
 use crate::routes::{
-    cluster_opt, enforce_namespace_access, namespaces_for_claims, parse_vm_id_for_claims,
+    cluster_opt, enforce_namespace_access, parse_vm_id_for_claims, vm_list_scope_for_claims,
     validate_k8s_name, PaginatedResponse, PaginationParams,
 };
 use crate::services::auth_service::Claims;
@@ -52,15 +52,11 @@ pub async fn list_vms(
     Extension(cluster): Extension<ClusterContext>,
     Query(pagination): Query<PaginationParams>,
 ) -> Result<Json<PaginatedResponse<VirtualMachine>>, AppError> {
-    let default_ns = &state.config.default_namespace;
-    let mut vms = Vec::new();
-    for ns in namespaces_for_claims(&claims, default_ns) {
-        let mut batch = state
-            .vm_service
-            .list_vms(cluster_opt(&cluster), Some(ns.as_str()))
-            .await?;
-        vms.append(&mut batch);
-    }
+    let scope = vm_list_scope_for_claims(&claims, &state.config.default_namespace);
+    let vms = state
+        .vm_service
+        .list_vms_with_scope(cluster_opt(&cluster), scope)
+        .await?;
 
     Ok(Json(PaginatedResponse::from_vec(vms, &pagination)))
 }
@@ -92,10 +88,10 @@ pub async fn create_vm(
     validate_k8s_name(&payload.name, "VM name")?;
     let target_ns = payload
         .namespace
-        .as_deref()
-        .unwrap_or(&state.config.default_namespace);
+        .clone()
+        .unwrap_or_else(|| state.config.default_namespace.clone());
     enforce_namespace_access(
-        target_ns,
+        target_ns.as_str(),
         &state.config.default_namespace,
         &claims.role,
         &claims.allowed_namespaces,
@@ -104,11 +100,7 @@ pub async fn create_vm(
 
     let vm = state
         .vm_service
-        .create_vm(
-            cluster_opt(&cluster),
-            payload,
-            &state.config.default_namespace,
-        )
+        .create_vm(cluster_opt(&cluster), payload, &target_ns)
         .await?;
 
     Ok((StatusCode::CREATED, Json(vm)))
@@ -387,15 +379,13 @@ pub async fn get_vm_topology(
 /// Get cluster-wide topology graph for all VMs
 pub async fn get_cluster_topology(
     State(state): State<AppState>,
-    Extension(_claims): Extension<Claims>,
+    Extension(claims): Extension<Claims>,
     Extension(cluster): Extension<ClusterContext>,
 ) -> Result<Json<TopologyGraph>, AppError> {
+    let scope = vm_list_scope_for_claims(&claims, &state.config.default_namespace);
     let graph = state
         .topology_service
-        .build_cluster_topology(
-            cluster_opt(&cluster),
-            &state.config.default_namespace,
-        )
+        .build_cluster_topology(cluster_opt(&cluster), scope)
         .await?;
     Ok(Json(graph))
 }
@@ -471,12 +461,13 @@ pub async fn get_vm_security(
 /// Get cluster-wide security scan report
 pub async fn get_cluster_security(
     State(state): State<AppState>,
-    Extension(_claims): Extension<Claims>,
+    Extension(claims): Extension<Claims>,
     Extension(cluster): Extension<ClusterContext>,
 ) -> Result<Json<ClusterSecurityReport>, AppError> {
+    let scope = vm_list_scope_for_claims(&claims, &state.config.default_namespace);
     let svc = SecurityService::new(state.cluster_manager.clone());
     let report = svc
-        .scan_cluster(cluster_opt(&cluster), &state.config.default_namespace)
+        .scan_cluster(cluster_opt(&cluster), scope)
         .await?;
     Ok(Json(report))
 }

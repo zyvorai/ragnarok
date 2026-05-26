@@ -15,7 +15,7 @@ const Networks = lazy(() => import("./pages/Networks"));
 const Storage = lazy(() => import("./pages/Storage"));
 const Metrics = lazy(() => import("./pages/Metrics"));
 const Observability = lazy(() => import("./pages/Observability"));
-const AiDashboard = lazy(() => import("./pages/AiDashboard"));
+const Intelligence = lazy(() => import("./pages/Intelligence"));
 const Platform = lazy(() => import("./pages/Platform"));
 const Security = lazy(() => import("./pages/Security"));
 const Incidents = lazy(() => import("./pages/Incidents"));
@@ -142,8 +142,16 @@ function App() {
           path="ai"
           element={
             <Suspense fallback={<PageLoader />}>
+              <Navigate to="/intelligence" replace />
+            </Suspense>
+          }
+        />
+        <Route
+          path="intelligence"
+          element={
+            <Suspense fallback={<PageLoader />}>
               <PermissionRoute permission="ai_run">
-                <AiDashboard />
+                <Intelligence />
               </PermissionRoute>
             </Suspense>
           }

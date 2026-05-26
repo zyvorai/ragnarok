@@ -28,6 +28,7 @@ pub struct MigrationDetail {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MigrationSummary {
     pub name: String,
+    pub namespace: String,
     pub vmi_name: String,
     pub phase: String,
     pub source_node: Option<String>,
@@ -128,19 +129,16 @@ impl MigrationService {
         Ok(detail)
     }
 
-    /// List all migrations in a namespace.
+    /// List migrations in the given namespace scope.
     pub async fn list_migrations(
         &self,
         cluster_id: Option<&str>,
-        namespace: &str,
+        scope: crate::namespace_scope::NamespaceScope,
     ) -> Result<Vec<MigrationSummary>> {
         let client = self.client(cluster_id).await?;
-        let migrations = virt::list_migrations(client, namespace).await.map_err(|e| {
-            AppError::Internal(format!(
-                "Failed to list migrations in {}: {}",
-                namespace, e
-            ))
-        })?;
+        let migrations = crate::kube::scoped_list::list_migrations(client, &scope)
+            .await
+            .map_err(|e| AppError::Internal(format!("Failed to list migrations: {}", e)))?;
 
         Ok(migrations.iter().map(migration_to_summary).collect())
     }
@@ -326,8 +324,15 @@ fn migration_to_summary(m: &virt::VirtualMachineInstanceMigration) -> MigrationS
         })
         .unwrap_or((None, None, false, false));
 
+    let namespace = m
+        .metadata
+        .namespace
+        .clone()
+        .unwrap_or_else(|| "default".to_string());
+
     MigrationSummary {
         name,
+        namespace,
         vmi_name,
         phase,
         source_node,

@@ -21,16 +21,42 @@ impl NetworkService {
         self.clusters.get_client(cluster_id).await
     }
 
-    /// List available networks in a namespace
-    /// Returns the default pod network plus any detected NetworkAttachmentDefinitions
+    /// List available networks in the given namespace scope.
     pub async fn list_networks(
         &self,
         cluster_id: Option<&str>,
-        namespace: Option<&str>,
+        scope: crate::namespace_scope::NamespaceScope,
     ) -> Result<Vec<Network>> {
-        let ns = namespace.unwrap_or("default");
         let client = self.client(cluster_id).await?;
+        let namespaces: Vec<String> = match &scope {
+            crate::namespace_scope::NamespaceScope::ClusterWide => {
+                let api: kube::Api<k8s_openapi::api::core::v1::Namespace> = kube::Api::all(client.clone());
+                api.list(&kube::api::ListParams::default().limit(500))
+                    .await
+                    .map(|l| {
+                        l.items
+                            .into_iter()
+                            .filter_map(|n| n.metadata.name)
+                            .filter(|ns| crate::namespace_scope::include_namespace(ns, &scope))
+                            .collect()
+                    })
+                    .unwrap_or_else(|_| vec!["default".to_string()])
+            }
+            crate::namespace_scope::NamespaceScope::Namespaces(ns) => ns.clone(),
+        };
 
+        let mut networks = Vec::new();
+        for ns in namespaces {
+            networks.extend(self.list_networks_in_namespace(client.clone(), &ns).await?);
+        }
+        Ok(networks)
+    }
+
+    async fn list_networks_in_namespace(
+        &self,
+        client: Client,
+        ns: &str,
+    ) -> Result<Vec<Network>> {
         let mut networks = vec![Network {
             name: "pod-network".to_string(),
             namespace: ns.to_string(),

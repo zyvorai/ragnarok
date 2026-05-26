@@ -11,7 +11,7 @@ const PAGES = [
   { id: "home", label: "Dashboard", href: "/", icon: LayoutDashboard, kind: "nav" as const },
   { id: "vms", label: "Virtual Machines", href: "/vms", icon: Server, kind: "nav" as const },
   { id: "create", label: "Create VM", href: "/vms/create", icon: Server, kind: "nav" as const },
-  { id: "ai", label: "AI Dashboard", href: "/ai", icon: Brain, kind: "nav" as const },
+  { id: "ai", label: "Intelligence", href: "/intelligence", icon: Brain, kind: "nav" as const },
   { id: "ipam", label: "IPAM", href: "/ipam", icon: Boxes, kind: "nav" as const },
   { id: "incidents", label: "Incidents", href: "/incidents", icon: Server, kind: "nav" as const },
   { id: "dr", label: "Disaster recovery", href: "/disaster-recovery", icon: Boxes, kind: "nav" as const },

@@ -15,6 +15,8 @@ import VmTopologyGraph from "@/components/vm/VmTopologyGraph";
 import ChangeHistoryPanel from "@/components/vm/ChangeHistoryPanel";
 import DriftIndicator from "@/components/vm/DriftIndicator";
 import MigrationPanel from "@/components/vm/MigrationPanel";
+import MigrationRiskCard from "@/components/intelligence/MigrationRiskCard";
+import CopilotPanel from "@/components/intelligence/CopilotPanel";
 import DevModePanel from "@/components/vm/DevModePanel";
 import GuestInfoPanel from "@/components/vm/GuestInfoPanel";
 import NetworkDebugPanel from "@/components/vm/NetworkDebugPanel";
@@ -64,6 +66,7 @@ const TAB_GROUPS = [
     id: "debug",
     label: "Debug",
     tabs: [
+      { id: "copilot", name: "Copilot" },
       { id: "diagnosis", name: "Diagnosis" },
       { id: "topology", name: "Topology" },
       { id: "changes", name: "Changes" },
@@ -123,7 +126,11 @@ export default function VmDetail() {
     try {
       const migrations = await getMigrations();
       const active = migrations.find(
-        (m) => m.vmi_name === vm?.name && !m.completed && !m.failed,
+        (m) =>
+          m.vmi_name === vm?.name &&
+          m.namespace === vm?.namespace &&
+          !m.completed &&
+          !m.failed,
       );
       setActiveMigration(active?.name || null);
     } catch {
@@ -350,10 +357,15 @@ export default function VmDetail() {
         </div>
       )}
 
+      {vm && id && canMigrateVm && !activeMigration && (
+        <MigrationRiskCard vmId={id} />
+      )}
+
       {activeMigration && vm && (
         <MigrationPanel
           vmId={vm.id}
           vmName={vm.name}
+          vmNamespace={vm.namespace}
           onMigrationComplete={() => {
             setActiveMigration(null);
             if (id) fetchVm(id);
@@ -482,6 +494,11 @@ export default function VmDetail() {
           )
         )}
         {activeTab === "events" && id && <VmEventsTab vmId={id} />}
+        {activeTab === "copilot" && id && (
+          <div className="max-w-2xl">
+            <CopilotPanel vmId={id} placeholder={`Why is ${vm.name} slow or unhealthy?`} />
+          </div>
+        )}
         {activeTab === "diagnosis" && id && <RootCausePanel vmId={id} />}
         {activeTab === "topology" && id && <VmTopologyGraph vmId={id} />}
         {activeTab === "changes" && id && <ChangeHistoryPanel vmId={id} />}

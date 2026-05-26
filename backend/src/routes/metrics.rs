@@ -6,7 +6,7 @@ use axum::{
 
 use crate::error::AppError;
 use crate::middleware::cluster::ClusterContext;
-use crate::routes::cluster_opt;
+use crate::routes::{cluster_opt, namespace_scope_for_claims};
 use crate::models::{ClusterMetrics, VmMetrics};
 use crate::services::incident_service::{IncidentReport, IncidentService};
 use crate::services::metrics_service::CapacityForecast;
@@ -49,11 +49,13 @@ pub async fn get_capacity_forecast(
 /// Get active incident report
 pub async fn get_incidents(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Extension(cluster): Extension<ClusterContext>,
 ) -> Result<Json<IncidentReport>, AppError> {
+    let scope = namespace_scope_for_claims(&claims, &state.config.default_namespace);
     let svc = IncidentService::new(state.cluster_manager.clone());
     let report = svc
-        .detect_incidents(cluster_opt(&cluster), &state.config.default_namespace)
+        .detect_incidents(cluster_opt(&cluster), scope)
         .await?;
 
     Ok(Json(report))

@@ -4,6 +4,7 @@ use crate::error::Result;
 use crate::kube::virt;
 use crate::services::cluster_kube::ClusterKube;
 use crate::services::cluster_manager::ClusterManager;
+use crate::namespace_scope::NamespaceScope;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 
@@ -66,14 +67,14 @@ impl SecurityService {
         })
     }
 
-    /// Scan all VMs in a namespace and aggregate results
+    /// Scan all VMs in the given scope and aggregate results.
     pub async fn scan_cluster(
         &self,
         cluster_id: Option<&str>,
-        namespace: &str,
+        scope: NamespaceScope,
     ) -> Result<ClusterSecurityReport> {
         let client = self.kube.client(cluster_id).await?;
-        let vms = virt::list_vms(client, namespace).await?;
+        let vms = crate::kube::scoped_list::list_vms(client, &scope).await?;
         let total_vms = vms.len();
 
         let mut vm_reports = Vec::with_capacity(total_vms);
@@ -83,6 +84,11 @@ impl SecurityService {
 
         for vm in &vms {
             let vm_name = vm.metadata.name.clone().unwrap_or_default();
+            let namespace = vm
+                .metadata
+                .namespace
+                .clone()
+                .unwrap_or_else(|| "default".to_string());
             let findings = self.check_vm(vm);
 
             critical_count += findings.iter().filter(|f| f.severity == "critical").count();
@@ -93,7 +99,7 @@ impl SecurityService {
 
             vm_reports.push(SecurityReport {
                 vm_name,
-                namespace: namespace.to_string(),
+                namespace,
                 overall_score,
                 findings,
                 checked_at: Utc::now().to_rfc3339(),

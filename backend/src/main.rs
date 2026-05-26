@@ -137,6 +137,13 @@ async fn main() -> Result<()> {
         .await;
     });
 
+    let baseline_state = app_state.clone();
+    tokio::spawn(async move {
+        let leader =
+            services::leader_election::LeaderElector::new("ragnarok-baseline-worker").await;
+        ragnarok::intelligence::baseline_worker::run_baseline_worker(baseline_state, leader).await;
+    });
+
     let cors = {
         let mut cors = CorsLayer::new()
             .allow_methods([
@@ -372,7 +379,7 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             post(routes::vms::restore_vm),
         )
         .route(
-            "/migrations/{name}",
+            "/migrations/{id}",
             delete(routes::migrations::cancel_migration),
         )
         .route("/plugins", post(routes::plugins::register_plugin))
@@ -473,7 +480,7 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route("/topology", get(routes::vms::get_cluster_topology))
         .route("/migrations", get(routes::migrations::list_migrations))
         .route(
-            "/migrations/{name}",
+            "/migrations/{id}",
             get(routes::migrations::get_migration),
         )
         .route(
@@ -600,7 +607,8 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         )
         .route("/namespaces", get(routes::namespaces::list_namespaces))
         .route("/rbac/matrix", get(routes::rbac::permission_matrix))
-        .nest("/ai", ai_read_routes);
+        .nest("/ai", ai_read_routes)
+        .nest("/intelligence", routes::intelligence::intelligence_routes());
 
     // Wrap mutation routes with audit logging
     let mutations = Router::new()

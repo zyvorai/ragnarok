@@ -75,7 +75,7 @@ const navGroups = [
   {
     label: "Intelligence",
     items: [
-      { name: "AI Dashboard", href: "/ai", icon: Brain, i18nKey: "nav.ai" },
+      { name: "Intelligence", href: "/intelligence", icon: Brain, i18nKey: "nav.ai" },
       { name: "Security", href: "/security", icon: ShieldCheck, i18nKey: "nav.security" },
       { name: "Extensions", href: "/plugins", icon: Puzzle, i18nKey: "nav.plugins" },
     ],

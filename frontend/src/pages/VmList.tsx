@@ -71,6 +71,11 @@ export default function VmList() {
     return counts;
   }, [vms]);
 
+  const showNamespaceColumn = useMemo(() => {
+    const ns = new Set(vms.map((vm) => vm.namespace));
+    return ns.size > 1;
+  }, [vms]);
+
   const handleStart = async (vm: VirtualMachine) => {
     setActionLoading(vm.id);
     try {
@@ -295,6 +300,11 @@ export default function VmList() {
                 <th scope="col" className="px-4 py-2.5 text-left text-[10px] font-medium text-primary-400/70 uppercase tracking-widest">
                   Name
                 </th>
+                {showNamespaceColumn && (
+                  <th scope="col" className="px-4 py-2.5 text-left text-[10px] font-medium text-primary-400/70 uppercase tracking-widest">
+                    Namespace
+                  </th>
+                )}
                 <th scope="col" className="px-4 py-2.5 text-left text-[10px] font-medium text-primary-400/70 uppercase tracking-widest">
                   Status
                 </th>
@@ -339,8 +349,15 @@ export default function VmList() {
                     >
                       {vm.name}
                     </Link>
-                    <span className="block text-[10px] text-slate-600 font-mono">{vm.namespace}</span>
+                    {!showNamespaceColumn && (
+                      <span className="block text-[10px] text-slate-600 font-mono">{vm.namespace}</span>
+                    )}
                   </td>
+                  {showNamespaceColumn && (
+                    <td className="px-4 py-2.5 whitespace-nowrap text-xs text-slate-400 font-mono">
+                      {vm.namespace}
+                    </td>
+                  )}
                   <td className="px-4 py-2.5 whitespace-nowrap">
                     <span className="flex items-center gap-2" title={vm.state_intelligence?.reason}>
                       <span className={`status-dot-${vm.status === 'running' ? 'running' : vm.status === 'failed' ? 'failed' : vm.status === 'starting' ? 'starting' : 'stopped'}`} />

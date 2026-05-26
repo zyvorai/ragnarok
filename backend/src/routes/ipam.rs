@@ -2,6 +2,7 @@
 use axum::{
     extract::{Query, State},
     response::Json,
+    Extension,
 };
 use k8s_openapi::api::core::v1::Service;
 use kube::api::{Api, ApiResource, DynamicObject, GroupVersionKind, ListParams};
@@ -10,6 +11,8 @@ use serde::Serialize;
 use crate::error::AppError;
 use crate::kube::create_client;
 use crate::kube::virt::VirtualMachineInstance;
+use crate::routes::namespace_scope_from_query;
+use crate::services::auth_service::Claims;
 use crate::AppState;
 
 #[derive(Debug, Clone, Serialize)]
@@ -45,31 +48,28 @@ pub struct IpamQuery {
 /// KubeVirt VMI interface IPs (primary IPAM signal for user VMs).
 pub async fn list_vmi_ip_allocations(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Query(q): Query<IpamQuery>,
 ) -> Result<Json<Vec<VmiIpAllocation>>, AppError> {
-    let ns = q
-        .namespace
-        .clone()
-        .unwrap_or_else(|| state.config.default_namespace.clone());
-    crate::routes::validate_k8s_name(&ns, "Namespace")?;
+    let scope = namespace_scope_from_query(
+        &claims,
+        &state.config.default_namespace,
+        q.namespace.as_deref(),
+    )?;
 
     let client = create_client()
         .await
         .map_err(|e| AppError::Internal(format!("Kubernetes client: {}", e)))?;
-    let api: Api<VirtualMachineInstance> = Api::namespaced(client.clone(), &ns);
-    let list = api
-        .list(&ListParams::default().limit(500))
-        .await
-        .map_err(crate::error::AppError::from)?;
+    let vmis = crate::kube::scoped_list::list_vmis(client, &scope).await?;
 
     let mut out = Vec::new();
-    for vmi in list.items {
+    for vmi in vmis {
         let vm_name = vmi.metadata.name.clone().unwrap_or_default();
         let namespace = vmi
             .metadata
             .namespace
             .clone()
-            .unwrap_or_else(|| ns.clone());
+            .unwrap_or_else(|| "default".to_string());
         if let Some(ref st) = vmi.status {
             if let Some(ref ifaces) = st.interfaces {
                 for i in ifaces {
@@ -95,27 +95,28 @@ pub async fn list_vmi_ip_allocations(
 /// ClusterIP / Headless summary for Services in a namespace.
 pub async fn list_service_cluster_ips(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Query(q): Query<IpamQuery>,
 ) -> Result<Json<Vec<ServiceIpAllocation>>, AppError> {
-    let ns = q
-        .namespace
-        .clone()
-        .unwrap_or_else(|| state.config.default_namespace.clone());
-    crate::routes::validate_k8s_name(&ns, "Namespace")?;
+    let scope = namespace_scope_from_query(
+        &claims,
+        &state.config.default_namespace,
+        q.namespace.as_deref(),
+    )?;
 
     let client = create_client()
         .await
         .map_err(|e| AppError::Internal(format!("Kubernetes client: {}", e)))?;
-    let api: Api<Service> = Api::namespaced(client, &ns);
-    let list = api
-        .list(&ListParams::default().limit(500))
-        .await
-        .map_err(crate::error::AppError::from)?;
+    let services = crate::kube::scoped_list::list_services(client, &scope).await?;
 
     let mut out = Vec::new();
-    for s in list.items {
+    for s in services {
         let name = s.metadata.name.clone().unwrap_or_default();
-        let namespace = s.metadata.namespace.clone().unwrap_or_else(|| ns.clone());
+        let namespace = s
+            .metadata
+            .namespace
+            .clone()
+            .unwrap_or_else(|| "default".to_string());
         let spec = s.spec.as_ref();
         let cluster_ip = spec
             .and_then(|sp| sp.cluster_ip.as_ref())

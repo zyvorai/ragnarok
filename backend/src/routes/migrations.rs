@@ -7,7 +7,10 @@ use axum::{
 
 use crate::error::AppError;
 use crate::middleware::cluster::ClusterContext;
-use crate::routes::{cluster_opt, parse_vm_id_for_claims, PaginatedResponse, PaginationParams};
+use crate::routes::{
+    cluster_opt, namespace_scope_for_claims, parse_vm_id_for_claims, PaginatedResponse,
+    PaginationParams,
+};
 use crate::services::auth_service::Claims;
 use crate::services::migration_service::{MigrationDetail, MigrationSummary};
 use crate::AppState;
@@ -44,54 +47,52 @@ pub async fn migrate_vm(
     Ok((StatusCode::CREATED, Json(detail)))
 }
 
-/// List all migrations in the default namespace with pagination.
+/// List migrations visible to the caller (cluster-wide for admin).
 pub async fn list_migrations(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Extension(cluster): Extension<ClusterContext>,
     Query(pagination): Query<PaginationParams>,
 ) -> Result<Json<PaginatedResponse<MigrationSummary>>, AppError> {
+    let scope = namespace_scope_for_claims(&claims, &state.config.default_namespace);
     let migrations = state
         .migration_service
-        .list_migrations(cluster_opt(&cluster), &state.config.default_namespace)
+        .list_migrations(cluster_opt(&cluster), scope)
         .await?;
     Ok(Json(PaginatedResponse::from_vec(migrations, &pagination)))
 }
 
-/// Get a specific migration's status.
+/// Get a specific migration's status (`namespace/name` or name in default namespace).
 pub async fn get_migration(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Extension(cluster): Extension<ClusterContext>,
-    Path(name): Path<String>,
+    Path(id): Path<String>,
 ) -> Result<Json<MigrationDetail>, AppError> {
-    crate::routes::validate_k8s_name(&name, "Migration name")?;
+    let (namespace, name) = parse_vm_id_for_claims(&id, &state.config.default_namespace, &claims)?;
     let detail = state
         .migration_service
-        .get_migration_status(
-            cluster_opt(&cluster),
-            &state.config.default_namespace,
-            &name,
-        )
+        .get_migration_status(cluster_opt(&cluster), &namespace, &name)
         .await?;
     Ok(Json(detail))
 }
 
-/// Cancel (delete) a migration.
+/// Cancel (delete) a migration (`namespace/name` or name in default namespace).
 pub async fn cancel_migration(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Extension(cluster): Extension<ClusterContext>,
-    Path(name): Path<String>,
+    Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    crate::routes::validate_k8s_name(&name, "Migration name")?;
+    let (namespace, name) = parse_vm_id_for_claims(&id, &state.config.default_namespace, &claims)?;
     state
         .migration_service
-        .cancel_migration(
-            cluster_opt(&cluster),
-            &state.config.default_namespace,
-            &name,
-        )
+        .cancel_migration(cluster_opt(&cluster), &namespace, &name)
         .await?;
     Ok(Json(serde_json::json!({
         "status": "cancelled",
-        "migration": name
+        "migration": id,
+        "namespace": namespace,
+        "name": name
     })))
 }

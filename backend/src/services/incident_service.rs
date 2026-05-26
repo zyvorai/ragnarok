@@ -1,7 +1,10 @@
 use std::sync::Arc;
 
+use std::collections::HashMap;
+
 use crate::error::{AppError, Result};
 use crate::kube::virt::{VirtualMachine, VirtualMachineInstance};
+use crate::namespace_scope::NamespaceScope;
 use crate::services::cluster_kube::ClusterKube;
 use crate::services::cluster_manager::ClusterManager;
 use chrono::{DateTime, Utc};
@@ -73,26 +76,20 @@ impl IncidentService {
     pub async fn detect_incidents(
         &self,
         cluster_id: Option<&str>,
-        namespace: &str,
+        scope: NamespaceScope,
     ) -> Result<IncidentReport> {
         let client = self.kube.client(cluster_id).await?;
         let mut incidents: Vec<Incident> = Vec::new();
         let mut all_affected_vms = std::collections::HashSet::new();
 
-        let vm_api: Api<VirtualMachine> = Api::namespaced(client.clone(), namespace);
-        let vm_list = vm_api
-            .list(&ListParams::default())
+        let vm_items = crate::kube::scoped_list::list_vms(client.clone(), &scope)
             .await
             .map_err(|e| AppError::Internal(format!("Failed to list VMs: {}", e)))?;
-        let total_vm_count = vm_list.items.len();
+        let total_vm_count = vm_items.len();
 
-        // Get all VMIs for cross-referencing
-        let vmi_api: Api<VirtualMachineInstance> =
-            Api::namespaced(client.clone(), namespace);
-        let vmi_items = match vmi_api.list(&ListParams::default()).await {
-            Ok(list) => list.items,
-            Err(_) => Vec::new(),
-        };
+        let vmi_items = crate::kube::scoped_list::list_vmis(client.clone(), &scope)
+            .await
+            .unwrap_or_default();
 
         // ── 1. Node failures ───────────────────────────────────────────────
         if let Ok(node_incidents) = self.detect_node_failures(&client, &vmi_items).await
@@ -105,37 +102,64 @@ impl IncidentService {
             incidents.extend(node_incidents);
         }
 
-        // ── 2. Storage issues ──────────────────────────────────────────────
-        if let Ok(storage_incidents) =
-            self.detect_storage_issues(&client, namespace, &vm_list.items).await
-        {
-            for inc in &storage_incidents {
-                for vm in &inc.affected_vms {
-                    all_affected_vms.insert(vm.clone());
+        // ── 2. Storage issues (per namespace) ─────────────────────────────
+        let mut vms_by_ns: HashMap<String, Vec<VirtualMachine>> = HashMap::new();
+        for vm in vm_items {
+            let ns = vm
+                .metadata
+                .namespace
+                .clone()
+                .unwrap_or_else(|| "default".to_string());
+            vms_by_ns.entry(ns).or_default().push(vm);
+        }
+        for (ns, vms) in &vms_by_ns {
+            if let Ok(storage_incidents) =
+                self.detect_storage_issues(&client, ns, vms).await
+            {
+                for inc in &storage_incidents {
+                    for vm in &inc.affected_vms {
+                        all_affected_vms.insert(vm.clone());
+                    }
                 }
+                incidents.extend(storage_incidents);
             }
-            incidents.extend(storage_incidents);
         }
 
         // ── 3. Mass VM failure ─────────────────────────────────────────────
-        if let Some(mass_incident) =
-            self.detect_mass_vm_failure(&vm_list.items)
-        {
+        let all_vms: Vec<VirtualMachine> = vms_by_ns.into_values().flatten().collect();
+        if let Some(mass_incident) = self.detect_mass_vm_failure(&all_vms) {
             for vm in &mass_incident.affected_vms {
                 all_affected_vms.insert(vm.clone());
             }
             incidents.push(mass_incident);
         }
 
-        // ── 4. Network issues ──────────────────────────────────────────────
-        if let Ok(net_incidents) = self.detect_network_issues(&client, namespace).await
-        {
-            for inc in &net_incidents {
-                for vm in &inc.affected_vms {
-                    all_affected_vms.insert(vm.clone());
-                }
+        // ── 4. Network issues (per namespace in scope) ─────────────────────
+        let namespaces: Vec<String> = match &scope {
+            NamespaceScope::ClusterWide => {
+                let api: Api<k8s_openapi::api::core::v1::Namespace> = Api::all(client.clone());
+                api.list(&ListParams::default().limit(500))
+                    .await
+                    .map(|l| {
+                        l.items
+                            .into_iter()
+                            .filter_map(|n| n.metadata.name)
+                            .filter(|ns| crate::namespace_scope::include_namespace(ns, &scope))
+                            .collect()
+                    })
+                    .unwrap_or_default()
             }
-            incidents.extend(net_incidents);
+            NamespaceScope::Namespaces(ns) => ns.clone(),
+        };
+        for ns in namespaces {
+            if let Ok(net_incidents) = self.detect_network_issues(&client, &ns).await {
+                for inc in &net_incidents {
+                    for vm in &inc.affected_vms {
+                        all_affected_vms.insert(vm.clone());
+                    }
+                }
+                incidents.extend(net_incidents);
+            }
         }
 
         // Determine overall severity
@@ -203,7 +227,15 @@ impl IncidentService {
                         .and_then(|s| s.node_name.as_deref())
                         == Some(node_name)
                 })
-                .filter_map(|vmi| vmi.metadata.name.clone())
+                .filter_map(|vmi| {
+                    let name = vmi.metadata.name.clone()?;
+                    let ns = vmi
+                        .metadata
+                        .namespace
+                        .as_deref()
+                        .unwrap_or("default");
+                    Some(format!("{}/{}", ns, name))
+                })
                 .collect();
 
             let mut resources = vec![node_name.to_string()];
@@ -291,8 +323,15 @@ impl IncidentService {
                     })
                     .unwrap_or(false);
 
-                if references_pvc && !affected_vms.contains(&vm_name.to_string()) {
-                    affected_vms.push(vm_name.to_string());
+                if references_pvc {
+                    let vm_ref = format!(
+                        "{}/{}",
+                        vm.metadata.namespace.as_deref().unwrap_or(namespace),
+                        vm_name
+                    );
+                    if !affected_vms.contains(&vm_ref) {
+                        affected_vms.push(vm_ref);
+                    }
                 }
             }
         }
@@ -354,7 +393,13 @@ impl IncidentService {
                     .unwrap_or(false);
                 (should_run && !is_ready) || has_failure_condition
             })
-            .filter_map(|vm| vm.metadata.name.clone())
+            .map(|vm| {
+                format!(
+                    "{}/{}",
+                    vm.metadata.namespace.as_deref().unwrap_or("default"),
+                    vm.metadata.name.as_deref().unwrap_or("unknown")
+                )
+            })
             .collect();
 
         if failed_vms.len() > 2 {
@@ -433,8 +478,9 @@ impl IncidentService {
                     || involved_kind == "VirtualMachine"
                 {
                     if let Some(name) = &event.involved_object.name {
-                        if !affected_vms.contains(name) {
-                            affected_vms.push(name.clone());
+                        let vm_ref = format!("{}/{}", namespace, name);
+                        if !affected_vms.contains(&vm_ref) {
+                            affected_vms.push(vm_ref);
                         }
                     }
                 }

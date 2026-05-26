@@ -7,13 +7,19 @@ import {
   XCircle,
 } from "lucide-react";
 import { usePolling } from "@/hooks/usePolling";
-import { getMigrations, getMigration, cancelMigration } from "@/services/api";
+import {
+  getMigrations,
+  getMigration,
+  cancelMigration,
+  migrationResourceId,
+} from "@/services/api";
 import { formatBytes } from "@/utils/format";
 import type { MigrationDetail } from "@/types";
 
 interface MigrationPanelProps {
   vmId: string;
   vmName: string;
+  vmNamespace: string;
   onMigrationComplete?: () => void;
 }
 
@@ -29,12 +35,18 @@ function formatEta(seconds: number): string {
 export default function MigrationPanel({
   vmId,
   vmName,
+  vmNamespace,
   onMigrationComplete,
 }: MigrationPanelProps) {
   const onCompleteRef = useRef(onMigrationComplete);
   onCompleteRef.current = onMigrationComplete;
-  // vmId available for future use (e.g., filtering migrations by VM ID)
   void vmId;
+
+  const matchesVm = useCallback(
+    (m: { vmi_name: string; namespace: string }) =>
+      m.vmi_name === vmName && m.namespace === vmNamespace,
+    [vmName, vmNamespace],
+  );
 
   const [migration, setMigration] = useState<MigrationDetail | null>(null);
   const [cancelling, setCancelling] = useState(false);
@@ -47,31 +59,34 @@ export default function MigrationPanel({
       // First find the active migration for this VM
       const migrations = await getMigrations();
       const active = migrations.find(
-        (m) => m.vmi_name === vmName && !m.completed && !m.failed,
+        (m) => matchesVm(m) && !m.completed && !m.failed,
       );
       if (active) {
-        const detail = await getMigration(active.name);
+        const detail = await getMigration(
+          migrationResourceId(active.namespace, active.name),
+        );
         setMigration(detail);
         if (detail.completed || detail.failed) {
           onCompleteRef.current?.();
         }
       } else {
-        // No active migration found, check if there is a recent completed one
         setMigration((prev) => {
-          if (prev && (prev.completed || prev.failed)) return prev; // keep terminal state
-          const recent = migrations.find((m) => m.vmi_name === vmName);
-          return recent ? prev : null; // clear if no migration found at all
+          if (prev && (prev.completed || prev.failed)) return prev;
+          const recent = migrations.find((m) => matchesVm(m));
+          return recent ? prev : null;
         });
-        const recent = migrations.find((m) => m.vmi_name === vmName);
+        const recent = migrations.find((m) => matchesVm(m));
         if (recent) {
-          const detail = await getMigration(recent.name);
+          const detail = await getMigration(
+            migrationResourceId(recent.namespace, recent.name),
+          );
           setMigration(detail);
         }
       }
     } catch {
       setError("Failed to fetch migration status");
     }
-  }, [vmName]);
+  }, [matchesVm]);
 
   useEffect(() => {
     fetchMigration();
@@ -83,7 +98,9 @@ export default function MigrationPanel({
     if (!migration) return;
     setCancelling(true);
     try {
-      await cancelMigration(migration.name);
+      await cancelMigration(
+        migrationResourceId(migration.namespace, migration.name),
+      );
       await fetchMigration();
     } catch {
       setError("Failed to cancel migration");

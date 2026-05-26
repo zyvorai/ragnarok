@@ -10,7 +10,8 @@ use crate::error::AppError;
 use crate::middleware::cluster::ClusterContext;
 use crate::models::{AttachVolumeRequest, CreateVolumeRequest, Volume};
 use crate::routes::{
-    cluster_opt, parse_vm_id_for_claims, validate_k8s_name, PaginatedResponse, PaginationParams,
+    cluster_opt, namespace_scope_for_claims, parse_vm_id_for_claims, validate_k8s_name,
+    PaginatedResponse, PaginationParams,
 };
 use crate::services::auth_service::Claims;
 use crate::AppState;
@@ -18,15 +19,14 @@ use crate::AppState;
 /// List all storage volumes (PersistentVolumeClaims) with pagination
 pub async fn list_volumes(
     State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
     Extension(cluster): Extension<ClusterContext>,
     Query(pagination): Query<PaginationParams>,
 ) -> Result<Json<PaginatedResponse<Volume>>, AppError> {
+    let scope = namespace_scope_for_claims(&claims, &state.config.default_namespace);
     let volumes = state
         .storage_service
-        .list_volumes(
-            cluster_opt(&cluster),
-            Some(&state.config.default_namespace),
-        )
+        .list_volumes(cluster_opt(&cluster), scope)
         .await?;
 
     Ok(Json(PaginatedResponse::from_vec(volumes, &pagination)))

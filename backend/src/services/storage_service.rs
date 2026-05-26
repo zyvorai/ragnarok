@@ -22,22 +22,23 @@ impl StorageService {
         self.clusters.get_client(cluster_id).await
     }
 
-    /// List all PersistentVolumeClaims (storage volumes) in a namespace
+    /// List PVCs in the given namespace scope.
     pub async fn list_volumes(
         &self,
         cluster_id: Option<&str>,
-        namespace: Option<&str>,
+        scope: crate::namespace_scope::NamespaceScope,
     ) -> Result<Vec<Volume>> {
-        let ns = namespace.unwrap_or("default");
         let client = self.client(cluster_id).await?;
+        let pvcs = crate::kube::scoped_list::list_pvcs(client, &scope).await?;
 
-        let pvcs: Api<PersistentVolumeClaim> = Api::namespaced(client, ns);
-        let pvc_list = pvcs.list(&ListParams::default()).await?;
-
-        let volumes: Vec<Volume> = pvc_list
-            .items
+        let volumes: Vec<Volume> = pvcs
             .into_iter()
             .map(|pvc| {
+                let ns = pvc
+                    .metadata
+                    .namespace
+                    .clone()
+                    .unwrap_or_else(|| "default".to_string());
                 let name = pvc.metadata.name.clone().unwrap_or_default();
                 let size = pvc
                     .spec
@@ -64,7 +65,7 @@ impl StorageService {
 
                 Volume {
                     name,
-                    namespace: ns.to_string(),
+                    namespace: ns,
                     size,
                     storage_class,
                     attached_to,

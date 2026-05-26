@@ -89,6 +89,30 @@ fn namespaces_for_claims_uses_allowed_list() {
 }
 
 #[test]
+fn admin_vm_list_scope_is_cluster_wide() {
+    use ragnarok::namespace_scope::NamespaceScope;
+    use ragnarok::routes::namespace_scope_for_claims;
+    use ragnarok::services::auth_service::Claims;
+
+    let claims = Claims {
+        sub: "u1".into(),
+        username: "admin".into(),
+        role: "admin".into(),
+        allowed_namespaces: vec![],
+        extra_permissions: vec![],
+        custom_role_id: None,
+        jti: None,
+        exp: 0,
+        iat: 0,
+        token_type: "access".into(),
+    };
+    assert!(matches!(
+        namespace_scope_for_claims(&claims, "ragnarok-vms"),
+        NamespaceScope::ClusterWide
+    ));
+}
+
+#[test]
 fn admin_may_access_any_namespace() {
     let result = parse_vm_id_with_ns_check("other-ns/my-vm", "default", &[], "admin");
     assert!(result.is_ok());

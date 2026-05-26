@@ -1,4 +1,5 @@
 pub mod ai;
+pub mod intelligence;
 pub mod audit;
 pub mod auth;
 pub mod backups;
@@ -114,15 +115,50 @@ pub fn enforce_namespace_access(
     Ok(())
 }
 
-/// Namespaces to include when listing VMs for this user.
-pub fn namespaces_for_claims(claims: &Claims, default_namespace: &str) -> Vec<String> {
+/// Namespace scope for list / cluster scans (admin = all namespaces).
+pub fn namespace_scope_for_claims(
+    claims: &Claims,
+    default_namespace: &str,
+) -> crate::namespace_scope::NamespaceScope {
+    use crate::namespace_scope::NamespaceScope;
+
     if claims.role.eq_ignore_ascii_case("admin") {
-        return vec![default_namespace.to_string()];
+        return NamespaceScope::ClusterWide;
     }
     if !claims.allowed_namespaces.is_empty() {
-        return claims.allowed_namespaces.clone();
+        return NamespaceScope::Namespaces(claims.allowed_namespaces.clone());
     }
-    vec![default_namespace.to_string()]
+    NamespaceScope::Namespaces(vec![default_namespace.to_string()])
+}
+
+/// Resolve list scope from JWT claims and an optional `?namespace=` filter.
+pub fn namespace_scope_from_query(
+    claims: &Claims,
+    default_namespace: &str,
+    query_namespace: Option<&str>,
+) -> Result<crate::namespace_scope::NamespaceScope> {
+    if let Some(ns) = query_namespace {
+        enforce_namespace_access(ns, default_namespace, &claims.role, &claims.allowed_namespaces)?;
+        return Ok(crate::namespace_scope::NamespaceScope::Namespaces(vec![ns.to_string()]));
+    }
+    Ok(namespace_scope_for_claims(claims, default_namespace))
+}
+
+/// Back-compat alias.
+pub fn vm_list_scope_for_claims(
+    claims: &Claims,
+    default_namespace: &str,
+) -> crate::namespace_scope::NamespaceScope {
+    namespace_scope_for_claims(claims, default_namespace)
+}
+
+/// Explicit namespace names for callers that cannot use cluster-wide list (e.g. filters).
+/// Returns an empty vec for admin — pair with `namespace_scope_for_claims` or `is_admin` checks.
+pub fn namespaces_for_claims(claims: &Claims, default_namespace: &str) -> Vec<String> {
+    match namespace_scope_for_claims(claims, default_namespace) {
+        crate::namespace_scope::NamespaceScope::ClusterWide => Vec::new(),
+        crate::namespace_scope::NamespaceScope::Namespaces(ns) => ns,
+    }
 }
 
 /// Parse a VM ID with JWT namespace grants (Track 1 R2b).
