@@ -224,6 +224,8 @@ README_EOF
 for req in HELP.txt START_HERE.txt install.sh uninstall.sh README.txt QUICKSTART.txt install-client-deps.sh test-package.sh ragnarok frontend/dist/index.html; do
   test -e "\${STAGE}/\${req}" || { echo "missing \${req}" >&2; exit 1; }
 done
+chmod +x "\${LIB}/finalize-customer-bundle.sh"
+"\${LIB}/finalize-customer-bundle.sh" "\${STAGE}" "\${BUILD_DIR}" "Ragnarok" "${VERSION}"
 echo "Customer bundle OK"
 
 cd "\${OUT_DIR}"

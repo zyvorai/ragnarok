@@ -89,6 +89,49 @@ verify_bundle_layout() {
   return "${ok}"
 }
 
+verify_customer_pdfs() {
+  local ok=0
+  if [[ -d ./docs/pdf ]]; then
+    [[ -f ./docs/welcome.html ]] && log_ok "  docs/welcome.html" || { log_fail "  missing docs/welcome.html"; ok=1; }
+    [[ -f ./docs/pdf/WELCOME.pdf ]] && log_ok "  docs/pdf/WELCOME.pdf" || { log_fail "  missing docs/pdf/WELCOME.pdf"; ok=1; }
+    [[ -f ./OPEN_FIRST.txt ]] && log_ok "  OPEN_FIRST.txt" || log_warn "  missing OPEN_FIRST.txt"
+    [[ -f ./docs/zyvor-logo.png ]] && log_ok "  docs/zyvor-logo.png" || { log_warn "  missing docs/zyvor-logo.png"; ok=1; }
+    [[ -f ./docs/PDF_INDEX.txt ]] && log_ok "  docs/PDF_INDEX.txt" || log_warn "  missing docs/PDF_INDEX.txt"
+  else
+    log_warn "  docs/pdf/ not bundled (old tarball?)"
+    ok=1
+  fi
+  return "${ok}"
+}
+
+verify_script_paths() {
+  local ok=0 f
+  local -a root_scripts=(
+    install-cluster.sh apply-cluster-network.sh test-cluster.sh test-host.sh
+    install.sh install-everything.sh install-client-deps.sh test-package.sh uninstall.sh
+  )
+  for f in "${root_scripts[@]}"; do
+    [[ -f "./${f}" ]] || continue
+    if grep -q 'dirname "$0")/\.\.' "./${f}"; then
+      log_fail "  ${f} uses parent-dir ROOT (dirname \$0)/.. — repack required"
+      ok=1
+    fi
+  done
+  if [[ -x ./install-cluster.sh ]]; then
+    [[ -f ./cluster/install-cluster-prereqs.sh ]] || {
+      log_fail "  install-cluster.sh missing cluster/install-cluster-prereqs.sh beside it"
+      ok=1
+    }
+    if ! ./install-cluster.sh --help >/dev/null 2>&1; then
+      log_fail "  install-cluster.sh --help failed (run from extract dir only)"
+      ok=1
+    else
+      log_ok "  install-cluster.sh path resolution"
+    fi
+  fi
+  return "${ok}"
+}
+
 verify_extracted_ux() {
   local ok=0
   [[ -f START_HERE.txt ]] && grep -q 'install-everything' START_HERE.txt && log_ok "  START_HERE.txt" || { log_warn "  START_HERE.txt"; ok=1; }
@@ -134,6 +177,8 @@ test_tarball() {
   log "  extracted: ${dir}"
 
   verify_extracted_ux || ((WARN++))
+  verify_script_paths || { ((FAIL++)); rm -rf "${work}"; return 1; }
+  verify_customer_pdfs || ((WARN++))
 
   local install_cmd timeout_secs
   install_cmd="$(choose_install_cmd)"
