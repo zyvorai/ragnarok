@@ -222,6 +222,17 @@ run_remote_api_smoke() {
     smoke_authed_get_200 "GET /confidential/capabilities" "/api/v1/confidential/capabilities" "$token"
     smoke_test_endpoint_200 "GET /confidential/composite/status" \
         "$(smoke_http_code "${API_BASE}/api/v1/confidential/composite/status")"
+    smoke_authed_get_200 "GET /confidential/trust-scores" "/api/v1/confidential/trust-scores" "$token"
+    smoke_authed_get_200 "GET /confidential/sovereign/status" "/api/v1/confidential/sovereign/status" "$token"
+    smoke_authed_get_200 "GET /confidential/images" "/api/v1/confidential/images" "$token"
+
+    local placement_code
+    placement_code=$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 \
+        -X POST "${API_BASE}/api/v1/intelligence/placement/confidential" \
+        -H "Authorization: Bearer ${token}" \
+        -H "Content-Type: application/json" \
+        -d '{"vm_id":"smoke","confidential":{"enabled":true,"tee":"sev-snp","attestation":{"required":true,"policy":"standard"},"isolation":{"vtpm":true,"encryptedState":true,"debugAllowed":false}}}')
+    smoke_test_endpoint "POST /intelligence/placement/confidential" "$placement_code"
 
     local copilot_code
     copilot_code=$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 \

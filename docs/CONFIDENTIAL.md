@@ -10,6 +10,8 @@ Ragnarok ships confidential VM support in the **`ragnarok` binary + `frontend/di
 | Fleet confidential hub | `/confidential` page | TEE inventory, trust, sovereign, images |
 | TEE host capabilities | `GET /confidential/capabilities` | Confidential hub |
 | Composite mode | `GET /confidential/composite/status` | Login + hub banner |
+
+Cross-repo cluster E2E (deploy, placement, migrate): Aether [`CONFIDENTIAL-CLUSTER-E2E.md`](../Aether/docs/guides/security/CONFIDENTIAL-CLUSTER-E2E.md) and `scripts/confidential-cluster-e2e.sh`.
 | Attestation verify / status / explain | `/confidential/attestation/*` | VM Overview card |
 | Guest report ingest | `POST /vms/{id}/attestation` | — |
 | Measured image sign | `POST /confidential/images/sign` | `rgn confidential image-sign` |
