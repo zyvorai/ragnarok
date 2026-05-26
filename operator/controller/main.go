@@ -29,6 +29,12 @@ var riGVR = schema.GroupVersionResource{
 	Resource: "ragnarokinstances",
 }
 
+var runtimePoolGVR = schema.GroupVersionResource{
+	Group:    "ragnarok.io",
+	Version:  "v1alpha1",
+	Resource: "runtimepools",
+}
+
 func main() {
 	interval := 30 * time.Second
 	if v := os.Getenv("RECONCILE_INTERVAL"); v != "" {
@@ -58,6 +64,9 @@ func main() {
 	for {
 		if err := reconcileAll(context.Background(), dyn, kube, defaultImage, defaultFrontend); err != nil {
 			log.Printf("reconcile error: %v", err)
+		}
+		if err := reconcileRuntimePools(context.Background(), dyn, kube); err != nil {
+			log.Printf("runtime pool reconcile: %v", err)
 		}
 		time.Sleep(interval)
 	}
@@ -432,4 +441,57 @@ func updateStatus(ctx context.Context, dyn dynamic.Interface, inst *unstructured
 	}
 	_, err := dyn.Resource(riGVR).Namespace(inst.GetNamespace()).UpdateStatus(ctx, u, metav1.UpdateOptions{})
 	return err
+}
+
+func reconcileRuntimePools(ctx context.Context, dyn dynamic.Interface, kube kubernetes.Interface) error {
+	list, err := dyn.Resource(runtimePoolGVR).List(ctx, metav1.ListOptions{})
+	if err != nil {
+		return fmt.Errorf("list RuntimePool: %w", err)
+	}
+	nodes, err := kube.CoreV1().Nodes().List(ctx, metav1.ListOptions{})
+	if err != nil {
+		return fmt.Errorf("list nodes: %w", err)
+	}
+	for _, pool := range list.Items {
+		selector, _, _ := unstructured.NestedStringMap(pool.Object, "spec", "nodeSelector")
+		total, ready := 0, 0
+		for _, node := range nodes.Items {
+			if !nodeMatchesPoolSelector(&node, selector) {
+				continue
+			}
+			total++
+			for _, c := range node.Status.Conditions {
+				if c.Type == corev1.NodeReady && c.Status == corev1.ConditionTrue {
+					ready++
+					break
+				}
+			}
+		}
+		phase := "Ready"
+		if total == 0 {
+			phase = "NoCapacity"
+		} else if ready == 0 {
+			phase = "Degraded"
+		}
+		u := pool.DeepCopy()
+		_ = unstructured.SetNestedField(u.Object, phase, "status", "phase")
+		_ = unstructured.SetNestedField(u.Object, int64(total), "status", "nodeCount")
+		_ = unstructured.SetNestedField(u.Object, int64(ready), "status", "readyNodes")
+		if _, err := dyn.Resource(runtimePoolGVR).UpdateStatus(ctx, u, metav1.UpdateOptions{}); err != nil {
+			log.Printf("runtime pool status %s: %v", pool.GetName(), err)
+		}
+	}
+	return nil
+}
+
+func nodeMatchesPoolSelector(node *corev1.Node, selector map[string]string) bool {
+	if len(selector) == 0 {
+		return true
+	}
+	for k, v := range selector {
+		if node.Labels[k] != v {
+			return false
+		}
+	}
+	return true
 }

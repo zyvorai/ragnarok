@@ -30,6 +30,7 @@ pub mod observability;
 pub mod network_observability;
 pub mod notifications;
 pub mod plugins;
+pub mod governance;
 pub mod quotas;
 pub mod rbac;
 pub mod custom_roles;

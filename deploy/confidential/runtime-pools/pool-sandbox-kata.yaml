@@ -1,0 +1,12 @@
+apiVersion: ragnarok.io/v1alpha1
+kind: RuntimePool
+metadata:
+  name: pool-sandbox-kata
+spec:
+  displayName: Sandbox · Kata (non-TEE)
+  tee: sev-snp
+  runtimeClass: kata-clh-snp
+  workloadKind: kata
+  securityProfiles:
+    - sandbox
+  nodeSelector: {}

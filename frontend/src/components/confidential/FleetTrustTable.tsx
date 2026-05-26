@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import type { NetworkTrustScore } from "@/types";
+import TrustRiskBadge, { compositeToRisk } from "@/components/confidential/TrustRiskBadge";
 
 function TrustBar({ label, value }: { label: string; value: number }) {
   const pct = Math.round(value * 100);
@@ -47,10 +48,21 @@ export default function FleetTrustTable({ scores, search }: Props) {
           to={`/vms/${encodeURIComponent(row.workload)}`}
           className="block p-3 rounded-lg border border-primary-700/25 hover:border-primary-500/40 bg-surface-50 transition-colors"
         >
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center justify-between mb-2 gap-2">
             <span className="font-medium text-white">{row.workload}</span>
+            <TrustRiskBadge
+              compact
+              level={
+                row.risk_level ??
+                compositeToRisk(row.composite, row.attestation_score).level
+              }
+              summary={
+                row.risk_summary ??
+                compositeToRisk(row.composite, row.attestation_score).summary
+              }
+            />
             <span
-              className={`text-xs px-2 py-0.5 rounded ${
+              className={`text-xs px-2 py-0.5 rounded hidden sm:inline ${
                 row.composite >= 0.8
                   ? "bg-emerald-500/20 text-emerald-300"
                   : row.composite >= 0.5

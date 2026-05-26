@@ -341,6 +341,8 @@ mod merge_tests {
             template_id: Some("tpl-1".into()),
             labels: Some(json!({ "env": "dev", "tier": "silver" })),
             confidential: None,
+            security_profile: None,
+            runtime_pool_ref: None,
         }
     }
 

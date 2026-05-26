@@ -162,6 +162,8 @@ impl NlpProvisioner {
             template_id: None,
             labels: None,
             confidential: None,
+            security_profile: None,
+            runtime_pool_ref: None,
         })
     }
 
@@ -456,6 +458,8 @@ impl NlpProvisioner {
             template_id: None,
             labels: None,
             confidential: None,
+            security_profile: None,
+            runtime_pool_ref: None,
         };
 
         if let Some(keys) = nlp_request.ssh_keys.clone().filter(|k| !k.is_empty()) {

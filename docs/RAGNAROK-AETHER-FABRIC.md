@@ -58,7 +58,23 @@ Set via `RAGNAROK_TRUST_POLICY` on both Ragnarok and Aether.
 
 Aether ships `kata-clh-snp` and `kata-clh-tdx` RuntimeClasses under `deploy/confidential/kata-clh/`. Legacy `kata-qemu-*` remains available.
 
-## Phase 2 complete — Phase 3 roadmap
+## Phase roadmap (strategic execution)
+
+| Phase | Focus | Status |
+|-------|--------|--------|
+| **0** | Lab deploy + composite E2E | Operational |
+| **1** | RuntimePool CRD, security profiles, fabric readiness, scheduler admit | **Shipped** — see [SECURITY-PROFILES.md](./SECURITY-PROFILES.md) |
+| **2** | Trust UX (risk levels), secret release on attest pass, SPIRE federation docs | Shipped / documented |
+| **3** | Trust domains, confidential quotas, audit log | Shipped — `GET /governance/*` |
+| **4** | Confidential AI pools | Planned |
+| **5** | Sovereign air-gap + regional pool enforcement | Preview (env flags) |
+
+### Positioning
+
+- **Ragnarok:** Confidential infrastructure control plane for Kubernetes, VMs, and AI workloads.
+- **Aether:** Workload attestation, identity, and trust orchestration for confidential runtimes.
+
+## Phase 2 complete — prior fabric milestones
 
 | Feature | Status |
 |---------|--------|

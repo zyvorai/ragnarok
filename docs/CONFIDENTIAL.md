@@ -151,6 +151,48 @@ Legacy static manifests remain under Aether `deploy/confidential/kata-clh/` for 
 
 Ragnarok hub displays cluster TEE inventory from node labels; Kata runtime selection is configured in Aether.
 
+## Runtime pools and security profiles
+
+Install pool CRD + defaults:
+
+```bash
+./scripts/install-confidential-runtime-pools.sh
+```
+
+| API | Purpose |
+|-----|---------|
+| `GET /confidential/runtime-pools` | Pool inventory + node membership |
+| `GET /confidential/security-profiles` | Tenant-facing profile catalog |
+| `POST /confidential/security-profiles/resolve` | Resolve profile → pool + confidential spec |
+| `POST /confidential/scheduler/admit` | Placement enforcement (webhook helper) |
+| `GET /confidential/fabric/readiness` | CoCo / SPIRE / Aether / pool readiness |
+
+See [SECURITY-PROFILES.md](./SECURITY-PROFILES.md).
+
+## Secret release (attest-gated)
+
+On `POST /confidential/attestation/verify` with verdict **pass**, the secret broker releases pending secrets for the VM (`SecretBrokerProvider::Vault`). Failed attestation revokes pending releases and may trigger trust enforce when `RAGNAROK_TRUST_ENFORCE=1`.
+
+Check status: `GET /confidential/secrets/{vm_id}/status`.
+
+Production path: pair with Vault or External Secrets Operator; store release policy in workload `confidential.secrets`.
+
+## SPIRE federation
+
+1. Install SPIRE on Ragnarok and Aether clusters (`./scripts/install-confidential-spire.sh`).
+2. Exchange trust bundle PEMs between trust domains.
+3. Set `RAGNAROK_SPIRE_FEDERATION=1` on Ragnarok backend when Aether bundle is mounted.
+4. Verify SPIFFE IDs on `/confidential` trust table and `GET /confidential/spire/status`.
+
+See [deploy/confidential/spire/README.md](../deploy/confidential/spire/README.md).
+
+## Governance
+
+| API | Purpose |
+|-----|---------|
+| `GET/POST /governance/trust-domains` | Namespace → allowed runtime pools |
+| `GET /governance/confidential-audit` | Profile/pool/VM audit trail |
+
 ## Packaging
 
 Customer tarballs include only `ragnarok` + `frontend/dist` (no source). See [CLIENT_BUNDLE_POLICY.md](https://github.com/zyvor/Aether/blob/main/docs/CLIENT_BUNDLE_POLICY.md) in the Aether repo.

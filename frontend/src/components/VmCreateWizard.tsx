@@ -1,7 +1,13 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { isAxiosError } from "axios";
-import { createVm, getNetworks, getTemplates, listNamespaces } from "@/services/api";
+import {
+  createVm,
+  getNetworks,
+  getSecurityProfiles,
+  getTemplates,
+  listNamespaces,
+} from "@/services/api";
 import { useAuthStore } from "@/stores/auth";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { Server, Settings, Network, HardDrive, Check, KeyRound } from "lucide-react";
@@ -83,6 +89,10 @@ export default function VmCreateWizard() {
   /** When true, show the SSH key field and send `ssh_keys` if any keys are pasted. */
   const [addSshKeysOption, setAddSshKeysOption] = useState(false);
   const [confidential, setConfidential] = useState<ConfidentialVmSpec | undefined>();
+  const [securityProfile, setSecurityProfile] = useState<string>("");
+  const [profileOptions, setProfileOptions] = useState<
+    { id: string; description: string }[]
+  >([]);
   const allowedNamespaces = useAuthStore((s) => s.allowedNamespaces);
   const scopedNamespaces = allowedNamespaces.filter(Boolean);
   const [clusterNamespaces, setClusterNamespaces] = useState<string[]>([]);
@@ -90,6 +100,9 @@ export default function VmCreateWizard() {
   useEffect(() => {
     getNetworks({ per_page: 200 }).then((r) => setAvailableNetworks(r.items)).catch(() => {});
     getTemplates().then(setTemplates).catch(() => {});
+    getSecurityProfiles()
+      .then((p) => setProfileOptions(p.map((x) => ({ id: x.id, description: x.description }))))
+      .catch(() => setProfileOptions([]));
     listNamespaces()
       .then((r) => setClusterNamespaces(r.items.map((i) => i.name)))
       .catch(() => setClusterNamespaces([]));
@@ -214,6 +227,7 @@ export default function VmCreateWizard() {
           : {}),
         cloud_init_use_secret: config.cloudInitUseSecret,
         ...(confidential?.enabled ? { confidential } : {}),
+        ...(securityProfile ? { security_profile: securityProfile } : {}),
       });
 
       navigate("/vms");
@@ -456,6 +470,51 @@ export default function VmCreateWizard() {
                 <option value="64Gi">64 GB</option>
               </select>
             </div>
+
+            {profileOptions.length > 0 && (
+              <div>
+                <label
+                  htmlFor="vm-security-profile"
+                  className="block text-sm font-medium text-slate-300 mb-2"
+                >
+                  Security profile
+                </label>
+                <select
+                  id="vm-security-profile"
+                  value={securityProfile}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setSecurityProfile(id);
+                    const preset = CONFIDENTIAL_TEMPLATE_PRESETS.find(
+                      (p) =>
+                        p.id.includes("snp") &&
+                        (id === "sovereign-high"
+                          ? p.workload === "general" && p.hypervisor === "cloud-hypervisor"
+                          : id === "standard-confidential"
+                            ? p.workload === "general"
+                            : id === "sandbox"
+                              ? p.workload === "edge"
+                              : false),
+                    );
+                    if (preset) setConfidential(preset.confidential);
+                    else if (id === "sandbox")
+                      setConfidential({ enabled: false, tee: "sev-snp" });
+                  }}
+                  className="w-full px-3 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white text-sm"
+                >
+                  <option value="">Custom confidential settings</option>
+                  {profileOptions.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.id} — {p.description}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-slate-500 mt-1">
+                  Profiles resolve runtime pool and TEE policy server-side — you do not need to
+                  pick a RuntimeClass.
+                </p>
+              </div>
+            )}
 
             <ConfidentialVmOptions
               value={confidential}

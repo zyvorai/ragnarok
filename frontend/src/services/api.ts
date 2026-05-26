@@ -1156,6 +1156,9 @@ export interface ResourceQuota {
   max_cpu_cores?: number;
   max_memory_gb?: number;
   max_storage_gb?: number;
+  max_snp_vms?: number;
+  max_confidential_vcpu?: number;
+  max_gpu_confidential_pods?: number;
   created_at: string;
 }
 
@@ -1171,6 +1174,9 @@ export const createQuota = async (data: {
   max_cpu_cores?: number;
   max_memory_gb?: number;
   max_storage_gb?: number;
+  max_snp_vms?: number;
+  max_confidential_vcpu?: number;
+  max_gpu_confidential_pods?: number;
 }): Promise<ResourceQuota> => {
   const response = await api.post("/quotas", data);
   return response.data;
@@ -1286,6 +1292,50 @@ export const getSovereignStatus = async (): Promise<SovereignConfig> => {
     "/confidential/sovereign/status",
   );
   return unwrapConfidential(response.data);
+};
+
+export const getRuntimePools = async (): Promise<import("@/types").RuntimePoolEntry[]> => {
+  const response = await api.get<ConfidentialEnvelope<import("@/types").RuntimePoolEntry[]>>(
+    "/confidential/runtime-pools",
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const getSecurityProfiles = async (): Promise<
+  import("@/types").SecurityProfileInfo[]
+> => {
+  const response = await api.get<ConfidentialEnvelope<import("@/types").SecurityProfileInfo[]>>(
+    "/confidential/security-profiles",
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const getFabricReadiness = async (): Promise<import("@/types").FabricReadiness> => {
+  const response = await api.get<ConfidentialEnvelope<import("@/types").FabricReadiness>>(
+    "/confidential/fabric/readiness",
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const getTrustDomains = async (): Promise<import("@/types").TrustDomain[]> => {
+  const response = await api.get<{ data: import("@/types").TrustDomain[] }>(
+    "/governance/trust-domains",
+  );
+  return response.data.data;
+};
+
+export const createTrustDomain = async (body: {
+  name: string;
+  description?: string;
+  allowed_pools: string[];
+  namespace_bindings: string[];
+  spiffe_trust_domain?: string;
+}): Promise<import("@/types").TrustDomain> => {
+  const response = await api.post<{ data: import("@/types").TrustDomain }>(
+    "/governance/trust-domains",
+    body,
+  );
+  return response.data.data;
 };
 
 export const getSecretStatus = async (

@@ -1,0 +1,83 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: runtimepools.ragnarok.io
+spec:
+  group: ragnarok.io
+  names:
+    kind: RuntimePool
+    listKind: RuntimePoolList
+    plural: runtimepools
+    singular: runtimepool
+  scope: Cluster
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required:
+                - tee
+                - runtimeClass
+              properties:
+                displayName:
+                  type: string
+                tee:
+                  type: string
+                  enum: [sev-snp, sev-es, sev, tdx]
+                runtimeClass:
+                  type: string
+                  description: Kubernetes RuntimeClass for Kata/CLH confidential pods
+                workloadKind:
+                  type: string
+                  enum: [kubevirt, kata, both]
+                  default: both
+                nodeSelector:
+                  type: object
+                  additionalProperties:
+                    type: string
+                region:
+                  type: string
+                tenantRefs:
+                  type: array
+                  items:
+                    type: string
+                gpu:
+                  type: boolean
+                  default: false
+                firmwarePolicy:
+                  type: string
+                  enum: [measured-boot, secure-boot, any]
+                  default: measured-boot
+                securityProfiles:
+                  type: array
+                  items:
+                    type: string
+                  description: Profiles that resolve to this pool (e.g. sovereign-high)
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                nodeCount:
+                  type: integer
+                readyNodes:
+                  type: integer
+                message:
+                  type: string
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: TEE
+          type: string
+          jsonPath: .spec.tee
+        - name: RuntimeClass
+          type: string
+          jsonPath: .spec.runtimeClass
+        - name: Nodes
+          type: integer
+          jsonPath: .status.nodeCount

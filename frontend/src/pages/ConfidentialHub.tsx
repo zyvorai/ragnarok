@@ -4,8 +4,12 @@ import {
   getConfidentialCapabilities,
   getConfidentialImages,
   getConfidentialTrustScoresFleet,
+  getFabricReadiness,
+  getRuntimePools,
   getSovereignStatus,
 } from "@/services/api";
+import FabricReadinessPanel from "@/components/confidential/FabricReadinessPanel";
+import RuntimePoolsCard from "@/components/confidential/RuntimePoolsCard";
 import Phase3PreviewCard from "@/components/confidential/Phase3PreviewCard";
 import SpireStatusCard from "@/components/confidential/SpireStatusCard";
 import QuarantineFleetCard from "@/components/confidential/QuarantineFleetCard";
@@ -21,6 +25,8 @@ export default function ConfidentialHub() {
   const [fleet, setFleet] = useState<NetworkTrustScore[]>([]);
   const [sovereign, setSovereign] = useState<SovereignConfig | null>(null);
   const [images, setImages] = useState<MeasuredImageManifest[]>([]);
+  const [pools, setPools] = useState<import("@/types").RuntimePoolEntry[]>([]);
+  const [readiness, setReadiness] = useState<import("@/types").FabricReadiness | null>(null);
   const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -28,16 +34,20 @@ export default function ConfidentialHub() {
     setLoading(true);
     setError(null);
     try {
-      const [c, f, s, i] = await Promise.all([
+      const [c, f, s, i, p, r] = await Promise.all([
         getConfidentialCapabilities(),
         getConfidentialTrustScoresFleet().catch(() => []),
         getSovereignStatus().catch(() => null),
         getConfidentialImages().catch(() => []),
+        getRuntimePools().catch(() => []),
+        getFabricReadiness().catch(() => null),
       ]);
       setCaps(c);
       setFleet(f);
       setSovereign(s);
       setImages(i);
+      setPools(p);
+      setReadiness(r);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load confidential APIs");
     } finally {
@@ -93,6 +103,11 @@ export default function ConfidentialHub() {
           <SovereignStatusCard sovereign={sovereign} />
         </div>
         <TeeInventoryCard caps={caps} />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        <FabricReadinessPanel readiness={readiness} />
+        <RuntimePoolsCard pools={pools} loading={loading} />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">

@@ -16,10 +16,14 @@ Set `RAGNAROK_IMAGE` in `deployment.yaml` to your GHCR tag, e.g. `ghcr.io/ssahan
 
 ## Controller (v0.4.0)
 
-A minimal reconciler watches `RagnarokInstance` CRs and ensures a `ragnarok-<instance>` Deployment exists:
+A minimal reconciler watches `RagnarokInstance` CRs and ensures a `ragnarok-<instance>` Deployment exists.
+
+Also reconciles cluster-scoped `RuntimePool` CRs (`operator/config/runtime-pool-crd.yaml`) — updates `status.nodeCount` / `status.readyNodes` from matching nodes.
 
 ```bash
 cd operator/controller && go build -o ragnarok-operator .
+kubectl apply -f operator/config/runtime-pool-crd.yaml
+kubectl apply -f deploy/confidential/runtime-pools/
 kubectl apply -f operator/config/crd.yaml
 kubectl apply -f operator/config/rbac.yaml
 kubectl apply -f operator/config/controller-deployment.yaml

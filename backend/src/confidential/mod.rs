@@ -3,10 +3,12 @@
 //! Ships in the `ragnarok` binary per Zyvor bundle policy (type A). Aether control plane
 //! can call the same HTTP APIs when orchestrating workloads.
 
+pub mod apply_profile;
 pub mod attestation;
 pub mod aether_client;
 pub mod cluster_tee;
 pub mod envelope;
+pub mod governance;
 pub mod guestkit;
 pub mod image;
 pub mod isolation;
@@ -17,7 +19,10 @@ pub mod network;
 pub mod migration_gate;
 pub mod policy;
 pub mod preflight;
+pub mod runtime_pool;
+pub mod scheduler_admission;
 pub mod secrets;
+pub mod security_profile;
 pub mod sovereign;
 pub mod tee;
 pub mod spire;

@@ -1,0 +1,15 @@
+apiVersion: ragnarok.io/v1alpha1
+kind: RuntimePool
+metadata:
+  name: pool-sovereign-high-snp
+spec:
+  displayName: Sovereign high · SEV-SNP
+  tee: sev-snp
+  runtimeClass: kata-clh-snp
+  workloadKind: both
+  region: default
+  firmwarePolicy: measured-boot
+  securityProfiles:
+    - sovereign-high
+  nodeSelector:
+    node.kubernetes.io/sev-snp: "true"

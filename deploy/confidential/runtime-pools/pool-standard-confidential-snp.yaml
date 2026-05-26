@@ -1,0 +1,13 @@
+apiVersion: ragnarok.io/v1alpha1
+kind: RuntimePool
+metadata:
+  name: pool-standard-confidential-snp
+spec:
+  displayName: Standard confidential · SEV-SNP
+  tee: sev-snp
+  runtimeClass: kata-clh-snp
+  workloadKind: both
+  securityProfiles:
+    - standard-confidential
+  nodeSelector:
+    node.kubernetes.io/sev-snp: "true"

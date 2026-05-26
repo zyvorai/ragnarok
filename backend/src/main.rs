@@ -310,6 +310,22 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route("/quotas", get(routes::quotas::list_quotas))
         .route("/quotas", post(routes::quotas::create_quota))
         .route("/quotas/{id}", delete(routes::quotas::delete_quota))
+        .route(
+            "/governance/trust-domains",
+            get(routes::governance::list_trust_domains_route),
+        )
+        .route(
+            "/governance/trust-domains",
+            post(routes::governance::create_trust_domain_route),
+        )
+        .route(
+            "/governance/trust-domains/{id}",
+            delete(routes::governance::delete_trust_domain_route),
+        )
+        .route(
+            "/governance/confidential-audit",
+            get(routes::governance::list_confidential_audit),
+        )
         .route("/notifications/channels", post(routes::notifications::create_channel))
         .route(
             "/notifications/channels/{id}/test",
@@ -485,6 +501,14 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route(
             "/confidential/images/sign",
             post(routes::confidential::post_image_sign),
+        )
+        .route(
+            "/confidential/security-profiles/resolve",
+            post(routes::confidential::post_resolve_security_profile),
+        )
+        .route(
+            "/confidential/scheduler/admit",
+            post(routes::confidential::post_scheduler_admit),
         )
         .route_layer(axum_mw::from_fn_with_state(
             app_state.clone(),
@@ -680,6 +704,18 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route(
             "/confidential/trust/quarantine",
             get(routes::confidential::get_quarantine_list),
+        )
+        .route(
+            "/confidential/runtime-pools",
+            get(routes::confidential::get_runtime_pools),
+        )
+        .route(
+            "/confidential/security-profiles",
+            get(routes::confidential::get_security_profiles),
+        )
+        .route(
+            "/confidential/fabric/readiness",
+            get(routes::confidential::get_fabric_readiness),
         );
 
     // Wrap mutation routes with audit logging

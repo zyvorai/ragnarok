@@ -84,12 +84,34 @@ pub async fn create_vm(
     Extension(cluster): Extension<ClusterContext>,
     Json(payload): Json<CreateVmRequest>,
 ) -> Result<(StatusCode, Json<VirtualMachine>), AppError> {
-    let payload = apply_vm_template_if_requested(&state, payload).await?;
+    let mut payload = apply_vm_template_if_requested(&state, payload).await?;
     validate_k8s_name(&payload.name, "VM name")?;
     let target_ns = payload
         .namespace
         .clone()
         .unwrap_or_else(|| state.config.default_namespace.clone());
+    let k8s = state
+        .cluster_manager
+        .get_client(cluster_opt(&cluster))
+        .await
+        .ok();
+    payload = crate::confidential::apply_profile::apply_security_profile_to_vm_request(
+        k8s, payload,
+    )
+    .await?;
+    if let Some(ref pool) = payload.runtime_pool_ref {
+        let domains = crate::confidential::governance::list_trust_domains(&state.db).await?;
+        for d in domains {
+            if d.namespace_bindings.iter().any(|n| n == &target_ns)
+                && !crate::confidential::governance::trust_domain_allows_pool(&d, pool)
+            {
+                return Err(AppError::Forbidden(format!(
+                    "Trust domain '{}' does not allow runtime pool '{}'",
+                    d.name, pool
+                )));
+            }
+        }
+    }
     enforce_namespace_access(
         target_ns.as_str(),
         &state.config.default_namespace,
@@ -102,6 +124,16 @@ pub async fn create_vm(
         .vm_service
         .create_vm(cluster_opt(&cluster), payload, &target_ns)
         .await?;
+
+    let _ = crate::confidential::governance::append_audit(
+        &state.db,
+        "vm.created",
+        &claims.username,
+        "vm",
+        &vm.name,
+        &format!("namespace={target_ns}"),
+    )
+    .await;
 
     Ok((StatusCode::CREATED, Json(vm)))
 }

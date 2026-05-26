@@ -4,7 +4,20 @@
 
 Roadmap headings (v0.3 / v0.4) describe **feature milestones** on `main` and may lead the SemVer on the chart/crate until the next release is cut.
 
-**Recent on `main` (enhancement pass):** Velero restore API/UI, Slack/webhook notification channels + test + incident dispatch, LDAP login, OIDC group→role, GitOps sync log, IPAM page, command palette VM actions, prod k8s overlay (GHCR, HA, Postgres env patch), ExternalSecret example, Playwright e2e scaffold, i18n nav labels.
+**Recent on `main` (confidential platform):** RuntimePool CRD, security profiles, fabric readiness hub, scheduler admission API, trust domains + confidential audit, extended quotas, trust risk UX. See [docs/SECURITY-PROFILES.md](docs/SECURITY-PROFILES.md) and [docs/RAGNAROK-AETHER-FABRIC.md](docs/RAGNAROK-AETHER-FABRIC.md).
+
+### Confidential infrastructure platform (Phase 1–3 on `main`)
+
+- [x] `RuntimePool` CRD + default pools (`deploy/confidential/runtime-pools/`)
+- [x] Security profiles (`sovereign-high`, `standard-confidential`, `sandbox`) on VM create
+- [x] Runtime pool inventory API + `/confidential` hub cards
+- [x] Fabric readiness panel (CoCo, SPIRE, Aether, pools)
+- [x] Scheduler admission helper + optional validating webhook manifest
+- [x] Trust risk levels on fleet trust scores
+- [x] Trust domains + confidential audit log (`/governance/*`)
+- [x] Confidential quota columns (`max_snp_vms`, `max_confidential_vcpu`, `max_gpu_confidential_pods`)
+- [ ] Phase 4: AI GPU confidential pools
+- [ ] Phase 5: Full sovereign air-gap federation
 
 ### v0.5.0 - Intelligence Engine (in progress on `main`)
 

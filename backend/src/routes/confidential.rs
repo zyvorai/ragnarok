@@ -292,6 +292,104 @@ pub async fn get_quarantine_list() -> Json<serde_json::Value> {
     ok_json(store.list())
 }
 
+/// GET /confidential/runtime-pools
+pub async fn get_runtime_pools(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<ClusterContext>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let client = state
+        .cluster_manager
+        .get_client(cluster_opt(&ctx))
+        .await
+        .ok();
+    let pools = crate::confidential::runtime_pool::list_runtime_pools(client).await;
+    Ok(ok_json(pools))
+}
+
+/// GET /confidential/security-profiles
+pub async fn get_security_profiles() -> Json<serde_json::Value> {
+    ok_json(crate::confidential::security_profile::builtin_profiles())
+}
+
+/// POST /confidential/security-profiles/resolve
+pub async fn post_resolve_security_profile(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<ClusterContext>,
+    Json(body): Json<ResolveProfileBody>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let client = state
+        .cluster_manager
+        .get_client(cluster_opt(&ctx))
+        .await
+        .ok();
+    let pools = crate::confidential::runtime_pool::list_runtime_pools(client).await;
+    let pool = if let Some(ref r) = body.runtime_pool_ref {
+        crate::confidential::runtime_pool::find_pool(&pools, r).ok_or_else(|| {
+            AppError::ValidationError(format!("Unknown runtime pool '{r}'"))
+        })?
+    } else {
+        let p = body.security_profile.as_deref().unwrap_or("standard-confidential");
+        crate::confidential::runtime_pool::pool_for_profile(&pools, p).ok_or_else(|| {
+            AppError::ValidationError(format!("No pool for profile '{p}'"))
+        })?
+    };
+    let profile = body
+        .security_profile
+        .as_deref()
+        .or_else(|| pool.security_profiles.first().map(|s| s.as_str()))
+        .unwrap_or("standard-confidential");
+    let resolved = crate::confidential::security_profile::resolve_profile(profile, pool)
+        .ok_or_else(|| AppError::ValidationError(format!("Unknown profile '{profile}'")))?;
+    Ok(ok_json(resolved))
+}
+
+#[derive(Deserialize)]
+pub struct ResolveProfileBody {
+    pub security_profile: Option<String>,
+    pub runtime_pool_ref: Option<String>,
+}
+
+/// POST /confidential/scheduler/admit — placement enforcement webhook helper
+pub async fn post_scheduler_admit(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<ClusterContext>,
+    Json(body): Json<crate::confidential::scheduler_admission::SchedulerAdmitRequest>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let client = state
+        .cluster_manager
+        .get_client(cluster_opt(&ctx))
+        .await
+        .ok();
+    let resp = crate::confidential::scheduler_admission::evaluate_admission(client, &body).await?;
+    Ok(ok_json(resp))
+}
+
+/// GET /confidential/fabric/readiness
+pub async fn get_fabric_readiness(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<ClusterContext>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let composite = crate::confidential::aether_client::composite_status(&state.config).await;
+    let spire = crate::confidential::spire::status();
+    let client = state
+        .cluster_manager
+        .get_client(cluster_opt(&ctx))
+        .await
+        .ok();
+    let pools = crate::confidential::runtime_pool::list_runtime_pools(client).await;
+    let ready = pools
+        .iter()
+        .filter(|p| p.status.phase == "Ready")
+        .count();
+    Ok(ok_json(crate::confidential::apply_profile::fabric_readiness(
+        composite.aether_reachable,
+        spire.enabled,
+        spire.agent_reachable,
+        pools.len(),
+        ready,
+    )))
+}
+
 /// POST /confidential/guestkit/inspect
 pub async fn post_guestkit_inspect(Json(body): Json<GuestKitBody>) -> Json<serde_json::Value> {
     let mode = match body.mode.as_str() {

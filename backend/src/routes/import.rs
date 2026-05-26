@@ -139,6 +139,8 @@ pub async fn import_vm(
                 template_id: None,
                 labels: None,
                 confidential: None,
+                security_profile: None,
+                runtime_pool_ref: None,
             };
 
             let vm = state

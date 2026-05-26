@@ -47,13 +47,68 @@ export interface ExplainReport {
   failure_reasons: { code: string; message: string; severity: string }[];
 }
 
+export type TrustRiskLevel = "low" | "medium" | "high" | "critical";
+
 export interface NetworkTrustScore {
   workload: string;
   attestation_score: number;
   network_policy_score: number;
   firmware_exposure_score: number;
   composite: number;
+  risk_level?: TrustRiskLevel;
+  risk_summary?: string;
   spiffe_id?: string;
+}
+
+export interface RuntimePoolSpec {
+  name: string;
+  displayName: string;
+  tee: string;
+  runtimeClass: string;
+  workloadKind: string;
+  region?: string;
+  tenantRefs: string[];
+  gpu: boolean;
+  firmwarePolicy: string;
+  securityProfiles: string[];
+  nodeSelector: Record<string, string>;
+}
+
+export interface RuntimePoolStatus {
+  phase: string;
+  nodeCount: number;
+  readyNodes: number;
+  message?: string;
+  nodes: { name: string; ready: boolean }[];
+}
+
+export interface RuntimePoolEntry {
+  spec: RuntimePoolSpec;
+  status: RuntimePoolStatus;
+  source: string;
+}
+
+export interface SecurityProfileInfo {
+  id: string;
+  defaultPool: string;
+  description: string;
+}
+
+export interface FabricReadiness {
+  coco: { status: string; hint: string };
+  spire: { enabled: boolean; agentReachable: boolean; status: string };
+  aether: { compositeLinked: boolean };
+  runtimePools: { total: number; ready: number; status: string };
+}
+
+export interface TrustDomain {
+  id: string;
+  name: string;
+  description: string;
+  allowed_pools: string[];
+  namespace_bindings: string[];
+  spiffe_trust_domain?: string;
+  created_at: string;
 }
 
 export interface AttestGatedSecretStatus {
@@ -185,6 +240,9 @@ export interface CreateVmRequest {
   labels?: Record<string, unknown>;
   /** Confidential computing (TEE, attestation, vTPM). */
   confidential?: ConfidentialVmSpec;
+  /** Tenant-facing profile (sovereign-high, standard-confidential, sandbox). */
+  security_profile?: string;
+  runtime_pool_ref?: string;
 }
 
 export type ConfidentialTee = "sev" | "sev-es" | "sev-snp" | "tdx";

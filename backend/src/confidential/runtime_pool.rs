@@ -1,0 +1,332 @@
+//! RuntimePool inventory — cluster CRDs + built-in defaults.
+
+use k8s_openapi::api::core::v1::Node;
+use kube::api::{Api, ListParams};
+use kube::Client;
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RuntimePoolSpec {
+    pub name: String,
+    pub display_name: String,
+    pub tee: String,
+    pub runtime_class: String,
+    pub workload_kind: String,
+    pub region: Option<String>,
+    pub tenant_refs: Vec<String>,
+    pub gpu: bool,
+    pub firmware_policy: String,
+    pub security_profiles: Vec<String>,
+    pub node_selector: std::collections::BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RuntimePoolStatus {
+    pub phase: String,
+    pub node_count: u32,
+    pub ready_nodes: u32,
+    pub message: Option<String>,
+    pub nodes: Vec<RuntimePoolNode>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RuntimePoolNode {
+    pub name: String,
+    pub ready: bool,
+    pub labels: std::collections::BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RuntimePoolEntry {
+    pub spec: RuntimePoolSpec,
+    pub status: RuntimePoolStatus,
+    pub source: String,
+}
+
+fn builtin_pools() -> Vec<RuntimePoolSpec> {
+    vec![
+        RuntimePoolSpec {
+            name: "pool-sovereign-high-snp".into(),
+            display_name: "Sovereign high · SEV-SNP".into(),
+            tee: "sev-snp".into(),
+            runtime_class: "kata-clh-snp".into(),
+            workload_kind: "both".into(),
+            region: Some("default".into()),
+            tenant_refs: vec![],
+            gpu: false,
+            firmware_policy: "measured-boot".into(),
+            security_profiles: vec!["sovereign-high".into()],
+            node_selector: [("node.kubernetes.io/sev-snp".into(), "true".into())]
+                .into_iter()
+                .collect(),
+        },
+        RuntimePoolSpec {
+            name: "pool-standard-confidential-snp".into(),
+            display_name: "Standard confidential · SEV-SNP".into(),
+            tee: "sev-snp".into(),
+            runtime_class: "kata-clh-snp".into(),
+            workload_kind: "both".into(),
+            region: None,
+            tenant_refs: vec![],
+            gpu: false,
+            firmware_policy: "measured-boot".into(),
+            security_profiles: vec!["standard-confidential".into()],
+            node_selector: [("node.kubernetes.io/sev-snp".into(), "true".into())]
+                .into_iter()
+                .collect(),
+        },
+        RuntimePoolSpec {
+            name: "pool-sandbox-kata".into(),
+            display_name: "Sandbox · Kata".into(),
+            tee: "sev-snp".into(),
+            runtime_class: "kata-clh-snp".into(),
+            workload_kind: "kata".into(),
+            region: None,
+            tenant_refs: vec![],
+            gpu: false,
+            firmware_policy: "any".into(),
+            security_profiles: vec!["sandbox".into()],
+            node_selector: std::collections::BTreeMap::new(),
+        },
+    ]
+}
+
+pub async fn list_runtime_pools(client: Option<Client>) -> Vec<RuntimePoolEntry> {
+    let mut specs = builtin_pools();
+    let has_client = client.is_some();
+    if let Some(ref c) = client {
+        if let Ok(from_crd) = fetch_crd_pools(c).await {
+            for crd in from_crd {
+                if !specs.iter().any(|s| s.name == crd.name) {
+                    specs.push(crd);
+                }
+            }
+        }
+    }
+
+    let nodes = if let Some(ref c) = client {
+        list_nodes(c).await.unwrap_or_default()
+    } else {
+        vec![]
+    };
+
+    specs
+        .into_iter()
+        .map(|spec| {
+            let status = compute_status(&spec, &nodes);
+            RuntimePoolEntry {
+                spec,
+                status,
+                source: if has_client {
+                    "cluster".into()
+                } else {
+                    "builtin".into()
+                },
+            }
+        })
+        .collect()
+}
+
+pub fn find_pool<'a>(pools: &'a [RuntimePoolEntry], name: &str) -> Option<&'a RuntimePoolSpec> {
+    pools.iter().find(|p| p.spec.name == name).map(|p| &p.spec)
+}
+
+pub fn pool_for_profile<'a>(
+    pools: &'a [RuntimePoolEntry],
+    profile: &str,
+) -> Option<&'a RuntimePoolSpec> {
+    pools
+        .iter()
+        .find(|p| p.spec.security_profiles.iter().any(|s| s == profile))
+        .map(|p| &p.spec)
+        .or_else(|| {
+            super::security_profile::SecurityProfileId::parse(profile)
+                .and_then(|id| find_pool(pools, id.default_pool_name()))
+        })
+}
+
+async fn list_nodes(client: &Client) -> Result<Vec<Node>, kube::Error> {
+    let api: Api<Node> = Api::all(client.clone());
+    Ok(api.list(&ListParams::default()).await?.items)
+}
+
+fn node_matches_selector(node: &Node, selector: &std::collections::BTreeMap<String, String>) -> bool {
+    if selector.is_empty() {
+        return true;
+    }
+    let labels = node.metadata.labels.as_ref();
+    selector.iter().all(|(k, v)| {
+        labels
+            .and_then(|l| l.get(k))
+            .map(|lv| lv == v)
+            .unwrap_or(false)
+    })
+}
+
+fn compute_status(spec: &RuntimePoolSpec, nodes: &[Node]) -> RuntimePoolStatus {
+    let mut members = Vec::new();
+    let mut ready = 0u32;
+    for node in nodes {
+        if !node_matches_selector(node, &spec.node_selector) {
+            continue;
+        }
+        let name = node.metadata.name.clone().unwrap_or_default();
+        let is_ready = node
+            .status
+            .as_ref()
+            .and_then(|s| s.conditions.as_ref())
+            .map(|conds| {
+                conds
+                    .iter()
+                    .any(|c| c.type_ == "Ready" && c.status == "True")
+            })
+            .unwrap_or(false);
+        if is_ready {
+            ready += 1;
+        }
+        members.push(RuntimePoolNode {
+            name,
+            ready: is_ready,
+            labels: node
+                .metadata
+                .labels
+                .clone()
+                .unwrap_or_default()
+                .into_iter()
+                .collect(),
+        });
+    }
+    let count = members.len() as u32;
+    let phase = if count == 0 {
+        "NoCapacity"
+    } else if ready == 0 {
+        "Degraded"
+    } else {
+        "Ready"
+    };
+    RuntimePoolStatus {
+        phase: phase.into(),
+        node_count: count,
+        ready_nodes: ready,
+        message: None,
+        nodes: members,
+    }
+}
+
+async fn fetch_crd_pools(client: &Client) -> Result<Vec<RuntimePoolSpec>, kube::Error> {
+    use kube::api::DynamicObject;
+    use kube::discovery::ApiResource;
+    use kube::ResourceExt;
+
+    let ar = ApiResource {
+        group: "ragnarok.io".into(),
+        version: "v1alpha1".into(),
+        api_version: "ragnarok.io/v1alpha1".into(),
+        kind: "RuntimePool".into(),
+        plural: "runtimepools".into(),
+    };
+    let api: Api<DynamicObject> = Api::all_with(client.clone(), &ar);
+    let list = match api.list(&ListParams::default()).await {
+        Ok(l) => l,
+        Err(kube::Error::Api(e)) if e.code == 404 => return Ok(vec![]),
+        Err(e) => return Err(e),
+    };
+    let mut out = Vec::new();
+    for item in list.items {
+        let name = item.name_any();
+        let spec_obj = item.data.get("spec").cloned().unwrap_or(json!({}));
+        let display_name = spec_obj
+            .get("displayName")
+            .and_then(|v| v.as_str())
+            .unwrap_or(&name)
+            .to_string();
+        let tee = spec_obj
+            .get("tee")
+            .and_then(|v| v.as_str())
+            .unwrap_or("sev-snp")
+            .to_string();
+        let runtime_class = spec_obj
+            .get("runtimeClass")
+            .and_then(|v| v.as_str())
+            .unwrap_or("kata-clh-snp")
+            .to_string();
+        let workload_kind = spec_obj
+            .get("workloadKind")
+            .and_then(|v| v.as_str())
+            .unwrap_or("both")
+            .to_string();
+        let region = spec_obj.get("region").and_then(|v| v.as_str()).map(String::from);
+        let gpu = spec_obj.get("gpu").and_then(|v| v.as_bool()).unwrap_or(false);
+        let firmware_policy = spec_obj
+            .get("firmwarePolicy")
+            .and_then(|v| v.as_str())
+            .unwrap_or("measured-boot")
+            .to_string();
+        let tenant_refs: Vec<String> = spec_obj
+            .get("tenantRefs")
+            .and_then(|v| v.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let security_profiles: Vec<String> = spec_obj
+            .get("securityProfiles")
+            .and_then(|v| v.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let node_selector: std::collections::BTreeMap<String, String> = spec_obj
+            .get("nodeSelector")
+            .and_then(|v| v.as_object())
+            .map(|o| {
+                o.iter()
+                    .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
+                    .collect()
+            })
+            .unwrap_or_default();
+        out.push(RuntimePoolSpec {
+            name,
+            display_name,
+            tee,
+            runtime_class,
+            workload_kind,
+            region,
+            tenant_refs,
+            gpu,
+            firmware_policy,
+            security_profiles,
+            node_selector,
+        });
+    }
+    Ok(out)
+}
+
+pub fn apply_runtime_labels(
+    labels: &mut serde_json::Map<String, serde_json::Value>,
+    pool: &RuntimePoolSpec,
+    profile: &str,
+) {
+    labels.insert(
+        "ragnarok.zyvor.dev/security-profile".into(),
+        json!(profile),
+    );
+    labels.insert(
+        "ragnarok.zyvor.dev/runtime-pool".into(),
+        json!(pool.name),
+    );
+    labels.insert(
+        "ragnarok.zyvor.dev/runtime-class".into(),
+        json!(pool.runtime_class),
+    );
+    labels.insert("ragnarok.zyvor.dev/runtime-tee".into(), json!(pool.tee));
+}

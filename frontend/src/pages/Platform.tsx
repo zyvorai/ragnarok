@@ -187,6 +187,9 @@ export default function Platform() {
     max_vms: "",
     max_cpu_cores: "",
     max_memory_gb: "",
+    max_snp_vms: "",
+    max_confidential_vcpu: "",
+    max_gpu_confidential_pods: "",
   });
 
   const loadTab = useCallback(async () => {
@@ -332,6 +335,13 @@ export default function Platform() {
         max_vms: quotaForm.max_vms ? Number(quotaForm.max_vms) : undefined,
         max_cpu_cores: quotaForm.max_cpu_cores ? Number(quotaForm.max_cpu_cores) : undefined,
         max_memory_gb: quotaForm.max_memory_gb ? Number(quotaForm.max_memory_gb) : undefined,
+        max_snp_vms: quotaForm.max_snp_vms ? Number(quotaForm.max_snp_vms) : undefined,
+        max_confidential_vcpu: quotaForm.max_confidential_vcpu
+          ? Number(quotaForm.max_confidential_vcpu)
+          : undefined,
+        max_gpu_confidential_pods: quotaForm.max_gpu_confidential_pods
+          ? Number(quotaForm.max_gpu_confidential_pods)
+          : undefined,
       });
       addToast("Quota created", "success");
       setQuotaForm({
@@ -340,6 +350,9 @@ export default function Platform() {
         max_vms: "",
         max_cpu_cores: "",
         max_memory_gb: "",
+        max_snp_vms: "",
+        max_confidential_vcpu: "",
+        max_gpu_confidential_pods: "",
       });
       setQuotas(await listQuotas());
     } catch {
@@ -1225,6 +1238,28 @@ export default function Platform() {
                   placeholder="Max memory (GB)"
                   value={quotaForm.max_memory_gb}
                   onChange={(e) => setQuotaForm((f) => ({ ...f, max_memory_gb: e.target.value }))}
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                />
+                <input
+                  placeholder="Max SEV-SNP VMs"
+                  value={quotaForm.max_snp_vms}
+                  onChange={(e) => setQuotaForm((f) => ({ ...f, max_snp_vms: e.target.value }))}
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                />
+                <input
+                  placeholder="Max confidential vCPU"
+                  value={quotaForm.max_confidential_vcpu}
+                  onChange={(e) =>
+                    setQuotaForm((f) => ({ ...f, max_confidential_vcpu: e.target.value }))
+                  }
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                />
+                <input
+                  placeholder="Max GPU confidential pods"
+                  value={quotaForm.max_gpu_confidential_pods}
+                  onChange={(e) =>
+                    setQuotaForm((f) => ({ ...f, max_gpu_confidential_pods: e.target.value }))
+                  }
                   className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm sm:col-span-2"
                 />
               </div>
@@ -1256,6 +1291,8 @@ export default function Platform() {
                     <div className="text-slate-500 text-xs mt-1">
                       VMs {q.max_vms ?? "∞"} · CPU {q.max_cpu_cores ?? "∞"} · RAM{" "}
                       {q.max_memory_gb != null ? `${q.max_memory_gb}Gi` : "∞"}
+                      {q.max_snp_vms != null && ` · SNP VMs ${q.max_snp_vms}`}
+                      {q.max_confidential_vcpu != null && ` · conf vCPU ${q.max_confidential_vcpu}`}
                     </div>
                   </div>
                   {canManageQuotas && (

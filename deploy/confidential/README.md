@@ -32,7 +32,13 @@ Or install everything:
 
 See [spire/README.md](./spire/README.md).
 
-## 3. Composite Ragnarok + Aether
+## 4. Runtime pools
+
+```bash
+./scripts/install-confidential-runtime-pools.sh
+```
+
+## 5. Composite Ragnarok + Aether
 
 ```bash
 # Deploy Aether, then link hub:

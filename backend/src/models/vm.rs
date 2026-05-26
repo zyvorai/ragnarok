@@ -110,6 +110,12 @@ pub struct CreateVmRequest {
     /// Confidential computing (SEV-SNP / TDX, attestation, vTPM).
     #[serde(default)]
     pub confidential: Option<crate::confidential::ConfidentialVmSpec>,
+    /// Tenant-facing profile (sovereign-high, standard-confidential, sandbox).
+    #[serde(default)]
+    pub security_profile: Option<String>,
+    /// Platform runtime pool (resolved from profile when omitted).
+    #[serde(default)]
+    pub runtime_pool_ref: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
