@@ -3,6 +3,10 @@ import type {
   VirtualMachine,
   VmListResponse,
   CreateVmRequest,
+  AttestationStatus,
+  ExplainReport,
+  NetworkTrustScore,
+  ConfidentialVmSpec,
   PaginationParams,
   PaginatedResponse,
   Network,
@@ -1237,5 +1241,71 @@ export const simulateTwin = async (body: {
   const response = await api.post("/intelligence/twin/simulate", body);
   return response.data;
 };
+
+// —— Confidential computing (Ragnarok + Aether composite) ——
+
+type ConfidentialEnvelope<T> = { success: boolean; data: T };
+
+function unwrapConfidential<T>(raw: ConfidentialEnvelope<T>): T {
+  return raw.data;
+}
+
+export const getConfidentialCapabilities = async (): Promise<{
+  host: {
+    sev_device: boolean;
+    sev_snp: boolean;
+    tdx: boolean;
+    notes: string[];
+  };
+}> => {
+  const response = await api.get<ConfidentialEnvelope<{ host: unknown }>>(
+    "/confidential/capabilities",
+  );
+  return unwrapConfidential(response.data) as {
+    host: { sev_device: boolean; sev_snp: boolean; tdx: boolean; notes: string[] };
+  };
+};
+
+export const getAttestationStatus = async (
+  vmId: string,
+): Promise<AttestationStatus> => {
+  const response = await api.get<ConfidentialEnvelope<AttestationStatus>>(
+    `/confidential/attestation/${encodeURIComponent(vmId)}/status`,
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const explainAttestation = async (
+  vmId: string,
+): Promise<ExplainReport> => {
+  const response = await api.get<ConfidentialEnvelope<ExplainReport>>(
+    `/confidential/attestation/${encodeURIComponent(vmId)}/explain`,
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const getConfidentialTrustScore = async (
+  vmId: string,
+): Promise<NetworkTrustScore> => {
+  const response = await api.get<ConfidentialEnvelope<NetworkTrustScore>>(
+    `/confidential/trust-score/${encodeURIComponent(vmId)}`,
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const postAttestationVerify = async (body: {
+  vm_id: string;
+  tee: string;
+  report_b64: string;
+  launch_digest?: string;
+}): Promise<unknown> => {
+  const response = await api.post<ConfidentialEnvelope<unknown>>(
+    "/confidential/attestation/verify",
+    body,
+  );
+  return unwrapConfidential(response.data);
+};
+
+export type { ConfidentialVmSpec };
 
 export default api;

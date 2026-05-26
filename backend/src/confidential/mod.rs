@@ -1,0 +1,27 @@
+//! Ragnarok confidential computing — attestation, measured images, KubeVirt TEE VMs.
+//!
+//! Ships in the `ragnarok` binary per Zyvor bundle policy (type A). Aether control plane
+//! can call the same HTTP APIs when orchestrating workloads.
+
+pub mod attestation;
+pub mod guestkit;
+pub mod image;
+pub mod isolation;
+pub mod kubevirt;
+pub mod models;
+pub mod network;
+pub mod secrets;
+pub mod sovereign;
+pub mod tee;
+pub mod trust;
+
+pub use attestation::{AttestationService, AttestationVerdict, ExplainReport};
+pub use image::{ImageCatalog, ImageManifest};
+pub use models::ConfidentialVmSpec;
+pub use tee::{probe_host_tee, TeeCapabilities};
+
+pub fn data_dir() -> std::path::PathBuf {
+    std::env::var("RAGNAROK_DATA_DIR")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|_| std::path::PathBuf::from("/var/lib/ragnarok"))
+}

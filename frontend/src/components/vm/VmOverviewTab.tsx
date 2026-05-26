@@ -1,3 +1,4 @@
+import ConfidentialAttestationCard from "@/components/vm/ConfidentialAttestationCard";
 import type { VirtualMachine } from "@/types";
 
 interface VmOverviewTabProps {
@@ -5,7 +6,13 @@ interface VmOverviewTabProps {
 }
 
 export default function VmOverviewTab({ vm }: VmOverviewTabProps) {
+  const vmId = vm.namespace ? `${vm.namespace}/${vm.name}` : vm.name;
+
   return (
+    <div className="space-y-6">
+    {vm.confidential?.enabled && (
+      <ConfidentialAttestationCard vmName={vm.name} vmId={vmId} />
+    )}
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       <div className="bg-surface-100 rounded-lg p-6 border border-primary-700/20">
         <h3 className="text-lg font-semibold text-white mb-4">Details</h3>
@@ -20,6 +27,15 @@ export default function VmOverviewTab({ vm }: VmOverviewTabProps) {
             { label: "IP Address", value: vm.ip_address || "-" },
             { label: "Node", value: vm.node || "-" },
             { label: "Created", value: new Date(vm.created_at).toLocaleString() },
+            ...(vm.confidential?.enabled
+              ? [
+                  {
+                    label: "Confidential",
+                    value: vm.confidential.tee ?? "sev-snp",
+                    capitalize: true as const,
+                  },
+                ]
+              : []),
           ].map((item) => (
             <div key={item.label} className="flex justify-between">
               <dt className="text-slate-400">{item.label}</dt>
@@ -45,6 +61,7 @@ export default function VmOverviewTab({ vm }: VmOverviewTabProps) {
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 }

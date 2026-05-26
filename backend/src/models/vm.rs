@@ -57,6 +57,8 @@ pub struct VirtualMachine {
     pub updated_at: DateTime<Utc>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub state_intelligence: Option<StateIntelligence>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub confidential: Option<crate::confidential::ConfidentialVmSpec>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -93,6 +95,9 @@ pub struct CreateVmRequest {
     /// Extra labels merged onto the VM `metadata.labels` (after template labels when using `template_id`).
     #[serde(default)]
     pub labels: Option<serde_json::Value>,
+    /// Confidential computing (SEV-SNP / TDX, attestation, vTPM).
+    #[serde(default)]
+    pub confidential: Option<crate::confidential::ConfidentialVmSpec>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -136,6 +141,7 @@ impl VirtualMachine {
             created_at: Utc::now(),
             updated_at: Utc::now(),
             state_intelligence: None,
+            confidential: None,
         }
     }
 }

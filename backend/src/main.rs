@@ -450,6 +450,18 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
                 .delete(routes::network_policies::delete_cilium_network_policy),
         )
         .nest("/ai", ai_write_routes)
+        .route(
+            "/confidential/attestation/verify",
+            post(routes::confidential::post_attestation_verify),
+        )
+        .route(
+            "/confidential/secrets/release",
+            post(routes::confidential::post_secret_release),
+        )
+        .route(
+            "/confidential/guestkit/inspect",
+            post(routes::confidential::post_guestkit_inspect),
+        )
         .route_layer(axum_mw::from_fn_with_state(
             app_state.clone(),
             middleware::quota::check_quota,
@@ -608,7 +620,35 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route("/namespaces", get(routes::namespaces::list_namespaces))
         .route("/rbac/matrix", get(routes::rbac::permission_matrix))
         .nest("/ai", ai_read_routes)
-        .nest("/intelligence", routes::intelligence::intelligence_routes());
+        .nest("/intelligence", routes::intelligence::intelligence_routes())
+        .route(
+            "/confidential/capabilities",
+            get(routes::confidential::get_capabilities),
+        )
+        .route(
+            "/confidential/attestation/{vm_id}/status",
+            get(routes::confidential::get_attestation_status),
+        )
+        .route(
+            "/confidential/attestation/{vm_id}/explain",
+            get(routes::confidential::get_attestation_explain),
+        )
+        .route(
+            "/confidential/trust-score/{id}",
+            get(routes::confidential::get_trust_score),
+        )
+        .route(
+            "/confidential/trust-scores",
+            get(routes::confidential::get_trust_scores_fleet),
+        )
+        .route(
+            "/confidential/images",
+            get(routes::confidential::get_image_catalog),
+        )
+        .route(
+            "/confidential/sovereign/status",
+            get(routes::confidential::get_sovereign_status),
+        );
 
     // Wrap mutation routes with audit logging
     let mutations = Router::new()

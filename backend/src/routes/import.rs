@@ -138,6 +138,7 @@ pub async fn import_vm(
                 cloud_init_use_secret: None,
                 template_id: None,
                 labels: None,
+                confidential: None,
             };
 
             let vm = state

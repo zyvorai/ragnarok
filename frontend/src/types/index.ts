@@ -28,6 +28,31 @@ export interface VirtualMachine {
   created_at: string;
   updated_at: string;
   state_intelligence?: StateIntelligence;
+  confidential?: ConfidentialVmSpec;
+}
+
+export interface AttestationStatus {
+  vm_id: string;
+  last_verdict: "pass" | "fail" | "pending";
+  baseline_digest?: string;
+  drift: boolean;
+  updated_at: string;
+}
+
+export interface ExplainReport {
+  vm_id: string;
+  verdict: "pass" | "fail" | "pending";
+  summary: string;
+  failure_reasons: { code: string; message: string; severity: string }[];
+}
+
+export interface NetworkTrustScore {
+  workload: string;
+  attestation_score: number;
+  network_policy_score: number;
+  firmware_exposure_score: number;
+  composite: number;
+  spiffe_id?: string;
 }
 
 export interface PaginationParams {
@@ -67,6 +92,30 @@ export interface CreateVmRequest {
   template_id?: string;
   /** Merged with template labels; request keys win on collision. */
   labels?: Record<string, unknown>;
+  /** Confidential computing (TEE, attestation, vTPM). */
+  confidential?: ConfidentialVmSpec;
+}
+
+export type ConfidentialTee = "sev" | "sev-es" | "sev-snp" | "tdx";
+
+export interface ConfidentialVmSpec {
+  enabled: boolean;
+  tee?: ConfidentialTee;
+  attestation?: {
+    required?: boolean;
+    policy?: "strict" | "standard";
+  };
+  isolation?: {
+    vtpm?: boolean;
+    encryptedState?: boolean;
+    debugAllowed?: boolean;
+  };
+  secrets?: {
+    releasePolicy?: "attest-gated" | "immediate";
+    provider?: "vault" | "kbs" | "aws-kms" | "azure-kv";
+  };
+  imageDigest?: string;
+  regionLock?: string;
 }
 
 export interface Network {

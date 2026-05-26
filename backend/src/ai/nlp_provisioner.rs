@@ -161,6 +161,7 @@ impl NlpProvisioner {
             cloud_init_use_secret: None,
             template_id: None,
             labels: None,
+            confidential: None,
         })
     }
 
@@ -454,6 +455,7 @@ impl NlpProvisioner {
             cloud_init_use_secret: nlp_request.cloud_init_use_secret,
             template_id: None,
             labels: None,
+            confidential: None,
         };
 
         if let Some(keys) = nlp_request.ssh_keys.clone().filter(|k| !k.is_empty()) {

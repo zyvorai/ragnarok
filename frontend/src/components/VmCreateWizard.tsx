@@ -5,7 +5,8 @@ import { createVm, getNetworks, getTemplates, listNamespaces } from "@/services/
 import { useAuthStore } from "@/stores/auth";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { Server, Settings, Network, HardDrive, Check, KeyRound } from "lucide-react";
-import type { Network as NetworkType, VmTemplate } from "@/types";
+import ConfidentialVmOptions from "@/components/vm/ConfidentialVmOptions";
+import type { ConfidentialVmSpec, Network as NetworkType, VmTemplate } from "@/types";
 
 interface VmConfig {
   name: string;
@@ -75,6 +76,7 @@ export default function VmCreateWizard() {
   const [templateId, setTemplateId] = useState<string>("");
   /** When true, show the SSH key field and send `ssh_keys` if any keys are pasted. */
   const [addSshKeysOption, setAddSshKeysOption] = useState(false);
+  const [confidential, setConfidential] = useState<ConfidentialVmSpec | undefined>();
   const allowedNamespaces = useAuthStore((s) => s.allowedNamespaces);
   const scopedNamespaces = allowedNamespaces.filter(Boolean);
   const [clusterNamespaces, setClusterNamespaces] = useState<string[]>([]);
@@ -178,6 +180,7 @@ export default function VmCreateWizard() {
           ? { initial_root_password: config.optionalRootPassword.trim() }
           : {}),
         cloud_init_use_secret: config.cloudInitUseSecret,
+        ...(confidential?.enabled ? { confidential } : {}),
       });
 
       navigate("/vms");
@@ -420,6 +423,8 @@ export default function VmCreateWizard() {
                 <option value="64Gi">64 GB</option>
               </select>
             </div>
+
+            <ConfidentialVmOptions value={confidential} onChange={setConfidential} />
           </div>
         )}
 

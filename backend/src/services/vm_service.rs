@@ -699,7 +699,7 @@ impl VmService {
             )
         };
 
-        let vm = virt::VirtualMachine {
+        let mut vm = virt::VirtualMachine {
             api_version: "kubevirt.io/v1".to_string(),
             kind: "VirtualMachine".to_string(),
             metadata: ObjectMeta {
@@ -733,15 +733,32 @@ impl VmService {
                             devices: virt::DevicesSpec {
                                 disks: Some(disks),
                                 interfaces: Some(interfaces),
+                                tpm: None,
                             },
+                            launch_security: None,
+                            firmware: None,
                         },
                         volumes: Some(volumes),
                         networks: Some(networks),
+                        node_selector: None,
                     },
                 },
             },
             status: None,
         };
+
+        if let Some(ref conf) = req.confidential {
+            crate::confidential::sovereign::enforce_region_lock(
+                conf,
+                &crate::confidential::sovereign::SovereignConfig::from_env(),
+            )?;
+            if conf.enabled {
+                let catalog =
+                    crate::confidential::image::ImageCatalog::load(&crate::confidential::data_dir());
+                crate::confidential::image::deploy_image_gate(conf, &catalog)?;
+                crate::confidential::kubevirt::apply_confidential_vm(&mut vm, conf, &req.name);
+            }
+        }
 
         Ok(vm)
     }
@@ -856,6 +873,9 @@ impl VmService {
             vmi_conditions.as_deref(),
         ));
 
+        let confidential =
+            crate::confidential::kubevirt::confidential_from_labels(&kube_vm.metadata);
+
         VirtualMachine {
             id: name.clone(),
             name,
@@ -880,6 +900,7 @@ impl VmService {
                 .unwrap_or_else(chrono::Utc::now),
             updated_at: chrono::Utc::now(),
             state_intelligence,
+            confidential,
         }
     }
 

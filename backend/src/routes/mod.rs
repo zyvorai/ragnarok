@@ -14,6 +14,7 @@ pub mod oidc;
 pub mod snapshot_schedules;
 pub mod bulk;
 pub mod clusters;
+pub mod confidential;
 pub mod gitops;
 pub mod console;
 pub mod events;

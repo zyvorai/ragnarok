@@ -55,20 +55,26 @@ pub struct VirtualMachineTemplate {
     pub spec: VirtualMachineInstanceSpec,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VirtualMachineInstanceSpec {
     pub domain: DomainSpec,
     pub volumes: Option<Vec<Volume>>,
     pub networks: Option<Vec<NetworkSpec>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub node_selector: Option<std::collections::BTreeMap<String, String>>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct DomainSpec {
     #[serde(default)]
     pub resources: ResourceRequirements,
     #[serde(default)]
     pub devices: DevicesSpec,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub launch_security: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub firmware: Option<serde_json::Value>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -91,6 +97,8 @@ pub struct ResourceList {
 pub struct DevicesSpec {
     pub disks: Option<Vec<Disk>>,
     pub interfaces: Option<Vec<Interface>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tpm: Option<serde_json::Value>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

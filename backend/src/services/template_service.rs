@@ -287,6 +287,7 @@ mod merge_tests {
             cloud_init_use_secret: None,
             template_id: Some("tpl-1".into()),
             labels: Some(json!({ "env": "dev", "tier": "silver" })),
+            confidential: None,
         }
     }
 
