@@ -5,9 +5,11 @@
 
 pub mod attestation;
 pub mod cluster_tee;
+pub mod envelope;
 pub mod guestkit;
 pub mod image;
 pub mod isolation;
+pub mod kbs;
 pub mod kubevirt;
 pub mod models;
 pub mod network;
@@ -15,6 +17,7 @@ pub mod secrets;
 pub mod sovereign;
 pub mod tee;
 pub mod trust;
+pub mod vault;
 
 pub use attestation::{AttestationService, AttestationVerdict, ExplainReport};
 pub use image::{ImageCatalog, ImageManifest};

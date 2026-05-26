@@ -50,10 +50,30 @@ pub async fn get_capabilities(
 pub async fn post_attestation_verify(
     Json(report): Json<AttestationReport>,
 ) -> Result<Json<serde_json::Value>, AppError> {
+    use crate::confidential::attestation::AttestationVerdict;
+    use std::sync::Arc;
+
     let svc = AttestationService::new(crate::confidential::data_dir());
     let resp = svc
         .verify(&report)
         .map_err(|e| AppError::ValidationError(e.to_string()))?;
+
+    let broker = SecretBroker::new(
+        Arc::new(AttestationService::new(crate::confidential::data_dir())),
+        &crate::confidential::data_dir(),
+    );
+    match resp.verdict {
+        AttestationVerdict::Pass => {
+            let _ = broker
+                .release_all_pending(&report.vm_id, SecretBrokerProvider::Vault)
+                .await;
+        }
+        AttestationVerdict::Fail => {
+            broker.on_attestation_failure(&report.vm_id, AttestationVerdict::Fail);
+        }
+        AttestationVerdict::Pending => {}
+    }
+
     Ok(ok_json(resp))
 }
 
@@ -140,8 +160,10 @@ fn default_provider() -> String {
 pub async fn post_secret_release(
     Json(body): Json<SecretReleaseBody>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let att = std::sync::Arc::new(AttestationService::new(crate::confidential::data_dir()));
-    let broker = SecretBroker::new(att);
+    use std::sync::Arc;
+
+    let att = Arc::new(AttestationService::new(crate::confidential::data_dir()));
+    let broker = SecretBroker::new(att, &crate::confidential::data_dir());
     let provider = match body.provider.as_str() {
         "kbs" => SecretBrokerProvider::Kbs,
         "aws-kms" => SecretBrokerProvider::AwsKms,
@@ -155,8 +177,18 @@ pub async fn post_secret_release(
                 secret_name: body.secret_name,
                 provider,
             })
+            .await
             .map_err(|e| AppError::Forbidden(e.to_string()))?,
     ))
+}
+
+/// GET /confidential/secrets/{vm_id}/status
+pub async fn get_secret_status(Path(vm_id): Path<String>) -> Json<serde_json::Value> {
+    use std::sync::Arc;
+
+    let att = Arc::new(AttestationService::new(crate::confidential::data_dir()));
+    let broker = SecretBroker::new(att, &crate::confidential::data_dir());
+    ok_json(broker.status_for_vm(&vm_id))
 }
 
 /// GET /confidential/images

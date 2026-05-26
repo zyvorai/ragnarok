@@ -757,6 +757,14 @@ impl VmService {
                     crate::confidential::image::ImageCatalog::load(&crate::confidential::data_dir());
                 crate::confidential::image::deploy_image_gate(conf, &catalog)?;
                 crate::confidential::kubevirt::apply_confidential_vm(&mut vm, conf, &req.name);
+                let att = std::sync::Arc::new(crate::confidential::attestation::AttestationService::new(
+                    crate::confidential::data_dir(),
+                ));
+                let broker = crate::confidential::secrets::SecretBroker::new(
+                    att,
+                    &crate::confidential::data_dir(),
+                );
+                let _ = broker.register_vm(&req.name, conf);
             }
         }
 

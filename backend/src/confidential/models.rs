@@ -97,6 +97,8 @@ pub struct ConfidentialSecretsSpec {
     pub release_policy: SecretReleasePolicy,
     #[serde(default = "default_provider")]
     pub provider: SecretProvider,
+    #[serde(default)]
+    pub names: Vec<String>,
 }
 
 fn default_release_policy() -> SecretReleasePolicy {
@@ -112,6 +114,7 @@ impl Default for ConfidentialSecretsSpec {
         Self {
             release_policy: default_release_policy(),
             provider: default_provider(),
+            names: vec![],
         }
     }
 }
