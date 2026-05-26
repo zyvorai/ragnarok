@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 //! RuntimePool inventory — cluster CRDs + built-in defaults.
 
 use k8s_openapi::api::core::v1::Node;
@@ -92,6 +96,24 @@ fn builtin_pools() -> Vec<RuntimePoolSpec> {
             firmware_policy: "any".into(),
             security_profiles: vec!["sandbox".into()],
             node_selector: std::collections::BTreeMap::new(),
+        },
+        RuntimePoolSpec {
+            name: "pool-ai-gpu-snp".into(),
+            display_name: "Confidential AI · GPU · SEV-SNP".into(),
+            tee: "sev-snp".into(),
+            runtime_class: "kata-clh-gpu-snp".into(),
+            workload_kind: "kata".into(),
+            region: None,
+            tenant_refs: vec![],
+            gpu: true,
+            firmware_policy: "measured-boot".into(),
+            security_profiles: vec!["sovereign-high".into(), "standard-confidential".into()],
+            node_selector: [
+                ("node.kubernetes.io/sev-snp".into(), "true".into()),
+                ("nvidia.com/gpu.present".into(), "true".into()),
+            ]
+            .into_iter()
+            .collect(),
         },
     ]
 }

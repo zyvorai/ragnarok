@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 /** Shown when Prometheus metrics are unavailable or not configured. */
 export default function PrometheusHint({ reason }: { reason?: string }) {
   return (

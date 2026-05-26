@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 //! Kubernetes Lease-based leader election for background workers.
 //! Outside a cluster (`Client::try_default` fails), every replica acts as leader.
 

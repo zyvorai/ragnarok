@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 import { useEffect, useRef } from "react";
 import { AUTH_STORAGE_KEY } from "@/stores/auth";
 import type { SseEvent } from "@/types";

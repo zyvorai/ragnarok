@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
@@ -19,6 +23,7 @@ import SessionsPanel from "@/components/settings/SessionsPanel";
 import MfaPanel from "@/components/settings/MfaPanel";
 import SecuritySettingsPanel from "@/components/settings/SecuritySettingsPanel";
 import CompositeSovereignPanel from "@/components/settings/CompositeSovereignPanel";
+import GovernancePanel from "@/components/settings/GovernancePanel";
 import { useToastStore } from "@/stores/toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import type { AuthConfig } from "@/types";
@@ -241,6 +246,10 @@ export default function Settings() {
 
       {tab === "admin" && canManageSettings && (
         <div className="space-y-4">
+          <Section title="Confidential governance" icon={Lock}>
+            <GovernancePanel />
+          </Section>
+
           <Section title="Organization security" icon={Shield}>
             <SecuritySettingsPanel />
           </Section>

@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 //! Trust domains, confidential audit, and extended quotas.
 
 use chrono::Utc;
@@ -18,6 +22,7 @@ pub struct TrustDomain {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CreateTrustDomainRequest {
     pub name: String,
     pub description: Option<String>,

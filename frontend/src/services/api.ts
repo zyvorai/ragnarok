@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 import axios from "axios";
 import type {
   VirtualMachine,
@@ -1327,13 +1331,27 @@ export const getTrustDomains = async (): Promise<import("@/types").TrustDomain[]
 export const createTrustDomain = async (body: {
   name: string;
   description?: string;
-  allowed_pools: string[];
-  namespace_bindings: string[];
-  spiffe_trust_domain?: string;
+  allowedPools: string[];
+  namespaceBindings: string[];
+  spiffeTrustDomain?: string;
 }): Promise<import("@/types").TrustDomain> => {
   const response = await api.post<{ data: import("@/types").TrustDomain }>(
     "/governance/trust-domains",
     body,
+  );
+  return response.data.data;
+};
+
+export const deleteTrustDomain = async (id: string): Promise<void> => {
+  await api.delete(`/governance/trust-domains/${encodeURIComponent(id)}`);
+};
+
+export const getConfidentialAudit = async (
+  limit = 100,
+): Promise<import("@/types").ConfidentialAuditEvent[]> => {
+  const response = await api.get<{ data: import("@/types").ConfidentialAuditEvent[] }>(
+    "/governance/confidential-audit",
+    { params: { limit } },
   );
   return response.data.data;
 };

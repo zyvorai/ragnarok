@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 use axum::{
     extract::{Path, Query, State},
     http::StatusCode,
@@ -118,6 +122,13 @@ pub async fn create_vm(
         &claims.role,
         &claims.allowed_namespaces,
     )?;
+    crate::middleware::quota::enforce_confidential_quotas(
+        &state,
+        cluster_opt(&cluster),
+        &target_ns,
+        &payload,
+    )
+    .await?;
     tracing::info!("Creating VM: {} in namespace {}", payload.name, target_ns);
 
     let vm = state

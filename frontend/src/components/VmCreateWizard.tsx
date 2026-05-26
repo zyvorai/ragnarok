@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { isAxiosError } from "axios";
@@ -90,6 +94,7 @@ export default function VmCreateWizard() {
   const [addSshKeysOption, setAddSshKeysOption] = useState(false);
   const [confidential, setConfidential] = useState<ConfidentialVmSpec | undefined>();
   const [securityProfile, setSecurityProfile] = useState<string>("");
+  const [runtimePoolRef, setRuntimePoolRef] = useState<string>("");
   const [profileOptions, setProfileOptions] = useState<
     { id: string; description: string }[]
   >([]);
@@ -152,6 +157,8 @@ export default function VmCreateWizard() {
           network: preset.network,
         }));
         setConfidential(preset.confidential);
+        if (preset.securityProfile) setSecurityProfile(preset.securityProfile);
+        if (preset.runtimePoolRef) setRuntimePoolRef(preset.runtimePoolRef);
       }
     }
     const fromUrl = searchParams.get("template");
@@ -228,6 +235,7 @@ export default function VmCreateWizard() {
         cloud_init_use_secret: config.cloudInitUseSecret,
         ...(confidential?.enabled ? { confidential } : {}),
         ...(securityProfile ? { security_profile: securityProfile } : {}),
+        ...(runtimePoolRef ? { runtime_pool_ref: runtimePoolRef } : {}),
       });
 
       navigate("/vms");

@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 /// Unit tests for service layer functions and route utilities
 use ragnarok::routes::{
     parse_vm_id, parse_vm_id_with_ns_check, validate_k8s_name, validate_memory_format,

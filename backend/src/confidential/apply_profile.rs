@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 //! Apply security profile / runtime pool to CreateVmRequest.
 
 use crate::confidential::runtime_pool::{
@@ -66,9 +70,19 @@ pub fn fabric_readiness(
     spire_agent: bool,
     pool_count: usize,
     pool_ready: usize,
+    probes: &crate::confidential::fabric_probes::FabricProbeResult,
 ) -> serde_json::Value {
+    let rc_ready = probes
+        .runtime_classes
+        .iter()
+        .filter(|r| r.present)
+        .count();
     serde_json::json!({
-        "coco": { "status": "check_install_script", "hint": "./scripts/install-confidential-kata.sh" },
+        "coco": {
+            "status": probes.coco.status,
+            "namespaceExists": probes.coco.namespace_exists,
+            "hint": probes.coco.hint
+        },
         "spire": {
             "enabled": spire_enabled,
             "agentReachable": spire_agent,
@@ -79,6 +93,11 @@ pub fn fabric_readiness(
             "total": pool_count,
             "ready": pool_ready,
             "status": if pool_ready > 0 { "ready" } else { "no_capacity" }
+        },
+        "runtimeClasses": {
+            "probed": probes.runtime_classes,
+            "ready": rc_ready,
+            "status": if rc_ready > 0 { "ready" } else { "not_installed" }
         }
     })
 }

@@ -1,0 +1,25 @@
+# cert-manager Certificate for scheduler admission webhook TLS.
+# Requires cert-manager installed in the cluster.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: ragnarok-webhook-selfsigned
+  namespace: ragnarok
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: ragnarok-scheduler-webhook
+  namespace: ragnarok
+spec:
+  secretName: ragnarok-scheduler-webhook-tls
+  duration: 8760h
+  renewBefore: 720h
+  issuerRef:
+    name: ragnarok-webhook-selfsigned
+    kind: Issuer
+  dnsNames:
+    - ragnarok-backend.ragnarok.svc
+    - ragnarok-backend.ragnarok.svc.cluster.local

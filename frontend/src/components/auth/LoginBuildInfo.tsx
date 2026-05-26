@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 import { useTranslation } from "react-i18next";
 
 const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? "0.2.0";

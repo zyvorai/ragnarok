@@ -3,7 +3,7 @@ name = "ragnarok"
 version = "0.4.0"
 edition = "2021"
 authors = ["Zyvor AI Labs"]
-license = "Apache-2.0"
+license = "LicenseRef-Zyvor-Proprietary"
 description = "Ragnarok - Enterprise VM management backend for Kubernetes"
 
 [[bin]]

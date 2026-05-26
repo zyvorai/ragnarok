@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 //! Fine-grained permission matrix by role (Admin / Developer / Viewer).
 
 use axum::{extract::Request, middleware::Next, response::Response};

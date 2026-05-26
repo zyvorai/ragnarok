@@ -38,7 +38,18 @@ See [spire/README.md](./spire/README.md).
 ./scripts/install-confidential-runtime-pools.sh
 ```
 
-## 5. Composite Ragnarok + Aether
+## 5. Scheduler admission webhook (optional)
+
+Fail-closed placement validation for namespaces labeled `ragnarok.zyvor.dev/confidential-enforcement=true`:
+
+```bash
+kubectl apply -f deploy/confidential/scheduler-admission-webhook-certs.yaml
+kubectl apply -f deploy/confidential/scheduler-admission-webhook.yaml
+```
+
+See [docs/guides/confidential/SCHEDULER-WEBHOOK.md](../../docs/guides/confidential/SCHEDULER-WEBHOOK.md).
+
+## 6. Composite Ragnarok + Aether
 
 ```bash
 # Deploy Aether, then link hub:

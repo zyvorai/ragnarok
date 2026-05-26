@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 //! Ragnarok confidential computing — attestation, measured images, KubeVirt TEE VMs.
 //!
 //! Ships in the `ragnarok` binary per Zyvor bundle policy (type A). Aether control plane
@@ -8,6 +12,7 @@ pub mod attestation;
 pub mod aether_client;
 pub mod cluster_tee;
 pub mod envelope;
+pub mod fabric_probes;
 pub mod governance;
 pub mod guestkit;
 pub mod image;

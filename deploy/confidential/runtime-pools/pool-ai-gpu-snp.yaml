@@ -1,0 +1,19 @@
+apiVersion: ragnarok.zyvor.dev/v1alpha1
+kind: RuntimePool
+metadata:
+  name: pool-ai-gpu-snp
+  labels:
+    ragnarok.zyvor.dev/workload: ai
+spec:
+  displayName: "Confidential AI · GPU · SEV-SNP"
+  tee: sev-snp
+  runtimeClass: kata-clh-gpu-snp
+  workloadKind: kata
+  gpu: true
+  firmwarePolicy: measured-boot
+  securityProfiles:
+    - sovereign-high
+    - standard-confidential
+  nodeSelector:
+    node.kubernetes.io/sev-snp: "true"
+    nvidia.com/gpu.present: "true"

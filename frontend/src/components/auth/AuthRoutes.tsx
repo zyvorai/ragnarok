@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 import { lazy, Suspense, type ReactNode } from "react";
 import Login from "@/pages/Login";
 import GuestRoute from "@/components/auth/GuestRoute";

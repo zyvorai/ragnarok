@@ -1,20 +1,28 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 import { useEffect, useState } from "react";
 import { Link2, Lock } from "lucide-react";
-import { getCompositeStatus, getSovereignStatus } from "@/services/api";
-import type { CompositeStatus, SovereignConfig } from "@/types";
+import { getCompositeStatus, getFabricReadiness, getSovereignStatus } from "@/services/api";
+import FabricReadinessPanel from "@/components/confidential/FabricReadinessPanel";
+import type { CompositeStatus, FabricReadiness, SovereignConfig } from "@/types";
 
 export default function CompositeSovereignPanel() {
   const [composite, setComposite] = useState<CompositeStatus | null>(null);
   const [sovereign, setSovereign] = useState<SovereignConfig | null>(null);
+  const [readiness, setReadiness] = useState<FabricReadiness | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([
       getCompositeStatus().catch(() => null),
       getSovereignStatus().catch(() => null),
-    ]).then(([c, s]) => {
+      getFabricReadiness().catch(() => null),
+    ]).then(([c, s, r]) => {
       setComposite(c);
       setSovereign(s);
+      setReadiness(r);
       setLoading(false);
     });
   }, []);
@@ -78,6 +86,7 @@ export default function CompositeSovereignPanel() {
         <code className="text-slate-500">RAGNAROK_OFFLINE_ATTESTATION</code>,{" "}
         <code className="text-slate-500">RAGNAROK_REGION_LOCK</code>.
       </p>
+      <FabricReadinessPanel readiness={readiness} />
     </div>
   );
 }

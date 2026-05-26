@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 //! Optional Postgres migration smoke test. Run with:
 //! `POSTGRES_TEST_URL=postgres://user:pass@localhost/ragnarok_test cargo test -p ragnarok --test postgres_smoke -- --ignored`
 

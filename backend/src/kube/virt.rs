@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 use anyhow::Result;
 use k8s_openapi::apimachinery::pkg::apis::meta::v1::ObjectMeta;
 use kube::api::{DeleteParams, ListParams, PostParams};
@@ -75,6 +79,8 @@ pub struct DomainSpec {
     pub launch_security: Option<serde_json::Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub firmware: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub features: Option<serde_json::Value>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

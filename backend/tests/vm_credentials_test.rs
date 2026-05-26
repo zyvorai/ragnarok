@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 use ragnarok::models::{is_valid_ssh_public_key_line, validate_vm_root_password};
 use ragnarok::services::cloud_init_secret_name;
 

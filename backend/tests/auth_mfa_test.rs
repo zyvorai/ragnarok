@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 /// MFA policy, backup codes, and security settings (in-memory SQLite).
 use ragnarok::db::{connect_and_migrate, DbPool};
 use ragnarok::services::auth_service::AuthService;

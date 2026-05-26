@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 //! Automated trust enforcement — quarantine and secret revoke (production).
 
 use super::attestation::{AttestationService, AttestationVerdict};

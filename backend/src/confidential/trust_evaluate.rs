@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 //! AI trust evaluation preview (Phase 3) — advisory quarantine/revoke signals.
 
 use super::attestation::AttestationService;

@@ -1,27 +1,46 @@
-# Optional: Kubernetes ValidatingWebhookConfiguration calling Ragnarok scheduler admit API.
-# Requires TLS serving cert for the webhook Service (cert-manager or static secret).
+# ValidatingWebhookConfiguration for confidential placement enforcement.
+# See docs/guides/confidential/SCHEDULER-WEBHOOK.md
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ragnarok-scheduler-webhook
+  namespace: ragnarok
+  labels:
+    app: ragnarok-backend
+spec:
+  selector:
+    app: ragnarok-backend
+  ports:
+    - name: https
+      port: 443
+      targetPort: 5010
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingWebhookConfiguration
 metadata:
   name: ragnarok-confidential-placement
+  annotations:
+    cert-manager.io/inject-ca-from: ragnarok/ragnarok-scheduler-webhook
 webhooks:
   - name: confidential-placement.ragnarok.io
     admissionReviewVersions: ["v1"]
     sideEffects: None
     timeoutSeconds: 5
-    failurePolicy: Ignore
+    failurePolicy: Fail
+    matchPolicy: Equivalent
+    namespaceSelector:
+      matchLabels:
+        ragnarok.zyvor.dev/confidential-enforcement: "true"
     clientConfig:
       service:
-        name: ragnarok-backend
+        name: ragnarok-scheduler-webhook
         namespace: ragnarok
-        path: /api/v1/confidential/scheduler/admit
-        port: 5010
-      # caBundle: <base64 cluster CA or webhook CA>
+        path: /api/v1/confidential/scheduler/admit-webhook
+        port: 443
+      # caBundle populated by cert-manager inject-ca-from annotation
     rules:
       - apiGroups: [""]
         apiVersions: ["v1"]
         operations: ["CREATE"]
         resources: ["pods"]
-    matchPolicy: Equivalent
-    namespaceSelector: {}

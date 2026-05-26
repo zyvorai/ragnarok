@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 import { CheckCircle2, AlertTriangle, Circle } from "lucide-react";
 import type { FabricReadiness } from "@/types";
 
@@ -35,6 +39,15 @@ export default function FabricReadinessPanel({ readiness }: Props) {
       status: readiness.runtimePools.status,
       hint: `${readiness.runtimePools.ready}/${readiness.runtimePools.total} ready`,
     },
+    ...(readiness.runtimeClasses
+      ? [
+          {
+            label: "RuntimeClasses",
+            status: readiness.runtimeClasses.status,
+            hint: `${readiness.runtimeClasses.ready}/${readiness.runtimeClasses.probed.length} installed`,
+          },
+        ]
+      : []),
   ];
   return (
     <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">

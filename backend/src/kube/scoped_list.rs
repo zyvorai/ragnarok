@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 //! Scope-aware Kubernetes list helpers (cluster-wide or explicit namespaces).
 
 use k8s_openapi::api::core::v1::{PersistentVolumeClaim, Service};

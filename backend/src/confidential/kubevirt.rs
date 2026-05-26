@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 //! Apply confidential settings to KubeVirt VirtualMachine CRs.
 
 use k8s_openapi::apimachinery::pkg::apis::meta::v1::ObjectMeta;
@@ -21,8 +25,11 @@ pub fn apply_confidential_vm(vm: &mut virt::VirtualMachine, conf: &ConfidentialV
 
     if conf.attestation.policy == AttestationPolicy::Strict || !conf.isolation.debug_allowed {
         domain.firmware = Some(json!({
-            "bootloader": { "efi": {} },
+            "bootloader": { "efi": { "secureBoot": false } },
             "uuid": vm_name
+        }));
+        domain.features = Some(json!({
+            "smm": { "enabled": true }
         }));
     }
 

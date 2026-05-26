@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 //! Scheduler / admission helper — enforces placement requirements from security profiles.
 
 use serde::{Deserialize, Serialize};
@@ -79,14 +83,17 @@ fn resolve_request(
     pools: &[RuntimePoolEntry],
 ) -> Result<(Option<String>, Option<String>, Vec<String>)> {
     if let Some(ref pool_ref) = req.runtime_pool_ref {
-        pools
+        let pool = pools
             .iter()
             .find(|p| p.spec.name == *pool_ref)
             .ok_or_else(|| AppError::ValidationError(format!("Unknown runtime pool '{pool_ref}'")))?;
-        let reqs = req
+        let mut reqs = req
             .placement_require
             .clone()
             .unwrap_or_else(|| vec!["confidential".into()]);
+        if pool.spec.gpu && !reqs.iter().any(|r| r == "gpu") {
+            reqs.push("gpu".into());
+        }
         return Ok((None, Some(pool_ref.clone()), reqs));
     }
     if let Some(ref profile) = req.security_profile {
@@ -113,6 +120,80 @@ async fn fetch_node(client: &Client, name: &str) -> Result<Node> {
         .map_err(|e| AppError::ValidationError(format!("Node '{name}': {e}")))
 }
 
+/// Kubernetes ValidatingWebhook AdmissionReview handler (fail-closed when labels require placement).
+pub async fn handle_k8s_admission_review(
+    client: Option<Client>,
+    body: serde_json::Value,
+) -> Result<serde_json::Value> {
+    let request = body
+        .get("request")
+        .ok_or_else(|| AppError::ValidationError("missing admission request".into()))?;
+    let uid = request
+        .get("uid")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let pod = request
+        .get("object")
+        .ok_or_else(|| AppError::ValidationError("missing pod object".into()))?;
+    let labels = pod
+        .get("metadata")
+        .and_then(|m| m.get("labels"))
+        .and_then(|l| l.as_object());
+
+    let pool_ref = labels
+        .and_then(|l| l.get("ragnarok.zyvor.dev/runtime-pool"))
+        .and_then(|v| v.as_str())
+        .map(String::from);
+    let profile = labels
+        .and_then(|l| l.get("ragnarok.zyvor.dev/security-profile"))
+        .and_then(|v| v.as_str())
+        .map(String::from);
+
+    if pool_ref.is_none() && profile.is_none() {
+        return Ok(allow_review(&uid, "No confidential placement labels"));
+    }
+
+    let node_name = pod
+        .get("spec")
+        .and_then(|s| s.get("nodeName"))
+        .and_then(|v| v.as_str())
+        .map(String::from);
+
+    let req = SchedulerAdmitRequest {
+        security_profile: profile,
+        runtime_pool_ref: pool_ref,
+        node_name,
+        placement_require: None,
+    };
+    let eval = evaluate_admission(client, &req).await?;
+    if eval.allowed {
+        Ok(allow_review(&uid, &eval.reasons.join("; ")))
+    } else {
+        Ok(deny_review(&uid, &eval.reasons.join("; ")))
+    }
+}
+
+fn allow_review(uid: &str, message: &str) -> serde_json::Value {
+    admission_response(uid, true, message)
+}
+
+fn deny_review(uid: &str, message: &str) -> serde_json::Value {
+    admission_response(uid, false, message)
+}
+
+fn admission_response(uid: &str, allowed: bool, message: &str) -> serde_json::Value {
+    serde_json::json!({
+        "apiVersion": "admission.k8s.io/v1",
+        "kind": "AdmissionReview",
+        "response": {
+            "uid": uid,
+            "allowed": allowed,
+            "status": { "message": message }
+        }
+    })
+}
+
 fn check_node_requirements(node: &Node, requirements: &[String], reasons: &mut Vec<String>) -> bool {
     let mut ok = true;
     for req in requirements {
@@ -126,6 +207,7 @@ fn check_node_requirements(node: &Node, requirements: &[String], reasons: &mut V
             "secureBoot" | "measuredBoot" => {
                 node_has_label_true(labels, LABEL_SNP) || node_has_label_true(labels, LABEL_TDX)
             }
+            "gpu" => node_has_label_true(labels, "nvidia.com/gpu.present"),
             other => {
                 reasons.push(format!("Unknown placement requirement '{other}' — skipped"));
                 true

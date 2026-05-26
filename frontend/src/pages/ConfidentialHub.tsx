@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 import { useCallback, useEffect, useState } from "react";
 import { Lock, RefreshCw, ShieldCheck } from "lucide-react";
 import {
@@ -10,6 +14,7 @@ import {
 } from "@/services/api";
 import FabricReadinessPanel from "@/components/confidential/FabricReadinessPanel";
 import RuntimePoolsCard from "@/components/confidential/RuntimePoolsCard";
+import AiGpuPoolCard from "@/components/confidential/AiGpuPoolCard";
 import Phase3PreviewCard from "@/components/confidential/Phase3PreviewCard";
 import SpireStatusCard from "@/components/confidential/SpireStatusCard";
 import QuarantineFleetCard from "@/components/confidential/QuarantineFleetCard";
@@ -103,6 +108,10 @@ export default function ConfidentialHub() {
           <SovereignStatusCard sovereign={sovereign} />
         </div>
         <TeeInventoryCard caps={caps} />
+      </div>
+
+      <div className="mb-6">
+        <AiGpuPoolCard pools={pools} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">

@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 import { useEffect, useRef, useState } from "react";
 import { X, Maximize2, Minimize2, Clipboard } from "lucide-react";
 import RFB from "@novnc/novnc/lib/rfb";

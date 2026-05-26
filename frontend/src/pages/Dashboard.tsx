@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Server, RefreshCw, Activity, ArrowRight, Cpu, MemoryStick, Zap, HardDrive, Plus } from "lucide-react";

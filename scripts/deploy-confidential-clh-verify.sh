@@ -33,6 +33,7 @@ payload=$(cat <<EOF
   "image": "quay.io/containerdisks/ubuntu:22.04",
   "network": "default",
   "auto_start": true,
+  "cloud_init_use_secret": false,
   "labels": {
     "ragnarok.zyvor.dev/template-profile": "confidential-clh-snp",
     "ragnarok.zyvor.dev/hypervisor": "cloud-hypervisor",

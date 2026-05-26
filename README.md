@@ -986,13 +986,9 @@ We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for:
 ```
 Copyright 2026 Zyvor AI Labs
 
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
+## License
 
-See LICENSE file for details.
-```
-
-Apache License 2.0 - See [LICENSE](LICENSE) for full text.
+**Proprietary — ZyvorAI Labs Private Limited** ([zyvor.dev](https://zyvor.dev)). All rights reserved. See [LICENSE](LICENSE). Contact: [info@zyvor.dev](mailto:info@zyvor.dev). No redistribution without written permission.
 
 ---
 

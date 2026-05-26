@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 import type { ConfidentialVmSpec } from "@/types";
 
 export type HypervisorKind = "kubevirt-qemu" | "cloud-hypervisor" | "kata-clh";
@@ -17,6 +21,8 @@ export interface ConfidentialTemplatePreset {
   workload: WorkloadProfile;
   labels: Record<string, string>;
   confidential: ConfidentialVmSpec;
+  securityProfile?: string;
+  runtimePoolRef?: string;
 }
 
 function baseConfidential(tee: "sev-snp" | "tdx"): ConfidentialVmSpec {
@@ -108,6 +114,29 @@ export const CONFIDENTIAL_TEMPLATE_PRESETS: ConfidentialTemplatePreset[] = [
       "ragnarok.zyvor.dev/hypervisor": "cloud-hypervisor",
       "ragnarok.zyvor.dev/tee": "sev-snp",
       "ragnarok.zyvor.dev/workload": "ai-inference",
+    },
+    confidential: baseConfidential("sev-snp"),
+  },
+  {
+    id: "confidential-ai-gpu",
+    name: "Confidential AI · GPU · SEV-SNP",
+    description:
+      "Kata CLH GPU pool for encrypted inference — requires kata-clh-gpu-snp RuntimeClass and GPU nodes.",
+    cpu: 8,
+    memory: "32Gi",
+    disk: "100Gi",
+    image: "quay.io/containerdisks/ubuntu:22.04",
+    network: "default",
+    hypervisor: "kata-clh",
+    tee: "sev-snp",
+    workload: "ai-inference",
+    securityProfile: "sovereign-high",
+    runtimePoolRef: "pool-ai-gpu-snp",
+    labels: {
+      "ragnarok.zyvor.dev/template-profile": "confidential-ai-gpu",
+      "ragnarok.zyvor.dev/hypervisor": "kata-clh",
+      "ragnarok.zyvor.dev/runtime-class": "kata-clh-gpu-snp",
+      "ragnarok.zyvor.dev/workload": "ai",
     },
     confidential: baseConfidential("sev-snp"),
   },

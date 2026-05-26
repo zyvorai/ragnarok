@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 use crate::error::{AppError, Result};
 use crate::kube::virt;
 use crate::services::cluster_manager::ClusterManager;
@@ -144,14 +148,30 @@ impl VmService {
         self.validate_create_request(&req)?;
 
         let userdata = self.compose_cloud_init_user_data(&req)?;
-        let use_secret = req.cloud_init_use_secret.unwrap_or(true);
+        let confidential_vm = req
+            .confidential
+            .as_ref()
+            .map(|c| c.enabled)
+            .unwrap_or(false);
+        // KubeVirt admission validates userData inline more reliably than Secret refs for TEE VMs.
+        let use_secret = req.cloud_init_use_secret.unwrap_or(true) && !confidential_vm;
         let cloud_init = match userdata {
             None => None,
             Some(ud) if use_secret => {
                 let secret_name = cloud_init_secret_name(&req.name);
-                self.put_cloud_init_secret(&client, &namespace, &secret_name, &req.name, &ud)
-                    .await?;
-                Some(CloudInitAttachment::Secret(secret_name))
+                match self
+                    .put_cloud_init_secret(&client, &namespace, &secret_name, &req.name, &ud)
+                    .await
+                {
+                    Ok(()) => Some(CloudInitAttachment::Secret(secret_name)),
+                    Err(crate::error::AppError::Forbidden(_)) => {
+                        tracing::warn!(
+                            "cloud-init Secret denied in namespace {namespace}; embedding userData inline"
+                        );
+                        Some(CloudInitAttachment::Inline(ud))
+                    }
+                    Err(e) => return Err(e),
+                }
             }
             Some(ud) => Some(CloudInitAttachment::Inline(ud)),
         };
@@ -160,7 +180,19 @@ impl VmService {
         let kube_vm = self.build_kubevirt_vm(req, cloud_init)?;
 
         // Create in Kubernetes
-        let created = virt::create_vm(client.clone(), &namespace, kube_vm).await?;
+        let created = virt::create_vm(client.clone(), &namespace, kube_vm)
+            .await
+            .map_err(|e| {
+                if let Some(kube::Error::Api(resp)) = e.downcast_ref::<kube::Error>() {
+                    if resp.code == 422 {
+                        return AppError::ValidationError(format!(
+                            "KubeVirt rejected VM spec: {}",
+                            resp.message
+                        ));
+                    }
+                }
+                AppError::Internal(e.to_string())
+            })?;
 
         Ok(self.convert_vm_with_vmi(client, created, &namespace).await)
     }
@@ -498,8 +530,14 @@ impl VmService {
         }
         api.create(&PostParams::default(), &secret)
             .await
-            .map_err(|e| {
-                AppError::Internal(format!("Failed to create cloud-init Secret {secret_name}: {e}"))
+            .map_err(|e| match &e {
+                kube::Error::Api(resp) if resp.code == 403 => AppError::Forbidden(format!(
+                    "cannot create cloud-init Secret {secret_name} in namespace {namespace}: {}",
+                    resp.message
+                )),
+                _ => AppError::Internal(format!(
+                    "Failed to create cloud-init Secret {secret_name}: {e}"
+                )),
             })?;
         Ok(())
     }
@@ -737,6 +775,7 @@ impl VmService {
                             },
                             launch_security: None,
                             firmware: None,
+                            features: None,
                         },
                         volumes: Some(volumes),
                         networks: Some(networks),

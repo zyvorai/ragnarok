@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 // Package main implements the Ragnarok Terraform provider (HTTP API client).
 // Build: make -C terraform/provider/ragnarok build
 package main

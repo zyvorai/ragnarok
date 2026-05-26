@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 // SSE real-time event types
 export type SseEvent =
   | { type: "VmStateChanged"; vm_name: string; namespace: string; new_status: string }
@@ -95,20 +99,35 @@ export interface SecurityProfileInfo {
 }
 
 export interface FabricReadiness {
-  coco: { status: string; hint: string };
+  coco: { status: string; hint: string; namespaceExists?: boolean };
   spire: { enabled: boolean; agentReachable: boolean; status: string };
   aether: { compositeLinked: boolean };
   runtimePools: { total: number; ready: number; status: string };
+  runtimeClasses?: {
+    probed: { name: string; present: boolean; handler?: string }[];
+    ready: number;
+    status: string;
+  };
 }
 
 export interface TrustDomain {
   id: string;
   name: string;
   description: string;
-  allowed_pools: string[];
-  namespace_bindings: string[];
-  spiffe_trust_domain?: string;
-  created_at: string;
+  allowedPools: string[];
+  namespaceBindings: string[];
+  spiffeTrustDomain?: string;
+  createdAt: string;
+}
+
+export interface ConfidentialAuditEvent {
+  id: string;
+  eventType: string;
+  actor: string;
+  resourceType: string;
+  resourceId: string;
+  detail: string;
+  createdAt: string;
 }
 
 export interface AttestGatedSecretStatus {

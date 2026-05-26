@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 use axum::{
     extract::DefaultBodyLimit,
     http::{header, HeaderValue, Method, StatusCode},
@@ -747,6 +751,10 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route(
             "/confidential/composite/status",
             get(routes::confidential::get_composite_status),
+        )
+        .route(
+            "/confidential/scheduler/admit-webhook",
+            post(routes::confidential::post_scheduler_admit_webhook),
         );
 
     Router::new()

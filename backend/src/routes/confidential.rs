@@ -1,3 +1,7 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
 //! Confidential computing API (attestation, trust, images, sovereign).
 
 use axum::{
@@ -349,6 +353,22 @@ pub struct ResolveProfileBody {
     pub runtime_pool_ref: Option<String>,
 }
 
+/// POST /confidential/scheduler/admit-webhook — Kubernetes ValidatingWebhook (AdmissionReview)
+pub async fn post_scheduler_admit_webhook(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<ClusterContext>,
+    Json(body): Json<serde_json::Value>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let client = state
+        .cluster_manager
+        .get_client(cluster_opt(&ctx))
+        .await
+        .ok();
+    let resp =
+        crate::confidential::scheduler_admission::handle_k8s_admission_review(client, body).await?;
+    Ok(Json(resp))
+}
+
 /// POST /confidential/scheduler/admit — placement enforcement webhook helper
 pub async fn post_scheduler_admit(
     State(state): State<AppState>,
@@ -376,17 +396,20 @@ pub async fn get_fabric_readiness(
         .get_client(cluster_opt(&ctx))
         .await
         .ok();
-    let pools = crate::confidential::runtime_pool::list_runtime_pools(client).await;
+    let pools = crate::confidential::runtime_pool::list_runtime_pools(client.clone()).await;
     let ready = pools
         .iter()
         .filter(|p| p.status.phase == "Ready")
         .count();
+    let probes =
+        crate::confidential::fabric_probes::probe_cluster(client.as_ref()).await;
     Ok(ok_json(crate::confidential::apply_profile::fabric_readiness(
         composite.aether_reachable,
         spire.enabled,
         spire.agent_reachable,
         pools.len(),
         ready,
+        &probes,
     )))
 }
 
