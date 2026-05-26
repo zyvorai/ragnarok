@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import type { ConfidentialVmSpec } from "@/types";
 
 interface Props {
@@ -111,6 +112,16 @@ export default function ConfidentialVmOptions({ value, onChange }: Props) {
             Encrypted guest state
           </label>
         </div>
+      )}
+      {enabled && value?.attestation?.required && (
+        <p className="text-xs text-amber-200/80 pl-6 border-l-2 border-amber-500/30 ml-2">
+          Attestation is required — review fleet policy on the{" "}
+          <Link to="/confidential" className="text-primary-400 hover:underline">
+            Confidential hub
+          </Link>
+          . Run unified preflight via{" "}
+          <code className="text-slate-400">POST /confidential/preflight</code>.
+        </p>
       )}
       <p className="text-xs text-slate-500 pl-6">
         Applies KubeVirt launchSecurity, firmware, and TEE node selectors. Pair with Aether

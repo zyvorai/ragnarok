@@ -28,9 +28,19 @@ pub fn compute_trust_score(
     };
     let firmware_exposure_score: f64 = if debug_allowed { 0.3 } else { 0.95 };
 
-    let composite: f64 = attestation_score * 0.5_f64
-        + network_policy_score * 0.3_f64
-        + firmware_exposure_score * 0.2_f64;
+    // Side-channel exposure heuristic (Phase 3 preview — research-backed weights TBD)
+    let side_channel_score: f64 = if debug_allowed {
+        0.4
+    } else if launch_digest.is_some() {
+        0.85
+    } else {
+        0.65
+    };
+
+    let composite: f64 = attestation_score * 0.45_f64
+        + network_policy_score * 0.25_f64
+        + firmware_exposure_score * 0.15_f64
+        + side_channel_score * 0.15_f64;
     let composite = composite.clamp(0.0_f64, 1.0_f64);
 
     let spiffe_id = launch_digest.map(|d| format!("spiffe://ragnarok.zyvor.dev/workload/{workload}/digest/{d}"));

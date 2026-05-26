@@ -9,6 +9,7 @@
     "metrics": "Metrics",
     "observability": "Observability",
     "security": "Security",
+    "confidential": "Confidential",
     "incidents": "Incidents",
     "plugins": "Extensions",
     "templates": "Templates",
@@ -51,10 +52,10 @@
   "login": {
     "welcomeBack": "Welcome back",
     "panelSubtitle": "Sign in to continue",
-    "productSubtitle": "Enterprise VM management",
-    "heroSubheadline": "KubeVirt lifecycle, storage, AI-driven insights, and multi-cluster operations from one pane.",
-    "heroTitleLine1": "Enterprise VM control",
-    "heroTitleLine2": "across your clusters",
+    "productSubtitle": "Confidential computing hub for Kubernetes and VMs",
+    "heroSubheadline": "Ragnarok orchestrates KubeVirt and AI operations. Aether attests, identities, and releases secrets only to trusted workloads.",
+    "heroTitleLine1": "Hardware-attested",
+    "heroTitleLine2": "confidential infrastructure",
     "panelHintOidc": "Use your local account or organization SSO, depending on server configuration.",
     "alreadySignedIn": "You are already signed in.",
     "signedInOtherTab": "Signed in from another tab.",
@@ -92,11 +93,19 @@
     "languageLabel": "Language",
     "pills": {
       "kubevirt": "KubeVirt",
+      "confidential": "SEV-SNP / TDX",
+      "aether": "Aether trust",
+      "attestation": "Attestation",
       "multiCluster": "Multi-cluster",
       "rbac": "RBAC",
       "observability": "Observability"
     },
     "features": {
+      "confidential": {
+        "title": "Confidential computing",
+        "tag": "Attested VMs",
+        "description": "SEV-SNP and TDX workloads with measured images, vTPM, and attest-gated secrets via Aether."
+      },
       "vm": {
         "title": "Virtual machines",
         "tag": "Live console",

@@ -6,7 +6,13 @@ import type {
   AttestationStatus,
   ExplainReport,
   NetworkTrustScore,
+  AttestGatedSecretStatus,
+  TeeCapabilities,
+  SovereignConfig,
+  MeasuredImageManifest,
+  CompositeStatus,
   ConfidentialVmSpec,
+  PlacementResult,
   PaginationParams,
   PaginatedResponse,
   Network,
@@ -1250,20 +1256,90 @@ function unwrapConfidential<T>(raw: ConfidentialEnvelope<T>): T {
   return raw.data;
 }
 
-export const getConfidentialCapabilities = async (): Promise<{
-  host: {
-    sev_device: boolean;
-    sev_snp: boolean;
-    tdx: boolean;
-    notes: string[];
-  };
-}> => {
-  const response = await api.get<ConfidentialEnvelope<{ host: unknown }>>(
+export const getConfidentialCapabilities = async (): Promise<TeeCapabilities> => {
+  const response = await api.get<ConfidentialEnvelope<TeeCapabilities>>(
     "/confidential/capabilities",
   );
-  return unwrapConfidential(response.data) as {
-    host: { sev_device: boolean; sev_snp: boolean; tdx: boolean; notes: string[] };
-  };
+  return unwrapConfidential(response.data);
+};
+
+export const getConfidentialTrustScoresFleet = async (): Promise<NetworkTrustScore[]> => {
+  const response = await api.get<ConfidentialEnvelope<NetworkTrustScore[]>>(
+    "/confidential/trust-scores",
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const getConfidentialImages = async (): Promise<MeasuredImageManifest[]> => {
+  const response = await api.get<ConfidentialEnvelope<MeasuredImageManifest[]>>(
+    "/confidential/images",
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const getSovereignStatus = async (): Promise<SovereignConfig> => {
+  const response = await api.get<ConfidentialEnvelope<SovereignConfig>>(
+    "/confidential/sovereign/status",
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const getSecretStatus = async (
+  vmId: string,
+): Promise<AttestGatedSecretStatus[]> => {
+  const response = await api.get<ConfidentialEnvelope<AttestGatedSecretStatus[]>>(
+    `/confidential/secrets/${encodeURIComponent(vmId)}/status`,
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const getCompositeStatus = async (): Promise<CompositeStatus> => {
+  const base = import.meta.env.VITE_API_URL || "";
+  const res = await fetch(`${base}/api/v1/confidential/composite/status`);
+  if (!res.ok) {
+    throw new Error(`composite status failed: ${res.status}`);
+  }
+  const body = (await res.json()) as ConfidentialEnvelope<CompositeStatus>;
+  return unwrapConfidential(body);
+};
+
+export const postConfidentialPreflight = async (body: {
+  vm_id: string;
+  confidential?: ConfidentialVmSpec;
+  image_path?: string;
+  mode?: string;
+}): Promise<{
+  vm_id: string;
+  ready: boolean;
+  checks: { name: string; passed: boolean; detail: string }[];
+}> => {
+  const response = await api.post<ConfidentialEnvelope<{
+    vm_id: string;
+    ready: boolean;
+    checks: { name: string; passed: boolean; detail: string }[];
+  }>>("/confidential/preflight", body);
+  return unwrapConfidential(response.data);
+};
+
+export const postGuestkitInspect = async (body: {
+  vm_id: string;
+  image_path?: string;
+  mode?: string;
+}): Promise<unknown> => {
+  const response = await api.post<ConfidentialEnvelope<unknown>>(
+    "/confidential/guestkit/inspect",
+    body,
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const postConfidentialPlacement = async (body: {
+  vm_id: string;
+  candidates?: string[];
+  confidential?: ConfidentialVmSpec;
+}): Promise<PlacementResult> => {
+  const response = await api.post("/intelligence/placement/confidential", body);
+  return response.data;
 };
 
 export const getAttestationStatus = async (

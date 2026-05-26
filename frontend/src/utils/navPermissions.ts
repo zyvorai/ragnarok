@@ -12,6 +12,7 @@ export function navItemAllowed(
   if (href === "/api-playground") return can("vm_read");
   if (href === "/plugins") return can("vm_read");
   if (href === "/ai" || href === "/intelligence") return can("ai_run");
+  if (href === "/confidential") return can("vm_read");
   if (href === "/security") return can("audit_read");
   if (href === "/incidents") return can("audit_read");
   if (href === "/activity") return can("audit_read");
@@ -32,6 +33,7 @@ export function routePermission(pathname: string): string | null {
   if (pathname === "/api-playground") return "vm_read";
   if (pathname === "/plugins") return "vm_read";
   if (pathname === "/ai" || pathname === "/intelligence") return "ai_run";
+  if (pathname === "/confidential") return "vm_read";
   if (pathname === "/security" || pathname === "/incidents" || pathname === "/activity") {
     return "audit_read";
   }

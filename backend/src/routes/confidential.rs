@@ -43,7 +43,9 @@ pub async fn get_capabilities(
             clusters = inv;
         }
     }
-    Ok(ok_json(TeeCapabilities { host, clusters }))
+    Ok(ok_json(crate::confidential::tee::capabilities_with_inventory(
+        host, clusters,
+    )))
 }
 
 /// POST /confidential/attestation/verify
@@ -202,6 +204,15 @@ pub async fn get_sovereign_status() -> Json<serde_json::Value> {
     ok_json(SovereignConfig::from_env())
 }
 
+/// GET /confidential/composite/status — composite Ragnarok + Aether deployment facts (no secrets).
+pub async fn get_composite_status(
+    State(state): State<AppState>,
+) -> Json<serde_json::Value> {
+    ok_json(
+        crate::confidential::aether_client::composite_status(&state.config).await,
+    )
+}
+
 #[derive(Deserialize)]
 pub struct GuestKitBody {
     pub vm_id: String,
@@ -236,6 +247,13 @@ pub async fn post_image_sign(
         .sign(&body.name, path, &body.signing_key_id)
         .map_err(|e| AppError::ValidationError(e.to_string()))?;
     Ok(ok_json(manifest))
+}
+
+/// POST /confidential/preflight
+pub async fn post_preflight(
+    Json(body): Json<crate::confidential::preflight::PreflightRequest>,
+) -> Json<serde_json::Value> {
+    ok_json(crate::confidential::preflight::run_preflight(&body))
 }
 
 /// POST /confidential/guestkit/inspect

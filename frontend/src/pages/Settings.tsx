@@ -18,6 +18,7 @@ import LdapSettingsPanel from "@/components/LdapSettingsPanel";
 import SessionsPanel from "@/components/settings/SessionsPanel";
 import MfaPanel from "@/components/settings/MfaPanel";
 import SecuritySettingsPanel from "@/components/settings/SecuritySettingsPanel";
+import CompositeSovereignPanel from "@/components/settings/CompositeSovereignPanel";
 import { useToastStore } from "@/stores/toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import type { AuthConfig } from "@/types";
@@ -216,6 +217,10 @@ export default function Settings() {
               label="AI (OpenAI)"
               value={authConfig?.openai_configured ? "Configured" : "Heuristic mode"}
             />
+          </Section>
+
+          <Section title="Confidential fabric" icon={Lock}>
+            <CompositeSovereignPanel />
           </Section>
 
           <Section title="Database" icon={Database}>

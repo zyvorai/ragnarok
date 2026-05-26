@@ -71,6 +71,14 @@ impl MigrationService {
     ) -> Result<MigrationDetail> {
         let client = self.client(cluster_id).await?;
 
+        crate::confidential::migration_gate::enforce_attested_migration(
+            &client,
+            namespace,
+            vmi_name,
+            target_node,
+        )
+        .await?;
+
         if let Some(node) = target_node {
             let api: kube::Api<virt::VirtualMachineInstance> =
                 kube::Api::namespaced(client.clone(), namespace);

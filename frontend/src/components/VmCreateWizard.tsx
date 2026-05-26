@@ -6,6 +6,7 @@ import { useAuthStore } from "@/stores/auth";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { Server, Settings, Network, HardDrive, Check, KeyRound } from "lucide-react";
 import ConfidentialVmOptions from "@/components/vm/ConfidentialVmOptions";
+import ConfidentialPlacementCard from "@/components/confidential/ConfidentialPlacementCard";
 import type { ConfidentialVmSpec, Network as NetworkType, VmTemplate } from "@/types";
 
 interface VmConfig {
@@ -425,6 +426,7 @@ export default function VmCreateWizard() {
             </div>
 
             <ConfidentialVmOptions value={confidential} onChange={setConfidential} />
+            <ConfidentialPlacementCard vmName={config.name} confidential={confidential} />
           </div>
         )}
 

@@ -27,6 +27,7 @@ import {
   GitBranch,
   Cloud,
   Radar,
+  Lock,
 } from "lucide-react";
 import CommandPalette from "@/components/CommandPalette";
 import { ZyvorFooter } from "@/components/ZyvorBrand";
@@ -76,6 +77,7 @@ const navGroups = [
     label: "Intelligence",
     items: [
       { name: "Intelligence", href: "/intelligence", icon: Brain, i18nKey: "nav.ai" },
+      { name: "Confidential", href: "/confidential", icon: Lock, i18nKey: "nav.confidential" },
       { name: "Security", href: "/security", icon: ShieldCheck, i18nKey: "nav.security" },
       { name: "Extensions", href: "/plugins", icon: Puzzle, i18nKey: "nav.plugins" },
     ],

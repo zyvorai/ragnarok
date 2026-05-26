@@ -51,6 +51,7 @@ pub struct MigrationRiskQuery {
 pub struct PlacementRequest {
     pub vm_id: String,
     pub candidates: Option<Vec<String>>,
+    pub confidential: Option<crate::confidential::ConfidentialVmSpec>,
 }
 
 pub fn intelligence_routes() -> Router<AppState> {
@@ -62,6 +63,7 @@ pub fn intelligence_routes() -> Router<AppState> {
         .route("/recommendations/{id}", get(vm_recommendations))
         .route("/anomalies", get(batch_anomalies))
         .route("/placement/score", post(placement_score))
+        .route("/placement/confidential", post(placement_confidential))
         .route("/drift/{id}/plan", post(drift_plan))
         .route("/twin/simulate", post(twin_simulate))
         .route("/federation/summary", get(federation_summary))
@@ -251,6 +253,22 @@ async fn placement_score(
     Ok(Json(result))
 }
 
+async fn placement_confidential(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+    Json(body): Json<PlacementRequest>,
+) -> Result<Json<crate::intelligence::types::PlacementResult>> {
+    let result = PlacementEngine::score_nodes_confidential(
+        state.cluster_manager.clone(),
+        cluster_opt(&cluster),
+        &body.vm_id,
+        body.candidates,
+        body.confidential.as_ref(),
+    )
+    .await?;
+    Ok(Json(result))
+}
+
 async fn drift_plan(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
@@ -298,10 +316,39 @@ fn parse_memory_gi(mem: &str) -> f64 {
 async fn preview_feature(
     Path(feature): Path<String>,
 ) -> Json<crate::intelligence::types::PreviewFeatureResponse> {
+    let (status, message) = match feature.as_str() {
+        "spiffe" | "spire" => (
+            "preview",
+            "SPIFFE/SPIRE workload identity — trust graph refs planned; SPIRE operator integration not shipped.",
+        ),
+        "gpu-snp" | "kata-clh-gpu-snp" => (
+            "preview",
+            "Encrypted GPU runtime classes (kata-clh-gpu-snp) — catalog and policy stubs reserved.",
+        ),
+        "side-channel" => (
+            "preview",
+            "Side-channel defense scoring uses heuristic weights in trust composite; research-backed tuning planned.",
+        ),
+        "ai-trust-engine" => (
+            "preview",
+            "AI trust engine (quarantine/revoke) — intelligence remediation hooks and Aether policy webhooks planned.",
+        ),
+        "unified-preflight" => (
+            "available",
+            "Unified preflight via POST /confidential/preflight (GuestKit + trust policy checks).",
+        ),
+        "capacity-marketplace" | "self-tuning" => (
+            "preview",
+            "Capacity marketplace and self-tuning infrastructure are planned; API contract reserved.",
+        ),
+        _ => (
+            "unknown",
+            "Feature not recognized. Try: spiffe, gpu-snp, side-channel, ai-trust-engine, unified-preflight.",
+        ),
+    };
     Json(crate::intelligence::types::PreviewFeatureResponse {
         feature,
-        status: "preview".to_string(),
-        message: "Capacity marketplace and self-tuning infrastructure are planned; API contract reserved."
-            .to_string(),
+        status: status.to_string(),
+        message: message.to_string(),
     })
 }

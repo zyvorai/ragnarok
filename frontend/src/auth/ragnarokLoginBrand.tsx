@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Server } from "lucide-react";
-import { ZyvorFooter } from "@/components/ZyvorBrand";
+import { ZYVOR_URL } from "@/components/ZyvorBrand";
+import CompositeModeBanner from "@/components/confidential/CompositeModeBanner";
 import {
   PremiumLoginShell,
   type LoginAccent,
@@ -135,7 +136,24 @@ export function RagnarokAuthShell({
       features={showFeatures ? features : []}
       panelTitle={resolvedPanelTitle}
       panelSubtitle={rest.panelSubtitle ?? panelSubtitle}
-      footer={<ZyvorFooter className="pb-4 shrink-0" />}
+      footer={
+        <div className="pb-4 shrink-0 text-center space-y-2">
+          <CompositeModeBanner compact className="mx-auto max-w-md justify-center" />
+          <p className="text-xs text-slate-500">
+            Ragnarok by{" "}
+            <a
+              href={ZYVOR_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-orange-400 hover:text-orange-300 font-medium"
+            >
+              Zyvor AI Labs
+            </a>
+            {" · "}
+            <span className="text-slate-400">Aether trust fabric</span>
+          </p>
+        </div>
+      }
       showSkipToContent={showSkipToContent}
       skipToContentLabel={t("login.skipToForm")}
       {...rest}

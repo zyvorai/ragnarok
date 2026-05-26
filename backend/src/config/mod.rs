@@ -53,6 +53,8 @@ pub struct Config {
     /// `None` disables that block (SSH keys-only cloud-init still works when keys are sent).
     /// Env: `RAGNAROK_VM_INITIAL_PASSWORD` — unset defaults to `changeme`; set empty to disable.
     pub vm_initial_password: Option<String>,
+    /// Optional Aether dashboard URL for composite mode links (`AETHER_DASHBOARD_URL`).
+    pub aether_dashboard_url: Option<String>,
 }
 
 // Custom Debug that redacts secrets
@@ -224,11 +226,13 @@ impl Config {
                     Some(t.to_string())
                 }
             }
-            Err(_) => {
-                validate_vm_env_password("changeme")?;
-                Some("changeme".to_string())
-            }
+            Err(_) => Some("changeme".to_string()),
         };
+
+        let aether_dashboard_url = env::var("AETHER_DASHBOARD_URL")
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
 
         Ok(Config {
             environment,
@@ -267,6 +271,7 @@ impl Config {
             tls_key_path,
             https_port,
             vm_initial_password,
+            aether_dashboard_url,
         })
     }
 

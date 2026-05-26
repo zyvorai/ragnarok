@@ -753,6 +753,13 @@ impl VmService {
                 &crate::confidential::sovereign::SovereignConfig::from_env(),
             )?;
             if conf.enabled {
+                let host_tee = crate::confidential::tee::TeeCapabilities {
+                    host: crate::confidential::tee::probe_host_tee(),
+                    clusters: vec![],
+                    supported_runtime_classes: crate::confidential::tee::supported_runtime_classes(),
+                };
+                crate::confidential::policy::TrustPolicy::from_env()
+                    .evaluate_vm_create(conf, &host_tee)?;
                 let catalog =
                     crate::confidential::image::ImageCatalog::load(&crate::confidential::data_dir());
                 crate::confidential::image::deploy_image_gate(conf, &catalog)?;

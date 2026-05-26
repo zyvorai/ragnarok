@@ -4,9 +4,9 @@ use crate::confidential::tee::ClusterTeeStatus;
 use k8s_openapi::api::core::v1::Node;
 use kube::{Api, Client};
 
-const LABEL_SNP: &str = "node.kubernetes.io/sev-snp";
-const LABEL_SEV: &str = "feature.node.kubernetes.io/sev";
-const LABEL_TDX: &str = "feature.node.kubernetes.io/tdx";
+pub const LABEL_SNP: &str = "node.kubernetes.io/sev-snp";
+pub const LABEL_SEV: &str = "feature.node.kubernetes.io/sev";
+pub const LABEL_TDX: &str = "feature.node.kubernetes.io/tdx";
 
 pub async fn inventory_cluster(client: Client, cluster_name: &str) -> anyhow::Result<Vec<ClusterTeeStatus>> {
     let nodes: Api<Node> = Api::all(client);
@@ -49,7 +49,7 @@ pub async fn inventory_cluster(client: Client, cluster_name: &str) -> anyhow::Re
     }])
 }
 
-fn node_has_label_true(
+pub fn node_has_label_true(
     labels: Option<&std::collections::BTreeMap<String, String>>,
     key: &str,
 ) -> bool {

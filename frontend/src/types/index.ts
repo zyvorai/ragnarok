@@ -56,6 +56,56 @@ export interface NetworkTrustScore {
   spiffe_id?: string;
 }
 
+export interface AttestGatedSecretStatus {
+  secret_name: string;
+  state: string;
+  provider: string;
+  expires_at?: string;
+  k8s_secret_name?: string;
+}
+
+export interface TeeCapabilities {
+  host: {
+    sev_device: boolean;
+    sev_snp: boolean;
+    tdx: boolean;
+    dev_sev_path?: string;
+    notes: string[];
+  };
+  clusters: {
+    cluster: string;
+    nodes_with_snp: number;
+    nodes_with_tdx: number;
+    total_nodes: number;
+    labels: string[];
+  }[];
+  supported_runtime_classes?: string[];
+}
+
+export interface SovereignConfig {
+  byok_signing_key?: string;
+  offline_attestation: boolean;
+  embedded_cert_bundle?: string;
+  region_lock?: string;
+}
+
+export interface MeasuredImageManifest {
+  name: string;
+  image_hash: string;
+  launch_digest?: string;
+  signing_key_id: string;
+  signed_at: string;
+}
+
+export interface CompositeStatus {
+  ragnarok_version: string;
+  aether_url_configured: boolean;
+  aether_reachable: boolean;
+  aether_dashboard_url?: string;
+  shared_data_dir: string;
+  sovereign: SovereignConfig;
+}
+
 export interface PaginationParams {
   page?: number;
   per_page?: number;
@@ -100,6 +150,7 @@ export interface CreateVmRequest {
 export type ConfidentialTee = "sev" | "sev-es" | "sev-snp" | "tdx";
 
 export interface ConfidentialVmSpec {
+  apiVersion?: string;
   enabled: boolean;
   tee?: ConfidentialTee;
   attestation?: {
@@ -896,6 +947,12 @@ export interface PlacementScore {
   node_name: string;
   score: number;
   reasons: string[];
+}
+
+export interface PlacementResult {
+  vm_id: string;
+  candidates: PlacementScore[];
+  recommendations: ExplainableRecommendation[];
 }
 
 export interface FederationSummary {

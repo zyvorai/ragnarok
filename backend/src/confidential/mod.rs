@@ -4,6 +4,7 @@
 //! can call the same HTTP APIs when orchestrating workloads.
 
 pub mod attestation;
+pub mod aether_client;
 pub mod cluster_tee;
 pub mod envelope;
 pub mod guestkit;
@@ -13,6 +14,9 @@ pub mod kbs;
 pub mod kubevirt;
 pub mod models;
 pub mod network;
+pub mod migration_gate;
+pub mod policy;
+pub mod preflight;
 pub mod secrets;
 pub mod sovereign;
 pub mod tee;

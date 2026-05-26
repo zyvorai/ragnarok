@@ -150,6 +150,69 @@ pub async fn collect_vm_signals(
         trace.push(step_ok("cluster_metrics", "Cluster metrics collected", t3.elapsed().as_millis()));
     }
 
+    // Confidential attestation / trust signals
+    let t4 = std::time::Instant::now();
+    if let Ok(client) = state.cluster_manager.get_client(cluster_id).await {
+        let vm_api: kube::Api<crate::kube::virt::VirtualMachine> =
+            kube::Api::namespaced(client, namespace);
+        if let Ok(kube_vm) = vm_api.get(vm_name).await {
+            if let Some(conf) =
+                crate::confidential::kubevirt::confidential_from_labels(&kube_vm.metadata)
+            {
+                if conf.enabled {
+                    let att = crate::confidential::attestation::AttestationService::new(
+                        crate::confidential::data_dir(),
+                    );
+                    let passed = att.passed(vm_name);
+                    let trust = crate::confidential::network::compute_trust_score(
+                        vm_name,
+                        passed,
+                        1,
+                        conf.isolation.debug_allowed,
+                        conf.image_digest.as_deref(),
+                    );
+                    if !passed && conf.attestation.required {
+                        signals.push(RawSignal {
+                            cause: "Confidential VM attestation not passed".to_string(),
+                            confidence: 0.85,
+                            evidence: vec![EvidenceRef {
+                                kind: "confidential".to_string(),
+                                label: "Attestation".to_string(),
+                                detail: serde_json::json!({
+                                    "tee": format!("{:?}", conf.tee),
+                                    "required": conf.attestation.required,
+                                }),
+                            }],
+                            source: "attestation_service".to_string(),
+                        });
+                    }
+                    if trust.composite < 0.6 {
+                        signals.push(RawSignal {
+                            cause: format!(
+                                "Low confidential trust score ({:.0}%)",
+                                trust.composite * 100.0
+                            ),
+                            confidence: 0.7,
+                            evidence: vec![EvidenceRef {
+                                kind: "confidential".to_string(),
+                                label: "Trust composite".to_string(),
+                                detail: serde_json::json!(trust),
+                            }],
+                            source: "trust_score".to_string(),
+                        });
+                    }
+                    trace.push(step_ok(
+                        "confidential_trust",
+                        &format!("Trust {:.0}%", trust.composite * 100.0),
+                        t4.elapsed().as_millis(),
+                    ));
+                }
+            }
+        } else {
+            trace.push(step_fail("confidential_trust", "VM not found", t4.elapsed().as_millis()));
+        }
+    }
+
     (signals, trace)
 }
 

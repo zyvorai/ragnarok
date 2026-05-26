@@ -471,6 +471,10 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             post(routes::confidential::post_guestkit_inspect),
         )
         .route(
+            "/confidential/preflight",
+            post(routes::confidential::post_preflight),
+        )
+        .route(
             "/confidential/images/sign",
             post(routes::confidential::post_image_sign),
         )
@@ -660,6 +664,10 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route(
             "/confidential/sovereign/status",
             get(routes::confidential::get_sovereign_status),
+        )
+        .route(
+            "/confidential/composite/status",
+            get(routes::confidential::get_composite_status),
         );
 
     // Wrap mutation routes with audit logging
@@ -687,7 +695,11 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route("/auth/config", get(routes::auth::auth_config))
         .route("/auth/oidc/callback", get(routes::oidc::oidc_callback))
         .route("/auth/oidc/token", post(routes::oidc::oidc_token))
-        .route("/auth/oidc/discovery", get(routes::oidc::oidc_discovery));
+        .route("/auth/oidc/discovery", get(routes::oidc::oidc_discovery))
+        .route(
+            "/confidential/composite/status",
+            get(routes::confidential::get_composite_status),
+        );
 
     Router::new()
         .merge(protected)

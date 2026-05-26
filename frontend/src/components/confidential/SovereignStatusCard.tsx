@@ -1,0 +1,46 @@
+import type { SovereignConfig } from "@/types";
+
+interface Props {
+  sovereign: SovereignConfig | null;
+}
+
+export default function SovereignStatusCard({ sovereign }: Props) {
+  if (!sovereign) return null;
+
+  const active =
+    sovereign.offline_attestation ||
+    sovereign.region_lock ||
+    sovereign.byok_signing_key;
+
+  if (!active) {
+    return (
+      <div className="rounded-lg border border-primary-700/25 bg-surface-100 p-4">
+        <h3 className="text-sm font-semibold text-white mb-2">Sovereign mode</h3>
+        <p className="text-sm text-slate-500">Standard deployment — no sovereign locks active.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-lg border border-violet-500/25 bg-violet-500/5 p-4 space-y-2">
+      <h3 className="text-sm font-semibold text-violet-200">Sovereign mode</h3>
+      <div className="flex flex-wrap gap-2 text-xs">
+        {sovereign.offline_attestation && (
+          <span className="px-2 py-1 rounded bg-surface-100 border border-primary-700/30 text-slate-300">
+            Offline attestation
+          </span>
+        )}
+        {sovereign.region_lock && (
+          <span className="px-2 py-1 rounded bg-surface-100 border border-primary-700/30 text-slate-300">
+            Region lock: {sovereign.region_lock}
+          </span>
+        )}
+        {sovereign.byok_signing_key && (
+          <span className="px-2 py-1 rounded bg-surface-100 border border-primary-700/30 text-slate-300">
+            BYOK signing configured
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}

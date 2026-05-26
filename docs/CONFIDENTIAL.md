@@ -7,15 +7,45 @@ Ragnarok ships confidential VM support in the **`ragnarok` binary + `frontend/di
 | Capability | Ragnarok API | UI |
 |------------|--------------|-----|
 | SEV-SNP / TDX KubeVirt VMs | `POST /vms` with `confidential` | Create VM wizard |
-| TEE host capabilities | `GET /confidential/capabilities` | — |
+| Fleet confidential hub | `/confidential` page | TEE inventory, trust, sovereign, images |
+| TEE host capabilities | `GET /confidential/capabilities` | Confidential hub |
+| Composite mode | `GET /confidential/composite/status` | Login + hub banner |
 | Attestation verify / status / explain | `/confidential/attestation/*` | VM Overview card |
 | Guest report ingest | `POST /vms/{id}/attestation` | — |
 | Measured image sign | `POST /confidential/images/sign` | `rgn confidential image-sign` |
-| Trust score | `GET /confidential/trust-score/{id}` | VM Overview |
-| Attest-gated secrets | `POST /confidential/secrets/release` | — |
-| Measured image catalog | `GET /confidential/images` | — |
-| GuestKit offline inspect | `POST /confidential/guestkit/inspect` | — |
-| Sovereign mode status | `GET /confidential/sovereign/status` | — |
+| Trust score | `GET /confidential/trust-score/{id}` | VM Overview + hub |
+| Fleet trust scores | `GET /confidential/trust-scores` | Confidential hub |
+| Attest-gated secrets | `POST /confidential/secrets/release` | VM attestation card |
+| Measured image catalog | `GET /confidential/images` | Confidential hub |
+| GuestKit offline inspect | `POST /confidential/guestkit/inspect` | Create VM policy hint |
+| Sovereign mode status | `GET /confidential/sovereign/status` | Confidential hub |
+| Attested migration gate | Pre-migrate hook in `migrate_vm_to` | Migration intelligence card |
+| Unified preflight | `POST /confidential/preflight` | Create VM policy hint |
+| Trust-aware placement | `POST /intelligence/placement/confidential` | VM create wizard advisory card |
+| Trust policy gate | `RAGNAROK_TRUST_POLICY` env | VM create rejection |
+
+## Phase 2 — Attested migration
+
+Live migrations for confidential VMs are gated in `migrate_vm_to`:
+
+- Target node must advertise matching TEE labels (SNP/TDX)
+- Attestation must pass when `attestation.required`
+- Composite trust score must be ≥ 60%
+- `RAGNAROK_TRUST_POLICY` is evaluated before migrate
+
+Migration risk assessment surfaces confidential blockers in the UI.
+
+## Phase 3 preview features
+
+Honest preview stubs via `GET /api/v1/intelligence/features/{feature}`:
+
+| Feature | Status |
+|---------|--------|
+| `spiffe` | Preview — SPIRE integration planned |
+| `gpu-snp` | Preview — `kata-clh-gpu-snp` when `RAGNAROK_PREVIEW_GPU_TEE=1` |
+| `side-channel` | Preview — heuristic in trust composite |
+| `ai-trust-engine` | Preview — quarantine/revoke planned |
+| `unified-preflight` | **Available** — `POST /confidential/preflight` |
 
 ## Create confidential VM
 
@@ -28,6 +58,7 @@ POST /api/v1/vms
   "disk": "50Gi",
   "image": "quay.io/containerdisks/ubuntu:22.04",
   "confidential": {
+    "apiVersion": "v1",
     "enabled": true,
     "tee": "sev-snp",
     "attestation": { "required": true, "policy": "strict" },
@@ -47,13 +78,18 @@ KubeVirt receives `domain.launchSecurity`, vTPM, UEFI firmware, and TEE node sel
 | `RAGNAROK_TEE_SNP` | Dev: simulate SNP on non-TEE hosts |
 | `RAGNAROK_REGION_LOCK` | Sovereign region pinning |
 | `RAGNAROK_OFFLINE_ATTESTATION` | Air-gapped attestation mode |
+| `AETHER_URL` | Composite: ping Aether health |
+| `AETHER_DASHBOARD_URL` | Composite: link to Aether dashboard |
+| `RAGNAROK_TRUST_POLICY` | JSON trust policy enforced on VM create |
 
 ## Composite with Aether
 
-1. **Ragnarok** — VM lifecycle, attestation service, UI, measured images.
-2. **Aether** — workload spec `confidential:` block, fleet placement, migration, copilot.
+1. **Ragnarok** — VM lifecycle, attestation service, fleet hub UI, measured images, intelligence.
+2. **Aether** — workload spec `confidential:` block, Kata/CLH runtime classes, migration, copilot.
 
 Point Aether at Ragnarok APIs (`RAGNAROK_URL`) or run both on the same cluster with shared `RAGNAROK_DATA_DIR` for attestation state.
+
+See [RAGNAROK-AETHER-FABRIC.md](./RAGNAROK-AETHER-FABRIC.md) for product narrative and composite diagram.
 
 ### CLI (`rgn`)
 
@@ -62,6 +98,10 @@ rgn confidential capabilities
 rgn confidential explain my-vm
 rgn confidential image-sign --name ubuntu --path ./disk.qcow2
 ```
+
+## Kata / Cloud Hypervisor (Aether)
+
+Runtime classes `kata-clh-snp` and `kata-clh-tdx` are defined in the Aether repo under `deploy/confidential/kata-clh/`. Ragnarok hub displays cluster TEE inventory from node labels; Kata runtime selection is configured in Aether.
 
 ## Packaging
 

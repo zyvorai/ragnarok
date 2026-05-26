@@ -1,5 +1,9 @@
 //! Live migration risk assessment.
 
+use crate::confidential::attestation::AttestationService;
+use crate::confidential::cluster_tee::{node_has_label_true, LABEL_SEV, LABEL_SNP, LABEL_TDX};
+use crate::confidential::models::ConfidentialTee;
+use crate::confidential::network::compute_trust_score;
 use crate::error::{AppError, Result};
 use crate::intelligence::types::{
     EvidenceRef, ExplainableRecommendation, IntelligenceLabel, MigrationRiskAssessment,
@@ -116,6 +120,71 @@ impl MigrationRiskEngine {
                 label: "Target node".to_string(),
                 detail: serde_json::json!({ "node": target }),
             });
+
+            // Confidential / TEE trust checks on target node
+            let vm_api: Api<virt::VirtualMachine> =
+                Api::namespaced(client.clone(), namespace);
+            if let Ok(kube_vm) = vm_api.get(vmi_name).await {
+                if let Some(conf) =
+                    crate::confidential::kubevirt::confidential_from_labels(&kube_vm.metadata)
+                {
+                    if conf.enabled {
+                        let node_api: Api<Node> = Api::all(client.clone());
+                        if let Ok(target_node_obj) = node_api.get(target).await {
+                            let labels = target_node_obj.metadata.labels.as_ref();
+                            let snp = node_has_label_true(labels, LABEL_SNP)
+                                || node_has_label_true(labels, "kubevirt.io/sev-snp");
+                            let tdx = node_has_label_true(labels, LABEL_TDX);
+                            let sev = node_has_label_true(labels, LABEL_SEV);
+
+                            let tee_mismatch = match conf.tee {
+                                ConfidentialTee::Tdx => !tdx,
+                                ConfidentialTee::SevSnp => !snp,
+                                ConfidentialTee::Sev | ConfidentialTee::SevEs => !sev && !snp,
+                            };
+
+                            if tee_mismatch {
+                                risk_score += 0.35;
+                                evidence.push(EvidenceRef {
+                                    kind: "confidential".to_string(),
+                                    label: "Target TEE mismatch".to_string(),
+                                    detail: serde_json::json!({
+                                        "required_tee": format!("{:?}", conf.tee),
+                                        "target_snp": snp,
+                                        "target_tdx": tdx,
+                                    }),
+                                });
+                            }
+
+                            let att = AttestationService::new(crate::confidential::data_dir());
+                            let trust = compute_trust_score(
+                                vmi_name,
+                                att.passed(vmi_name),
+                                if conf.enabled { 1 } else { 0 },
+                                conf.isolation.debug_allowed,
+                                conf.image_digest.as_deref(),
+                            );
+                            if trust.composite < 0.6 {
+                                risk_score += 0.2;
+                                evidence.push(EvidenceRef {
+                                    kind: "confidential".to_string(),
+                                    label: "Low composite trust score".to_string(),
+                                    detail: serde_json::json!({ "composite": trust.composite }),
+                                });
+                            }
+
+                            if conf.attestation.required && !att.passed(vmi_name) {
+                                risk_score += 0.15;
+                                evidence.push(EvidenceRef {
+                                    kind: "confidential".to_string(),
+                                    label: "Attestation stale or missing".to_string(),
+                                    detail: serde_json::json!({ "vm": vmi_name }),
+                                });
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         // VM metrics pressure

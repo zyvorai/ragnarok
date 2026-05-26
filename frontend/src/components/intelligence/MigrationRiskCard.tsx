@@ -77,6 +77,20 @@ export default function MigrationRiskCard({ vmId }: MigrationRiskCardProps) {
           <ExplainableCard key={i} rec={rec} compact />
         ))}
       </div>
+      {risk.evidence.some((e) => e.kind === "confidential") && (
+        <div className="mt-3 pt-3 border-t border-primary-700/15">
+          <p className="text-xs text-amber-300/90 mb-1">Confidential migration signals</p>
+          <ul className="text-xs text-slate-400 space-y-1">
+            {risk.evidence
+              .filter((e) => e.kind === "confidential")
+              .map((e) => (
+                <li key={e.label}>
+                  {e.label}
+                </li>
+              ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

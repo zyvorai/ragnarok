@@ -2,9 +2,11 @@
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ConfidentialVmSpec {
+    #[serde(default = "default_api_version")]
+    pub api_version: String,
     #[serde(default)]
     pub enabled: bool,
     #[serde(default = "default_tee")]
@@ -23,6 +25,25 @@ pub struct ConfidentialVmSpec {
 
 fn default_tee() -> ConfidentialTee {
     ConfidentialTee::SevSnp
+}
+
+fn default_api_version() -> String {
+    "v1".into()
+}
+
+impl Default for ConfidentialVmSpec {
+    fn default() -> Self {
+        Self {
+            api_version: default_api_version(),
+            enabled: false,
+            tee: default_tee(),
+            attestation: ConfidentialAttestationSpec::default(),
+            isolation: ConfidentialIsolationSpec::default(),
+            secrets: ConfidentialSecretsSpec::default(),
+            image_digest: None,
+            region_lock: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]

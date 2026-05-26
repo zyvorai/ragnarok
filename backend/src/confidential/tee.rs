@@ -9,6 +9,8 @@ use super::models::ConfidentialTee;
 pub struct TeeCapabilities {
     pub host: HostTeeStatus,
     pub clusters: Vec<ClusterTeeStatus>,
+    #[serde(default)]
+    pub supported_runtime_classes: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -75,6 +77,34 @@ pub fn probe_host_tee() -> HostTeeStatus {
     }
 
     status
+}
+
+/// Kata / CLH runtime classes advertised for composite deployments (Aether path).
+pub fn supported_runtime_classes() -> Vec<String> {
+    let mut classes = vec![
+        "kata-clh-snp".into(),
+        "kata-clh-tdx".into(),
+        "kata-qemu-snp".into(),
+        "kata-qemu-tdx".into(),
+    ];
+    if std::env::var("RAGNAROK_PREVIEW_GPU_TEE")
+        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+        .unwrap_or(false)
+    {
+        classes.push("kata-clh-gpu-snp".into());
+    }
+    classes
+}
+
+pub fn capabilities_with_inventory(
+    host: HostTeeStatus,
+    clusters: Vec<ClusterTeeStatus>,
+) -> TeeCapabilities {
+    TeeCapabilities {
+        host,
+        clusters,
+        supported_runtime_classes: supported_runtime_classes(),
+    }
 }
 
 pub fn tee_node_selector(tee: ConfidentialTee) -> std::collections::BTreeMap<String, String> {

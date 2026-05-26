@@ -9,6 +9,7 @@
     "metrics": "Métricas",
     "observability": "Observabilidad",
     "security": "Seguridad",
+    "confidential": "Confidencial",
     "incidents": "Incidentes",
     "plugins": "Extensiones",
     "templates": "Plantillas",
@@ -51,10 +52,10 @@
   "login": {
     "welcomeBack": "Bienvenido de nuevo",
     "panelSubtitle": "Inicia sesión para continuar",
-    "productSubtitle": "Gestión empresarial de VMs",
-    "heroSubheadline": "Ciclo de vida KubeVirt, almacenamiento, información con IA y operaciones multi-clúster en un solo panel.",
-    "heroTitleLine1": "Control empresarial de VMs",
-    "heroTitleLine2": "en todos tus clústeres",
+    "productSubtitle": "Hub de computación confidencial para Kubernetes y VMs",
+    "heroSubheadline": "Ragnarok orquesta KubeVirt e IA. Aether atestigua, identifica y libera secretos solo a cargas de confianza.",
+    "heroTitleLine1": "Infraestructura confidencial",
+    "heroTitleLine2": "con atestación hardware",
     "panelHintOidc": "Usa tu cuenta local o el SSO de la organización, según la configuración del servidor.",
     "alreadySignedIn": "Ya has iniciado sesión.",
     "signedInOtherTab": "Sesión iniciada desde otra pestaña.",
@@ -92,11 +93,19 @@
     "languageLabel": "Idioma",
     "pills": {
       "kubevirt": "KubeVirt",
+      "confidential": "SEV-SNP / TDX",
+      "aether": "Confianza Aether",
+      "attestation": "Atestación",
       "multiCluster": "Multi-clúster",
       "rbac": "RBAC",
       "observability": "Observabilidad"
     },
     "features": {
+      "confidential": {
+        "title": "Computación confidencial",
+        "tag": "VMs atestadas",
+        "description": "Cargas SEV-SNP y TDX con imágenes medidas, vTPM y secretos condicionados a atestación vía Aether."
+      },
       "vm": {
         "title": "Máquinas virtuales",
         "tag": "Consola en vivo",
