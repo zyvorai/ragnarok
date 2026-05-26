@@ -532,6 +532,7 @@ _ssh "rm -rf '${CHECKOUT_DIR}'" 2>&1 | sed -e 's/^/  [clean] /' || true
 end_phase
 
 # ── [7/7] Verify ──
+SMOKE_LIB="${SCRIPT_DIR}/lib/remote-api-smoke.sh"
 start_phase "🔍 [7/7] Verifying"
 _ssh "
     kubectl wait --for=condition=available --timeout=120s \\
@@ -540,10 +541,16 @@ _ssh "
     kubectl get pods -n ragnarok -o wide 2>/dev/null || true
     echo ''
     kubectl get svc -n ragnarok 2>/dev/null || true
-    FRONTEND_CODE=\$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 3 http://localhost:30061/ 2>/dev/null || echo 000)
-    BACKEND_CODE=\$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 3 http://localhost:30062/health 2>/dev/null || echo 000)
-    echo \"Smoke: frontend=\$FRONTEND_CODE backend=\$BACKEND_CODE\"
+    echo ''
 " 2>&1 | sed -e 's/^/  [verify] /'
+
+if [ -f "$SMOKE_LIB" ]; then
+    if ! _ssh "SMOKE_MODE=minimal API_BASE=http://127.0.0.1:30062 UI_BASE=http://127.0.0.1:30061 ADMIN_PASS='Admin@321' bash -s" < "$SMOKE_LIB" 2>&1 | sed -e 's/^/  [verify] /'; then
+        error "Remote API smoke failed (see [verify] lines above)"
+    fi
+else
+    warn "Smoke library missing: $SMOKE_LIB — skipping API smoke"
+fi
 end_phase
 
 echo ""

@@ -111,7 +111,8 @@ echo ""
 echo "  ── Scripts ──"
 
 for s in scripts/install-deps.sh scripts/deploy-remote.sh scripts/deploy-all-remote.sh scripts/deploy.sh \
-         scripts/ragnarok.sh scripts/doctor.sh scripts/selftest.sh; do
+         scripts/test-all-deploy-remote.sh scripts/verify-features-remote.sh \
+         scripts/lib/remote-api-smoke.sh scripts/ragnarok.sh scripts/doctor.sh scripts/selftest.sh; do
     if [ -f "$REPO_DIR/$s" ] && [ -r "$REPO_DIR/$s" ]; then
         ok "$s"
     else

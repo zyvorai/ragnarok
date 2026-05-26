@@ -1,0 +1,170 @@
+#!/usr/bin/env bash
+# ============================================================================
+# remote-api-smoke.sh — Reusable API smoke tests (local curl or remote via SSH)
+#
+# Usage (direct):
+#   API_BASE=http://127.0.0.1:30062 UI_BASE=http://127.0.0.1:30061 \
+#     ./scripts/lib/remote-api-smoke.sh
+#
+#   SMOKE_MODE=minimal ./scripts/lib/remote-api-smoke.sh
+#
+# Usage (source):
+#   source scripts/lib/remote-api-smoke.sh
+#   run_remote_api_smoke
+# ============================================================================
+
+set -euo pipefail
+
+API_BASE="${API_BASE:-http://127.0.0.1:30062}"
+UI_BASE="${UI_BASE:-http://127.0.0.1:30061}"
+ADMIN_PASS="${ADMIN_PASS:-Admin@321}"
+ADMIN_USER="${ADMIN_USER:-admin}"
+SMOKE_LOGIN_JSON="${SMOKE_LOGIN_JSON:-/tmp/ragnarok-smoke-login.json}"
+
+SMOKE_PASS=0
+SMOKE_FAIL=0
+
+smoke_ok() {
+    echo "  OK: $*"
+    SMOKE_PASS=$((SMOKE_PASS + 1))
+}
+
+smoke_fail() {
+    echo "  FAIL: $*"
+    SMOKE_FAIL=$((SMOKE_FAIL + 1))
+}
+
+smoke_http_code() {
+    curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 "$@"
+}
+
+smoke_test_endpoint() {
+    local desc="$1"
+    local code="$2"
+    if [ "$code" -ge 200 ] && [ "$code" -lt 500 ]; then
+        smoke_ok "$desc (HTTP $code)"
+    else
+        smoke_fail "$desc (HTTP $code)"
+    fi
+}
+
+smoke_extract_token() {
+    if command -v python3 &>/dev/null && [ -f "$SMOKE_LOGIN_JSON" ]; then
+        python3 -c "import json; print(json.load(open('$SMOKE_LOGIN_JSON'))['token'])" 2>/dev/null || true
+    elif command -v jq &>/dev/null && [ -f "$SMOKE_LOGIN_JSON" ]; then
+        jq -r '.token // empty' "$SMOKE_LOGIN_JSON" 2>/dev/null || true
+    else
+        echo ""
+    fi
+}
+
+smoke_login() {
+    local code
+    code=$(curl -s -o "$SMOKE_LOGIN_JSON" -w '%{http_code}' --connect-timeout 5 \
+        -X POST "${API_BASE}/api/v1/auth/login" \
+        -H "Content-Type: application/json" \
+        -d "{\"username\":\"${ADMIN_USER}\",\"password\":\"${ADMIN_PASS}\"}")
+    smoke_test_endpoint "POST /api/v1/auth/login" "$code"
+    smoke_extract_token
+}
+
+smoke_login_no_mfa_required() {
+    local body code
+    body=$(curl -s -w '\n%{http_code}' --connect-timeout 5 \
+        -X POST "${API_BASE}/api/v1/auth/login" \
+        -H "Content-Type: application/json" \
+        -d "{\"username\":\"${ADMIN_USER}\",\"password\":\"${ADMIN_PASS}\"}")
+    code=$(echo "$body" | tail -n1)
+    body=$(echo "$body" | sed '$d')
+    if [ "$code" = "401" ] && echo "$body" | grep -q 'mfa_required'; then
+        smoke_fail "Login without mfa_code should not return mfa_required for default admin (HTTP $code)"
+    elif [ "$code" -ge 200 ] && [ "$code" -lt 300 ]; then
+        smoke_ok "Login without mfa_code (policy off, HTTP $code)"
+    else
+        smoke_ok "Login check completed (HTTP $code)"
+    fi
+}
+
+smoke_authed_get() {
+    local desc="$1"
+    local path="$2"
+    local token="$3"
+    local code
+    code=$(smoke_http_code -H "Authorization: Bearer ${token}" "${API_BASE}${path}")
+    smoke_test_endpoint "$desc" "$code"
+}
+
+run_remote_api_smoke_minimal() {
+    echo "  API smoke (minimal): ${API_BASE}"
+    SMOKE_PASS=0
+    SMOKE_FAIL=0
+
+    local ui_code
+    ui_code=$(smoke_http_code "${UI_BASE}/")
+    smoke_test_endpoint "GET frontend (UI)" "$ui_code"
+
+    smoke_test_endpoint "GET /health" "$(smoke_http_code "${API_BASE}/health")"
+    smoke_test_endpoint "GET /ready" "$(smoke_http_code "${API_BASE}/ready")"
+
+    local token
+    token=$(smoke_login)
+    if [ -n "$token" ]; then
+        smoke_authed_get "GET /api/v1/vms" "/api/v1/vms" "$token"
+        smoke_authed_get "GET /api/v1/rbac/matrix" "/api/v1/rbac/matrix" "$token"
+    else
+        smoke_fail "No JWT from login — skipping authed checks"
+    fi
+
+    rm -f "$SMOKE_LOGIN_JSON"
+    echo "  Smoke results: ${SMOKE_PASS} passed, ${SMOKE_FAIL} failed"
+    [ "$SMOKE_FAIL" -eq 0 ]
+}
+
+run_remote_api_smoke() {
+    echo "  API smoke (full): ${API_BASE}"
+    SMOKE_PASS=0
+    SMOKE_FAIL=0
+
+    local ui_code
+    ui_code=$(smoke_http_code "${UI_BASE}/")
+    smoke_test_endpoint "GET frontend (UI)" "$ui_code"
+
+    smoke_test_endpoint "GET /health" "$(smoke_http_code "${API_BASE}/health")"
+    smoke_test_endpoint "GET /ready" "$(smoke_http_code "${API_BASE}/ready")"
+
+    smoke_login_no_mfa_required
+
+    local token
+    token=$(smoke_login)
+    if [ -z "$token" ]; then
+        smoke_fail "No JWT from login — skipping authed checks"
+        rm -f "$SMOKE_LOGIN_JSON"
+        echo "  Smoke results: ${SMOKE_PASS} passed, ${SMOKE_FAIL} failed"
+        return 1
+    fi
+
+    smoke_authed_get "GET /api/v1/auth/permissions" "/api/v1/auth/permissions" "$token"
+    smoke_authed_get "GET /api/v1/vms" "/api/v1/vms" "$token"
+    smoke_authed_get "GET /api/v1/metrics/cluster" "/api/v1/metrics/cluster" "$token"
+    smoke_authed_get "GET /api/v1/rbac/matrix" "/api/v1/rbac/matrix" "$token"
+    smoke_authed_get "GET /api/v1/rbac/custom-roles" "/api/v1/rbac/custom-roles" "$token"
+    smoke_authed_get "GET /api/v1/namespaces" "/api/v1/namespaces" "$token"
+    smoke_authed_get "GET /api/v1/auth/mfa/status" "/api/v1/auth/mfa/status" "$token"
+    smoke_authed_get "GET /api/v1/auth/sessions" "/api/v1/auth/sessions" "$token"
+    smoke_authed_get "GET /api/v1/settings/security" "/api/v1/settings/security" "$token"
+
+    rm -f "$SMOKE_LOGIN_JSON"
+    echo "  Smoke results: ${SMOKE_PASS} passed, ${SMOKE_FAIL} failed"
+    [ "$SMOKE_FAIL" -eq 0 ]
+}
+
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    case "${SMOKE_MODE:-full}" in
+        minimal)
+            run_remote_api_smoke_minimal
+            ;;
+        *)
+            run_remote_api_smoke
+            ;;
+    esac
+fi

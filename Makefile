@@ -1,4 +1,4 @@
-.PHONY: help dev build test test-e2e test-backend test-frontend clean deploy setup fmt lint helm-lint
+.PHONY: help dev build test test-e2e test-backend test-frontend clean deploy setup fmt lint helm-lint test-deploy-remote verify-features-remote
 
 help:
 	@echo "Ragnarok - Development Commands"
@@ -8,6 +8,8 @@ help:
 	@echo "  make build      - Build Docker images"
 	@echo "  make test       - Run backend + frontend tests"
 	@echo "  make test-e2e   - Run Playwright smoke tests"
+	@echo "  make test-deploy-remote     - Local tests + remote deploy + API verify"
+	@echo "  make verify-features-remote - Remote API smoke only (DEPLOY_HOST)"
 	@echo "  make helm-lint  - Lint and template Helm chart"
 	@echo "  make clean      - Clean build artifacts"
 	@echo "  make deploy     - Deploy to Kubernetes"
@@ -45,6 +47,12 @@ test-e2e:
 	cd frontend && npm run preview -- --host 127.0.0.1 --port 4173 &
 	npx wait-on http://127.0.0.1:4173 --timeout 60000
 	cd e2e && BASE_URL=http://127.0.0.1:4173 npm test
+
+test-deploy-remote:
+	./scripts/test-all-deploy-remote.sh
+
+verify-features-remote:
+	./scripts/verify-features-remote.sh
 
 helm-lint:
 	helm dependency update ./charts/ragnarok

@@ -118,6 +118,21 @@ USE_GHCR_IMAGES=1 GHCR_TAG=0.2.0 ./scripts/deploy-remote.sh 212.8.252.194 sus
 
 Optional **password** is the third positional argument (requires `sshpass` locally). Override checkout directory with env **`DEPLOY_DIR`** (path relative to remote `$HOME`, default `.deployment/ragnarok`).
 
+### Feature verify pipeline
+
+After deploy, run the full **test → deploy → verify** flow or API smoke only. See [REMOTE_FEATURE_VERIFY.md](./REMOTE_FEATURE_VERIFY.md).
+
+```bash
+# Local tests + quick redeploy + remote API smoke (RBAC, MFA, sessions, etc.)
+DEPLOY_HOST=212.8.252.194 ./scripts/test-all-deploy-remote.sh --quick
+
+# Verify live API without redeploying
+./scripts/verify-features-remote.sh 212.8.252.194 sus
+
+make test-deploy-remote
+make verify-features-remote DEPLOY_HOST=212.8.252.194
+```
+
 ## Production Configuration
 
 ### 1. Database Setup

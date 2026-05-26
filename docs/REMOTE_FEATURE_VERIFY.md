@@ -1,0 +1,83 @@
+# Remote feature verify pipeline
+
+Reusable scripts to **test locally**, **deploy** to a remote K8s node, and **verify** the live API (including RBAC, MFA, sessions, and security settings).
+
+## Quick start
+
+```bash
+# Full pipeline: cargo + npm auth tests → deploy → remote API smoke
+DEPLOY_HOST=212.8.252.194 ./scripts/test-all-deploy-remote.sh --quick
+
+# Verify only (after a prior deploy)
+./scripts/verify-features-remote.sh 212.8.252.194 sus
+
+# Local tests only (no SSH deploy)
+./scripts/test-all-deploy-remote.sh --skip-deploy --skip-verify
+```
+
+Lab host example: **212.8.252.194** (user **sus**). Defaults match [`deploy-all-remote.sh`](../scripts/deploy-all-remote.sh): `DEPLOY_HOST=185.165.240.5`, `DEPLOY_USER=sus`.
+
+| URL | Port |
+|-----|------|
+| UI | `http://<host>:30061` |
+| API | `http://<host>:30062` |
+| Login | `admin` / `Admin@321` |
+
+## Scripts
+
+| Script | Purpose |
+|--------|---------|
+| [`scripts/test-all-deploy-remote.sh`](../scripts/test-all-deploy-remote.sh) | Orchestrator: local tests → deploy → verify |
+| [`scripts/verify-features-remote.sh`](../scripts/verify-features-remote.sh) | Remote API smoke only (SSH + curl on node) |
+| [`scripts/lib/remote-api-smoke.sh`](../scripts/lib/remote-api-smoke.sh) | Shared smoke library (health, login, RBAC/MFA/sessions) |
+| [`scripts/deploy-all-remote.sh`](../scripts/deploy-all-remote.sh) | Deploy (phase 7 uses minimal smoke) |
+
+## Flags (`test-all-deploy-remote.sh`)
+
+| Flag | Effect |
+|------|--------|
+| `--quick` | Forward to deploy: skip compile/image build |
+| `--with-deps` | Forward to deploy: bootstrap OS deps on host |
+| `--skip-local` | Skip `cargo test` and `npm run test:auth` |
+| `--skip-deploy` | Skip deploy |
+| `--skip-verify` | Skip remote smoke |
+| `--e2e` | Run permission/MFA Playwright specs (mocked, local preview) |
+
+## Environment
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `DEPLOY_HOST` | `185.165.240.5` | Remote SSH host |
+| `DEPLOY_USER` | `sus` | SSH user |
+| `DEPLOY_PASS` | (empty) | SSH password (`sshpass` if set) |
+| `ADMIN_PASS` | `Admin@321` | API login password for smoke |
+| `API_PORT` | `30062` | Backend NodePort |
+| `UI_PORT` | `30061` | Frontend NodePort |
+| `USE_GHCR_IMAGES` | (unset) | Pass through to deploy when set |
+
+## API checks (full smoke)
+
+- `GET /health`, `GET /ready`
+- `POST /api/v1/auth/login`
+- `GET /api/v1/auth/permissions`, `/vms`, `/metrics/cluster`, `/rbac/matrix`
+- `GET /api/v1/rbac/custom-roles`, `/namespaces`
+- `GET /api/v1/auth/mfa/status`, `/auth/sessions`
+- `GET /api/v1/settings/security`
+
+Deploy phase 7 runs **minimal** smoke (UI + health + login + vms + matrix).
+
+## Troubleshooting
+
+| Symptom | Action |
+|---------|--------|
+| Smoke `000` / connection refused | `kubectl get pods -n ragnarok`; wait for rollout |
+| Login 401 | Confirm secret `ragnarok-secrets` and password `Admin@321` |
+| 403 on `/settings/security` | Expected for non-admin; smoke uses admin login |
+| MFA `mfa_required` on admin | Disable org require-MFA or enable MFA on admin in Settings |
+
+## Makefile
+
+```bash
+make test-deploy-remote      # runs test-all-deploy-remote.sh
+make verify-features-remote  # runs verify-features-remote.sh (uses DEPLOY_HOST)
+```
