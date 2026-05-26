@@ -331,11 +331,11 @@ async fn preview_feature(
         ),
         "ai-trust-engine" => (
             "preview",
-            "AI trust engine (quarantine/revoke) — intelligence remediation hooks and Aether policy webhooks planned.",
+            "Automated quarantine/revoke (not advisory-only) — production enforcement planned; use POST /confidential/trust/evaluate for preview today.",
         ),
         "unified-preflight" => (
             "available",
-            "Unified preflight via POST /confidential/preflight (GuestKit + trust policy checks).",
+            "Unified preflight via POST /confidential/preflight (GuestKit + trust policy checks only).",
         ),
         "capacity-marketplace" | "self-tuning" => (
             "preview",

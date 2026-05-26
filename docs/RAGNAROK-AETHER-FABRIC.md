@@ -64,13 +64,18 @@ Aether ships `kata-clh-snp` and `kata-clh-tdx` RuntimeClasses under `deploy/conf
 |---------|--------|
 | Attested migration gate | Shipped — `migration_gate` + migration risk UI |
 | Confidential placement card | Shipped — VM create wizard |
-| Unified preflight API | Shipped — GuestKit + policy checks |
+| Unified preflight API | Shipped — GuestKit + policy checks (no hyper2kvm) |
 | `confidential.apiVersion: v1` | Shipped |
 | Settings composite/sovereign | Shipped — read-only panel |
-| SPIFFE/SPIRE | Preview stub |
-| GPU TEE runtime classes | Preview — env `RAGNAROK_PREVIEW_GPU_TEE` |
-| AI trust engine | Preview stub |
+| SPIFFE/SPIRE | **Next** — production SPIRE deployment |
+| GPU TEE runtime classes | **Next** — `kata-clh-gpu-snp` manifests |
+| AI trust engine | **Next** — automated quarantine/revoke (beyond advisory) |
 | Side-channel scoring | Heuristic in trust composite (preview weights) |
+
+## Out of scope (confidential fabric)
+
+- **hyper2kvm** — separate Zyvor migration product; not part of Ragnarok + Aether confidential fabric integration
+- Monolithic Ragnarok/Aether binary merge (composite model unchanged)
 
 ## Documentation
 

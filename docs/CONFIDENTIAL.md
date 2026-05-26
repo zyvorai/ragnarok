@@ -42,11 +42,15 @@ Honest preview stubs via `GET /api/v1/intelligence/features/{feature}`:
 
 | Feature | Status |
 |---------|--------|
-| `spiffe` | Preview — SPIRE integration planned |
-| `gpu-snp` | Preview — `kata-clh-gpu-snp` when `RAGNAROK_PREVIEW_GPU_TEE=1` |
+| `spiffe` | Preview — production SPIRE deployment planned |
+| `gpu-snp` | Preview — `kata-clh-gpu-snp` runtime manifests planned |
 | `side-channel` | Preview — heuristic in trust composite |
-| `ai-trust-engine` | Preview — quarantine/revoke planned |
-| `unified-preflight` | **Available** — `POST /confidential/preflight` |
+| `ai-trust-engine` | Preview — automated quarantine/revoke planned |
+| `unified-preflight` | **Available** — `POST /confidential/preflight` (GuestKit + policy) |
+
+## Out of scope
+
+**hyper2kvm** is not integrated into the confidential fabric. Live migration uses KubeVirt + Ragnarok attestation gates only. hyper2kvm remains a separate product in the Zyvor bundle policy.
 
 ## Create confidential VM
 
