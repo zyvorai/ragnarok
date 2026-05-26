@@ -463,7 +463,7 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             post(routes::confidential::post_secret_release),
         )
         .route(
-            "/confidential/secrets/:vm_id/status",
+            "/confidential/secrets/{vm_id}/status",
             get(routes::confidential::get_secret_status),
         )
         .route(
