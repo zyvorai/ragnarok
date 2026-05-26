@@ -30,11 +30,47 @@ export class RagnarokClient {
     return this.request("/health");
   }
 
-  login(username: string, password: string): Promise<{ token: string; refresh_token: string }> {
+  login(
+    username: string,
+    password: string,
+    mfaCode?: string,
+  ): Promise<{ token: string; refresh_token: string }> {
     return this.request("/api/v1/auth/login", {
       method: "POST",
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username, password, mfa_code: mfaCode }),
     });
+  }
+
+  listSessions(username?: string): Promise<unknown[]> {
+    const q = username ? `?username=${encodeURIComponent(username)}` : "";
+    return this.request(`/api/v1/auth/sessions${q}`);
+  }
+
+  revokeSessions(body: {
+    session_id?: string;
+    username?: string;
+    revoke_all?: boolean;
+  }): Promise<unknown> {
+    return this.request("/api/v1/auth/sessions/revoke", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  }
+
+  mfaStatus(): Promise<{ mfa_enabled: boolean; backup_codes_remaining?: number }> {
+    return this.request("/api/v1/auth/mfa/status");
+  }
+
+  listNamespaces(): Promise<{ namespaces: string[] }> {
+    return this.request("/api/v1/namespaces");
+  }
+
+  listCustomRoles(): Promise<unknown[]> {
+    return this.request("/api/v1/rbac/custom-roles");
+  }
+
+  securitySettings(): Promise<{ require_mfa: boolean }> {
+    return this.request("/api/v1/settings/security");
   }
 
   listVms(params?: { limit?: number }): Promise<unknown> {

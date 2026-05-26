@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   confirmMfa,
   disableMfa,
+  generateMfaBackupCodes,
   getMfaStatus,
   setupMfa,
 } from "@/services/api";
@@ -10,15 +11,20 @@ import { useToastStore } from "@/stores/toast";
 export default function MfaPanel() {
   const addToast = useToastStore((s) => s.addToast);
   const [enabled, setEnabled] = useState(false);
+  const [backupRemaining, setBackupRemaining] = useState(0);
   const [setup, setSetup] = useState<{ secret: string; otpauth_url: string } | null>(
     null,
   );
   const [code, setCode] = useState("");
+  const [newBackupCodes, setNewBackupCodes] = useState<string[] | null>(null);
   const [loading, setLoading] = useState(true);
 
   const refresh = () => {
     getMfaStatus()
-      .then((s) => setEnabled(s.mfa_enabled))
+      .then((s) => {
+        setEnabled(s.mfa_enabled);
+        setBackupRemaining(s.backup_codes_remaining ?? 0);
+      })
       .catch(() => setEnabled(false))
       .finally(() => setLoading(false));
   };
@@ -53,10 +59,23 @@ export default function MfaPanel() {
     try {
       await disableMfa(code.trim());
       setCode("");
+      setNewBackupCodes(null);
       refresh();
       addToast("MFA disabled", "success");
     } catch {
       addToast("Disable failed — check your code", "error");
+    }
+  };
+
+  const onGenerateBackupCodes = async () => {
+    try {
+      const res = await generateMfaBackupCodes(code.trim());
+      setNewBackupCodes(res.codes);
+      setCode("");
+      refresh();
+      addToast("Save these codes in a secure place — they are shown once", "success");
+    } catch {
+      addToast("Failed to generate backup codes", "error");
     }
   };
 
@@ -72,6 +91,11 @@ export default function MfaPanel() {
         <span className={enabled ? "text-success" : "text-slate-500"}>
           {enabled ? "Enabled" : "Disabled"}
         </span>
+        {enabled && (
+          <span className="text-slate-500 ml-2">
+            · {backupRemaining} backup code{backupRemaining === 1 ? "" : "s"} remaining
+          </span>
+        )}
       </p>
       {!enabled && !setup && (
         <button
@@ -107,20 +131,41 @@ export default function MfaPanel() {
         </div>
       )}
       {enabled && (
-        <div className="space-y-2">
+        <div className="space-y-3">
           <input
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            placeholder="Code to disable MFA"
+            placeholder="Authenticator or backup code"
             className="w-full px-2 py-1 bg-surface-100 border border-primary-700/20 rounded text-white text-sm"
           />
-          <button
-            type="button"
-            onClick={() => void onDisable()}
-            className="px-3 py-1.5 bg-red-600/80 text-white rounded text-xs"
-          >
-            Disable MFA
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void onGenerateBackupCodes()}
+              className="px-3 py-1.5 bg-surface-50 text-white rounded text-xs border border-primary-700/20"
+            >
+              Regenerate backup codes
+            </button>
+            <button
+              type="button"
+              onClick={() => void onDisable()}
+              className="px-3 py-1.5 bg-red-600/80 text-white rounded text-xs"
+            >
+              Disable MFA
+            </button>
+          </div>
+          {newBackupCodes && (
+            <div className="p-3 border border-warning/30 rounded bg-warning/5">
+              <p className="text-xs text-warning mb-2 font-medium">
+                Copy these codes now — they will not be shown again:
+              </p>
+              <ul className="grid grid-cols-2 gap-1 font-mono text-xs text-white">
+                {newBackupCodes.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
     </div>

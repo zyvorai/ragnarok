@@ -20,7 +20,7 @@ Execution plan for the five major feature tracks after auth/login polish. Langua
 ## Track 2 — Production (phases P1–P3)
 
 - **P1 (MVP):** [PRODUCTION_GHCR_POSTGRES.md](./PRODUCTION_GHCR_POSTGRES.md), `USE_GHCR_IMAGES=1` on `deploy-all-remote.sh`
-- **P2:** ✅ ExternalSecret in prod overlay + [EXTERNAL_SECRETS_SETUP.md](./EXTERNAL_SECRETS_SETUP.md); Cilium/NetPol checklist + upgrade runbook (ongoing)
+- **P2:** ✅ ExternalSecret in prod overlay + [EXTERNAL_SECRETS_SETUP.md](./EXTERNAL_SECRETS_SETUP.md); ✅ [CILIUM_NETPOL_CHECKLIST.md](./CILIUM_NETPOL_CHECKLIST.md)
 - **P3:** ✅ PDB + anti-affinity patch + [PERFORMANCE_POSTGRES_HA.md](./PERFORMANCE_POSTGRES_HA.md) (replicated chart still recommended)
 
 ## Track 3 — Monitoring (phases M1–M2)
@@ -31,7 +31,7 @@ Execution plan for the five major feature tracks after auth/login polish. Langua
 ## Track 4 — Operator (phases O1–O2)
 
 - **O1 (MVP):** ✅ Service + Ingress
-- **O2:** ✅ DB + JWT secrets, frontend Deployment/Service; leader election TBD
+- **O2:** ✅ DB + JWT secrets, frontend Deployment/Service; ✅ leader election for background workers
 
 ## Track 5 — SDK / IaC (phases S1–S2)
 

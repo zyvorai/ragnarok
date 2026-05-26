@@ -5,6 +5,7 @@ pub mod audit_service;
 pub mod cluster_kube;
 pub mod cluster_manager;
 pub mod backup_policy_sync_service;
+pub mod leader_election;
 pub mod gitops_sync_service;
 pub mod gitops_vm_sync_service;
 pub mod snapshot_scheduler;

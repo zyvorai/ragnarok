@@ -20,6 +20,14 @@ Ragnarok’s sign-in UI is a premium split-panel shell with shared auth utilitie
 
 `authBroadcast` uses `BroadcastChannel` with a `localStorage` fallback. On login, the issuing tab broadcasts token + user so other tabs on `/login` can call `performLogin({ broadcast: false })`. Logout clears all tabs and redirects non-auth routes to `/login?reason=signed_out` (via state).
 
+## MFA and sessions
+
+- **TOTP MFA**: Settings → Account & security. Setup returns a secret and `otpauth://` URL; confirm with a 6-digit code. Backup codes can be regenerated (shown once; stored hashed server-side).
+- **Login MFA step**: If the API returns `mfa_required`, the login form shows a second factor field (`mfa_code` on `POST /api/v1/auth/login`). Backup codes (8 characters) are accepted in the same field.
+- **Org policy**: Admins with `settings_admin` can enable **Require MFA for local accounts** under Settings → Administration. LDAP/OIDC sign-in does not use local TOTP (federation handles authentication). Users without MFA enabled receive `mfa_setup_required` when policy is on.
+- **Sessions**: Settings lists active sessions; revoke one or all. Admins can revoke all sessions for a user from `/users`.
+- **`GET /api/v1/auth/permissions`** (and login payload) includes `allowed_namespaces` and `extra_permissions` for namespace scope UI.
+
 ## Session lifetime
 
 - JWT `exp` is read client-side (`jwtExp.ts`) for warnings only (not verified).
@@ -77,6 +85,11 @@ Playwright specs in `/e2e/tests/` run against `npm run preview` (see root `Makef
 | `login-build-info.spec.ts` | Version label on login |
 | `login-caps-lock.spec.ts` | Caps Lock warning on password field |
 | `login-authenticated-guest.spec.ts` | Authenticated user redirected off `/login` |
+| `permissions-mfa.spec.ts` | MFA required step on login |
+| `settings-sessions.spec.ts` | Settings account tab; admin tab hidden for viewer |
+| `permissions-viewer.spec.ts` | Nav and route guards for viewer role |
+| `permissions-developer.spec.ts` | Developer cannot delete VMs |
+| `permissions-forbidden-toast.spec.ts` | 403 toast on forbidden API |
 
 `LoginAuthMethods` is covered in `frontend/src/components/auth/LoginAuthMethods.test.tsx`.
 `LoginRateLimitNotice` is covered in `frontend/src/components/auth/LoginRateLimitNotice.test.tsx`.

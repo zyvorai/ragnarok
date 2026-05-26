@@ -29,3 +29,4 @@ patches:
   - path: replicas-patch.yaml
   - path: database-env-patch.yaml
   - path: postgresql-ha-patch.yaml
+  - path: leader-election-env-patch.yaml

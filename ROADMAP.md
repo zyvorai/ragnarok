@@ -158,7 +158,7 @@ Diagnosis, Topology, Changes, Developer
 
 - [x] OIDC/LDAP integration (OIDC callback, LDAP bind via env, OIDC group → role mapping)
 - [x] User management UI (`/users`)
-- [ ] Fine-grained permission management
+- [x] Fine-grained permission management (custom roles, extra permissions, namespace ACL, permission-aware UI)
 - [x] SSO support (OIDC login path)
 
 **Deliverables:**
@@ -170,7 +170,7 @@ Diagnosis, Topology, Changes, Developer
 
 - [x] CLI tool (`rgn`)
 - [ ] VS Code extension
-- [ ] API client libraries (Go, Python, JS)
+- [x] API client libraries (TypeScript + Python in `sdk/`; OpenAPI in `docs/openapi.yaml`; Go TBD)
 - [x] Terraform provider (in-repo; registry publish pending)
 - [ ] Ansible modules
 

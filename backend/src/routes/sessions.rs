@@ -1,5 +1,5 @@
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     Extension, Json,
 };
 use serde::{Deserialize, Serialize};
@@ -40,20 +40,35 @@ pub struct SessionInfo {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct ListSessionsQuery {
+    pub username: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct RevokeSessionRequest {
     pub session_id: Option<String>,
     pub username: Option<String>,
     pub revoke_all: Option<bool>,
 }
 
-/// List active sessions for the current user (or all for a user when admin).
+/// List active sessions for the current user (or for another user when admin).
 pub async fn list_sessions(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
+    Query(query): Query<ListSessionsQuery>,
 ) -> Result<Json<Vec<SessionInfo>>, AppError> {
+    let (user_id, username) = if let Some(ref target) = query.username {
+        if target != &claims.username {
+            check_permission(&claims, Permission::UserManage)?;
+        }
+        let uid = state.auth_service.user_id_for_username(target).await?;
+        (uid, target.clone())
+    } else {
+        (claims.sub.clone(), claims.username.clone())
+    };
     let rows = state
         .auth_service
-        .list_sessions_for_user(&claims.sub, &claims.username)
+        .list_sessions_for_user(&user_id, &username)
         .await?;
     Ok(Json(rows.into_iter().map(session_row_to_info).collect()))
 }

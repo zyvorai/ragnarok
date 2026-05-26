@@ -244,8 +244,15 @@ export type SessionRecord = {
   current?: boolean;
 };
 
-export const listSessions = async (): Promise<SessionRecord[]> => {
-  const response = await api.get("/auth/sessions");
+export const listSessions = async (username?: string): Promise<SessionRecord[]> => {
+  const response = await api.get("/auth/sessions", {
+    params: username ? { username } : undefined,
+  });
+  return response.data;
+};
+
+export const listUserSessions = async (username: string): Promise<SessionRecord[]> => {
+  const response = await api.get(`/auth/sessions/user/${encodeURIComponent(username)}`);
   return response.data;
 };
 
@@ -257,8 +264,30 @@ export const revokeSession = async (body: {
   await api.post("/auth/sessions/revoke", body);
 };
 
-export const getMfaStatus = async (): Promise<{ mfa_enabled: boolean }> => {
+export const getMfaStatus = async (): Promise<{
+  mfa_enabled: boolean;
+  backup_codes_remaining?: number;
+}> => {
   const response = await api.get("/auth/mfa/status");
+  return response.data;
+};
+
+export const generateMfaBackupCodes = async (code: string): Promise<{ codes: string[] }> => {
+  const response = await api.post("/auth/mfa/backup-codes", { code });
+  return response.data;
+};
+
+export type SecuritySettings = { require_mfa: boolean };
+
+export const getSecuritySettings = async (): Promise<SecuritySettings> => {
+  const response = await api.get("/settings/security");
+  return response.data;
+};
+
+export const updateSecuritySettings = async (
+  body: Partial<SecuritySettings>,
+): Promise<SecuritySettings> => {
+  const response = await api.put("/settings/security", body);
   return response.data;
 };
 

@@ -12,7 +12,16 @@ Build and push from your laptop or CI:
 # gh workflow run ghcr-images.yml
 ```
 
-The `GHCR Images` GitHub Action runs on **version tags** (`v*`) and **workflow_dispatch** only, not on every `main` push.
+The `GHCR Images` GitHub Action runs on **version tags** (`v*`) and **workflow_dispatch** only, not on every `main` push (avoids billing failures on `main`).
+
+Publish a release image:
+
+```bash
+git tag v0.4.1 && git push origin v0.4.1
+# Or: gh workflow run ghcr-images.yml
+```
+
+Then deploy with `GHCR_TAG=0.4.1` (or matching tag).
 
 Deploy without compiling on the node (~2 min instead of ~10 min):
 

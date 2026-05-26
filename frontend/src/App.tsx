@@ -183,7 +183,9 @@ function App() {
           path="plugins"
           element={
             <Suspense fallback={<PageLoader />}>
-              <Plugins />
+              <PermissionRoute>
+                <Plugins />
+              </PermissionRoute>
             </Suspense>
           }
         />
@@ -201,7 +203,9 @@ function App() {
           path="api-playground"
           element={
             <Suspense fallback={<PageLoader />}>
-              <APIPlayground />
+              <PermissionRoute>
+                <APIPlayground />
+              </PermissionRoute>
             </Suspense>
           }
         />

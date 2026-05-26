@@ -113,7 +113,9 @@ async fn main() -> Result<()> {
 
     let scheduler_state = app_state.clone();
     tokio::spawn(async move {
-        services::snapshot_scheduler::run_snapshot_scheduler(scheduler_state).await;
+        let leader =
+            services::leader_election::LeaderElector::new("ragnarok-snapshot-scheduler").await;
+        services::snapshot_scheduler::run_snapshot_scheduler(scheduler_state, leader).await;
     });
 
     let notify_state = app_state.clone();
@@ -123,8 +125,13 @@ async fn main() -> Result<()> {
 
     let backup_sync_state = app_state.clone();
     tokio::spawn(async move {
-        services::backup_policy_sync_service::run_backup_policy_sync_worker(backup_sync_state)
-            .await;
+        let leader =
+            services::leader_election::LeaderElector::new("ragnarok-backup-sync").await;
+        services::backup_policy_sync_service::run_backup_policy_sync_worker(
+            backup_sync_state,
+            leader,
+        )
+        .await;
     });
 
     let cors = {
@@ -311,6 +318,14 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route(
             "/settings/ldap/test",
             post(routes::settings::test_ldap_settings),
+        )
+        .route(
+            "/settings/security",
+            get(routes::settings::get_security_settings),
+        )
+        .route(
+            "/settings/security",
+            put(routes::settings::update_security_settings),
         )
         .route(
             "/backups/policies/sync-velero",
@@ -575,6 +590,10 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route("/auth/mfa/setup", post(routes::mfa::mfa_setup))
         .route("/auth/mfa/confirm", post(routes::mfa::mfa_confirm))
         .route("/auth/mfa/disable", post(routes::mfa::mfa_disable))
+        .route(
+            "/auth/mfa/backup-codes",
+            post(routes::mfa::mfa_backup_codes_generate),
+        )
         .route("/namespaces", get(routes::namespaces::list_namespaces))
         .route("/rbac/matrix", get(routes::rbac::permission_matrix))
         .nest("/ai", ai_read_routes);

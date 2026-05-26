@@ -2,13 +2,17 @@ use chrono::Utc;
 use std::sync::Arc;
 use std::time::Duration;
 
+use crate::services::leader_election::LeaderElector;
 use crate::services::vm_service::VmService;
 use crate::AppState;
 
 /// Background worker: runs due snapshot schedules (cron matched against current UTC minute).
-pub async fn run_snapshot_scheduler(state: AppState) {
+pub async fn run_snapshot_scheduler(state: AppState, leader: LeaderElector) {
     loop {
         tokio::time::sleep(Duration::from_secs(60)).await;
+        if !leader.is_leader().await {
+            continue;
+        }
         if let Err(e) = tick(&state).await {
             tracing::warn!("Snapshot scheduler tick failed: {}", e);
         }

@@ -25,9 +25,142 @@ paths:
               properties:
                 username: { type: string }
                 password: { type: string }
+                mfa_code: { type: string, description: TOTP or backup code when MFA is required }
       responses:
         "200":
           description: Tokens issued
+        "401":
+          description: Invalid credentials or mfa_required / mfa_setup_required
+  /api/v1/auth/sessions:
+    get:
+      summary: List sessions (optional username query for admins)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: username
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Active sessions
+  /api/v1/auth/sessions/revoke:
+    post:
+      summary: Revoke session(s)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                session_id: { type: string }
+                username: { type: string }
+                revoke_all: { type: boolean }
+      responses:
+        "200":
+          description: Revoked
+  /api/v1/auth/sessions/user/{username}:
+    get:
+      summary: List sessions for a user (admin)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Sessions
+  /api/v1/auth/mfa/status:
+    get:
+      summary: MFA status for current user
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: MFA enabled and backup code count
+  /api/v1/auth/mfa/setup:
+    post:
+      summary: Begin TOTP MFA setup
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Secret and otpauth URL
+  /api/v1/auth/mfa/confirm:
+    post:
+      summary: Confirm MFA with TOTP code
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: MFA enabled
+  /api/v1/auth/mfa/disable:
+    post:
+      summary: Disable MFA
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: MFA disabled
+  /api/v1/auth/mfa/backup-codes:
+    post:
+      summary: Regenerate backup codes (requires current MFA code)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Plaintext codes (shown once)
+  /api/v1/settings/security:
+    get:
+      summary: Organization security policy
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: require_mfa flag
+    put:
+      summary: Update security policy
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Updated policy
+  /api/v1/namespaces:
+    get:
+      summary: List Kubernetes namespaces (scoped by RBAC)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Namespace names
+  /api/v1/rbac/custom-roles:
+    get:
+      summary: List custom role templates
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Custom roles
+    post:
+      summary: Create custom role template
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201":
+          description: Created
+  /api/v1/rbac/custom-roles/{id}:
+    put:
+      summary: Update custom role
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Updated
+    delete:
+      summary: Delete custom role
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
   /api/v1/auth/permissions:
     get:
       summary: Current user permissions

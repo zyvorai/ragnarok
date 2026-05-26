@@ -71,5 +71,37 @@ pub async fn mfa_status(
     Extension(claims): Extension<Claims>,
 ) -> Result<Json<Value>, AppError> {
     let enabled = state.auth_service.mfa_enabled_for_user(&claims.username).await?;
-    Ok(Json(json!({ "mfa_enabled": enabled })))
+    let remaining = state
+        .auth_service
+        .backup_codes_remaining(&claims.username)
+        .await?;
+    Ok(Json(json!({
+        "mfa_enabled": enabled,
+        "backup_codes_remaining": remaining,
+    })))
+}
+
+/// Generate one-time backup codes (requires MFA enabled). Plaintext returned once.
+pub async fn mfa_backup_codes_generate(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Json(payload): Json<MfaConfirmRequest>,
+) -> Result<Json<Value>, AppError> {
+    if !state.auth_service.mfa_enabled_for_user(&claims.username).await? {
+        return Err(AppError::ValidationError(
+            "Enable MFA before generating backup codes".to_string(),
+        ));
+    }
+    if !state
+        .auth_service
+        .verify_mfa_code(&claims.username, payload.code.trim())
+        .await?
+    {
+        return Err(AppError::AuthError("Invalid MFA code".to_string()));
+    }
+    let codes = state
+        .auth_service
+        .generate_backup_codes(&claims.username)
+        .await?;
+    Ok(Json(json!({ "codes": codes })))
 }

@@ -11,9 +11,12 @@ The bundled Bitnami PostgreSQL StatefulSet is still a **single writable primary*
 
 ## Recommended next step for true HA
 
-1. Deploy CloudNativePG or Bitnami PostgreSQL HA with synchronous replicas.
-2. Point `database-env-patch.yaml` at the primary service DNS name.
-3. Add PgBouncer in front of read/write endpoints for the API Deployment.
+1. Install the [CloudNativePG operator](https://cloudnative-pg.io/documentation/current/installation/).
+2. Apply `k8s/overlays/prod/cloudnativepg-cluster.yaml` (3-instance cluster `ragnarok-pg`).
+3. Set `database-url-cnpg` in secret `ragnarok-postgresql` to `postgresql://postgres:PASSWORD@ragnarok-pg-rw:5432/ragnarok`.
+4. Apply `database-env-patch-cnpg.yaml` instead of `database-env-patch.yaml` in `kustomization.yaml` patches.
+5. Scale down or remove the single-replica `postgresql.yaml` StatefulSet to avoid split brain.
+6. Add PgBouncer in front of read/write endpoints for heavy connection loads.
 
 ## Performance tuning
 

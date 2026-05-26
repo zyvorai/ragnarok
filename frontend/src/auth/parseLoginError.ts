@@ -54,7 +54,18 @@ export function parseLoginErrorDetails(
           ? (error.response.data as ApiErrorBody).error
           : apiMessage;
       if (code === "mfa_required") {
-        return { message: t("auth.mfaRequired", { defaultValue: "Enter your authenticator code" }), mfaRequired: true };
+        return {
+          message: t("auth.mfaRequired", { defaultValue: "Enter your authenticator code" }),
+          mfaRequired: true,
+        };
+      }
+      if (code === "mfa_setup_required") {
+        return {
+          message: t("auth.mfaSetupRequired", {
+            defaultValue:
+              "Your organization requires MFA. Sign in as an administrator to enable MFA on your account, or contact your admin.",
+          }),
+        };
       }
       return { message: apiMessage ?? t("auth.invalidCredentials") };
     }

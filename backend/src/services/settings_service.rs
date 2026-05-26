@@ -7,6 +7,23 @@ use crate::error::{AppError, Result};
 use crate::models::Role;
 
 const LDAP_SETTINGS_KEY: &str = "ldap";
+const SECURITY_SETTINGS_KEY: &str = "security";
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct SecuritySettings {
+    #[serde(default)]
+    pub require_mfa: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SecuritySettingsResponse {
+    pub require_mfa: bool,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateSecuritySettingsRequest {
+    pub require_mfa: Option<bool>,
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct LdapSettings {
@@ -180,6 +197,54 @@ impl SettingsService {
             out.default_role = format!("{:?}", config.ldap_default_role).to_lowercase();
         }
         out
+    }
+
+    pub async fn get_security_settings(db: &DbPool) -> Result<SecuritySettingsResponse> {
+        let stored = Self::load_security_from_db(db).await?;
+        Ok(SecuritySettingsResponse {
+            require_mfa: stored.require_mfa,
+        })
+    }
+
+    pub async fn update_security_settings(
+        db: &DbPool,
+        req: UpdateSecuritySettingsRequest,
+    ) -> Result<SecuritySettingsResponse> {
+        let mut current = Self::load_security_from_db(db).await?;
+        if let Some(v) = req.require_mfa {
+            current.require_mfa = v;
+        }
+        let now = chrono::Utc::now().to_rfc3339();
+        let json = serde_json::to_string(&current)
+            .map_err(|e| AppError::Internal(format!("Security settings serialize: {}", e)))?;
+        sqlx::query(
+            "INSERT INTO system_settings (key, value, updated_at) VALUES (?, ?, ?)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+        )
+        .bind(SECURITY_SETTINGS_KEY)
+        .bind(&json)
+        .bind(&now)
+        .execute(db)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to save security settings: {}", e)))?;
+        Self::get_security_settings(db).await
+    }
+
+    pub async fn require_mfa_enabled(db: &DbPool) -> Result<bool> {
+        Ok(Self::load_security_from_db(db).await?.require_mfa)
+    }
+
+    async fn load_security_from_db(db: &DbPool) -> Result<SecuritySettings> {
+        let row = sqlx::query_as::<_, SettingRow>(
+            "SELECT value FROM system_settings WHERE key = ?",
+        )
+        .bind(SECURITY_SETTINGS_KEY)
+        .fetch_optional(db)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to load security settings: {}", e)))?;
+        Ok(row
+            .and_then(|r| serde_json::from_str(&r.value).ok())
+            .unwrap_or_default())
     }
 
     /// Test LDAP connectivity (bind + search) without issuing a login token.

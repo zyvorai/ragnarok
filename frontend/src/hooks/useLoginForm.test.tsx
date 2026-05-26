@@ -66,7 +66,7 @@ describe("useLoginForm", () => {
     });
 
     await waitFor(() => {
-      expect(mockLogin).toHaveBeenCalledWith("admin", "secret");
+      expect(mockLogin).toHaveBeenCalledWith("admin", "secret", undefined);
       expect(mockPerformLogin).toHaveBeenCalled();
       expect(mockNavigate).toHaveBeenCalledWith("/vms", { replace: true });
       expect(mockAddToast).toHaveBeenCalledWith("Welcome back, admin.", "success");

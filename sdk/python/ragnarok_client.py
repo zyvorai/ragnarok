@@ -36,12 +36,28 @@ class RagnarokClient:
     def health(self) -> dict[str, Any]:
         return self._request("GET", "/health")
 
-    def login(self, username: str, password: str) -> dict[str, Any]:
-        return self._request(
-            "POST",
-            "/api/v1/auth/login",
-            {"username": username, "password": password},
-        )
+    def login(
+        self, username: str, password: str, mfa_code: Optional[str] = None
+    ) -> dict[str, Any]:
+        body: dict[str, Any] = {"username": username, "password": password}
+        if mfa_code:
+            body["mfa_code"] = mfa_code
+        return self._request("POST", "/api/v1/auth/login", body)
+
+    def list_sessions(self, username: Optional[str] = None) -> Any:
+        path = "/api/v1/auth/sessions"
+        if username:
+            path += f"?username={username}"
+        return self._request("GET", path)
+
+    def mfa_status(self) -> dict[str, Any]:
+        return self._request("GET", "/api/v1/auth/mfa/status")
+
+    def list_namespaces(self) -> dict[str, Any]:
+        return self._request("GET", "/api/v1/namespaces")
+
+    def security_settings(self) -> dict[str, Any]:
+        return self._request("GET", "/api/v1/settings/security")
 
     def list_vms(self, limit: int = 20) -> Any:
         return self._request("GET", f"/api/v1/vms?limit={limit}")

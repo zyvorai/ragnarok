@@ -507,13 +507,17 @@ impl AuthService {
             created_at: Utc::now(),
         };
 
-        if self.mfa_enabled_for_user(username).await? {
+        let policy_requires_mfa = self.require_mfa_policy().await?;
+        let user_mfa_enabled = self.mfa_enabled_for_user(username).await?;
+        if policy_requires_mfa && !user_mfa_enabled {
+            return Err(AppError::AuthError("mfa_setup_required".to_string()));
+        }
+        if user_mfa_enabled || policy_requires_mfa {
             let code = mfa_code.unwrap_or("").trim();
             if code.is_empty() {
                 return Err(AppError::AuthError("mfa_required".to_string()));
             }
-            let secret = self.mfa_secret_for_user(username).await?;
-            if !crate::services::mfa_service::verify_totp(&secret, code)? {
+            if !self.verify_mfa_code(username, code).await? {
                 return Err(AppError::AuthError("Invalid MFA code".to_string()));
             }
         }
@@ -819,6 +823,100 @@ impl AuthService {
         .execute(&self.db)
         .await
         .map_err(|e| AppError::Internal(format!("Failed to disable MFA: {}", e)))?;
+        self.clear_backup_codes_for_username(username).await?;
+        Ok(())
+    }
+
+    pub async fn require_mfa_policy(&self) -> Result<bool> {
+        crate::services::settings_service::SettingsService::require_mfa_enabled(&self.db).await
+    }
+
+    /// Verify TOTP or a one-time backup code.
+    pub async fn verify_mfa_code(&self, username: &str, code: &str) -> Result<bool> {
+        let secret = self.mfa_secret_for_user(username).await?;
+        if !secret.is_empty() && crate::services::mfa_service::verify_totp(&secret, code)? {
+            return Ok(true);
+        }
+        self.consume_backup_code(username, code).await
+    }
+
+    pub async fn backup_codes_remaining(&self, username: &str) -> Result<u32> {
+        let user_id = self.user_id_for_username(username).await?;
+        let count: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM mfa_backup_codes WHERE user_id = ? AND used_at IS NULL",
+        )
+        .bind(&user_id)
+        .fetch_one(&self.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("Backup code count failed: {}", e)))?;
+        Ok(count as u32)
+    }
+
+    /// Generate new backup codes (replaces any unused codes). Returns plaintext codes once.
+    pub async fn generate_backup_codes(&self, username: &str) -> Result<Vec<String>> {
+        const CHARSET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let user_id = self.user_id_for_username(username).await?;
+        self.clear_backup_codes_for_username(username).await?;
+
+        let mut plaintext = Vec::with_capacity(10);
+        let now = Utc::now().to_rfc3339();
+
+        for _ in 0..10 {
+            let id = uuid::Uuid::new_v4();
+            let bytes = *id.as_bytes();
+            let raw: String = (0..8)
+                .map(|i| CHARSET[(bytes[i % 16] as usize) % CHARSET.len()] as char)
+                .collect();
+            let hash = bcrypt::hash(&raw, bcrypt::DEFAULT_COST)
+                .map_err(|e| AppError::Internal(format!("Backup code hash failed: {}", e)))?;
+            let id = uuid::Uuid::new_v4().to_string();
+            sqlx::query(
+                "INSERT INTO mfa_backup_codes (id, user_id, code_hash, created_at) VALUES (?, ?, ?, ?)",
+            )
+            .bind(&id)
+            .bind(&user_id)
+            .bind(&hash)
+            .bind(&now)
+            .execute(&self.db)
+            .await
+            .map_err(|e| AppError::Internal(format!("Failed to store backup code: {}", e)))?;
+            plaintext.push(raw);
+        }
+        Ok(plaintext)
+    }
+
+    async fn consume_backup_code(&self, username: &str, code: &str) -> Result<bool> {
+        let user_id = self.user_id_for_username(username).await?;
+        let rows: Vec<(String, String)> = sqlx::query_as(
+            "SELECT id, code_hash FROM mfa_backup_codes WHERE user_id = ? AND used_at IS NULL",
+        )
+        .bind(&user_id)
+        .fetch_all(&self.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("Backup code lookup failed: {}", e)))?;
+
+        let normalized = code.trim().to_uppercase();
+        for (id, hash) in rows {
+            if bcrypt::verify(&normalized, &hash).unwrap_or(false) {
+                sqlx::query("UPDATE mfa_backup_codes SET used_at = ? WHERE id = ?")
+                    .bind(Utc::now().to_rfc3339())
+                    .bind(&id)
+                    .execute(&self.db)
+                    .await
+                    .map_err(|e| AppError::Internal(format!("Failed to mark backup code used: {}", e)))?;
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    async fn clear_backup_codes_for_username(&self, username: &str) -> Result<()> {
+        let user_id = self.user_id_for_username(username).await?;
+        sqlx::query("DELETE FROM mfa_backup_codes WHERE user_id = ?")
+            .bind(&user_id)
+            .execute(&self.db)
+            .await
+            .map_err(|e| AppError::Internal(format!("Failed to clear backup codes: {}", e)))?;
         Ok(())
     }
 }

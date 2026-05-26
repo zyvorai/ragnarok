@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Users as UsersIcon, Plus, Trash2, Shield, Pencil } from "lucide-react";
+import { Users as UsersIcon, Plus, Trash2, Shield, Pencil, LogOut } from "lucide-react";
 import {
   createUser,
   deleteUser,
   listUsers,
   listCustomRoles,
+  revokeSession,
   updateUser,
   type CustomRoleRecord,
   type UserRecord,
@@ -86,6 +87,16 @@ export default function Users() {
       await load();
     } catch {
       addToast("Failed to create user", "error");
+    }
+  };
+
+  const revokeAllSessions = async (u: UserRecord) => {
+    if (!confirm(`Revoke all active sessions for ${u.username}?`)) return;
+    try {
+      await revokeSession({ username: u.username, revoke_all: true });
+      addToast(`Revoked sessions for ${u.username}`, "success");
+    } catch {
+      addToast("Failed to revoke sessions", "error");
     }
   };
 
@@ -226,6 +237,14 @@ export default function Users() {
                 )}
               </div>
               <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  title="Revoke all sessions"
+                  onClick={() => void revokeAllSessions(u)}
+                  className="text-slate-400 hover:text-amber-300 p-2"
+                >
+                  <LogOut className="h-4 w-4" />
+                </button>
                 <button
                   type="button"
                   title="Edit extra permissions"

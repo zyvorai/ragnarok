@@ -19,6 +19,7 @@ import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { useToastStore } from "@/stores/toast";
+import { usePermissions } from "@/hooks/usePermissions";
 import {
   getPlugins,
   registerPlugin,
@@ -85,6 +86,7 @@ export default function Plugins() {
   const [capabilitiesInput, setCapabilitiesInput] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<Plugin | null>(null);
   const addToast = useToastStore((s) => s.addToast);
+  const { canWriteVm: canWrite } = usePermissions();
 
   const fetchPlugins = useCallback(async () => {
     try {
@@ -193,13 +195,16 @@ export default function Plugins() {
             </p>
           </div>
         </div>
-        <button
-          onClick={() => setShowRegisterForm(!showRegisterForm)}
-          className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-primary-500 to-primary-600 text-white text-sm rounded-md hover:from-primary-400 hover:to-primary-500 transition-all shadow-md shadow-primary-500/20 font-medium"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Register Plugin
-        </button>
+        {canWrite && (
+          <button
+            onClick={() => setShowRegisterForm(!showRegisterForm)}
+            className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-primary-500 to-primary-600 text-white text-sm rounded-md hover:from-primary-400 hover:to-primary-500 transition-all shadow-md shadow-primary-500/20 font-medium"
+            title="Requires vm_write"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Register Plugin
+          </button>
+        )}
       </div>
 
       {/* Stats Row */}
@@ -233,7 +238,7 @@ export default function Plugins() {
       </div>
 
       {/* Register Form */}
-      {showRegisterForm && (
+      {canWrite && showRegisterForm && (
         <div className="mb-6 bg-surface-100 rounded-lg border border-primary-500/30 p-4">
           <h3 className="text-white font-medium text-sm mb-4">
             Register New Plugin
@@ -383,32 +388,34 @@ export default function Plugins() {
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => handleToggle(plugin)}
-                    className={`p-1.5 rounded transition-colors ${
-                      plugin.status === "enabled"
-                        ? "text-success hover:bg-success/10"
-                        : "text-slate-500 hover:bg-surface-50"
-                    }`}
-                    title={
-                      plugin.status === "enabled" ? "Disable" : "Enable"
-                    }
-                  >
-                    {plugin.status === "enabled" ? (
-                      <Power className="h-3.5 w-3.5" />
-                    ) : (
-                      <PowerOff className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                  <button
-                    onClick={() => setDeleteTarget(plugin)}
-                    className="p-1.5 text-slate-500 hover:text-danger hover:bg-danger/10 rounded transition-colors"
-                    title="Unregister"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+                {canWrite && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => handleToggle(plugin)}
+                      className={`p-1.5 rounded transition-colors ${
+                        plugin.status === "enabled"
+                          ? "text-success hover:bg-success/10"
+                          : "text-slate-500 hover:bg-surface-50"
+                      }`}
+                      title={
+                        plugin.status === "enabled" ? "Disable" : "Enable"
+                      }
+                    >
+                      {plugin.status === "enabled" ? (
+                        <Power className="h-3.5 w-3.5" />
+                      ) : (
+                        <PowerOff className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                    <button
+                      onClick={() => setDeleteTarget(plugin)}
+                      className="p-1.5 text-slate-500 hover:text-danger hover:bg-danger/10 rounded transition-colors"
+                      title="Unregister"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
 
               <p className="text-xs text-slate-400 mt-2">

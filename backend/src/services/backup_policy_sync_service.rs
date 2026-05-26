@@ -3,6 +3,7 @@ use std::time::Duration;
 use sqlx::FromRow;
 
 use crate::error::Result;
+use crate::services::leader_election::LeaderElector;
 use crate::services::velero_service::VeleroService;
 use crate::AppState;
 
@@ -18,9 +19,13 @@ struct PolicyRow {
     velero_schedule_name: Option<String>,
 }
 
-pub async fn run_backup_policy_sync_worker(state: AppState) {
+pub async fn run_backup_policy_sync_worker(state: AppState, leader: LeaderElector) {
     loop {
         tokio::time::sleep(Duration::from_secs(300)).await;
+        if !leader.is_leader().await {
+            tracing::debug!("Skipping backup policy sync (not leader)");
+            continue;
+        }
         if let Err(e) = sync_all(&state).await {
             tracing::warn!("Backup policy → Velero schedule sync failed: {}", e);
         }

@@ -2,7 +2,11 @@ use axum::{extract::State, response::Json, Extension};
 
 use crate::error::AppError;
 use crate::services::auth_service::Claims;
-use crate::services::settings_service::{LdapSettingsResponse, SettingsService, UpdateLdapSettingsRequest};
+use crate::middleware::permissions::{check_permission, Permission};
+use crate::services::settings_service::{
+    LdapSettingsResponse, SecuritySettingsResponse, SettingsService, UpdateLdapSettingsRequest,
+    UpdateSecuritySettingsRequest,
+};
 use crate::AppState;
 
 /// GET /settings/ldap — LDAP configuration (admin; passwords never returned).
@@ -41,4 +45,25 @@ fn require_admin_claim(claims: &Claims) -> Result<(), AppError> {
         return Err(AppError::Forbidden("Admin access required".to_string()));
     }
     Ok(())
+}
+
+/// GET /settings/security — org security policy (require MFA).
+pub async fn get_security_settings(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+) -> Result<Json<SecuritySettingsResponse>, AppError> {
+    check_permission(&claims, Permission::SettingsAdmin)?;
+    let resp = SettingsService::get_security_settings(&state.db).await?;
+    Ok(Json(resp))
+}
+
+/// PUT /settings/security — update org security policy.
+pub async fn update_security_settings(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Json(req): Json<UpdateSecuritySettingsRequest>,
+) -> Result<Json<SecuritySettingsResponse>, AppError> {
+    check_permission(&claims, Permission::SettingsAdmin)?;
+    let resp = SettingsService::update_security_settings(&state.db, req).await?;
+    Ok(Json(resp))
 }
