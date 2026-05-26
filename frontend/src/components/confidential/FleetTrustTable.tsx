@@ -64,6 +64,11 @@ export default function FleetTrustTable({ scores, search }: Props) {
           <TrustBar label="Attestation" value={row.attestation_score} />
           <TrustBar label="Network policy" value={row.network_policy_score} />
           <TrustBar label="Firmware exposure" value={row.firmware_exposure_score} />
+          {row.spiffe_id && (
+            <p className="text-[10px] text-slate-500 font-mono truncate mt-1" title={row.spiffe_id}>
+              SPIFFE: {row.spiffe_id}
+            </p>
+          )}
         </Link>
       ))}
     </div>

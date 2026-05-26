@@ -256,6 +256,13 @@ pub async fn post_preflight(
     ok_json(crate::confidential::preflight::run_preflight(&body))
 }
 
+/// POST /confidential/trust/evaluate — AI trust engine preview (advisory only)
+pub async fn post_trust_evaluate(
+    Json(body): Json<crate::confidential::trust_evaluate::TrustEvaluateRequest>,
+) -> Json<serde_json::Value> {
+    ok_json(crate::confidential::trust_evaluate::evaluate_trust(&body))
+}
+
 /// POST /confidential/guestkit/inspect
 pub async fn post_guestkit_inspect(Json(body): Json<GuestKitBody>) -> Json<serde_json::Value> {
     let mode = match body.mode.as_str() {

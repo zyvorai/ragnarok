@@ -6,6 +6,7 @@ import {
   getConfidentialTrustScoresFleet,
   getSovereignStatus,
 } from "@/services/api";
+import Phase3PreviewCard from "@/components/confidential/Phase3PreviewCard";
 import CompositeModeBanner from "@/components/confidential/CompositeModeBanner";
 import TeeInventoryCard from "@/components/confidential/TeeInventoryCard";
 import SovereignStatusCard from "@/components/confidential/SovereignStatusCard";
@@ -90,6 +91,10 @@ export default function ConfidentialHub() {
           <SovereignStatusCard sovereign={sovereign} />
         </div>
         <TeeInventoryCard caps={caps} />
+      </div>
+
+      <div className="mb-6">
+        <Phase3PreviewCard />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">

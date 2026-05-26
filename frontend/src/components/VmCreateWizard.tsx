@@ -425,7 +425,11 @@ export default function VmCreateWizard() {
               </select>
             </div>
 
-            <ConfidentialVmOptions value={confidential} onChange={setConfidential} />
+            <ConfidentialVmOptions
+              value={confidential}
+              onChange={setConfidential}
+              vmName={config.name}
+            />
             <ConfidentialPlacementCard vmName={config.name} confidential={confidential} />
           </div>
         )}

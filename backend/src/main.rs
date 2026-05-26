@@ -475,6 +475,10 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             post(routes::confidential::post_preflight),
         )
         .route(
+            "/confidential/trust/evaluate",
+            post(routes::confidential::post_trust_evaluate),
+        )
+        .route(
             "/confidential/images/sign",
             post(routes::confidential::post_image_sign),
         )

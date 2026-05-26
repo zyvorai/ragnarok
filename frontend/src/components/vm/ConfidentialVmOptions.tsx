@@ -1,12 +1,17 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Loader2, PlayCircle } from "lucide-react";
+import { postConfidentialPreflight } from "@/services/api";
 import type { ConfidentialVmSpec } from "@/types";
 
 interface Props {
   value: ConfidentialVmSpec | undefined;
   onChange: (value: ConfidentialVmSpec | undefined) => void;
+  vmName?: string;
 }
 
 const defaultSpec = (): ConfidentialVmSpec => ({
+  apiVersion: "v1",
   enabled: true,
   tee: "sev-snp",
   attestation: { required: true, policy: "strict" },
@@ -14,8 +19,29 @@ const defaultSpec = (): ConfidentialVmSpec => ({
   secrets: { releasePolicy: "attest-gated", provider: "vault" },
 });
 
-export default function ConfidentialVmOptions({ value, onChange }: Props) {
+export default function ConfidentialVmOptions({ value, onChange, vmName }: Props) {
   const enabled = value?.enabled ?? false;
+  const [preflightLoading, setPreflightLoading] = useState(false);
+  const [preflight, setPreflight] = useState<{
+    ready: boolean;
+    checks: { name: string; passed: boolean; detail: string }[];
+  } | null>(null);
+
+  const runPreflight = async () => {
+    if (!vmName?.trim() || !value?.enabled) return;
+    setPreflightLoading(true);
+    try {
+      const result = await postConfidentialPreflight({
+        vm_id: vmName.trim(),
+        confidential: value,
+      });
+      setPreflight(result);
+    } catch {
+      setPreflight(null);
+    } finally {
+      setPreflightLoading(false);
+    }
+  };
 
   return (
     <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-4 space-y-4">
@@ -28,6 +54,7 @@ export default function ConfidentialVmOptions({ value, onChange }: Props) {
               onChange(defaultSpec());
             } else {
               onChange(undefined);
+              setPreflight(null);
             }
           }}
           className="rounded border-primary-700/40"
@@ -113,14 +140,48 @@ export default function ConfidentialVmOptions({ value, onChange }: Props) {
           </label>
         </div>
       )}
+      {enabled && value && (
+        <div className="pl-6 space-y-2">
+          <button
+            type="button"
+            disabled={!vmName?.trim() || preflightLoading}
+            onClick={() => void runPreflight()}
+            className="inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg bg-surface-100 border border-primary-700/25 text-slate-300 hover:text-white disabled:opacity-50"
+          >
+            {preflightLoading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <PlayCircle className="h-3.5 w-3.5" />
+            )}
+            Run preflight
+          </button>
+          {!vmName?.trim() && (
+            <p className="text-[11px] text-slate-500">Enter a VM name on step 1 first.</p>
+          )}
+          {preflight && (
+            <ul className="text-xs space-y-1 border-t border-primary-700/15 pt-2">
+              {preflight.checks.map((c) => (
+                <li key={c.name} className="flex justify-between gap-2">
+                  <span className="text-slate-400">{c.name}</span>
+                  <span className={c.passed ? "text-emerald-400" : "text-amber-400"}>
+                    {c.passed ? "pass" : "warn"}
+                  </span>
+                </li>
+              ))}
+              <li className="text-slate-500 pt-1">
+                Overall: {preflight.ready ? "ready" : "needs attention (advisory)"}
+              </li>
+            </ul>
+          )}
+        </div>
+      )}
       {enabled && value?.attestation?.required && (
         <p className="text-xs text-amber-200/80 pl-6 border-l-2 border-amber-500/30 ml-2">
           Attestation is required — review fleet policy on the{" "}
           <Link to="/confidential" className="text-primary-400 hover:underline">
             Confidential hub
           </Link>
-          . Run unified preflight via{" "}
-          <code className="text-slate-400">POST /confidential/preflight</code>.
+          .
         </p>
       )}
       <p className="text-xs text-slate-500 pl-6">

@@ -21,6 +21,7 @@ pub mod secrets;
 pub mod sovereign;
 pub mod tee;
 pub mod trust;
+pub mod trust_evaluate;
 pub mod vault;
 
 pub use attestation::{AttestationService, AttestationVerdict, ExplainReport};

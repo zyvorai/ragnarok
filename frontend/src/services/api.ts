@@ -13,6 +13,8 @@ import type {
   CompositeStatus,
   ConfidentialVmSpec,
   PlacementResult,
+  PreflightResult,
+  TrustEvaluateResult,
   PaginationParams,
   PaginatedResponse,
   Network,
@@ -1308,17 +1310,30 @@ export const postConfidentialPreflight = async (body: {
   confidential?: ConfidentialVmSpec;
   image_path?: string;
   mode?: string;
-}): Promise<{
-  vm_id: string;
-  ready: boolean;
-  checks: { name: string; passed: boolean; detail: string }[];
-}> => {
-  const response = await api.post<ConfidentialEnvelope<{
-    vm_id: string;
-    ready: boolean;
-    checks: { name: string; passed: boolean; detail: string }[];
-  }>>("/confidential/preflight", body);
+}): Promise<PreflightResult> => {
+  const response = await api.post<ConfidentialEnvelope<PreflightResult>>(
+    "/confidential/preflight",
+    body,
+  );
   return unwrapConfidential(response.data);
+};
+
+export const postTrustEvaluate = async (body: {
+  vm_id: string;
+  confidential?: ConfidentialVmSpec;
+}): Promise<TrustEvaluateResult> => {
+  const response = await api.post<ConfidentialEnvelope<TrustEvaluateResult>>(
+    "/confidential/trust/evaluate",
+    body,
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const getIntelligenceFeaturePreview = async (
+  feature: string,
+): Promise<{ feature: string; status: string; message: string }> => {
+  const response = await api.get(`/intelligence/features/${encodeURIComponent(feature)}`);
+  return response.data;
 };
 
 export const postGuestkitInspect = async (body: {

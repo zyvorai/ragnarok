@@ -97,6 +97,21 @@ pub fn run_preflight(req: &PreflightRequest) -> PreflightResult {
         }
     }
 
+    // hyper2kvm migration preflight stub (Phase 3 preview)
+    let hyper2kvm_ok = req.image_path.is_some()
+        || std::env::var("RAGNAROK_HYPER2KVM_PREFLIGHT")
+            .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+            .unwrap_or(false);
+    checks.push(PreflightCheck {
+        name: "hyper2kvm".into(),
+        passed: hyper2kvm_ok,
+        detail: if hyper2kvm_ok {
+            "hyper2kvm preflight chain available (image path or RAGNAROK_HYPER2KVM_PREFLIGHT)".into()
+        } else {
+            "hyper2kvm preflight preview — provide image_path or enable RAGNAROK_HYPER2KVM_PREFLIGHT".into()
+        },
+    });
+
     let ready = checks.iter().all(|c| c.passed);
 
     PreflightResult {

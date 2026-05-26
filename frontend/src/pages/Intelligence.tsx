@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import {
   Brain,
   MessageSquare,
@@ -6,6 +7,7 @@ import {
   AlertTriangle,
   Globe,
   Sparkles,
+  Lock,
 } from "lucide-react";
 import { getAuthConfig, getClusterIntelligenceForecast, getFederationSummary } from "@/services/api";
 import AiDashboard from "./AiDashboard";
@@ -58,6 +60,13 @@ export default function Intelligence() {
             <strong>Heuristic mode.</strong> Copilot works without an LLM; set OPENAI_API_KEY for narrative synthesis.
           </p>
         )}
+        <p className="mt-2 text-xs text-violet-200/90 bg-violet-500/10 border border-violet-500/20 rounded px-3 py-2 flex flex-wrap items-center gap-2">
+          <Lock className="h-3.5 w-3.5 shrink-0" />
+          Trust-aware placement and migration risk include confidential TEE signals. Fleet attestation and composite mode:{" "}
+          <Link to="/confidential" className="text-primary-400 hover:underline">
+            Confidential hub
+          </Link>
+        </p>
       </div>
 
       <div className="flex gap-2 mb-6 border-b border-primary-700/20 pb-2 overflow-x-auto">

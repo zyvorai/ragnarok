@@ -20,7 +20,8 @@ Ragnarok ships confidential VM support in the **`ragnarok` binary + `frontend/di
 | GuestKit offline inspect | `POST /confidential/guestkit/inspect` | Create VM policy hint |
 | Sovereign mode status | `GET /confidential/sovereign/status` | Confidential hub |
 | Attested migration gate | Pre-migrate hook in `migrate_vm_to` | Migration intelligence card |
-| Unified preflight | `POST /confidential/preflight` | Create VM policy hint |
+| Unified preflight | `POST /confidential/preflight` | Create VM wizard |
+| AI trust evaluate (preview) | `POST /confidential/trust/evaluate` | VM attestation card |
 | Trust-aware placement | `POST /intelligence/placement/confidential` | VM create wizard advisory card |
 | Trust policy gate | `RAGNAROK_TRUST_POLICY` env | VM create rejection |
 

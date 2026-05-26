@@ -5,12 +5,14 @@ import {
   getAttestationStatus,
   getConfidentialTrustScore,
   getSecretStatus,
+  postTrustEvaluate,
 } from "@/services/api";
 import type {
   AttestationStatus,
   AttestGatedSecretStatus,
   ExplainReport,
   NetworkTrustScore,
+  TrustEvaluateResult,
 } from "@/types";
 
 function TrustBar({ label, value }: { label: string; value: number }) {
@@ -44,6 +46,7 @@ export default function ConfidentialAttestationCard({ vmName, vmId }: Props) {
   const [secrets, setSecrets] = useState<AttestGatedSecretStatus[]>([]);
   const [explain, setExplain] = useState<ExplainReport | null>(null);
   const [showExplain, setShowExplain] = useState(false);
+  const [trustEval, setTrustEval] = useState<TrustEvaluateResult | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -78,6 +81,11 @@ export default function ConfidentialAttestationCard({ vmName, vmId }: Props) {
     const ex = await explainAttestation(vmName);
     setExplain(ex);
     setShowExplain(true);
+  };
+
+  const loadTrustEval = async () => {
+    const r = await postTrustEvaluate({ vm_id: vmName });
+    setTrustEval(r);
   };
 
   if (loading) {
@@ -119,6 +127,11 @@ export default function ConfidentialAttestationCard({ vmName, vmId }: Props) {
           <TrustBar label="Attestation" value={trust.attestation_score} />
           <TrustBar label="Network policy" value={trust.network_policy_score} />
           <TrustBar label="Firmware exposure" value={trust.firmware_exposure_score} />
+          {trust.spiffe_id && (
+            <p className="text-[11px] text-slate-500 font-mono truncate" title={trust.spiffe_id}>
+              SPIFFE identity: {trust.spiffe_id}
+            </p>
+          )}
         </div>
       )}
 
@@ -155,13 +168,31 @@ export default function ConfidentialAttestationCard({ vmName, vmId }: Props) {
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={() => void loadExplain()}
-        className="text-xs text-primary-400 hover:text-primary-300"
-      >
-        {showExplain ? "Hide" : "Explain"} measurements / failure reasons
-      </button>
+      <div className="flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={() => void loadExplain()}
+          className="text-xs text-primary-400 hover:text-primary-300"
+        >
+          {showExplain ? "Hide" : "Explain"} measurements / failure reasons
+        </button>
+        <button
+          type="button"
+          onClick={() => void loadTrustEval()}
+          className="text-xs text-violet-400 hover:text-violet-300"
+        >
+          AI trust evaluate (preview)
+        </button>
+      </div>
+      {trustEval && (
+        <div className="text-xs border-t border-primary-700/20 pt-2 space-y-1">
+          <p className="text-slate-300">{trustEval.summary}</p>
+          <p className="text-slate-500">
+            Action: <span className="text-amber-300">{trustEval.action}</span> · label:{" "}
+            {trustEval.label}
+          </p>
+        </div>
+      )}
       {showExplain && explain && (
         <div className="text-xs text-slate-400 border-t border-primary-700/20 pt-2">
           <p className="text-slate-300 mb-1">{explain.summary}</p>

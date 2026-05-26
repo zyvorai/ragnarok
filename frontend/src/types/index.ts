@@ -106,6 +106,22 @@ export interface CompositeStatus {
   sovereign: SovereignConfig;
 }
 
+export interface TrustEvaluateResult {
+  vm_id: string;
+  composite: number;
+  action: "allow" | "advisory_quarantine" | "advisory_revoke";
+  summary: string;
+  spiffe_id?: string;
+  label: string;
+  evidence: string[];
+}
+
+export interface PreflightResult {
+  vm_id: string;
+  ready: boolean;
+  checks: { name: string; passed: boolean; detail: string }[];
+}
+
 export interface PaginationParams {
   page?: number;
   per_page?: number;
