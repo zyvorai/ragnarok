@@ -8,7 +8,7 @@ const LANG_KEY = "ragnarok-lang";
 export function AuthPageControls() {
   const { t, i18n: i18nInstance } = useTranslation();
   const theme = useThemeStore((s) => s.theme);
-  const toggleTheme = useThemeStore((s) => s.toggle);
+  const cycleTheme = useThemeStore((s) => s.cycleTheme);
 
   const setLanguage = (lng: string) => {
     localStorage.setItem(LANG_KEY, lng);
@@ -32,7 +32,7 @@ export function AuthPageControls() {
       </label>
       <button
         type="button"
-        onClick={toggleTheme}
+        onClick={cycleTheme}
         className="login-auth-control"
         aria-label={theme === "dark" ? t("login.themeLight") : t("login.themeDark")}
       >

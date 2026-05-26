@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { createVm, getNetworks, getTemplates, listNamespaces } from "@/services/api";
 import { useAuthStore } from "@/stores/auth";
@@ -7,6 +7,10 @@ import ErrorAlert from "@/components/ui/ErrorAlert";
 import { Server, Settings, Network, HardDrive, Check, KeyRound } from "lucide-react";
 import ConfidentialVmOptions from "@/components/vm/ConfidentialVmOptions";
 import ConfidentialPlacementCard from "@/components/confidential/ConfidentialPlacementCard";
+import {
+  CONFIDENTIAL_TEMPLATE_PRESETS,
+  confidentialFromTemplateLabels,
+} from "@/lib/confidentialTemplatePresets";
 import type { ConfidentialVmSpec, Network as NetworkType, VmTemplate } from "@/types";
 
 interface VmConfig {
@@ -54,6 +58,7 @@ function parseSshPublicKeysInput(raw: string): string[] | undefined {
 
 export default function VmCreateWizard() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -102,7 +107,9 @@ export default function VmCreateWizard() {
 
   const applyTemplate = (id: string) => {
     setTemplateId(id);
-    if (!id) return;
+    if (!id) {
+      return;
+    }
     const t = templates.find((x) => x.id === id);
     if (!t) return;
     setConfig((prev) => ({
@@ -114,7 +121,32 @@ export default function VmCreateWizard() {
       network: t.network || prev.network,
       autoStart: t.auto_start,
     }));
+    const conf = confidentialFromTemplateLabels(t.labels);
+    if (conf) setConfidential(conf);
   };
+
+  useEffect(() => {
+    const presetId = searchParams.get("preset");
+    if (presetId) {
+      const preset = CONFIDENTIAL_TEMPLATE_PRESETS.find((p) => p.id === presetId);
+      if (preset) {
+        setConfig((prev) => ({
+          ...prev,
+          cpu: preset.cpu,
+          memory: preset.memory,
+          disk: preset.disk,
+          image: preset.image,
+          network: preset.network,
+        }));
+        setConfidential(preset.confidential);
+      }
+    }
+    const fromUrl = searchParams.get("template");
+    if (fromUrl && templates.some((t) => t.id === fromUrl)) {
+      applyTemplate(fromUrl);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run when templates load from API
+  }, [templates.length, searchParams.get("template"), searchParams.get("preset")]);
 
   const updateConfig = (updates: Partial<VmConfig>) => {
     setConfig((prev) => ({ ...prev, ...updates }));

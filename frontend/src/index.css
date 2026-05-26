@@ -1,4 +1,5 @@
 @import "./zyvor-premium-login.css";
+@import "./styles/themes.css";
 
 @tailwind base;
 @tailwind components;
@@ -10,8 +11,8 @@
   font-weight: 400;
 
   color-scheme: dark;
-  color: #d4d4d8;
-  background-color: #16181f;
+  color: var(--color-text-body, #d4d4d8);
+  background-color: var(--color-surface-300, #16181f);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;

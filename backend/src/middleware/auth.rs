@@ -95,8 +95,8 @@ pub async fn require_write_access(req: Request, next: Next) -> Result<Response, 
         .get::<Claims>()
         .ok_or_else(|| AppError::AuthError("Missing authentication".to_string()))?;
 
-    match claims.role.as_str() {
-        "Admin" | "Developer" => {}
+    match claims.role.to_ascii_lowercase().as_str() {
+        "admin" | "developer" => {}
         _ => {
             return Err(AppError::Forbidden(
                 "Insufficient permissions: write access required".to_string(),
@@ -116,7 +116,7 @@ pub async fn require_admin(req: Request, next: Next) -> Result<Response, AppErro
         .get::<Claims>()
         .ok_or_else(|| AppError::AuthError("Missing authentication".to_string()))?;
 
-    if claims.role != "Admin" {
+    if claims.role.to_ascii_lowercase() != "admin" {
         return Err(AppError::Forbidden(
             "Insufficient permissions: admin access required".to_string(),
         ));

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -15,8 +15,6 @@ import {
   ShieldCheck,
   AlertTriangle,
   Puzzle,
-  Sun,
-  Moon,
   ChevronDown,
   X,
   Menu,
@@ -40,7 +38,7 @@ import { useClusterStore } from "@/stores/cluster";
 import { getClusters, getMyPermissions } from "@/services/api";
 import type { ClusterInfo } from "@/types";
 import { useVmStore } from "@/stores/vm";
-import { useThemeStore } from "@/stores/theme";
+import ThemePicker from "@/components/ThemePicker";
 import { useToastStore } from "@/stores/toast";
 import { useSSE } from "@/hooks/useSSE";
 import IncidentBanner from "@/components/IncidentBanner";
@@ -103,10 +101,31 @@ export default function Layout() {
   const { can, canWriteVm } = usePermissions();
   const setPermissions = useAuthStore((s) => s.setPermissions);
   const setAllowedNamespaces = useAuthStore((s) => s.setAllowedNamespaces);
-  const theme = useThemeStore((s) => s.theme);
-  const toggleTheme = useThemeStore((s) => s.toggle);
   const addToast = useToastStore((s) => s.addToast);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const dropdownCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelDropdownClose = useCallback(() => {
+    if (dropdownCloseTimer.current) {
+      clearTimeout(dropdownCloseTimer.current);
+      dropdownCloseTimer.current = null;
+    }
+  }, []);
+
+  const scheduleDropdownClose = useCallback(() => {
+    cancelDropdownClose();
+    dropdownCloseTimer.current = setTimeout(() => setOpenDropdown(null), 300);
+  }, [cancelDropdownClose]);
+
+  const openNavDropdown = useCallback(
+    (label: string) => {
+      cancelDropdownClose();
+      setOpenDropdown(label);
+    },
+    [cancelDropdownClose],
+  );
+
+  useEffect(() => () => cancelDropdownClose(), [cancelDropdownClose]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [clusters, setClusters] = useState<ClusterInfo[]>([]);
   const selectedClusterId = useClusterStore((s) => s.selectedClusterId);
@@ -181,10 +200,11 @@ export default function Layout() {
               <div
                 key={group.label}
                 className="relative"
-                onMouseEnter={() => setOpenDropdown(group.label)}
-                onMouseLeave={() => setOpenDropdown(null)}
+                onMouseEnter={() => openNavDropdown(group.label)}
+                onMouseLeave={scheduleDropdownClose}
               >
                 <button
+                  type="button"
                   onClick={() =>
                     setOpenDropdown(openDropdown === group.label ? null : group.label)
                   }
@@ -198,29 +218,38 @@ export default function Layout() {
                   <ChevronDown className="h-3.5 w-3.5" />
                 </button>
 
-                {/* Dropdown Menu */}
                 {openDropdown === group.label && (
-                  <div className="absolute top-full left-0 mt-1 bg-surface-100 border border-primary-700/30 rounded-xl shadow-2xl p-2 min-w-[200px] z-50">
-                    {group.items
-                      .filter((item) => navItemAllowed(item.href, can))
-                      .map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <Link
-                          key={item.href}
-                          to={item.href}
-                          onClick={() => setOpenDropdown(null)}
-                          className={`flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm transition-colors ${
-                            isActive(item.href)
-                              ? "bg-primary-600/20 text-primary-400"
-                              : "text-slate-300 hover:bg-surface-50 hover:text-slate-100"
-                          }`}
-                        >
-                          <Icon className="h-4 w-4" />
-                          <span>{"i18nKey" in item && item.i18nKey ? t(item.i18nKey) : item.name}</span>
-                        </Link>
-                      );
-                    })}
+                  <div
+                    className="absolute top-full left-0 pt-2 z-50 min-w-[200px]"
+                    onMouseEnter={cancelDropdownClose}
+                    onMouseLeave={scheduleDropdownClose}
+                  >
+                    <div className="bg-surface-100 border border-primary-700/30 rounded-xl shadow-2xl p-2">
+                      {group.items
+                        .filter((item) => navItemAllowed(item.href, can))
+                        .map((item) => {
+                          const Icon = item.icon;
+                          return (
+                            <Link
+                              key={item.href}
+                              to={item.href}
+                              onClick={() => setOpenDropdown(null)}
+                              className={`flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm transition-colors ${
+                                isActive(item.href)
+                                  ? "bg-primary-600/20 text-primary-400"
+                                  : "text-slate-300 hover:bg-surface-50 hover:text-slate-100"
+                              }`}
+                            >
+                              <Icon className="h-4 w-4" />
+                              <span>
+                                {"i18nKey" in item && item.i18nKey
+                                  ? t(item.i18nKey)
+                                  : item.name}
+                              </span>
+                            </Link>
+                          );
+                        })}
+                    </div>
                   </div>
                 )}
               </div>
@@ -255,14 +284,8 @@ export default function Layout() {
               </Link>
             ) : null}
 
-            {/* Theme toggle */}
-            <button
-              onClick={toggleTheme}
-              className="h-8 w-8 rounded-lg hover:bg-surface-50 flex items-center justify-center transition-colors text-slate-400 hover:text-slate-200"
-              title={theme === "dark" ? "Light mode" : "Dark mode"}
-            >
-              {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>{/* User / Logout */}
+            <ThemePicker />
+            {/* User / Logout */}
             {user && (
               <div className="hidden sm:flex items-center gap-2 pl-3 border-l border-primary-700/30">
                 <span className="text-xs text-slate-400 flex items-center gap-1.5">

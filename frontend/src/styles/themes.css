@@ -1,0 +1,109 @@
+/* Theme tokens — applied via data-theme on <html> */
+
+html[data-theme="dark"],
+html:not([data-theme]) {
+  --color-surface-50: #2a2d35;
+  --color-surface-100: #232730;
+  --color-surface-200: #1c1f27;
+  --color-surface-300: #16181f;
+  --color-surface-400: #111318;
+  --color-primary-400: #7a8494;
+  --color-primary-500: #5c6577;
+  --color-primary-600: #4a5264;
+  --color-primary-700: #3d4455;
+  --color-text-muted: #94a3b8;
+  --color-text-body: #d4d4d8;
+  --color-accent-glow: rgba(122, 132, 148, 0.25);
+  --gradient-brand: linear-gradient(135deg, #b8bec9 0%, #939bab 50%, #7a8494 100%);
+  --gradient-page: #16181f;
+}
+
+html[data-theme="light"] {
+  --color-surface-50: #f1f5f9;
+  --color-surface-100: #ffffff;
+  --color-surface-200: #e2e8f0;
+  --color-surface-300: #f8fafc;
+  --color-surface-400: #cbd5e1;
+  --color-primary-400: #475569;
+  --color-primary-500: #334155;
+  --color-primary-600: #1e293b;
+  --color-primary-700: #0f172a;
+  --color-text-muted: #64748b;
+  --color-text-body: #1e293b;
+  --color-accent-glow: rgba(51, 65, 85, 0.12);
+  --gradient-brand: linear-gradient(135deg, #334155 0%, #475569 50%, #64748b 100%);
+  --gradient-page: #f8fafc;
+  color-scheme: light;
+}
+
+/* Deeper than default dark — near-black steel */
+html[data-theme="midnight"] {
+  --color-surface-50: #1a1d24;
+  --color-surface-100: #12151a;
+  --color-surface-200: #0c0e12;
+  --color-surface-300: #060708;
+  --color-surface-400: #030304;
+  --color-primary-400: #6b7280;
+  --color-primary-500: #4b5563;
+  --color-primary-600: #374151;
+  --color-primary-700: #1f2937;
+  --color-text-muted: #9ca3af;
+  --color-text-body: #e5e7eb;
+  --color-accent-glow: rgba(107, 114, 128, 0.2);
+  --gradient-brand: linear-gradient(135deg, #9ca3af 0%, #6b7280 50%, #4b5563 100%);
+  --gradient-page: #060708;
+  color-scheme: dark;
+}
+
+/* Obsidian — blue-black enterprise */
+html[data-theme="obsidian"] {
+  --color-surface-50: #1c2333;
+  --color-surface-100: #151b28;
+  --color-surface-200: #0f1420;
+  --color-surface-300: #0a0e18;
+  --color-surface-400: #050810;
+  --color-primary-400: #64748b;
+  --color-primary-500: #3b82f6;
+  --color-primary-600: #2563eb;
+  --color-primary-700: #1d4ed8;
+  --color-text-muted: #94a3b8;
+  --color-text-body: #e2e8f0;
+  --color-accent-glow: rgba(59, 130, 246, 0.22);
+  --gradient-brand: linear-gradient(135deg, #93c5fd 0%, #3b82f6 50%, #1d4ed8 100%);
+  --gradient-page: #0a0e18;
+  color-scheme: dark;
+}
+
+/* Aurora — northern lights accent on dark base */
+html[data-theme="aurora"] {
+  --color-surface-50: #1a2234;
+  --color-surface-100: #141c2e;
+  --color-surface-200: #0e1524;
+  --color-surface-300: #0a101c;
+  --color-surface-400: #060a12;
+  --color-primary-400: #34d399;
+  --color-primary-500: #22d3ee;
+  --color-primary-600: #a78bfa;
+  --color-primary-700: #6366f1;
+  --color-text-muted: #94a3b8;
+  --color-text-body: #e2e8f0;
+  --color-accent-glow: rgba(34, 211, 238, 0.2);
+  --gradient-brand: linear-gradient(135deg, #34d399 0%, #22d3ee 40%, #a78bfa 70%, #6366f1 100%);
+  --gradient-page: radial-gradient(ellipse 120% 80% at 10% -20%, rgba(52, 211, 153, 0.12), transparent 50%),
+    radial-gradient(ellipse 100% 60% at 90% 0%, rgba(167, 139, 250, 0.1), transparent 45%),
+    #0a101c;
+  color-scheme: dark;
+}
+
+html[data-theme="light"] body {
+  color: var(--color-text-body);
+  background-color: var(--color-surface-300);
+}
+
+html[data-theme="midnight"] body,
+html[data-theme="obsidian"] body,
+html[data-theme="aurora"] body,
+html[data-theme="dark"] body {
+  color: var(--color-text-body);
+  background-color: var(--color-surface-300);
+}

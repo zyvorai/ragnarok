@@ -705,6 +705,7 @@ export const createTemplate = async (data: {
   network?: string;
   auto_start?: boolean;
   ssh_keys?: string[];
+  labels?: Record<string, string>;
 }): Promise<VmTemplate> => {
   const response = await api.post("/templates", data);
   return response.data;

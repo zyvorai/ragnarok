@@ -7,16 +7,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Metallic Dark Grey theme
         primary: {
           50: '#f0f1f3',
           100: '#d8dbe1',
           200: '#b8bec9',
           300: '#939bab',
-          400: '#7a8494',   // steel blue-grey
-          500: '#5c6577',   // primary brand — metallic slate
-          600: '#4a5264',
-          700: '#3d4455',   // gunmetal
+          400: 'var(--color-primary-400)',
+          500: 'var(--color-primary-500)',
+          600: 'var(--color-primary-600)',
+          700: 'var(--color-primary-700)',
           800: '#2e3443',
           900: '#1f2533',
         },
@@ -46,13 +45,12 @@ export default {
         memory: '#60a5fa',
         disk: '#a78bfa',
         network: '#22d3ee',
-        // Surface colors — metallic dark grey
         surface: {
-          50: '#2a2d35',   // lighter card
-          100: '#232730',  // card bg
-          200: '#1c1f27',  // sidebar/elevated
-          300: '#16181f',  // page bg
-          400: '#111318',  // deepest
+          50: 'var(--color-surface-50)',
+          100: 'var(--color-surface-100)',
+          200: 'var(--color-surface-200)',
+          300: 'var(--color-surface-300)',
+          400: 'var(--color-surface-400)',
         },
       },
       fontFamily: {

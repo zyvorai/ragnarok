@@ -1,34 +1,53 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
-type Theme = "dark" | "light";
+export type ThemeId = "dark" | "light" | "midnight" | "obsidian" | "aurora";
+
+export const THEME_OPTIONS: { id: ThemeId; label: string; description: string }[] = [
+  { id: "dark", label: "Ragnarok Dark", description: "Default metallic slate" },
+  { id: "midnight", label: "Midnight", description: "Deeper near-black" },
+  { id: "obsidian", label: "Obsidian", description: "Blue-black enterprise" },
+  { id: "aurora", label: "Aurora", description: "Northern lights accents" },
+  { id: "light", label: "Light", description: "Day mode" },
+];
+
+export function applyThemeToDocument(theme: ThemeId) {
+  const root = document.documentElement;
+  root.setAttribute("data-theme", theme);
+  root.classList.remove("dark", "light");
+  root.classList.add(theme === "light" ? "light" : "dark");
+}
 
 interface ThemeState {
-  theme: Theme;
-  toggle: () => void;
-  setTheme: (theme: Theme) => void;
+  theme: ThemeId;
+  setTheme: (theme: ThemeId) => void;
+  cycleTheme: () => void;
 }
 
 export const useThemeStore = create<ThemeState>()(
   persist(
-    (set) => ({
-      theme: "dark" as Theme,
-      toggle: () =>
-        set((s) => {
-          const next = s.theme === "dark" ? "light" : "dark";
-          document.documentElement.classList.toggle("dark", next === "dark");
-          document.documentElement.classList.toggle("light", next === "light");
-          return { theme: next };
-        }),
+    (set, get) => ({
+      theme: "dark",
       setTheme: (theme) => {
-        document.documentElement.classList.toggle("dark", theme === "dark");
-        document.documentElement.classList.toggle("light", theme === "light");
+        applyThemeToDocument(theme);
         set({ theme });
+      },
+      cycleTheme: () => {
+        const order: ThemeId[] = ["dark", "midnight", "obsidian", "aurora", "light"];
+        const idx = order.indexOf(get().theme);
+        const next = order[(idx + 1) % order.length];
+        applyThemeToDocument(next);
+        set({ theme: next });
       },
     }),
     {
       name: "ragnarok-theme",
       storage: createJSONStorage(() => localStorage),
+      onRehydrateStorage: () => (state) => {
+        if (state?.theme) applyThemeToDocument(state.theme);
+      },
     },
   ),
 );
+
+applyThemeToDocument(useThemeStore.getState().theme);

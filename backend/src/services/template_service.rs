@@ -211,8 +211,61 @@ pub fn merge_create_vm_with_template(
         Some(merged)
     };
 
+    if req.confidential.is_none() {
+        if let Some(conf) = confidential_from_template_labels(&t.labels) {
+            req.confidential = Some(conf);
+        }
+    }
+
     req.template_id = None;
     req
+}
+
+fn confidential_from_template_labels(
+    labels: &serde_json::Value,
+) -> Option<crate::confidential::ConfidentialVmSpec> {
+    let obj = labels.as_object()?;
+    if let Some(raw) = obj.get("ragnarok.zyvor.dev/confidential-spec") {
+        if let Some(s) = raw.as_str() {
+            if let Ok(c) = serde_json::from_str::<crate::confidential::ConfidentialVmSpec>(s) {
+                if c.enabled {
+                    return Some(c);
+                }
+            }
+        }
+    }
+    let profile = obj.get("ragnarok.zyvor.dev/template-profile")?.as_str()?;
+    if !profile.starts_with("confidential") {
+        return None;
+    }
+    use crate::confidential::models::{
+        AttestationPolicy, ConfidentialAttestationSpec, ConfidentialIsolationSpec,
+        ConfidentialTee, ConfidentialVmSpec,
+    };
+    let tee = match obj
+        .get("ragnarok.zyvor.dev/tee")
+        .and_then(|v| v.as_str())
+        .unwrap_or("sev-snp")
+    {
+        "tdx" => ConfidentialTee::Tdx,
+        "sev-es" => ConfidentialTee::SevEs,
+        "sev" => ConfidentialTee::Sev,
+        _ => ConfidentialTee::SevSnp,
+    };
+    Some(ConfidentialVmSpec {
+        enabled: true,
+        tee,
+        attestation: ConfidentialAttestationSpec {
+            required: true,
+            policy: AttestationPolicy::Strict,
+        },
+        isolation: ConfidentialIsolationSpec {
+            vtpm: true,
+            encrypted_state: true,
+            debug_allowed: false,
+        },
+        ..Default::default()
+    })
 }
 
 impl From<TemplateRow> for VmTemplate {

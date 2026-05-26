@@ -13,8 +13,16 @@ import {
   RefreshCw,
   Shield,
   Trash2,
+  Lock,
+  Sparkles,
 } from "lucide-react";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import {
+  CONFIDENTIAL_TEMPLATE_PRESETS,
+  presetToTemplatePayload,
+  type HypervisorKind,
+  type WorkloadProfile,
+} from "@/lib/confidentialTemplatePresets";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
@@ -110,6 +118,9 @@ export default function Platform() {
     disk: "20Gi",
     image: "quay.io/containerdisks/ubuntu:22.04",
     network: "default",
+    hypervisor: "cloud-hypervisor" as HypervisorKind,
+    tee: "sev-snp" as "sev-snp" | "tdx",
+    workload: "general" as WorkloadProfile,
   });
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -406,9 +417,74 @@ export default function Platform() {
 
       {!loading && tab === "templates" && (
         <div className="space-y-4">
+          <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <Lock className="h-4 w-4 text-primary-400" />
+              <h2 className="text-white text-sm font-semibold">Confidential computing presets</h2>
+            </div>
+            <p className="text-slate-400 text-xs">
+              Starter templates for hypervisor, TEE, and workload profile. Use in the VM wizard or save to
+              your catalog.
+            </p>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {CONFIDENTIAL_TEMPLATE_PRESETS.map((preset) => (
+                <div
+                  key={preset.id}
+                  className="rounded-lg border border-primary-700/20 bg-surface-50 p-3 flex flex-col gap-2"
+                >
+                  <div className="text-white text-sm font-medium">{preset.name}</div>
+                  <p className="text-slate-500 text-xs flex-1">{preset.description}</p>
+                  <div className="flex flex-wrap gap-1.5 text-[10px] uppercase tracking-wide">
+                    <span className="px-1.5 py-0.5 rounded bg-primary-700/30 text-primary-300">
+                      {preset.hypervisor}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-900/40 text-emerald-300">
+                      {preset.tee}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded bg-surface-200 text-slate-400">
+                      {preset.workload}
+                    </span>
+                  </div>
+                  {canWrite && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const payload = presetToTemplatePayload(preset);
+                            await createTemplate(payload);
+                            addToast(`Saved “${preset.name}”`, "success");
+                            setTemplates(await getTemplates());
+                          } catch {
+                            addToast("Failed to save preset", "error");
+                          }
+                        }}
+                        className="text-xs px-2 py-1 rounded bg-primary-600 text-white hover:bg-primary-500"
+                      >
+                        Save to catalog
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(`/vms/create?preset=${encodeURIComponent(preset.id)}`)
+                        }
+                        className="text-xs px-2 py-1 rounded border border-primary-700/30 text-slate-300 hover:bg-surface-200"
+                      >
+                        Open in wizard
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
           {canWrite && (
             <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 space-y-3">
-              <h2 className="text-white text-sm font-semibold">New template</h2>
+              <h2 className="text-white text-sm font-semibold flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-primary-400" />
+                New template
+              </h2>
               <div className="grid sm:grid-cols-2 gap-3">
                 <input
                   placeholder="Name"
@@ -446,12 +522,75 @@ export default function Platform() {
                   onChange={(e) => setTemplateForm((f) => ({ ...f, image: e.target.value }))}
                   className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm sm:col-span-2"
                 />
+                <select
+                  value={templateForm.hypervisor}
+                  onChange={(e) =>
+                    setTemplateForm((f) => ({
+                      ...f,
+                      hypervisor: e.target.value as HypervisorKind,
+                    }))
+                  }
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  title="Hypervisor"
+                >
+                  <option value="cloud-hypervisor">Cloud Hypervisor</option>
+                  <option value="kata-clh">Kata CLH</option>
+                  <option value="kubevirt-qemu">KubeVirt QEMU</option>
+                </select>
+                <select
+                  value={templateForm.tee}
+                  onChange={(e) =>
+                    setTemplateForm((f) => ({
+                      ...f,
+                      tee: e.target.value as "sev-snp" | "tdx",
+                    }))
+                  }
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  title="TEE"
+                >
+                  <option value="sev-snp">SEV-SNP</option>
+                  <option value="tdx">Intel TDX</option>
+                </select>
+                <select
+                  value={templateForm.workload}
+                  onChange={(e) =>
+                    setTemplateForm((f) => ({
+                      ...f,
+                      workload: e.target.value as WorkloadProfile,
+                    }))
+                  }
+                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm sm:col-span-2"
+                  title="Workload"
+                >
+                  <option value="general">General workload</option>
+                  <option value="ai-inference">AI inference</option>
+                  <option value="database">Database</option>
+                  <option value="edge">Edge / container</option>
+                </select>
               </div>
               <button
                 type="button"
                 disabled={!templateForm.name.trim()}
                 onClick={async () => {
                   try {
+                    const preset = CONFIDENTIAL_TEMPLATE_PRESETS.find(
+                      (p) =>
+                        p.hypervisor === templateForm.hypervisor &&
+                        p.tee === templateForm.tee &&
+                        p.workload === templateForm.workload,
+                    );
+                    const confidentialSpec = preset?.confidential ?? {
+                      apiVersion: "v1",
+                      enabled: true,
+                      tee: templateForm.tee,
+                      attestation: { required: true, policy: "strict" as const },
+                      isolation: {
+                        vtpm: true,
+                        encryptedState: true,
+                        debugAllowed: false,
+                      },
+                      secrets: { releasePolicy: "attest-gated" as const, provider: "vault" as const },
+                    };
                     await createTemplate({
                       name: templateForm.name.trim(),
                       description: templateForm.description.trim() || undefined,
@@ -460,6 +599,13 @@ export default function Platform() {
                       disk: templateForm.disk,
                       image: templateForm.image,
                       network: templateForm.network || undefined,
+                      labels: {
+                        "ragnarok.zyvor.dev/template-profile": `confidential-${templateForm.hypervisor}`,
+                        "ragnarok.zyvor.dev/hypervisor": templateForm.hypervisor,
+                        "ragnarok.zyvor.dev/tee": templateForm.tee,
+                        "ragnarok.zyvor.dev/workload": templateForm.workload,
+                        "ragnarok.zyvor.dev/confidential-spec": JSON.stringify(confidentialSpec),
+                      },
                     });
                     addToast("Template created", "success");
                     setTemplates(await getTemplates());
@@ -485,7 +631,27 @@ export default function Platform() {
                     <div className="text-slate-500 text-xs mt-1">
                       {t.cpu} CPU · {t.memory} RAM · {t.disk} disk · {t.image}
                     </div>
+                    {typeof t.labels?.["ragnarok.zyvor.dev/hypervisor"] === "string" && (
+                      <div className="flex flex-wrap gap-1 mt-2">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary-700/25 text-primary-300 uppercase">
+                          {String(t.labels["ragnarok.zyvor.dev/hypervisor"])}
+                        </span>
+                        {typeof t.labels["ragnarok.zyvor.dev/tee"] === "string" && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-900/30 text-emerald-300 uppercase">
+                            {String(t.labels["ragnarok.zyvor.dev/tee"])}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/vms/create?template=${encodeURIComponent(t.id)}`)}
+                      className="text-primary-400 hover:text-primary-300 text-sm"
+                    >
+                      Use in wizard
+                    </button>
                   {canWrite && (
                     <button
                       type="button"
@@ -503,6 +669,7 @@ export default function Platform() {
                       Delete
                     </button>
                   )}
+                  </div>
                 </div>
               ))
             )}
