@@ -17,9 +17,20 @@ This installs:
 
 On **k3s** / **RKE2**, distribution is auto-detected. Override with `K8S_DISTRIBUTION=k3s`.
 
-## 2. SPIRE (optional)
+## 2. SPIRE (Helm)
 
-See [spire/README.md](./spire/README.md). Enable with `RAGNAROK_SPIRE_ENABLED=1` on the Ragnarok backend.
+```bash
+./scripts/install-confidential-spire.sh
+./scripts/enable-confidential-production.sh --spire --mount-agent-socket
+```
+
+Or install everything:
+
+```bash
+./scripts/install-confidential-fabric.sh --enable-backend
+```
+
+See [spire/README.md](./spire/README.md).
 
 ## 3. Composite Ragnarok + Aether
 

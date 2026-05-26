@@ -133,8 +133,10 @@ chmod +x "\${STAGE}/ragnarok"
 cp -a "\${BUILD_DIR}/frontend/dist/." "\${STAGE}/frontend/dist/"
 cp "\${BUILD_DIR}/backend/.env.example" "\${STAGE}/ragnarok.env.example" 2>/dev/null || true
 cp "\${BUILD_DIR}/scripts/install-deps.sh" "\${STAGE}/scripts/" 2>/dev/null || true
-cp "\${BUILD_DIR}/scripts/install-confidential-kata.sh" "\${STAGE}/scripts/" 2>/dev/null || true
-chmod +x "\${STAGE}/scripts/install-confidential-kata.sh" 2>/dev/null || true
+for _cf in install-confidential-kata.sh install-confidential-spire.sh install-confidential-fabric.sh enable-confidential-production.sh; do
+  cp "\${BUILD_DIR}/scripts/\${_cf}" "\${STAGE}/scripts/" 2>/dev/null || true
+  chmod +x "\${STAGE}/scripts/\${_cf}" 2>/dev/null || true
+done
 mkdir -p "\${STAGE}/charts" "\${STAGE}/deploy"
 cp -a "\${BUILD_DIR}/charts/zyvor-confidential-kata" "\${STAGE}/charts/" 2>/dev/null || true
 cp -a "\${BUILD_DIR}/deploy/confidential" "\${STAGE}/deploy/" 2>/dev/null || true
@@ -215,8 +217,10 @@ WHAT IS IN THIS ARCHIVE
 
 REQUIREMENTS: Linux x86_64, Kubernetes + KubeVirt, kubeconfig
 
-CONFIDENTIAL / KATA (optional)
-  ./scripts/install-confidential-kata.sh   (Helm: CoCo + Zyvor RuntimeClasses)
+CONFIDENTIAL FABRIC (optional, cluster admin + helm)
+  ./scripts/install-confidential-fabric.sh
+  ./scripts/install-confidential-kata.sh
+  ./scripts/install-confidential-spire.sh
   See deploy/confidential/README.md
 
 CUSTOMER INSTALL

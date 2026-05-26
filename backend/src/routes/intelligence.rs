@@ -337,6 +337,14 @@ async fn preview_feature(
             "available",
             "Unified preflight via POST /confidential/preflight (GuestKit + trust policy checks only).",
         ),
+        "kata-helm" | "confidential-kata" => (
+            "available",
+            "Kata / CoCo: ./scripts/install-confidential-kata.sh — charts/zyvor-confidential-kata",
+        ),
+        "composite-fabric" => (
+            "available",
+            "Full stack: ./scripts/install-confidential-fabric.sh — Kata + SPIRE + optional backend enable",
+        ),
         "capacity-marketplace" | "self-tuning" => (
             "preview",
             "Capacity marketplace and self-tuning infrastructure are planned; API contract reserved.",

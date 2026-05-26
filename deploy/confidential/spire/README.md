@@ -5,12 +5,20 @@ Deploy SPIRE to issue SPIFFE SVIDs for confidential workloads. Ragnarok reads th
 ## Quick install (lab)
 
 ```bash
-# Helm (SPIRE official chart)
+./scripts/install-confidential-spire.sh
+./scripts/enable-confidential-production.sh --spire
+# Optional hostPath agent socket (requires non-restricted PSS on ragnarok namespace):
+# ./scripts/enable-confidential-production.sh --spire --mount-agent-socket
+```
+
+Manual Helm equivalent:
+
+```bash
 helm repo add spiffe https://spiffe.github.io/helm-charts-hardened/
-helm install spire spiffe/spire \
-  --namespace spire --create-namespace \
-  --set spire-server.enabled=true \
-  --set spire-agent.enabled=true
+helm upgrade --install --create-namespace -n spire spire-crds spiffe/spire-crds \
+  --repo https://spiffe.github.io/helm-charts-hardened/
+helm upgrade --install -n spire spire spiffe/spire \
+  --repo https://spiffe.github.io/helm-charts-hardened/
 ```
 
 ## Ragnarok configuration

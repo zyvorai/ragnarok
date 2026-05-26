@@ -40,7 +40,7 @@ export default function Phase3PreviewCard() {
     <div className="rounded-lg border border-violet-500/20 bg-violet-500/5 p-4">
       <h3 className="text-sm font-semibold text-violet-200 flex items-center gap-2 mb-3">
         <Sparkles className="h-4 w-4" />
-        Phase 3 roadmap (preview)
+        Fabric capabilities
       </h3>
       {loading ? (
         <p className="text-xs text-slate-500 animate-pulse">Loading feature status…</p>

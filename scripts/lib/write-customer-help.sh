@@ -120,14 +120,14 @@ SCRIPTS — install & remove
   ./test-package.sh
   ./test-package.sh --help
 
-=== scripts/install-confidential-kata.sh ===
-  Helm install Confidential Containers (coco) + Zyvor RuntimeClasses for
-  kata-clh-snp / kata-clh-tdx. Requires helm 3.8+ and cluster admin.
+=== Confidential fabric (Helm, cluster admin) ===
+  install-confidential-fabric.sh   Kata (CoCo) + SPIRE
+  install-confidential-kata.sh     CoCo + Zyvor RuntimeClasses only
+  install-confidential-spire.sh    SPIRE / SPIFFE only
+  enable-confidential-production.sh  Enable SPIRE on Ragnarok API deployment
 
-  ./scripts/install-confidential-kata.sh
-  ./scripts/install-confidential-kata.sh --runtime-classes-only
-  ./scripts/install-confidential-kata.sh --gpu --dry-run
-  K8S_DISTRIBUTION=k3s ./scripts/install-confidential-kata.sh
+  ./scripts/install-confidential-fabric.sh --enable-backend
+  K8S_DISTRIBUTION=k3s ./scripts/install-confidential-kata.sh --gpu
 
 EOF
 

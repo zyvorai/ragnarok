@@ -39,14 +39,28 @@ Live migrations for confidential VMs are gated in `migrate_vm_to`:
 
 Migration risk assessment surfaces confidential blockers in the UI.
 
-## Phase 3 preview features
+## Phase 4 — production cluster install
 
-Honest preview stubs via `GET /api/v1/intelligence/features/{feature}`:
+| Step | Script |
+|------|--------|
+| Kata + CoCo | `./scripts/install-confidential-kata.sh` |
+| SPIRE | `./scripts/install-confidential-spire.sh` |
+| Both | `./scripts/install-confidential-fabric.sh` |
+| Enable API | `./scripts/enable-confidential-production.sh --spire --mount-agent-socket` |
+| Composite lab | `./scripts/deploy-composite-fabric-remote.sh <host> <user>` |
+
+Set `ENABLE_CONFIDENTIAL_PRODUCTION=1` on composite deploy to patch `RAGNAROK_SPIRE_ENABLED` on the backend.
+
+## Feature status API
+
+Honest status via `GET /api/v1/intelligence/features/{feature}`:
 
 | Feature | Status |
 |---------|--------|
-| `spiffe` | Preview — production SPIRE deployment planned |
-| `gpu-snp` | Preview — `kata-clh-gpu-snp` runtime manifests planned |
+| `spiffe` | **Available** — `./scripts/install-confidential-spire.sh` |
+| `gpu-snp` | **Available** — `install-confidential-kata.sh --gpu` |
+| `kata-helm` | **Available** — CoCo + Zyvor RuntimeClasses |
+| `composite-fabric` | **Available** — Kata + SPIRE install scripts |
 | `side-channel` | Preview — heuristic in trust composite |
 | `ai-trust-engine` | Preview — automated quarantine/revoke planned |
 | `unified-preflight` | **Available** — `POST /confidential/preflight` (GuestKit + policy) |

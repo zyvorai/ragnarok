@@ -2,9 +2,10 @@
 # ============================================================================
 # deploy-composite-fabric-remote.sh — Lab/production composite Ragnarok + Aether + Kata
 #
-# 1. Optional: install Confidential Containers + Zyvor RuntimeClasses (Helm)
+# 1. Optional: install Kata (CoCo) + SPIRE via install-confidential-fabric.sh
 # 2. Deploy Aether to the remote cluster (sibling repo)
 # 3. Link Ragnarok backend AETHER_URL for /confidential hub composite banner
+# 4. Optional: enable SPIRE on ragnarok-backend (ENABLE_CONFIDENTIAL_PRODUCTION=1)
 #
 # Usage:
 #   ./scripts/deploy-composite-fabric-remote.sh 212.8.252.194 sus
@@ -13,7 +14,9 @@
 #
 # Environment:
 #   AETHER_REPO           Path to Aether clone (default ../aether or ../Aether)
-#   INSTALL_CONFIDENTIAL_KATA=0  Skip kata helm step
+#   INSTALL_CONFIDENTIAL_KATA=0     Skip kata helm step
+#   INSTALL_CONFIDENTIAL_SPIRE=0    Skip SPIRE helm step
+#   ENABLE_CONFIDENTIAL_PRODUCTION=1  Patch backend SPIRE env + socket mount
 # ============================================================================
 
 set -euo pipefail
@@ -22,6 +25,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 SKIP_KATA=false
+SKIP_SPIRE=false
 SKIP_AETHER=false
 SKIP_LINK=false
 POSITIONAL=()
@@ -32,6 +36,7 @@ Usage: deploy-composite-fabric-remote.sh <host> [user] [options]
 
 Options:
   --skip-kata     Do not run install-confidential-kata on remote
+  --skip-spire    Do not run install-confidential-spire on remote
   --skip-aether   Do not deploy Aether
   --skip-link     Do not patch Ragnarok AETHER_URL
 EOF
@@ -40,6 +45,7 @@ EOF
 for arg in "$@"; do
   case "$arg" in
     --skip-kata) SKIP_KATA=true ;;
+    --skip-spire) SKIP_SPIRE=true ;;
     --skip-aether) SKIP_AETHER=true ;;
     --skip-link) SKIP_LINK=true ;;
     -h|--help) usage; exit 0 ;;
@@ -68,17 +74,27 @@ SSH="ssh -o StrictHostKeyChecking=no ${USER}@${HOST}"
 
 log() { echo "[composite-fabric] $*"; }
 
-# ── Kata / CoCo on cluster (kubectl context must be remote) ──
-if ! $SKIP_KATA && [ "${INSTALL_CONFIDENTIAL_KATA:-1}" != "0" ]; then
-  log "Syncing confidential kata installer to ${HOST}..."
-  ${SSH} "mkdir -p ~/.deployment/ragnarok"
-  ${SSH} "mkdir -p ~/.deployment/ragnarok/charts ~/.deployment/ragnarok/deploy"
-  rsync -az "${REPO_ROOT}/scripts/install-confidential-kata.sh" "${USER}@${HOST}:~/.deployment/ragnarok/"
+# ── Confidential fabric (Kata + SPIRE) ──
+if { ! $SKIP_KATA && [ "${INSTALL_CONFIDENTIAL_KATA:-1}" != "0" ]; } || \
+   { ! $SKIP_SPIRE && [ "${INSTALL_CONFIDENTIAL_SPIRE:-1}" != "0" ]; }; then
+  log "Syncing confidential fabric installers to ${HOST}..."
+  ${SSH} "mkdir -p ~/.deployment/ragnarok/charts ~/.deployment/ragnarok/deploy/confidential/spire"
+  for f in install-confidential-kata.sh install-confidential-spire.sh install-confidential-fabric.sh enable-confidential-production.sh; do
+    rsync -az "${REPO_ROOT}/scripts/${f}" "${USER}@${HOST}:~/.deployment/ragnarok/"
+  done
   rsync -az "${REPO_ROOT}/charts/zyvor-confidential-kata/" "${USER}@${HOST}:~/.deployment/ragnarok/charts/zyvor-confidential-kata/"
   rsync -az "${REPO_ROOT}/deploy/confidential/" "${USER}@${HOST}:~/.deployment/ragnarok/deploy/confidential/"
-  log "Running install-confidential-kata on remote (requires helm on cluster admin host)..."
-  ${SSH} "cd ~/.deployment/ragnarok && chmod +x install-confidential-kata.sh && ./install-confidential-kata.sh" \
-    || log "WARN: confidential kata install failed — continue if CoCo already installed"
+  ${SSH} "cd ~/.deployment/ragnarok && chmod +x install-confidential-*.sh enable-confidential-production.sh"
+  if ! $SKIP_KATA && [ "${INSTALL_CONFIDENTIAL_KATA:-1}" != "0" ]; then
+    log "Installing Kata / CoCo..."
+    ${SSH} "cd ~/.deployment/ragnarok && ./install-confidential-kata.sh" \
+      || log "WARN: kata install failed — continue if already installed"
+  fi
+  if ! $SKIP_SPIRE && [ "${INSTALL_CONFIDENTIAL_SPIRE:-1}" != "0" ]; then
+    log "Installing SPIRE..."
+    ${SSH} "cd ~/.deployment/ragnarok && ./install-confidential-spire.sh" \
+      || log "WARN: spire install failed — continue if already installed"
+  fi
 fi
 
 # ── Aether ──
@@ -94,6 +110,14 @@ if [ "${SKIP_LINK:-false}" != "true" ]; then
   rsync -az "${REPO_ROOT}/scripts/link-aether-composite.sh" "${USER}@${HOST}:~/.deployment/ragnarok/"
   ${SSH} "cd ~/.deployment/ragnarok && chmod +x link-aether-composite.sh && \
     AETHER_NODE_HOST='${HOST}' AETHER_NODE_PORT='${AETHER_NODE_PORT:-30090}' ./link-aether-composite.sh"
+fi
+
+if [ "${ENABLE_CONFIDENTIAL_PRODUCTION:-0}" = "1" ]; then
+  log "Enabling SPIRE on ragnarok-backend..."
+  rsync -az "${REPO_ROOT}/scripts/enable-confidential-production.sh" "${USER}@${HOST}:~/.deployment/ragnarok/"
+  ${SSH} "cd ~/.deployment/ragnarok && chmod +x enable-confidential-production.sh && \
+    ./enable-confidential-production.sh --spire --mount-agent-socket" \
+    || log "WARN: enable-confidential-production failed"
 fi
 
 log "Composite fabric deploy finished."
