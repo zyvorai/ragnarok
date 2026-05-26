@@ -875,6 +875,9 @@ impl VmService {
 
         let confidential =
             crate::confidential::kubevirt::confidential_from_labels(&kube_vm.metadata);
+        let attestation_state = confidential.as_ref().map(|c| {
+            self.resolve_attestation_state(&name, c)
+        });
 
         VirtualMachine {
             id: name.clone(),
@@ -901,7 +904,48 @@ impl VmService {
             updated_at: chrono::Utc::now(),
             state_intelligence,
             confidential,
+            attestation_state,
         }
+    }
+
+    fn resolve_attestation_state(
+        &self,
+        vm_name: &str,
+        conf: &crate::confidential::ConfidentialVmSpec,
+    ) -> crate::models::AttestationState {
+        use crate::confidential::attestation::{AttestationService, AttestationVerdict};
+        use crate::models::AttestationState;
+
+        if !conf.enabled || !conf.attestation.required {
+            return AttestationState::NotRequired;
+        }
+        let svc = AttestationService::new(crate::confidential::data_dir());
+        if svc.passed(vm_name) {
+            return AttestationState::Passed;
+        }
+        if let Some(st) = svc.status(vm_name) {
+            return match st.last_verdict {
+                AttestationVerdict::Fail => AttestationState::Failed,
+                AttestationVerdict::Pending => AttestationState::Pending,
+                AttestationVerdict::Pass => AttestationState::Passed,
+            };
+        }
+        AttestationState::Pending
+    }
+
+    /// Submit guest attestation report and return updated VM view.
+    pub async fn submit_attestation(
+        &self,
+        cluster_id: Option<&str>,
+        namespace: &str,
+        name: &str,
+        report: crate::confidential::attestation::AttestationReport,
+    ) -> Result<VirtualMachine> {
+        use crate::confidential::attestation::AttestationService;
+
+        let svc = AttestationService::new(crate::confidential::data_dir());
+        svc.verify(&report).map_err(|e| AppError::ValidationError(e.to_string()))?;
+        self.get_vm(cluster_id, namespace, name).await
     }
 
     fn calculate_disk_size(&self, kube_vm: &virt::VirtualMachine) -> String {

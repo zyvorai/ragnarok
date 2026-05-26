@@ -379,6 +379,10 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             post(routes::vms::restore_vm),
         )
         .route(
+            "/vms/{id}/attestation",
+            post(routes::vms::submit_vm_attestation),
+        )
+        .route(
             "/migrations/{id}",
             delete(routes::migrations::cancel_migration),
         )
@@ -461,6 +465,10 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route(
             "/confidential/guestkit/inspect",
             post(routes::confidential::post_guestkit_inspect),
+        )
+        .route(
+            "/confidential/images/sign",
+            post(routes::confidential::post_image_sign),
         )
         .route_layer(axum_mw::from_fn_with_state(
             app_state.clone(),

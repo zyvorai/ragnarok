@@ -29,6 +29,16 @@ pub fn is_valid_ssh_public_key_line(key: &str) -> bool {
     key.starts_with("ssh-") || key.starts_with("ecdsa-") || key.starts_with("sk-")
 }
 
+/// Attestation lifecycle for confidential VMs.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum AttestationState {
+    NotRequired,
+    Pending,
+    Passed,
+    Failed,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum VmStatus {
@@ -59,6 +69,8 @@ pub struct VirtualMachine {
     pub state_intelligence: Option<StateIntelligence>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub confidential: Option<crate::confidential::ConfidentialVmSpec>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub attestation_state: Option<AttestationState>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -142,6 +154,7 @@ impl VirtualMachine {
             updated_at: Utc::now(),
             state_intelligence: None,
             confidential: None,
+            attestation_state: None,
         }
     }
 }

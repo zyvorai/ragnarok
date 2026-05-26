@@ -15,7 +15,19 @@ export default function VmOverviewTab({ vm }: VmOverviewTabProps) {
     )}
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       <div className="bg-surface-100 rounded-lg p-6 border border-primary-700/20">
-        <h3 className="text-lg font-semibold text-white mb-4">Details</h3>
+        <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+          Details
+          {vm.attestation_state === "pending" && (
+            <span className="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">
+              Attestation pending
+            </span>
+          )}
+          {vm.attestation_state === "passed" && (
+            <span className="text-xs px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
+              Attested
+            </span>
+          )}
+        </h3>
         <dl className="space-y-3">
           {[
             { label: "Status", value: vm.status, capitalize: true },

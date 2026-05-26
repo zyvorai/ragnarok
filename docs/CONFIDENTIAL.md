@@ -9,6 +9,8 @@ Ragnarok ships confidential VM support in the **`ragnarok` binary + `frontend/di
 | SEV-SNP / TDX KubeVirt VMs | `POST /vms` with `confidential` | Create VM wizard |
 | TEE host capabilities | `GET /confidential/capabilities` | — |
 | Attestation verify / status / explain | `/confidential/attestation/*` | VM Overview card |
+| Guest report ingest | `POST /vms/{id}/attestation` | — |
+| Measured image sign | `POST /confidential/images/sign` | `rgn confidential image-sign` |
 | Trust score | `GET /confidential/trust-score/{id}` | VM Overview |
 | Attest-gated secrets | `POST /confidential/secrets/release` | — |
 | Measured image catalog | `GET /confidential/images` | — |
@@ -52,6 +54,14 @@ KubeVirt receives `domain.launchSecurity`, vTPM, UEFI firmware, and TEE node sel
 2. **Aether** — workload spec `confidential:` block, fleet placement, migration, copilot.
 
 Point Aether at Ragnarok APIs (`RAGNAROK_URL`) or run both on the same cluster with shared `RAGNAROK_DATA_DIR` for attestation state.
+
+### CLI (`rgn`)
+
+```bash
+rgn confidential capabilities
+rgn confidential explain my-vm
+rgn confidential image-sign --name ubuntu --path ./disk.qcow2
+```
 
 ## Packaging
 

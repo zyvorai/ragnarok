@@ -65,6 +65,11 @@ enum Command {
     Nlp {
         prompt: String,
     },
+    /// Confidential computing (attestation, images, capabilities)
+    Confidential {
+        #[command(subcommand)]
+        action: ConfidentialAction,
+    },
     /// Audit log (admin)
     Audit {
         #[arg(long, default_value = "50")]
@@ -131,6 +136,23 @@ enum QuotasAction {
 #[derive(Subcommand)]
 enum UsersAction {
     List,
+}
+
+#[derive(Subcommand)]
+enum ConfidentialAction {
+    /// Host + cluster TEE capabilities
+    Capabilities,
+    /// Explain attestation for a VM
+    Explain { vm_id: String },
+    /// Sign a measured image into the catalog
+    ImageSign {
+        name: String,
+        path: String,
+        #[arg(long, default_value = "cosign://ragnarok")]
+        key: String,
+    },
+    /// Verify image hash against catalog
+    ImageVerify { name: String, path: String },
 }
 
 #[derive(Subcommand)]
@@ -319,6 +341,34 @@ async fn main() -> Result<()> {
             let body = serde_json::json!({ "prompt": prompt });
             println!("{}", api.post_json("/ai/nlp/parse", body).await?);
         }
+        Command::Confidential { action } => match action {
+            ConfidentialAction::Capabilities => {
+                println!("{}", api.get("/confidential/capabilities").await?);
+            }
+            ConfidentialAction::Explain { vm_id } => {
+                println!(
+                    "{}",
+                    api.get(&format!(
+                        "/confidential/attestation/{}/explain",
+                        encode_vm_path(&vm_id)
+                    ))
+                    .await?
+                );
+            }
+            ConfidentialAction::ImageSign { name, path, key } => {
+                let body = serde_json::json!({
+                    "name": name,
+                    "path": path,
+                    "signing_key_id": key,
+                });
+                println!("{}", api.post_json("/confidential/images/sign", body).await?);
+            }
+            ConfidentialAction::ImageVerify { name, path } => {
+                println!(
+                    "Use GET /confidential/images and compare digest for {name} at {path}"
+                );
+            }
+        },
         Command::Audit { limit } => {
             println!("{}", api.get(&format!("/audit?per_page={}", limit)).await?);
         }

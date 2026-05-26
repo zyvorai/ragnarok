@@ -718,3 +718,25 @@ pub async fn restore_vm(
 pub struct RestoreRequest {
     pub snapshot_name: String,
 }
+
+/// POST /vms/{id}/attestation — ingest guest SNP/TDX report
+pub async fn submit_vm_attestation(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Extension(cluster): Extension<ClusterContext>,
+    Path(id): Path<String>,
+    Json(report): Json<crate::confidential::attestation::AttestationReport>,
+) -> Result<Json<VirtualMachine>, AppError> {
+    let (namespace, name) = parse_vm_id_for_claims(&id, &state.config.default_namespace, &claims)?;
+    if report.vm_id != name {
+        return Err(AppError::ValidationError(format!(
+            "report vm_id '{}' does not match VM '{}'",
+            report.vm_id, name
+        )));
+    }
+    let vm = state
+        .vm_service
+        .submit_attestation(cluster_opt(&cluster), &namespace, &name, report)
+        .await?;
+    Ok(Json(vm))
+}

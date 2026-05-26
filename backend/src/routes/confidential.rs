@@ -30,14 +30,20 @@ fn ok_json<T: serde::Serialize>(data: T) -> Json<serde_json::Value> {
 
 /// GET /confidential/capabilities
 pub async fn get_capabilities(
-    State(_state): State<AppState>,
-    Extension(_ctx): Extension<ClusterContext>,
-) -> Json<serde_json::Value> {
-    let caps = TeeCapabilities {
-        host: probe_host_tee(),
-        clusters: vec![],
-    };
-    ok_json(caps)
+    State(state): State<AppState>,
+    Extension(ctx): Extension<ClusterContext>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let host = probe_host_tee();
+    let mut clusters = Vec::new();
+    if let Ok(client) = state.cluster_manager.get_client(cluster_opt(&ctx)).await {
+        let cluster_name = cluster_opt(&ctx).unwrap_or("default").to_string();
+        if let Ok(inv) =
+            crate::confidential::cluster_tee::inventory_cluster(client, &cluster_name).await
+        {
+            clusters = inv;
+        }
+    }
+    Ok(ok_json(TeeCapabilities { host, clusters }))
 }
 
 /// POST /confidential/attestation/verify
@@ -174,6 +180,30 @@ pub struct GuestKitBody {
 
 fn default_gk_mode() -> String {
     "pre-launch".into()
+}
+
+#[derive(Deserialize)]
+pub struct ImageSignBody {
+    pub name: String,
+    pub path: String,
+    #[serde(default = "default_signing_key")]
+    pub signing_key_id: String,
+}
+
+fn default_signing_key() -> String {
+    "cosign://ragnarok".into()
+}
+
+/// POST /confidential/images/sign
+pub async fn post_image_sign(
+    Json(body): Json<ImageSignBody>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let path = std::path::Path::new(&body.path);
+    let catalog = ImageCatalog::load(&crate::confidential::data_dir());
+    let manifest = catalog
+        .sign(&body.name, path, &body.signing_key_id)
+        .map_err(|e| AppError::ValidationError(e.to_string()))?;
+    Ok(ok_json(manifest))
 }
 
 /// POST /confidential/guestkit/inspect

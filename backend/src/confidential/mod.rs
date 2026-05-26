@@ -4,6 +4,7 @@
 //! can call the same HTTP APIs when orchestrating workloads.
 
 pub mod attestation;
+pub mod cluster_tee;
 pub mod guestkit;
 pub mod image;
 pub mod isolation;

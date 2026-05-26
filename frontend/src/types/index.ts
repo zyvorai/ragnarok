@@ -29,6 +29,7 @@ export interface VirtualMachine {
   updated_at: string;
   state_intelligence?: StateIntelligence;
   confidential?: ConfidentialVmSpec;
+  attestation_state?: "notrequired" | "pending" | "passed" | "failed";
 }
 
 export interface AttestationStatus {
