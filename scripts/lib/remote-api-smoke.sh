@@ -158,7 +158,8 @@ run_remote_api_smoke() {
     [ "$SMOKE_FAIL" -eq 0 ]
 }
 
-if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+# Direct execution or `bash -s` (stdin): BASH_SOURCE[0] is empty; sourcing leaves it set.
+if [[ -z "${BASH_SOURCE[0]:-}" ]] || [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     case "${SMOKE_MODE:-full}" in
         minimal)
             run_remote_api_smoke_minimal

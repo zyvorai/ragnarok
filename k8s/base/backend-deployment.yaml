@@ -66,25 +66,31 @@ spec:
             secretKeyRef:
               name: ragnarok-secrets
               key: admin-password-hash
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 5010
+          failureThreshold: 30
+          periodSeconds: 5
         livenessProbe:
           httpGet:
             path: /health
             port: 5010
-          initialDelaySeconds: 10
-          periodSeconds: 10
+          initialDelaySeconds: 0
+          periodSeconds: 15
         readinessProbe:
           httpGet:
             path: /ready
             port: 5010
-          initialDelaySeconds: 5
-          periodSeconds: 5
+          initialDelaySeconds: 0
+          periodSeconds: 10
         resources:
           requests:
             cpu: 100m
-            memory: 128Mi
+            memory: 256Mi
           limits:
-            cpu: 500m
-            memory: 512Mi
+            cpu: "1"
+            memory: 1Gi
       volumes:
       - name: tmp
         emptyDir: {}

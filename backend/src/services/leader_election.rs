@@ -21,7 +21,15 @@ pub struct LeaderElector {
 
 impl LeaderElector {
     pub async fn new(lease_name: &str) -> Self {
-        let client = Client::try_default().await.ok();
+        let client = match tokio::time::timeout(
+            std::time::Duration::from_secs(15),
+            Client::try_default(),
+        )
+        .await
+        {
+            Ok(Ok(c)) => Some(c),
+            _ => None,
+        };
         let namespace = std::env::var("POD_NAMESPACE")
             .or_else(|_| std::env::var("RAGNAROK_NAMESPACE"))
             .unwrap_or_else(|_| "ragnarok".to_string());

@@ -64,6 +64,7 @@ async fn main() -> Result<()> {
     let db = db::connect_and_migrate(&config.database_url).await?;
 
     // Initialize services
+    tracing::info!("Initializing cluster manager and core services...");
     let cluster_manager = Arc::new(ClusterManager::new(db.clone(), &config));
     let vm_service = VmService::new(
         cluster_manager.clone(),
@@ -72,8 +73,10 @@ async fn main() -> Result<()> {
     let network_service = NetworkService::new(cluster_manager.clone());
     let storage_service = StorageService::new(cluster_manager.clone());
     let metrics_service = MetricsService::new(config.prometheus_url.clone());
+    tracing::info!("Initializing auth service...");
     let auth_service = AuthService::new(config.jwt_secret.clone(), config.token_expiry, db.clone());
     auth_service.load_users_from_env().await?;
+    tracing::info!("Initializing platform services...");
     let console_service = ConsoleService::new(cluster_manager.clone());
     let event_service = EventService::new(cluster_manager.clone());
     let migration_service = MigrationService::new(cluster_manager.clone());
@@ -243,10 +246,11 @@ async fn main() -> Result<()> {
     } else {
         // ── Plain HTTP server ──
         let addr = SocketAddr::from(([0, 0, 0, 0], config.port));
-        tracing::info!("Listening on http://{}", addr);
-        tracing::info!("Press Ctrl+C to stop the server");
+        tracing::info!("Binding HTTP listener on http://{}...", addr);
 
         let listener = tokio::net::TcpListener::bind(addr).await?;
+        tracing::info!("Listening on http://{}", addr);
+        tracing::info!("Press Ctrl+C to stop the server");
         axum::serve(
             listener,
             app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
@@ -655,19 +659,20 @@ async fn readiness_check(
         "checks": {}
     });
 
-    // Check Kubernetes connectivity
-    match crate::kube::create_client().await {
-        Ok(_client) => {
+    // Check Kubernetes connectivity (bounded so readiness probe cannot hang)
+    match tokio::time::timeout(std::time::Duration::from_secs(8), crate::kube::create_client()).await
+    {
+        Ok(Ok(_client)) => {
             checks["checks"]["kubernetes"] = json!({
                 "status": "ok",
                 "message": "Connected to Kubernetes API"
             });
         }
-        Err(_e) => {
-            tracing::warn!("Readiness check: Kubernetes client unavailable: {}", _e);
+        _ => {
+            tracing::warn!("Readiness check: Kubernetes client unavailable or timed out");
             checks["checks"]["kubernetes"] = json!({
                 "status": "error",
-                "message": "Kubernetes connectivity check failed"
+                "message": "Kubernetes connectivity check failed or timed out"
             });
             checks["status"] = json!("degraded");
         }
