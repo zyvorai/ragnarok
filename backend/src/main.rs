@@ -674,10 +674,6 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             get(routes::confidential::get_sovereign_status),
         )
         .route(
-            "/confidential/composite/status",
-            get(routes::confidential::get_composite_status),
-        )
-        .route(
             "/confidential/spire/status",
             get(routes::confidential::get_spire_status),
         )
