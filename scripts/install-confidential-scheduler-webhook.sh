@@ -40,7 +40,9 @@ else
   rm -rf "${tmp}"
 fi
 
-kubectl apply -f "${REPO_ROOT}/deploy/confidential/backend-webhook-tls-patch.yaml"
+kubectl patch deployment/ragnarok-backend -n "${NAMESPACE}" \
+  --type=strategic \
+  --patch-file "${REPO_ROOT}/deploy/confidential/backend-webhook-tls-patch.yaml"
 kubectl apply -f "${REPO_ROOT}/deploy/confidential/scheduler-admission-webhook.yaml"
 
 echo "==> Restart backend to pick up webhook TLS mount"
