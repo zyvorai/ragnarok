@@ -30,8 +30,12 @@ if $BUILD_LOCAL; then
   CTR=$(command -v podman || command -v docker || true)
   [ -n "$CTR" ] || { echo "podman or docker required for --build" >&2; exit 1; }
   $CTR build -t "${OPERATOR_IMAGE}" "${REPO_ROOT}/operator/controller"
-  if command -v k3s >/dev/null 2>&1; then
-    $CTR save "${OPERATOR_IMAGE}" | sudo k3s ctr images import - 2>/dev/null || true
+  K3S_CTR="$(command -v k3s 2>/dev/null || true)"
+  [ -x /usr/local/bin/k3s ] && K3S_CTR=/usr/local/bin/k3s
+  if [ -n "$K3S_CTR" ]; then
+    $CTR save "${OPERATOR_IMAGE}" -o /tmp/ragnarok-operator-image.tar
+    sudo "$K3S_CTR" ctr images import /tmp/ragnarok-operator-image.tar 2>/dev/null || true
+    rm -f /tmp/ragnarok-operator-image.tar
   fi
 fi
 
