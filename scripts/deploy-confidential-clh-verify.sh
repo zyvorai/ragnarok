@@ -75,9 +75,9 @@ for _ in $(seq 1 24); do
     "${API_BASE}/api/v1/vms/${VM_NAME}?namespace=${NAMESPACE}" | python3 -c \
     "import json,sys; d=json.load(sys.stdin); print(d.get('status', d.get('phase','unknown')))" 2>/dev/null || echo "unknown")
   echo "  status: ${st}"
-  case "$st" in
-    Running|Succeeded) echo "OK: VM is ${st}"; exit 0 ;;
-    Failed|Error) echo "FAIL: VM ${st}"; exit 1 ;;
+  case "${st,,}" in
+    running|succeeded) echo "OK: VM is ${st}"; exit 0 ;;
+    failed|error) echo "FAIL: VM ${st}"; exit 1 ;;
   esac
   sleep 5
 done

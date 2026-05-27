@@ -24,9 +24,10 @@ pub fn apply_confidential_vm(vm: &mut virt::VirtualMachine, conf: &ConfidentialV
     }
 
     if conf.attestation.policy == AttestationPolicy::Strict || !conf.isolation.debug_allowed {
+        let firmware_uuid = firmware_uuid_for_vm(vm_name);
         domain.firmware = Some(json!({
             "bootloader": { "efi": { "secureBoot": false } },
-            "uuid": vm_name
+            "uuid": firmware_uuid
         }));
         domain.features = Some(json!({
             "smm": { "enabled": true }
@@ -57,6 +58,15 @@ pub fn apply_confidential_vm(vm: &mut virt::VirtualMachine, conf: &ConfidentialV
         ann.insert("ragnarok.zyvor.dev/launch-digest".into(), digest.clone());
         vm.metadata.annotations = Some(ann);
     }
+}
+
+/// KubeVirt/libvirt require a RFC-4122 UUID in firmware.sysinfo (not the VM name).
+fn firmware_uuid_for_vm(vm_name: &str) -> String {
+    uuid::Uuid::new_v5(
+        &uuid::Uuid::NAMESPACE_DNS,
+        format!("ragnarok.zyvor.dev/vm/{vm_name}").as_bytes(),
+    )
+    .to_string()
 }
 
 fn build_launch_security(conf: &ConfidentialVmSpec) -> serde_json::Value {
