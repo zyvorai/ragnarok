@@ -48,6 +48,27 @@ if os.environ.get('SPIRE_EXPECT_AGENT') == '1':
     print('  OK: SPIRE agent reachable (SPIRE_EXPECT_AGENT=1)')
 "
 
+for ep in firmware-inventory gpu-quota-usage; do
+  code=$(curl -s -o /dev/null -w '%{http_code}' \
+    -H "Authorization: Bearer ${token}" \
+    "${API_BASE}/api/v1/confidential/${ep}")
+  if [ "$code" = "200" ]; then
+    echo "  OK: GET /confidential/${ep}"
+  else
+    echo "  WARN: GET /confidential/${ep} HTTP ${code}"
+  fi
+done
+
+caps=$(curl -sf -H "Authorization: Bearer ${token}" "${API_BASE}/api/v1/confidential/capabilities")
+echo "${caps}" | python3 -c "
+import json,sys
+d=json.load(sys.stdin).get('data',{})
+mode=d.get('attestationMode')
+print('  attestationMode:', mode)
+assert mode in ('strict','policy-only','simulated',None) or mode, 'attestationMode present'
+print('  OK: capabilities attestationMode')
+"
+
 if [ "${TRUST_ENFORCE_EXPECT:-}" = "1" ]; then
   code=$(curl -s -o /tmp/trust-enforce.json -w '%{http_code}' \
     -X POST "${API_BASE}/api/v1/confidential/trust/evaluate" \

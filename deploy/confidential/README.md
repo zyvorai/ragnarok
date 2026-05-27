@@ -30,6 +30,14 @@ Or install everything:
 ./scripts/install-confidential-fabric.sh --enable-backend
 ```
 
+**One-shot (recommended):** cluster fabric + pools + webhook + verify:
+
+```bash
+./scripts/install-confidential-platform-complete.sh --gpu
+# with remote deploy:
+./scripts/install-confidential-platform-complete.sh --deploy 212.8.252.194 sus
+```
+
 See [spire/README.md](./spire/README.md).
 
 ## 4. Runtime pools
