@@ -14,10 +14,22 @@ spec:
         app: ragnarok-operator-controller
     spec:
       serviceAccountName: ragnarok-operator
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: controller
           image: ghcr.io/ssahani/ragnarok-operator:0.4.0
           imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            capabilities:
+              drop: ["ALL"]
           env:
             - name: RAGNAROK_IMAGE
               value: ghcr.io/ssahani/ragnarok-backend:0.4.0
