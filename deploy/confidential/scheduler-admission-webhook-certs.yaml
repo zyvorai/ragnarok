@@ -23,3 +23,5 @@ spec:
   dnsNames:
     - ragnarok-backend.ragnarok.svc
     - ragnarok-backend.ragnarok.svc.cluster.local
+    - ragnarok-scheduler-webhook.ragnarok.svc
+    - ragnarok-scheduler-webhook.ragnarok.svc.cluster.local

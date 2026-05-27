@@ -29,11 +29,11 @@ else
   tmp="$(mktemp -d)"
   openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
     -keyout "${tmp}/tls.key" -out "${tmp}/tls.crt" \
-    -subj "/CN=ragnarok-backend.${NAMESPACE}.svc" \
-    -addext "subjectAltName=DNS:ragnarok-backend.${NAMESPACE}.svc,DNS:ragnarok-backend.${NAMESPACE}.svc.cluster.local" 2>/dev/null \
+    -subj "/CN=ragnarok-scheduler-webhook.${NAMESPACE}.svc" \
+    -addext "subjectAltName=DNS:ragnarok-backend.${NAMESPACE}.svc,DNS:ragnarok-backend.${NAMESPACE}.svc.cluster.local,DNS:ragnarok-scheduler-webhook.${NAMESPACE}.svc,DNS:ragnarok-scheduler-webhook.${NAMESPACE}.svc.cluster.local" 2>/dev/null \
     || openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
       -keyout "${tmp}/tls.key" -out "${tmp}/tls.crt" \
-      -subj "/CN=ragnarok-backend.${NAMESPACE}.svc"
+      -subj "/CN=ragnarok-scheduler-webhook.${NAMESPACE}.svc"
   kubectl create secret tls ragnarok-scheduler-webhook-tls \
     --cert="${tmp}/tls.crt" --key="${tmp}/tls.key" \
     -n "${NAMESPACE}" --dry-run=client -o yaml | kubectl apply -f -
