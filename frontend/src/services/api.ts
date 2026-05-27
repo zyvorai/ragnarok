@@ -1322,6 +1322,33 @@ export const getFirmwareInventory = async (): Promise<import("@/types").Firmware
   return unwrapConfidential(response.data);
 };
 
+export const createKataWorkload = async (body: {
+  name: string;
+  namespace: string;
+  image: string;
+  runtimePoolRef: string;
+  securityProfile?: string;
+  command?: string[];
+  gpuCount?: number;
+  cpuLimit?: string;
+  memoryLimit?: string;
+}): Promise<{
+  name: string;
+  namespace: string;
+  runtimeClass: string;
+  pool: string;
+}> => {
+  const response = await api.post<
+    ConfidentialEnvelope<{
+      name: string;
+      namespace: string;
+      runtimeClass: string;
+      pool: string;
+    }>
+  >("/confidential/kata/workloads", body);
+  return unwrapConfidential(response.data);
+};
+
 export const getGpuQuotaUsage = async (): Promise<{ gpuPoolWorkloads: number }> => {
   const response = await api.get<ConfidentialEnvelope<{ gpuPoolWorkloads: number }>>(
     "/confidential/gpu-quota-usage",

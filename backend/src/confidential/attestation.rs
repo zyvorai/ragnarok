@@ -27,6 +27,8 @@ pub struct AttestationReport {
     pub launch_digest: Option<String>,
     pub firmware_digest: Option<String>,
     pub kernel_digest: Option<String>,
+    /// Optional GPU attestation quote (placeholder until GPU vendor verify is wired).
+    pub gpu_report_b64: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -36,6 +38,14 @@ pub struct VerifyResponse {
     pub measurements: HashMap<String, String>,
     pub reason_codes: Vec<String>,
     pub verified_at: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gpu_attestation: Option<GpuAttestationResult>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GpuAttestationResult {
+    pub status: String,
+    pub reason: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -144,6 +154,20 @@ impl AttestationService {
 
         let quote = super::quote_verify::verify_quote(&report.tee, &report.report_b64);
         reason_codes.extend(quote.reason_codes);
+
+        let gpu_attestation = report.gpu_report_b64.as_ref().map(|g| {
+            if g.is_empty() {
+                GpuAttestationResult {
+                    status: "skipped".into(),
+                    reason: "empty_gpu_report".into(),
+                }
+            } else {
+                GpuAttestationResult {
+                    status: "pending".into(),
+                    reason: "GPU quote verification not configured — digest policy only".into(),
+                }
+            }
+        });
         if super::quote_verify::attestation_mode() == super::quote_verify::AttestationMode::Strict
             && !quote.verified
         {
@@ -162,6 +186,7 @@ impl AttestationService {
             measurements,
             reason_codes: reason_codes.clone(),
             verified_at: chrono::Utc::now().to_rfc3339(),
+            gpu_attestation,
         };
 
         {

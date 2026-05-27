@@ -16,8 +16,8 @@ Roadmap headings (v0.3 / v0.4) describe **feature milestones** on `main` and may
 - [x] Trust risk levels on fleet trust scores
 - [x] Trust domains + confidential audit log (`/governance/*`)
 - [x] Confidential quota columns (`max_snp_vms`, `max_confidential_vcpu`, `max_gpu_confidential_pods`)
-- [~] Phase 4: AI GPU confidential pools (partial — Kata workload API, quota usage UI, pool CRUD)
-- [~] Phase 5: Full sovereign air-gap federation (partial — region lock, audit export, SPIRE federation status)
+- [~] Phase 4: AI GPU confidential pools (Kata workload API + Hub UI, quota usage, pool CRUD, operator pool sync)
+- [~] Phase 5: Full sovereign air-gap federation (region lock, audit export, SPIRE federation status/docs)
 
 ### v0.5.0 - Intelligence Engine (in progress on `main`)
 

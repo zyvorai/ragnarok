@@ -32,9 +32,11 @@ SKIP_SPIRE=false
 SKIP_WEBHOOK=false
 SKIP_VAULT=false
 SKIP_POOLS=false
+SKIP_OPERATOR=false
 SKIP_CLUSTER=false
 VERIFY_ONLY=false
 GPU=false
+BUILD_OPERATOR=false
 DEPLOY_HOST=""
 DEPLOY_USER=""
 DEPLOY_PASS=""
@@ -47,6 +49,8 @@ while [ $# -gt 0 ]; do
     --skip-webhook) SKIP_WEBHOOK=true ;;
     --skip-vault-eso) SKIP_VAULT=true ;;
     --skip-pools) SKIP_POOLS=true ;;
+    --skip-operator) SKIP_OPERATOR=true ;;
+    --build-operator) BUILD_OPERATOR=true ;;
     --skip-cluster) SKIP_CLUSTER=true ;;
     --verify-only) VERIFY_ONLY=true; SKIP_CLUSTER=true ;;
     --deploy)
@@ -77,18 +81,18 @@ echo "║  Ragnarok — Confidential Platform (complete install)         ║"
 echo "╚══════════════════════════════════════════════════════════════╝"
 
 if [ -n "${DEPLOY_HOST}" ]; then
-  echo "==> [1/5] Remote deploy: ${DEPLOY_USER}@${DEPLOY_HOST}"
+  echo "==> [1/6] Remote deploy: ${DEPLOY_USER}@${DEPLOY_HOST}"
   if [ -n "${DEPLOY_PASS}" ]; then
     "${SCRIPT_DIR}/deploy-remote.sh" "${DEPLOY_HOST}" "${DEPLOY_USER}" "${DEPLOY_PASS}"
   else
     "${SCRIPT_DIR}/deploy-remote.sh" "${DEPLOY_HOST}" "${DEPLOY_USER}"
   fi
 else
-  echo "==> [1/5] Remote deploy: skipped (pass --deploy HOST USER to include)"
+  echo "==> [1/6] Remote deploy: skipped (pass --deploy HOST USER to include)"
 fi
 
 if ! $SKIP_CLUSTER; then
-  echo "==> [2/5] Cluster fabric (Kata + SPIRE + backend env + webhook)"
+  echo "==> [2/6] Cluster fabric (Kata + SPIRE + backend env + webhook)"
   FABRIC_ARGS=(--enable-backend)
   $GPU && FABRIC_ARGS+=(--gpu)
   $SKIP_KATA && FABRIC_ARGS+=(--skip-kata)
@@ -99,27 +103,36 @@ if ! $SKIP_CLUSTER; then
   "${SCRIPT_DIR}/install-confidential-fabric.sh" "${FABRIC_ARGS[@]}"
 
   if ! $SKIP_POOLS; then
-    echo "==> [3/5] RuntimePool CRD + default pools"
+    echo "==> [3/6] RuntimePool CRD + default pools"
     "${SCRIPT_DIR}/install-confidential-runtime-pools.sh"
   else
-    echo "==> [3/5] Runtime pools: skipped"
+    echo "==> [3/6] Runtime pools: skipped"
+  fi
+
+  if ! $SKIP_OPERATOR; then
+    echo "==> [4/6] Ragnarok operator (pool status + node labels)"
+    op_args=()
+    $BUILD_OPERATOR && op_args+=(--build)
+    "${SCRIPT_DIR}/install-confidential-operator.sh" "${op_args[@]}"
+  else
+    echo "==> [4/6] Operator: skipped"
   fi
 
   if ! $SKIP_VAULT; then
-    echo "==> [4/5] Vault/ESO examples (optional)"
+    echo "==> [5/6] Vault/ESO examples (optional)"
     if "${SCRIPT_DIR}/install-confidential-vault-eso.sh"; then
       echo "    Vault/ESO examples applied"
     else
       echo "    WARN: Vault/ESO skipped (install ESO on cluster first)"
     fi
   else
-    echo "==> [4/5] Vault/ESO: skipped"
+    echo "==> [5/6] Vault/ESO: skipped"
   fi
 else
-  echo "==> [2-4/5] Cluster install: skipped"
+  echo "==> [2-5/6] Cluster install: skipped"
 fi
 
-echo "==> [5/5] API verification"
+echo "==> [6/6] API verification"
 API_BASE="${API_BASE:-http://127.0.0.1:30062}"
 export API_BASE
 "${SCRIPT_DIR}/confidential-platform-verify.sh" || {

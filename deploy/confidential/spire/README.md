@@ -38,3 +38,12 @@ helm upgrade --install -n spire spire spiffe/spire \
 ## Federation (optional)
 
 Set `RAGNAROK_SPIRE_FEDERATION=1` when federating with Aether trust domain bundles.
+
+```bash
+export RAGNAROK_SPIRE_FEDERATION=1
+export RAGNAROK_SPIRE_FEDERATION_BUNDLE=/var/lib/ragnarok/spire/federation-bundle.pem
+# Mount bundle into backend or sync from SPIRE server:
+# kubectl cp spire/spire-server-0:/path/to/bundle.pem ./federation-bundle.pem
+```
+
+Hub **SPIRE / SPIFFE** card shows `federation_state`: `configured` | `pending_bundle` | `not_configured`.

@@ -18,6 +18,7 @@ import RuntimePoolAdminCard from "@/components/confidential/RuntimePoolAdminCard
 import EnforcementModePanel from "@/components/confidential/EnforcementModePanel";
 import FirmwareInventoryCard from "@/components/confidential/FirmwareInventoryCard";
 import AiGpuPoolCard from "@/components/confidential/AiGpuPoolCard";
+import KataWorkloadCard from "@/components/confidential/KataWorkloadCard";
 import Phase3PreviewCard from "@/components/confidential/Phase3PreviewCard";
 import SpireStatusCard from "@/components/confidential/SpireStatusCard";
 import QuarantineFleetCard from "@/components/confidential/QuarantineFleetCard";
@@ -113,8 +114,9 @@ export default function ConfidentialHub() {
         <TeeInventoryCard caps={caps} />
       </div>
 
-      <div className="mb-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
         <AiGpuPoolCard pools={pools} />
+        <KataWorkloadCard />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
