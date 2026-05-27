@@ -7,6 +7,7 @@ import { Shield, Plus, Trash2, ScrollText } from "lucide-react";
 import {
   createTrustDomain,
   deleteTrustDomain,
+  exportConfidentialAudit,
   getConfidentialAudit,
   getRuntimePools,
   getTrustDomains,
@@ -198,10 +199,34 @@ export default function GovernancePanel() {
       </div>
 
       <div>
-        <h3 className="text-sm font-semibold text-white flex items-center gap-2 mb-2">
-          <ScrollText className="h-4 w-4 text-slate-400" />
-          Confidential audit log
-        </h3>
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+            <ScrollText className="h-4 w-4 text-slate-400" />
+            Confidential audit log
+          </h3>
+          <button
+            type="button"
+            onClick={() =>
+              void exportConfidentialAudit("ndjson").then((data) => {
+                const blob = new Blob([JSON.stringify(data, null, 2)], {
+                  type: "application/json",
+                });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "confidential-audit-export.json";
+                a.click();
+                URL.revokeObjectURL(url);
+                addToast("Audit export downloaded", "success");
+              }).catch((e) =>
+                addToast(e instanceof Error ? e.message : "Export failed", "error"),
+              )
+            }
+            className="text-xs px-2 py-1 rounded border border-primary-700/25 text-slate-400 hover:text-white"
+          >
+            Export (admin)
+          </button>
+        </div>
         {audit.length === 0 ? (
           <p className="text-sm text-slate-500">No audit events yet.</p>
         ) : (

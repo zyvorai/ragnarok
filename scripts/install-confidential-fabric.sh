@@ -11,6 +11,7 @@
 #   --skip-kata           Skip CoCo / Zyvor RuntimeClasses
 #   --skip-spire          Skip SPIRE Helm install
 #   --enable-backend      Run enable-confidential-production.sh after install
+#   --webhook             Install scheduler validating webhook (optional)
 #   --gpu                 Pass --gpu to kata installer
 # ============================================================================
 
@@ -21,6 +22,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKIP_KATA=false
 SKIP_SPIRE=false
 ENABLE_BACKEND=false
+INSTALL_WEBHOOK=false
 KATA_EXTRA=()
 
 for arg in "$@"; do
@@ -28,6 +30,7 @@ for arg in "$@"; do
     --skip-kata) SKIP_KATA=true ;;
     --skip-spire) SKIP_SPIRE=true ;;
     --enable-backend) ENABLE_BACKEND=true ;;
+    --webhook) INSTALL_WEBHOOK=true ;;
     --gpu) KATA_EXTRA+=(--gpu) ;;
     -h|--help)
       sed -n '2,18p' "$0"
@@ -47,6 +50,10 @@ fi
 
 if $ENABLE_BACKEND; then
   "${SCRIPT_DIR}/enable-confidential-production.sh" --spire
+fi
+
+if $INSTALL_WEBHOOK; then
+  "${SCRIPT_DIR}/install-confidential-scheduler-webhook.sh"
 fi
 
 echo "[confidential-fabric] Cluster fabric prerequisites complete."

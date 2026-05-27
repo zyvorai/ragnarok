@@ -142,6 +142,14 @@ impl AttestationService {
             reason_codes.push("REPORT_TOO_SHORT".into());
         }
 
+        let quote = super::quote_verify::verify_quote(&report.tee, &report.report_b64);
+        reason_codes.extend(quote.reason_codes);
+        if super::quote_verify::attestation_mode() == super::quote_verify::AttestationMode::Strict
+            && !quote.verified
+        {
+            reason_codes.push("STRICT_QUOTE_VERIFY_FAILED".into());
+        }
+
         let verdict = if reason_codes.is_empty() {
             AttestationVerdict::Pass
         } else {

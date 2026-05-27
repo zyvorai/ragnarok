@@ -14,6 +14,9 @@ import {
 } from "@/services/api";
 import FabricReadinessPanel from "@/components/confidential/FabricReadinessPanel";
 import RuntimePoolsCard from "@/components/confidential/RuntimePoolsCard";
+import RuntimePoolAdminCard from "@/components/confidential/RuntimePoolAdminCard";
+import EnforcementModePanel from "@/components/confidential/EnforcementModePanel";
+import FirmwareInventoryCard from "@/components/confidential/FirmwareInventoryCard";
 import AiGpuPoolCard from "@/components/confidential/AiGpuPoolCard";
 import Phase3PreviewCard from "@/components/confidential/Phase3PreviewCard";
 import SpireStatusCard from "@/components/confidential/SpireStatusCard";
@@ -117,6 +120,18 @@ export default function ConfidentialHub() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
         <FabricReadinessPanel readiness={readiness} />
         <RuntimePoolsCard pools={pools} loading={loading} />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        <EnforcementModePanel
+          attestationMode={caps?.attestationMode}
+          schedulerWebhook={caps?.schedulerWebhook}
+        />
+        <RuntimePoolAdminCard pools={pools} onChanged={() => void load()} />
+      </div>
+
+      <div className="mb-6">
+        <FirmwareInventoryCard />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">

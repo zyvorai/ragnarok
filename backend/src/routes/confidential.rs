@@ -47,9 +47,36 @@ pub async fn get_capabilities(
             clusters = inv;
         }
     }
-    Ok(ok_json(crate::confidential::tee::capabilities_with_inventory(
-        host, clusters,
-    )))
+    let caps = crate::confidential::tee::capabilities_with_inventory(host, clusters);
+    let caps_value = serde_json::to_value(&caps).unwrap_or(json!({}));
+    let mode = match crate::confidential::quote_verify::attestation_mode() {
+        crate::confidential::quote_verify::AttestationMode::Strict => "strict",
+        crate::confidential::quote_verify::AttestationMode::PolicyOnly => "policy-only",
+        crate::confidential::quote_verify::AttestationMode::Simulated => "simulated",
+    };
+    let enriched = serde_json::json!({
+        "host": caps_value.get("host"),
+        "clusters": caps_value.get("clusters"),
+        "supportedRuntimeClasses": caps_value.get("supportedRuntimeClasses"),
+        "attestationMode": mode,
+        "schedulerWebhook": scheduler_webhook_status(),
+    });
+    Ok(ok_json(enriched))
+}
+
+fn scheduler_webhook_status() -> serde_json::Value {
+    let enforced = std::env::var("RAGNAROK_SCHEDULER_WEBHOOK_ENFORCED")
+        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+        .unwrap_or(false);
+    let tls = std::env::var("RAGNAROK_WEBHOOK_TLS_CERT")
+        .ok()
+        .filter(|p| std::path::Path::new(p).exists())
+        .is_some();
+    json!({
+        "tlsListener": tls,
+        "enforcementHint": enforced,
+        "namespaceLabel": "ragnarok.zyvor.dev/confidential-enforcement=true"
+    })
 }
 
 /// POST /confidential/attestation/verify
@@ -308,6 +335,91 @@ pub async fn get_runtime_pools(
         .ok();
     let pools = crate::confidential::runtime_pool::list_runtime_pools(client).await;
     Ok(ok_json(pools))
+}
+
+/// POST /confidential/runtime-pools
+pub async fn post_runtime_pool(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<ClusterContext>,
+    Json(spec): Json<crate::confidential::runtime_pool::RuntimePoolSpec>,
+) -> Result<(axum::http::StatusCode, Json<serde_json::Value>), AppError> {
+    let client = state
+        .cluster_manager
+        .get_client(cluster_opt(&ctx))
+        .await?;
+    crate::confidential::runtime_pool::create_runtime_pool_crd(&client, spec)
+        .await
+        .map_err(AppError::ValidationError)?;
+    Ok((axum::http::StatusCode::CREATED, ok_json(json!({ "created": true }))))
+}
+
+/// DELETE /confidential/runtime-pools/{name}
+pub async fn delete_runtime_pool(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<ClusterContext>,
+    Path(name): Path<String>,
+) -> Result<axum::http::StatusCode, AppError> {
+    let client = state
+        .cluster_manager
+        .get_client(cluster_opt(&ctx))
+        .await?;
+    crate::confidential::runtime_pool::delete_runtime_pool_crd(&client, &name)
+        .await
+        .map_err(AppError::ValidationError)?;
+    Ok(axum::http::StatusCode::NO_CONTENT)
+}
+
+/// GET /confidential/firmware-inventory
+pub async fn get_firmware_inventory(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<ClusterContext>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let client = state.cluster_manager.get_client(cluster_opt(&ctx)).await?;
+    let inv = crate::confidential::firmware_inventory::collect_firmware_inventory(client)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+    Ok(ok_json(inv))
+}
+
+/// POST /confidential/kata/workloads
+pub async fn post_kata_workload(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<ClusterContext>,
+    Json(body): Json<crate::confidential::kata_workload::KataWorkloadRequest>,
+) -> Result<(axum::http::StatusCode, Json<serde_json::Value>), AppError> {
+    let client = state.cluster_manager.get_client(cluster_opt(&ctx)).await?;
+    let resp = crate::confidential::kata_workload::create_kata_workload(client, body)
+        .await
+        .map_err(|e| AppError::ValidationError(e.to_string()))?;
+    Ok((axum::http::StatusCode::CREATED, ok_json(resp)))
+}
+
+/// GET /confidential/gpu-quota-usage
+pub async fn get_gpu_quota_usage(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<ClusterContext>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let client = state.cluster_manager.get_client(cluster_opt(&ctx)).await?;
+    let pods: kube::Api<k8s_openapi::api::core::v1::Pod> = kube::Api::all(client);
+    let list = pods
+        .list(&kube::api::ListParams::default())
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+    let mut gpu_workloads = 0u32;
+    for p in list.items {
+        let labels = p.metadata.labels.unwrap_or_default();
+        if labels
+            .get("ragnarok.zyvor.dev/runtime-pool")
+            .map(|n| n.contains("gpu"))
+            .unwrap_or(false)
+        {
+            gpu_workloads += 1;
+        }
+    }
+    Ok(ok_json(json!({
+        "gpuPoolWorkloads": gpu_workloads,
+        "hint": "Counts pods with runtime-pool containing gpu"
+    })))
 }
 
 /// GET /confidential/security-profiles

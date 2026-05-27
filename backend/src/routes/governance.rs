@@ -87,3 +87,55 @@ pub async fn list_confidential_audit(
     let items = list_audit(&state.db, q.limit.min(500)).await?;
     Ok(Json(serde_json::json!({ "success": true, "data": items })))
 }
+
+#[derive(Deserialize)]
+pub struct ExportQuery {
+    #[serde(default = "default_limit")]
+    pub limit: i64,
+    #[serde(default)]
+    pub format: Option<String>,
+}
+
+/// GET /governance/confidential-audit/export — NDJSON or JSON for SIEM
+pub async fn export_confidential_audit(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Query(q): Query<ExportQuery>,
+) -> Result<(StatusCode, Json<serde_json::Value>), AppError> {
+    if !claims.role.eq_ignore_ascii_case("admin") {
+        return Err(AppError::Forbidden("admin role required for audit export".into()));
+    }
+    let items = list_audit(&state.db, q.limit.min(10_000)).await?;
+    let ndjson = q
+        .format
+        .as_deref()
+        .map(|f| f.eq_ignore_ascii_case("ndjson"))
+        .unwrap_or(false);
+    if ndjson {
+        let body: String = items
+            .iter()
+            .filter_map(|e| serde_json::to_string(e).ok())
+            .collect::<Vec<_>>()
+            .join("\n");
+        return Ok((
+            StatusCode::OK,
+            Json(serde_json::json!({
+                "success": true,
+                "format": "ndjson",
+                "exportedBy": claims.username,
+                "body": body,
+                "count": items.len()
+            })),
+        ));
+    }
+    Ok((
+        StatusCode::OK,
+        Json(serde_json::json!({
+            "success": true,
+            "format": "json",
+            "exportedBy": claims.username,
+            "data": items,
+            "count": items.len()
+        })),
+    ))
+}

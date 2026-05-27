@@ -1,0 +1,64 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+
+import { useEffect, useState } from "react";
+import { Cpu } from "lucide-react";
+import { getFirmwareInventory } from "@/services/api";
+import type { FirmwareInventory } from "@/types";
+
+export default function FirmwareInventoryCard() {
+  const [inv, setInv] = useState<FirmwareInventory | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    void (async () => {
+      setLoading(true);
+      try {
+        setInv(await getFirmwareInventory());
+      } catch {
+        setInv(null);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  return (
+    <div className="rounded-lg border border-primary-700/25 bg-surface-100 p-4">
+      <h2 className="text-lg font-semibold text-white mb-1 flex items-center gap-2">
+        <Cpu className="h-5 w-5 text-slate-400" />
+        Firmware / TEE inventory
+      </h2>
+      {loading ? (
+        <p className="text-sm text-slate-500 animate-pulse">Loading…</p>
+      ) : !inv ? (
+        <p className="text-sm text-slate-500">Unavailable — check cluster connectivity.</p>
+      ) : (
+        <>
+          <p className="text-sm text-slate-500 mb-3">
+            {inv.snpNodes} SNP · {inv.tdxNodes} TDX · {inv.totalNodes} nodes
+          </p>
+          <div className="overflow-auto max-h-48">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="text-slate-500 text-left border-b border-primary-700/20">
+                  <th className="pb-1 pr-2">Node</th>
+                  <th className="pb-1 pr-2">SNP</th>
+                  <th className="pb-1 pr-2">Firmware</th>
+                </tr>
+              </thead>
+              <tbody>
+                {inv.nodes.slice(0, 20).map((n) => (
+                  <tr key={n.node} className="border-b border-primary-700/10 text-slate-300">
+                    <td className="py-1 pr-2">{n.node}</td>
+                    <td className="py-1 pr-2">{n.sevSnp ? "yes" : "—"}</td>
+                    <td className="py-1 pr-2 font-mono">{n.firmwareVersion ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

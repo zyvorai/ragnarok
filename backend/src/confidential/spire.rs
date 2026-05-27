@@ -48,6 +48,8 @@ pub struct SpireStatus {
     pub agent_reachable: bool,
     pub trust_domain: String,
     pub federation_enabled: bool,
+    pub federation_bundle_path: Option<String>,
+    pub federation_state: String,
     pub install_manifest: String,
     pub notes: Vec<String>,
 }
@@ -66,12 +68,29 @@ pub fn status() -> SpireStatus {
     } else {
         notes.push("SPIRE agent socket present — workload SVIDs available".into());
     }
+    let federation_bundle_path = std::env::var("RAGNAROK_SPIRE_FEDERATION_BUNDLE")
+        .ok()
+        .filter(|p| Path::new(p).exists());
+    let federation_state = if !cfg.federation_enabled {
+        "not_configured".into()
+    } else if federation_bundle_path.is_some() {
+        "configured".into()
+    } else {
+        "pending_bundle".into()
+    };
+    if cfg.federation_enabled && federation_bundle_path.is_none() {
+        notes.push(
+            "Set RAGNAROK_SPIRE_FEDERATION_BUNDLE to federation bundle path (see docs)".into(),
+        );
+    }
     SpireStatus {
         enabled: cfg.enabled,
         agent_socket: cfg.socket_path.clone(),
         agent_reachable,
         trust_domain: cfg.trust_domain.clone(),
         federation_enabled: cfg.federation_enabled,
+        federation_bundle_path: federation_bundle_path.clone(),
+        federation_state,
         install_manifest: "deploy/confidential/spire/README.md".into(),
         notes,
     }

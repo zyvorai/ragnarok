@@ -1,0 +1,62 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+
+import { useState } from "react";
+import { Copy, Shield } from "lucide-react";
+
+interface Props {
+  attestationMode?: string;
+  schedulerWebhook?: {
+    tlsListener?: boolean;
+    namespaceLabel?: string;
+  };
+}
+
+export default function EnforcementModePanel({ attestationMode, schedulerWebhook }: Props) {
+  const [copied, setCopied] = useState(false);
+  const label = schedulerWebhook?.namespaceLabel ?? "ragnarok.zyvor.dev/confidential-enforcement=true";
+  const cmd = `kubectl label namespace <your-ns> ${label} --overwrite`;
+
+  const copyCmd = async () => {
+    await navigator.clipboard.writeText(cmd);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="rounded-lg border border-primary-700/25 bg-surface-100 p-4">
+      <h2 className="text-lg font-semibold text-white mb-1 flex items-center gap-2">
+        <Shield className="h-5 w-5 text-amber-400" />
+        Enforcement mode
+      </h2>
+      <p className="text-sm text-slate-500 mb-3">
+        Advisory: API placement checks only. Enforced: validating webhook on pod CREATE in labeled namespaces.
+      </p>
+      <dl className="text-sm space-y-2 mb-4">
+        <div className="flex justify-between gap-4">
+          <dt className="text-slate-500">Attestation</dt>
+          <dd className="text-slate-200 font-mono text-xs">{attestationMode ?? "—"}</dd>
+        </div>
+        <div className="flex justify-between gap-4">
+          <dt className="text-slate-500">Webhook TLS</dt>
+          <dd className={schedulerWebhook?.tlsListener ? "text-emerald-400" : "text-amber-400"}>
+            {schedulerWebhook?.tlsListener ? "listening :8443" : "not detected"}
+          </dd>
+        </div>
+      </dl>
+      <div className="flex items-start gap-2">
+        <code className="flex-1 text-xs bg-surface-50 border border-primary-700/20 rounded px-2 py-2 text-slate-300 break-all">
+          {cmd}
+        </code>
+        <button
+          type="button"
+          onClick={() => void copyCmd()}
+          className="shrink-0 p-2 rounded border border-primary-700/25 text-slate-400 hover:text-white"
+          title="Copy kubectl command"
+        >
+          <Copy className="h-4 w-4" />
+        </button>
+      </div>
+      {copied && <p className="text-xs text-emerald-400 mt-2">Copied</p>}
+    </div>
+  );
+}

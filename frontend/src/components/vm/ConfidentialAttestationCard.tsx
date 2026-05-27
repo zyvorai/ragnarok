@@ -7,6 +7,7 @@ import { Shield, ShieldAlert, KeyRound } from "lucide-react";
 import {
   explainAttestation,
   getAttestationStatus,
+  getConfidentialCapabilities,
   getConfidentialTrustScore,
   getSecretStatus,
   postTrustEvaluate,
@@ -56,6 +57,13 @@ export default function ConfidentialAttestationCard({ vmName, vmId }: Props) {
     null,
   );
   const [loading, setLoading] = useState(true);
+  const [attestationMode, setAttestationMode] = useState<string | null>(null);
+
+  useEffect(() => {
+    void getConfidentialCapabilities()
+      .then((c) => setAttestationMode(c.attestationMode ?? null))
+      .catch(() => setAttestationMode(null));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -113,6 +121,11 @@ export default function ConfidentialAttestationCard({ vmName, vmId }: Props) {
     <div className="rounded-lg border border-amber-500/25 bg-surface-100 p-4 space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-amber-200 flex items-center gap-2">
+          {attestationMode && (
+            <span className="text-[10px] font-normal uppercase tracking-wide px-1.5 py-0.5 rounded bg-surface-50 text-slate-400 border border-primary-700/20">
+              {attestationMode}
+            </span>
+          )}
           {passed ? (
             <Shield className="h-4 w-4 text-emerald-400" />
           ) : (

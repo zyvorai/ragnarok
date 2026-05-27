@@ -4,15 +4,30 @@ Ragnarok exposes `POST /api/v1/confidential/scheduler/admit` for placement valid
 
 ## Install (lab / production)
 
-1. Ensure the backend Service is reachable from the API server (`ragnarok-backend` in namespace `ragnarok`).
-2. Issue TLS for the webhook (cert-manager recommended):
+Use the install script (cert-manager or self-signed TLS, backend patch for port **8443**, webhook Service):
+
+```bash
+./scripts/install-confidential-scheduler-webhook.sh
+```
+
+Or as part of fabric install:
+
+```bash
+./scripts/install-confidential-fabric.sh --webhook
+```
+
+The backend mounts TLS at `/etc/webhook-tls` and listens on `RAGNAROK_WEBHOOK_TLS_PORT` (default 8443). The Service maps port 443 → targetPort 8443.
+
+Manual steps:
 
 ```bash
 kubectl apply -f deploy/confidential/scheduler-admission-webhook-certs.yaml
+kubectl apply -f deploy/confidential/backend-webhook-tls-patch.yaml
 kubectl apply -f deploy/confidential/scheduler-admission-webhook.yaml
+kubectl rollout restart deployment/ragnarok-backend -n ragnarok
 ```
 
-3. Patch `caBundle` in the ValidatingWebhookConfiguration if not using cert-manager injection.
+Smoke test: `./scripts/test-confidential-webhook-e2e.sh`
 
 ## Fail-closed policy
 

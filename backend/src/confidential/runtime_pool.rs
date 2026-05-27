@@ -333,6 +333,96 @@ async fn fetch_crd_pools(client: &Client) -> Result<Vec<RuntimePoolSpec>, kube::
     Ok(out)
 }
 
+const BUILTIN_POOL_NAMES: &[&str] = &[
+    "pool-sovereign-high-snp",
+    "pool-standard-confidential-snp",
+    "pool-sandbox-kata",
+    "pool-ai-gpu-snp",
+];
+
+pub fn validate_pool_spec(spec: &RuntimePoolSpec) -> Result<(), String> {
+    if spec.name.is_empty() || !spec.name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+        return Err("pool name must be non-empty alphanumeric with hyphens".into());
+    }
+    for p in &spec.security_profiles {
+        if crate::confidential::security_profile::SecurityProfileId::parse(p).is_none() {
+            return Err(format!("unknown security profile '{p}'"));
+        }
+    }
+    for (k, _) in &spec.node_selector {
+        let known = k.starts_with("node.kubernetes.io/")
+            || k.starts_with("intel.feature.node.kubernetes.io/")
+            || k.starts_with("feature.node.kubernetes.io/")
+            || k.starts_with("nvidia.com/")
+            || k.starts_with("ragnarok.");
+        if !known {
+            return Err(format!("nodeSelector key '{k}' is not a recognized TEE/GPU label"));
+        }
+    }
+    Ok(())
+}
+
+fn runtime_pool_api_resource() -> kube::discovery::ApiResource {
+    kube::discovery::ApiResource {
+        group: "ragnarok.io".into(),
+        version: "v1alpha1".into(),
+        api_version: "ragnarok.io/v1alpha1".into(),
+        kind: "RuntimePool".into(),
+        plural: "runtimepools".into(),
+    }
+}
+
+fn spec_to_crd_json(spec: &RuntimePoolSpec) -> serde_json::Value {
+    json!({
+        "displayName": spec.display_name,
+        "tee": spec.tee,
+        "runtimeClass": spec.runtime_class,
+        "workloadKind": spec.workload_kind,
+        "region": spec.region,
+        "tenantRefs": spec.tenant_refs,
+        "gpu": spec.gpu,
+        "firmwarePolicy": spec.firmware_policy,
+        "securityProfiles": spec.security_profiles,
+        "nodeSelector": spec.node_selector,
+    })
+}
+
+pub async fn create_runtime_pool_crd(client: &Client, spec: RuntimePoolSpec) -> Result<(), String> {
+    use kube::api::DynamicObject;
+    use kube::api::PostParams;
+
+    validate_pool_spec(&spec)?;
+
+    let ar = runtime_pool_api_resource();
+    let api: Api<DynamicObject> = Api::all_with(client.clone(), &ar);
+    let mut obj = DynamicObject::new(&spec.name, &ar);
+    obj.data = json!({
+        "apiVersion": "ragnarok.io/v1alpha1",
+        "kind": "RuntimePool",
+        "metadata": { "name": spec.name },
+        "spec": spec_to_crd_json(&spec)
+    });
+    api.create(&PostParams::default(), &obj)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+pub async fn delete_runtime_pool_crd(client: &Client, name: &str) -> Result<(), String> {
+    use kube::api::DynamicObject;
+    use kube::api::DeleteParams;
+
+    if BUILTIN_POOL_NAMES.contains(&name) {
+        return Err(format!("builtin pool '{name}' cannot be deleted"));
+    }
+    let ar = runtime_pool_api_resource();
+    let api: Api<DynamicObject> = Api::all_with(client.clone(), &ar);
+    api.delete(name, &DeleteParams::default())
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 pub fn apply_runtime_labels(
     labels: &mut serde_json::Map<String, serde_json::Value>,
     pool: &RuntimePoolSpec,

@@ -12,6 +12,8 @@ interface SpireStatus {
   agent_reachable: boolean;
   trust_domain: string;
   federation_enabled: boolean;
+  federation_state?: string;
+  federation_bundle_path?: string;
   notes: string[];
 }
 
@@ -49,6 +51,18 @@ export default function SpireStatusCard() {
         <div className="flex justify-between">
           <span className="text-slate-400">Trust domain</span>
           <span className="text-slate-300 font-mono">{status.trust_domain}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-slate-400">Federation</span>
+          <span
+            className={
+              status.federation_state === "configured" ? "text-emerald-400" : "text-slate-500"
+            }
+          >
+            {status.federation_enabled
+              ? status.federation_state ?? "enabled"
+              : "not configured"}
+          </span>
         </div>
       </div>
       {status.notes.map((n) => (

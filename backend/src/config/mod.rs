@@ -53,6 +53,10 @@ pub struct Config {
     pub tls_cert_path: Option<String>,
     pub tls_key_path: Option<String>,
     pub https_port: u16,
+    /// Scheduler webhook TLS (Kubernetes ValidatingWebhook expects HTTPS).
+    pub webhook_tls_cert: Option<String>,
+    pub webhook_tls_key: Option<String>,
+    pub webhook_tls_port: u16,
     /// Plaintext root password injected into every new VM via cloud-init (`chpasswd`).
     /// `None` disables that block (SSH keys-only cloud-init still works when keys are sent).
     /// Env: `RAGNAROK_VM_INITIAL_PASSWORD` — unset defaults to `changeme`; set empty to disable.
@@ -174,6 +178,12 @@ impl Config {
             .unwrap_or_else(|_| "8443".to_string())
             .parse()
             .unwrap_or(8443);
+        let webhook_tls_cert = env::var("RAGNAROK_WEBHOOK_TLS_CERT").ok();
+        let webhook_tls_key = env::var("RAGNAROK_WEBHOOK_TLS_KEY").ok();
+        let webhook_tls_port: u16 = env::var("RAGNAROK_WEBHOOK_TLS_PORT")
+            .unwrap_or_else(|_| "8443".to_string())
+            .parse()
+            .unwrap_or(8443);
 
         let oidc_issuer = env::var("OIDC_ISSUER").ok();
         let oidc_client_id = env::var("OIDC_CLIENT_ID").ok();
@@ -274,6 +284,9 @@ impl Config {
             tls_cert_path,
             tls_key_path,
             https_port,
+            webhook_tls_cert,
+            webhook_tls_key,
+            webhook_tls_port,
             vm_initial_password,
             aether_dashboard_url,
         })

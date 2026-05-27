@@ -58,6 +58,7 @@ import {
   listQuotas,
   createQuota,
   deleteQuota,
+  getGpuQuotaUsage,
   refreshGitopsSyncStatus,
   deleteCluster,
   deleteGitopsRepository,
@@ -142,6 +143,7 @@ export default function Platform() {
   >([]);
   const [schedules, setSchedules] = useState<SnapshotSchedule[]>([]);
   const [quotas, setQuotas] = useState<ResourceQuota[]>([]);
+  const [gpuPoolUsage, setGpuPoolUsage] = useState<number | null>(null);
   const [gitops, setGitops] = useState<GitopsRepository[]>([]);
   const [gitopsLogs, setGitopsLogs] = useState<
     Record<string, Array<{ id: string; status: string; message?: string; created_at: string }>>
@@ -236,6 +238,12 @@ export default function Platform() {
         setSchedules(await getSnapshotSchedules());
       } else if (tab === "quotas") {
         setQuotas(await listQuotas());
+        try {
+          const u = await getGpuQuotaUsage();
+          setGpuPoolUsage(u.gpuPoolWorkloads);
+        } catch {
+          setGpuPoolUsage(null);
+        }
       } else if (tab === "gitops") {
         setGitops(await getGitopsRepositories());
       } else if (tab === "grafana") {
@@ -1200,6 +1208,12 @@ export default function Platform() {
 
       {!loading && tab === "quotas" && (
         <div className="space-y-4">
+          {gpuPoolUsage !== null && (
+            <p className="text-sm text-slate-400">
+              Current GPU confidential pool workloads (cluster):{" "}
+              <span className="text-white font-medium">{gpuPoolUsage}</span>
+            </p>
+          )}
           {canManageQuotas && (
             <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 space-y-3">
               <h2 className="text-white text-sm font-semibold">Resource quota</h2>

@@ -194,7 +194,9 @@ async fn main() -> Result<()> {
         .layer(CompressionLayer::new())
         .layer(cors)
         .layer(DefaultBodyLimit::max(1024 * 1024)) // 1MB
-        .with_state(app_state);
+        .with_state(app_state.clone());
+
+    spawn_scheduler_webhook_listener(&config, app_state.clone());
 
     let shutdown_timeout = config.shutdown_timeout_secs;
 
@@ -329,6 +331,10 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route(
             "/governance/confidential-audit",
             get(routes::governance::list_confidential_audit),
+        )
+        .route(
+            "/governance/confidential-audit/export",
+            get(routes::governance::export_confidential_audit),
         )
         .route("/notifications/channels", post(routes::notifications::create_channel))
         .route(
@@ -711,7 +717,23 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         )
         .route(
             "/confidential/runtime-pools",
-            get(routes::confidential::get_runtime_pools),
+            get(routes::confidential::get_runtime_pools).post(routes::confidential::post_runtime_pool),
+        )
+        .route(
+            "/confidential/runtime-pools/{name}",
+            delete(routes::confidential::delete_runtime_pool),
+        )
+        .route(
+            "/confidential/firmware-inventory",
+            get(routes::confidential::get_firmware_inventory),
+        )
+        .route(
+            "/confidential/kata/workloads",
+            post(routes::confidential::post_kata_workload),
+        )
+        .route(
+            "/confidential/gpu-quota-usage",
+            get(routes::confidential::get_gpu_quota_usage),
         )
         .route(
             "/confidential/security-profiles",
@@ -871,6 +893,57 @@ async fn shutdown_signal(timeout_secs: u64) {
         );
         std::process::exit(1);
     });
+}
+
+/// Dedicated HTTPS listener for Kubernetes scheduler ValidatingWebhook (port 8443).
+fn spawn_scheduler_webhook_listener(config: &Arc<Config>, state: AppState) {
+    let (Some(cert_path), Some(key_path)) = (&config.webhook_tls_cert, &config.webhook_tls_key) else {
+        return;
+    };
+    if !std::path::Path::new(cert_path).exists() || !std::path::Path::new(key_path).exists() {
+        tracing::warn!(
+            "RAGNAROK_WEBHOOK_TLS_* set but cert files missing — webhook TLS listener disabled"
+        );
+        return;
+    }
+    let port = config.webhook_tls_port;
+    let cert = cert_path.clone();
+    let key = key_path.clone();
+    tokio::spawn(async move {
+        let webhook_app = Router::new()
+            .route(
+                "/api/v1/confidential/scheduler/admit-webhook",
+                post(routes::confidential::post_scheduler_admit_webhook),
+            )
+            .route_layer(axum_mw::from_fn(middleware::cluster::inject_cluster_context))
+            .with_state(state);
+        match build_tls_config_from_paths(&cert, &key).await {
+            Ok(tls) => {
+                let addr = SocketAddr::from(([0, 0, 0, 0], port));
+                tracing::info!(
+                    "Scheduler webhook TLS listening on https://{} (admit-webhook only)",
+                    addr
+                );
+                if let Err(e) = axum_server::bind_rustls(addr, tls)
+                    .serve(webhook_app.into_make_service())
+                    .await
+                {
+                    tracing::error!("Webhook TLS server error: {}", e);
+                }
+            }
+            Err(e) => tracing::error!("Webhook TLS config failed: {}", e),
+        }
+    });
+}
+
+async fn build_tls_config_from_paths(
+    cert_path: &str,
+    key_path: &str,
+) -> Result<axum_server::tls_rustls::RustlsConfig> {
+    use axum_server::tls_rustls::RustlsConfig;
+    RustlsConfig::from_pem_file(cert_path, key_path)
+        .await
+        .map_err(|e| error::AppError::ConfigError(format!("Failed to load webhook TLS: {}", e)))
 }
 
 /// Build TLS config — uses provided cert/key files, or generates a self-signed cert.

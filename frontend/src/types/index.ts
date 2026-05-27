@@ -154,6 +154,30 @@ export interface TeeCapabilities {
     labels: string[];
   }[];
   supported_runtime_classes?: string[];
+  attestationMode?: string;
+  schedulerWebhook?: {
+    tlsListener?: boolean;
+    enforcementHint?: boolean;
+    namespaceLabel?: string;
+  };
+}
+
+export interface FirmwareNodeEntry {
+  node: string;
+  sevSnp: boolean;
+  tdx: boolean;
+  gpu: boolean;
+  firmwareVersion?: string;
+  microcodeVersion?: string;
+  measuredBootHint?: string;
+  kubevirtTee?: string;
+}
+
+export interface FirmwareInventory {
+  nodes: FirmwareNodeEntry[];
+  totalNodes: number;
+  snpNodes: number;
+  tdxNodes: number;
 }
 
 export interface SovereignConfig {

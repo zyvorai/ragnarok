@@ -43,11 +43,23 @@ See [spire/README.md](./spire/README.md).
 Fail-closed placement validation for namespaces labeled `ragnarok.zyvor.dev/confidential-enforcement=true`:
 
 ```bash
-kubectl apply -f deploy/confidential/scheduler-admission-webhook-certs.yaml
-kubectl apply -f deploy/confidential/scheduler-admission-webhook.yaml
+./scripts/install-confidential-scheduler-webhook.sh
+# or: ./scripts/install-confidential-fabric.sh --webhook
 ```
 
+Hub UI: **Confidential computing** → **Enforcement mode** (copy `kubectl label namespace …`).
+
 See [docs/guides/confidential/SCHEDULER-WEBHOOK.md](../../docs/guides/confidential/SCHEDULER-WEBHOOK.md).
+
+## 6. Vault / ESO (optional)
+
+Attest-gated secrets via External Secrets Operator:
+
+```bash
+./scripts/install-confidential-vault-eso.sh
+```
+
+See [docs/guides/confidential/VAULT-ESO-SECRET-RELEASE.md](../../docs/guides/confidential/VAULT-ESO-SECRET-RELEASE.md).
 
 ## 6. Composite Ragnarok + Aether
 

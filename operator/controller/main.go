@@ -8,6 +8,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
 	"os"
@@ -19,6 +20,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/client-go/dynamic"
@@ -457,6 +459,7 @@ func reconcileRuntimePools(ctx context.Context, dyn dynamic.Interface, kube kube
 		return fmt.Errorf("list nodes: %w", err)
 	}
 	for _, pool := range list.Items {
+		poolName := pool.GetName()
 		selector, _, _ := unstructured.NestedStringMap(pool.Object, "spec", "nodeSelector")
 		total, ready := 0, 0
 		for _, node := range nodes.Items {
@@ -464,11 +467,25 @@ func reconcileRuntimePools(ctx context.Context, dyn dynamic.Interface, kube kube
 				continue
 			}
 			total++
+			nodeReady := false
 			for _, c := range node.Status.Conditions {
 				if c.Type == corev1.NodeReady && c.Status == corev1.ConditionTrue {
+					nodeReady = true
 					ready++
 					break
 				}
+			}
+			if nodeReady {
+				patch := map[string]interface{}{
+					"metadata": map[string]interface{}{
+						"labels": map[string]string{
+							"ragnarok.zyvor.dev/runtime-pool-member": poolName,
+							"ragnarok.zyvor.dev/runtime-pool-ready":  "true",
+						},
+					},
+				}
+				b, _ := json.Marshal(patch)
+				_, _ = kube.CoreV1().Nodes().Patch(ctx, node.Name, types.MergePatchType, b, metav1.PatchOptions{})
 			}
 		}
 		phase := "Ready"

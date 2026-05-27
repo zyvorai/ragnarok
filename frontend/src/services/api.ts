@@ -1305,6 +1305,40 @@ export const getRuntimePools = async (): Promise<import("@/types").RuntimePoolEn
   return unwrapConfidential(response.data);
 };
 
+export const createRuntimePool = async (
+  spec: import("@/types").RuntimePoolSpec,
+): Promise<void> => {
+  await api.post("/confidential/runtime-pools", spec);
+};
+
+export const deleteRuntimePool = async (name: string): Promise<void> => {
+  await api.delete(`/confidential/runtime-pools/${encodeURIComponent(name)}`);
+};
+
+export const getFirmwareInventory = async (): Promise<import("@/types").FirmwareInventory> => {
+  const response = await api.get<ConfidentialEnvelope<import("@/types").FirmwareInventory>>(
+    "/confidential/firmware-inventory",
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const getGpuQuotaUsage = async (): Promise<{ gpuPoolWorkloads: number }> => {
+  const response = await api.get<ConfidentialEnvelope<{ gpuPoolWorkloads: number }>>(
+    "/confidential/gpu-quota-usage",
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const exportConfidentialAudit = async (
+  format: "json" | "ndjson" = "json",
+  limit = 1000,
+): Promise<unknown> => {
+  const response = await api.get("/governance/confidential-audit/export", {
+    params: { format, limit },
+  });
+  return response.data;
+};
+
 export const getSecurityProfiles = async (): Promise<
   import("@/types").SecurityProfileInfo[]
 > => {

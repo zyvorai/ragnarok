@@ -14,7 +14,7 @@ spec:
   ports:
     - name: https
       port: 443
-      targetPort: 5010
+      targetPort: 8443
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingWebhookConfiguration
