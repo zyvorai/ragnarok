@@ -1,4 +1,4 @@
-apiVersion: ragnarok.zyvor.dev/v1alpha1
+apiVersion: ragnarok.io/v1alpha1
 kind: RuntimePool
 metadata:
   name: pool-ai-gpu-snp
@@ -7,7 +7,7 @@ metadata:
 spec:
   displayName: "Confidential AI · GPU · SEV-SNP"
   tee: sev-snp
-  runtimeClass: kata-clh-gpu-snp
+  runtimeClass: kata-qemu-nvidia-gpu-snp
   workloadKind: kata
   gpu: true
   firmwarePolicy: measured-boot

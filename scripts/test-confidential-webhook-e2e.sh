@@ -18,14 +18,18 @@ code=$(curl -s -o /tmp/admit.json -w '%{http_code}' \
 echo "  POST /confidential/scheduler/admit -> HTTP ${code}"
 python3 -c "import json; d=json.load(open('/tmp/admit.json')); print('  allowed:', d.get('data',{}).get('allowed'))"
 
-if ! kubectl get namespace "${ENFORCE_NS}" &>/dev/null; then
-  kubectl create namespace "${ENFORCE_NS}"
-fi
-kubectl label namespace "${ENFORCE_NS}" ragnarok.zyvor.dev/confidential-enforcement=true --overwrite
+if command -v kubectl >/dev/null 2>&1 && kubectl cluster-info &>/dev/null 2>&1; then
+  if ! kubectl get namespace "${ENFORCE_NS}" &>/dev/null; then
+    kubectl create namespace "${ENFORCE_NS}"
+  fi
+  kubectl label namespace "${ENFORCE_NS}" ragnarok.zyvor.dev/confidential-enforcement=true --overwrite
 
-echo "==> Pod without pool labels (should allow)"
-kubectl run webhook-smoke-ok -n "${ENFORCE_NS}" --image=busybox:1.36 --restart=Never -- sleep 30
-kubectl delete pod webhook-smoke-ok -n "${ENFORCE_NS}" --wait=false 2>/dev/null || true
+  echo "==> Pod without pool labels (should allow)"
+  kubectl run webhook-smoke-ok -n "${ENFORCE_NS}" --image=busybox:1.36 --restart=Never -- sleep 30
+  kubectl delete pod webhook-smoke-ok -n "${ENFORCE_NS}" --wait=false 2>/dev/null || true
+else
+  echo "==> kubectl cluster checks skipped (no local cluster context)"
+fi
 
 echo "==> Pod with pool label on non-TEE node (may deny if nodeName set)"
 echo "OK: webhook e2e smoke complete (cluster-dependent)"
