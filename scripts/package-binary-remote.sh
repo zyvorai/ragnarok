@@ -234,7 +234,7 @@ TEST: ./test-package.sh && curl http://127.0.0.1:5010/health
 UNINSTALL: ./uninstall.sh --yes [--remove-dir]
 README_EOF
 
-for req in HELP.txt START_HERE.txt install.sh uninstall.sh README.txt QUICKSTART.txt install-client-deps.sh test-package.sh ragnarok frontend/dist/index.html; do
+for req in LICENSE LEGAL-INDEX.txt HELP.txt START_HERE.txt install.sh uninstall.sh README.txt QUICKSTART.txt install-client-deps.sh test-package.sh ragnarok frontend/dist/index.html; do
   test -e "\${STAGE}/\${req}" || { echo "missing \${req}" >&2; exit 1; }
 done
 chmod +x "\${LIB}/finalize-customer-bundle.sh"
