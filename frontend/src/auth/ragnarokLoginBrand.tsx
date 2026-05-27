@@ -5,7 +5,7 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Server } from "lucide-react";
-import { ZYVOR_URL } from "@/components/ZyvorBrand";
+import { ZYVOR_URL, ZyvorHelpStrip } from "@/components/ZyvorBrand";
 import CompositeModeBanner from "@/components/confidential/CompositeModeBanner";
 import {
   PremiumLoginShell,
@@ -141,7 +141,7 @@ export function RagnarokAuthShell({
       panelTitle={resolvedPanelTitle}
       panelSubtitle={rest.panelSubtitle ?? panelSubtitle}
       footer={
-        <div className="pb-4 shrink-0 text-center space-y-2">
+        <div className="pb-4 shrink-0 text-center space-y-2 px-4">
           <CompositeModeBanner compact className="mx-auto max-w-md justify-center" />
           <p className="text-xs text-slate-500">
             Ragnarok by{" "}
@@ -156,6 +156,7 @@ export function RagnarokAuthShell({
             {" · "}
             <span className="text-slate-400">Aether trust fabric</span>
           </p>
+          <ZyvorHelpStrip className="max-w-md mx-auto" />
         </div>
       }
       showSkipToContent={showSkipToContent}

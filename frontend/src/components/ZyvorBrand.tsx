@@ -7,8 +7,13 @@
  * Footer: zyvor.dev · © 2026 (both orange) · optional host OS
  */
 import React from 'react';
+import { ZyvorLicenseLinks } from '@/components/ZyvorLicenseHelp';
 
 export const ZYVOR_URL = 'https://zyvor.dev';
+export const ZYVOR_DOCS_URL = 'https://zyvor.dev/docs/intro';
+export const ZYVOR_CONTACT_URL = 'https://zyvor.dev/contact';
+export const ZYVOR_PRIVACY_URL = 'https://zyvor.dev/privacy';
+export const ZYVOR_TERMS_URL = 'https://zyvor.dev/terms';
 export const ZYVOR_BRAND = 'Zyvor';
 export const ZYVOR_COPY = '© 2026';
 export const ZYVOR_LINE = `zyvor.dev · ${ZYVOR_COPY}`;
@@ -89,13 +94,15 @@ type FooterProps = {
   hostOs?: string;
   /** @deprecated Ignored — footer is zyvor.dev · © 2026 only. */
   product?: string;
+  /** Show proprietary / terms / privacy links (default true). */
+  showLicenseHelp?: boolean;
 };
 
 /** Page footer — zyvor.dev and © 2026 in orange; optional host OS line. */
-export function ZyvorFooter({ className = '', hostOs }: FooterProps) {
+export function ZyvorFooter({ className = '', hostOs, showLicenseHelp = true }: FooterProps) {
   return (
     <footer
-      className={`zyvor-footer shrink-0 py-3 text-center ${className}`.trim()}
+      className={`zyvor-footer shrink-0 py-3 text-center px-4 ${className}`.trim()}
       style={{
         marginTop: 'auto',
         background: 'transparent',
@@ -113,6 +120,7 @@ export function ZyvorFooter({ className = '', hostOs }: FooterProps) {
         {sep}
         <span style={{ color: ORANGE, fontWeight: 500 }}>{ZYVOR_COPY}</span>
       </div>
+      {showLicenseHelp ? <ZyvorLicenseLinks className="mt-2 max-w-2xl mx-auto" /> : null}
       {hostOs ? (
         <div
           className="mt-1 text-[11px] text-slate-500"
@@ -125,9 +133,9 @@ export function ZyvorFooter({ className = '', hostOs }: FooterProps) {
   );
 }
 
-/** @deprecated Use ZyvorFooter or ZyvorInline. */
-export function ZyvorHelpStrip(_props: BrandProps) {
-  return null;
+/** License / legal help strip (login and compact layouts). */
+export function ZyvorHelpStrip({ className = '' }: BrandProps) {
+  return <ZyvorLicenseLinks className={className} />;
 }
 
 /** Header: zyvor.dev link only. */

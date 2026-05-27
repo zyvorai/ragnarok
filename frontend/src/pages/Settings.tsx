@@ -24,6 +24,7 @@ import MfaPanel from "@/components/settings/MfaPanel";
 import SecuritySettingsPanel from "@/components/settings/SecuritySettingsPanel";
 import CompositeSovereignPanel from "@/components/settings/CompositeSovereignPanel";
 import GovernancePanel from "@/components/settings/GovernancePanel";
+import { ZyvorLicenseSettingsSection } from "@/components/ZyvorLicenseHelp";
 import { useToastStore } from "@/stores/toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import type { AuthConfig } from "@/types";
@@ -192,6 +193,8 @@ export default function Settings() {
           <Section title="Active sessions" icon={Shield}>
             <SessionsPanel />
           </Section>
+
+          <ZyvorLicenseSettingsSection />
         </div>
       )}
 

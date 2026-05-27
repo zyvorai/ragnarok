@@ -28,6 +28,17 @@
     "language": "Language",
     "languageHint": "More locales can be added under frontend/src/locales/"
   },
+  "license": {
+    "sectionTitle": "License & legal",
+    "proprietary": "Proprietary software · ZyvorAI Labs.",
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "contact": "Contact",
+    "docs": "Documentation",
+    "summary": "Ragnarok is proprietary software. Your rights are defined by the LICENSE shipped with your deployment (repository root or customer bundle) and Zyvor company terms.",
+    "bundleFiles": "Customer bundle / on-prem install:",
+    "bundleHint": "Read LICENSE before install. Tarball installs run ./install.sh, which prompts you to accept Zyvor terms when ZYVOR-COMPANY-TERMS.md is present."
+  },
   "auth": {
     "login": "Sign In",
     "logout": "Sign Out",

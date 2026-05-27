@@ -9,6 +9,10 @@
 import React from 'react';
 
 export const ZYVOR_URL = 'https://zyvor.dev';
+export const ZYVOR_DOCS_URL = 'https://zyvor.dev/docs/intro';
+export const ZYVOR_CONTACT_URL = 'https://zyvor.dev/contact';
+export const ZYVOR_PRIVACY_URL = 'https://zyvor.dev/privacy';
+export const ZYVOR_TERMS_URL = 'https://zyvor.dev/terms';
 export const ZYVOR_BRAND = 'Zyvor';
 export const ZYVOR_COPY = '© 2026';
 export const ZYVOR_LINE = `zyvor.dev · ${ZYVOR_COPY}`;
@@ -125,9 +129,26 @@ export function ZyvorFooter({ className = '', hostOs }: FooterProps) {
   );
 }
 
-/** @deprecated Use ZyvorFooter or ZyvorInline. */
-export function ZyvorHelpStrip(_props: BrandProps) {
-  return null;
+/** License / legal help — Terms · Privacy · legal@zyvor.dev */
+export function ZyvorHelpStrip({ className = '' }: BrandProps) {
+  const linkClass = 'text-orange-400 hover:text-orange-300 font-medium';
+  return (
+    <p className={`text-[11px] text-slate-500 leading-relaxed ${className}`.trim()}>
+      Proprietary ·{' '}
+      <a href={ZYVOR_TERMS_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
+        Terms
+      </a>
+      {' · '}
+      <a href={ZYVOR_PRIVACY_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
+        Privacy
+      </a>
+      {' · '}
+      <a href="mailto:legal@zyvor.dev" className={linkClass}>
+        legal@zyvor.dev
+      </a>
+      {' · '}Bundle: <code className="text-slate-400">LICENSE</code>
+    </p>
+  );
 }
 
 /** Header: zyvor.dev link only. */
