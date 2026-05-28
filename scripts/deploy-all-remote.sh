@@ -35,6 +35,7 @@
 #   APPLY_KUBEVIRT_EXTRAS=false — skip k8s/extras/* (allow-all NP + optional Cilium CNP for ragnarok-vms). Default: apply.
 #   RAGNAROK_SKIP_CILIUM_EGRESS_BOOTSTRAP=1 — skip k8s/base/bootstrap/cilium-ragnarok-egress.yaml (Cilium API egress)
 #   USE_GHCR_IMAGES=1 — skip compile/image build; pull ghcr.io/ssahani/ragnarok-{backend,frontend}:${GHCR_TAG:-0.2.0}
+#   ENABLE_GRPC=1     — set RAGNAROK_GRPC_ENABLED=1 on backend after apply (requires grpc Service manifest)
 #   GHCR_TAG, GHCR_REGISTRY — image tag/registry when USE_GHCR_IMAGES=1 (see docs/PRODUCTION_GHCR_POSTGRES.md)
 # ============================================================================
 
@@ -608,6 +609,9 @@ _ssh "
 
     kubectl apply -f k8s/base/backend-deployment.yaml
     kubectl apply -f k8s/base/backend-service.yaml
+    if [ -f k8s/base/backend-grpc-service.yaml ]; then
+      kubectl apply -f k8s/base/backend-grpc-service.yaml
+    fi
     kubectl apply -f k8s/base/frontend-deployment.yaml
     kubectl apply -f k8s/base/frontend-service.yaml
     if [ -f k8s/base/ingress.yaml ]; then
@@ -628,6 +632,11 @@ _ssh "
         echo \"[k8s] imagePullSecret \${GHCR_IMAGE_PULL_SECRET} patched on default SA\"
       fi
       echo \"[k8s] Images set to \${GHCR_REGISTRY}/ragnarok-*:\${GHCR_TAG} (pullPolicy=Always)\"
+    fi
+    if [ \"${ENABLE_GRPC:-}\" = \"1\" ]; then
+      kubectl set env deployment/ragnarok-backend -n ragnarok \\
+        RAGNAROK_GRPC_ENABLED=1 RAGNAROK_GRPC_LISTEN=0.0.0.0:50051
+      echo '[k8s] gRPC enabled (RAGNAROK_GRPC_ENABLED=1)'
     fi
     kubectl rollout restart deploy/ragnarok-backend deploy/ragnarok-frontend -n ragnarok 2>/dev/null || true
     echo \"Admin password: \$ADMIN_PASS\"
