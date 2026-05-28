@@ -6,6 +6,13 @@ import { test, expect } from "@playwright/test";
 
 test.describe("Login MFA step", () => {
   test("mfa_required shows second factor field", async ({ page }) => {
+    await page.route("**/ready", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ status: "ready" }),
+      });
+    });
     await page.route("**/api/v1/auth/login", async (route) => {
       await route.fulfill({
         status: 401,
@@ -21,9 +28,13 @@ test.describe("Login MFA step", () => {
       });
     });
     await page.goto("/login");
-    await page.getByLabel(/username/i).fill("admin");
-    await page.getByLabel(/password/i).fill("password");
-    await page.getByRole("button", { name: /sign in/i }).click();
-    await expect(page.getByPlaceholder(/authenticator|6-digit|code/i)).toBeVisible();
+    const username = page.locator("#username");
+    await expect(username).toBeEnabled();
+    await username.fill("admin");
+    await page.locator("#password").fill("password");
+    const signIn = page.getByRole("button", { name: /sign in/i });
+    await expect(signIn).toBeEnabled();
+    await signIn.click();
+    await expect(page.locator("#mfa-code")).toBeVisible();
   });
 });
