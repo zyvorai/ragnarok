@@ -74,7 +74,7 @@ interface TopologyNodeData {
 function TopologyNodeRenderer({ data }: { data: TopologyNodeData }) {
   return (
     <div
-      className={`px-3 py-2 rounded-lg border-2 bg-surface-100 min-w-[120px] text-center ${getBorderColor(data.nodeType)}`}
+      className={`px-3 py-2 rounded-lg border-2 card-surface min-w-[120px] text-center ${getBorderColor(data.nodeType)}`}
     >
       <div className="flex items-center gap-2 justify-center">
         {getIcon(data.nodeType)}
@@ -250,7 +250,7 @@ export default function VmTopologyGraph({ vmId }: VmTopologyGraphProps) {
   if (error) return <ErrorAlert message={error} onDismiss={() => setError(null)} />;
 
   return (
-    <div className="h-[500px] w-full rounded-lg border border-primary-700/20 bg-surface-100">
+    <div className="h-[500px] w-full rounded-lg card-surface">
       <ReactFlow
         nodes={nodes}
         edges={edges}

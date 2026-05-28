@@ -82,7 +82,7 @@ export default function RootCausePanel({ vmId }: RootCausePanelProps) {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Summary Card */}
-      <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+      <div className="card-surface p-4">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             <Activity className="h-5 w-5 text-primary-400 mt-0.5 shrink-0" />
@@ -90,7 +90,7 @@ export default function RootCausePanel({ vmId }: RootCausePanelProps) {
               <h3 className="text-white font-medium text-sm">Root Cause Analysis</h3>
               <p className="text-slate-400 text-sm mt-1">{data.summary}</p>
               {data.root_cause && (
-                <div className="mt-3 p-3 bg-surface-50 rounded border border-primary-700/10">
+                <div className="mt-3 card-surface p-3 border-slate-700/30">
                   <p className="text-xs text-primary-400/70 uppercase font-mono mb-1">Root Cause</p>
                   <p className="text-sm text-white">{data.root_cause}</p>
                 </div>
@@ -103,7 +103,7 @@ export default function RootCausePanel({ vmId }: RootCausePanelProps) {
 
       {/* Event Timeline */}
       {data.event_chain.length > 0 && (
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+        <div className="card-surface p-4">
           <h3 className="text-white font-medium text-sm mb-4 flex items-center gap-2">
             <Clock className="h-4 w-4 text-primary-400" />
             Event Timeline
@@ -143,7 +143,7 @@ export default function RootCausePanel({ vmId }: RootCausePanelProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Pod Diagnosis */}
         {data.pod_diagnosis && (
-          <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+          <div className="card-surface p-4">
             <h3 className="text-white font-medium text-sm mb-3 flex items-center gap-2">
               <Server className="h-4 w-4 text-primary-400" />
               Pod Diagnosis
@@ -163,7 +163,7 @@ export default function RootCausePanel({ vmId }: RootCausePanelProps) {
                 <div className="space-y-2">
                   <p className="text-xs text-primary-400/70 uppercase font-mono">Containers</p>
                   {data.pod_diagnosis.container_statuses.map((container, i) => (
-                    <div key={i} className="p-2 bg-surface-50 rounded border border-primary-700/10">
+                    <div key={i} className="rounded p-2 bg-slate-800/40 border border-slate-700/30">
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-white font-medium">{container.name}</span>
                         <span className="text-[10px] text-slate-500 capitalize">{container.state}</span>
@@ -198,7 +198,7 @@ export default function RootCausePanel({ vmId }: RootCausePanelProps) {
 
         {/* Node Diagnosis */}
         {data.node_diagnosis && (
-          <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+          <div className="card-surface p-4">
             <h3 className="text-white font-medium text-sm mb-3 flex items-center gap-2">
               <Network className="h-4 w-4 text-primary-400" />
               Node Diagnosis
@@ -242,7 +242,7 @@ export default function RootCausePanel({ vmId }: RootCausePanelProps) {
 
         {/* Storage Diagnosis */}
         {data.storage_diagnosis && (
-          <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+          <div className="card-surface p-4">
             <h3 className="text-white font-medium text-sm mb-3 flex items-center gap-2">
               <HardDrive className="h-4 w-4 text-primary-400" />
               Storage Diagnosis
@@ -251,7 +251,7 @@ export default function RootCausePanel({ vmId }: RootCausePanelProps) {
               {data.storage_diagnosis.volumes.length > 0 && (
                 <div className="space-y-2">
                   {data.storage_diagnosis.volumes.map((vol, i) => (
-                    <div key={i} className="p-2 bg-surface-50 rounded border border-primary-700/10">
+                    <div key={i} className="rounded p-2 bg-slate-800/40 border border-slate-700/30">
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-white font-medium">{vol.name}</span>
                         <PhaseBadge phase={vol.status} />
@@ -284,7 +284,7 @@ export default function RootCausePanel({ vmId }: RootCausePanelProps) {
 
       {/* Recommendations */}
       {data.recommendations.length > 0 && (
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+        <div className="card-surface p-4">
           <h3 className="text-white font-medium text-sm mb-3 flex items-center gap-2">
             <Info className="h-4 w-4 text-primary-400" />
             Recommendations

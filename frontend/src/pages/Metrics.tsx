@@ -3,7 +3,8 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { RefreshCw } from "lucide-react";
+import { BarChart3 } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { getClusterMetrics, getVmMetrics } from "@/services/api";
 import MetricsChart from "@/components/MetricsChart";
@@ -100,16 +101,13 @@ export default function Metrics() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-8">
-        <h2 className="text-3xl font-bold text-white">Cluster Metrics</h2>
-        <button
-          onClick={fetchData}
-          className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 transition-colors"
-          aria-label="Refresh metrics"
-        >
-          <RefreshCw className="h-4 w-4" />
-        </button>
-      </div>
+      <PageHeader
+        title="Cluster Metrics"
+        subtitle="Cluster-wide CPU, memory, and per-VM utilization"
+        icon={<BarChart3 className="h-7 w-7 text-primary-400" />}
+        onRefresh={fetchData}
+        refreshing={loading}
+      />
 
       {error && (
         <>
@@ -126,14 +124,14 @@ export default function Metrics() {
         <div className="space-y-6">
           {/* Cluster stats */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className="bg-surface-100 rounded-lg p-6 border border-primary-700/20">
+            <div className="card-surface p-6">
               <p className="text-slate-400 text-sm mb-1">Total VMs</p>
               <p className="text-3xl font-bold text-white">{metrics.total_vms}</p>
               <p className="text-slate-500 text-sm mt-1">
                 {metrics.running_vms} running
               </p>
             </div>
-            <div className="bg-surface-100 rounded-lg p-6 border border-primary-700/20">
+            <div className="card-surface p-6">
               <p className="text-slate-400 text-sm mb-1">CPU Cores</p>
               <p className="text-3xl font-bold text-white">
                 {metrics.total_cpu_cores}
@@ -142,7 +140,7 @@ export default function Metrics() {
                 {metrics.cpu_usage_percent.toFixed(1)}% utilized
               </p>
             </div>
-            <div className="bg-surface-100 rounded-lg p-6 border border-primary-700/20">
+            <div className="card-surface p-6">
               <p className="text-slate-400 text-sm mb-1">Memory</p>
               <p className="text-3xl font-bold text-white">
                 {metrics.total_memory_gb} GB
@@ -154,7 +152,7 @@ export default function Metrics() {
           </div>
 
           {/* Cluster utilization bars */}
-          <div className="bg-surface-100 rounded-lg p-6 border border-primary-700/20">
+          <div className="card-surface p-6">
             <h3 className="text-lg font-semibold text-white mb-4">
               Cluster Utilization
             </h3>
@@ -166,14 +164,14 @@ export default function Metrics() {
 
           {/* Per-VM Metrics */}
           {vms.length > 0 && (
-            <div className="bg-surface-100 rounded-lg p-6 border border-primary-700/20">
+            <div className="card-surface p-6">
               <div className="flex items-center justify-between mb-4">
                 <label htmlFor="vm-metrics-select" className="text-lg font-semibold text-white">VM Metrics</label>
                 <select
                   id="vm-metrics-select"
                   value={selectedVm}
                   onChange={(e) => setSelectedVm(e.target.value)}
-                  className="px-3 py-1.5 bg-surface-50 border border-primary-700/20 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                  className="input-field text-sm"
                 >
                   {vms.map((vm) => (
                     <option key={vm.id} value={vm.id}>
@@ -227,7 +225,7 @@ function UtilBar({ label, value }: { label: string; value: number }) {
         <span className="text-slate-400">{label} Usage</span>
         <span className="text-white">{value.toFixed(1)}%</span>
       </div>
-      <div className="w-full bg-surface-50 rounded-full h-3">
+      <div className="w-full bg-slate-700/50 rounded-full h-3">
         <div
           className={`h-3 rounded-full ${value > 80 ? "bg-danger" : value > 60 ? "bg-warning" : "bg-success"}`}
           style={{ width: `${Math.min(value, 100)}%` }}
@@ -239,7 +237,7 @@ function UtilBar({ label, value }: { label: string; value: number }) {
 
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-surface-50 rounded p-3">
+    <div className="card-surface p-3">
       <p className="text-slate-400 text-xs mb-1">{label}</p>
       <p className="text-white text-sm font-medium">{value}</p>
     </div>

@@ -14,7 +14,9 @@ import {
 } from "@/services/api";
 import type { BackupPolicy } from "@/types";
 import { useToastStore } from "@/stores/toast";
+import PageHeader from "@/components/PageHeader";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { INPUT_FIELD_CLASS } from "@/utils/formClasses";
 
 type Step = 1 | 2 | 3;
 
@@ -75,21 +77,19 @@ export default function DisasterRecovery() {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <div>
-        <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-          <Camera className="h-6 w-6 text-primary-400" />
-          Disaster recovery wizard
-        </h2>
-        <p className="text-sm text-slate-400 mt-1">
-          Restore cluster state from Velero backups or tune S3 backup policies.
-        </p>
-      </div>
+      <PageHeader
+        title="Disaster recovery wizard"
+        subtitle="Restore cluster state from Velero backups or tune S3 backup policies"
+        icon={<Camera className="h-7 w-7 text-primary-400" />}
+        onRefresh={load}
+        refreshing={loading}
+      />
 
       <div className="flex gap-2 text-xs">
         {[1, 2, 3].map((n) => (
           <span
             key={n}
-            className={`px-2 py-1 rounded ${step === n ? "bg-primary-500/30 text-primary-300" : "bg-surface-100 text-slate-500"}`}
+            className={`px-2 py-1 rounded ${step === n ? "bg-primary-500/30 text-primary-300" : "bg-slate-800/60 text-slate-500"}`}
           >
             Step {n}
           </span>
@@ -135,7 +135,7 @@ export default function DisasterRecovery() {
           <h3 className="text-white text-sm font-semibold mb-3">Confirm restore target</h3>
           <label className="block text-sm text-slate-400 mb-1">Target namespace</label>
           <input
-            className="w-full px-3 py-2 bg-surface-50 border border-primary-700/20 rounded text-white text-sm mb-4"
+            className={`${INPUT_FIELD_CLASS} mb-4`}
             value={targetNs}
             onChange={(e) => setTargetNs(e.target.value)}
           />

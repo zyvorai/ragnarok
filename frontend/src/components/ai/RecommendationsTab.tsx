@@ -55,7 +55,7 @@ export default function RecommendationsTab({
                   <p className="text-sm font-medium text-slate-300 mb-2">
                     Current Allocation
                   </p>
-                  <div className="bg-surface-50 rounded p-3">
+                  <div className="card-surface p-3">
                     <p className="text-slate-300">CPU: {rec.current_cpu} cores</p>
                     <p className="text-slate-300">Memory: {rec.current_memory}</p>
                   </div>
@@ -64,7 +64,7 @@ export default function RecommendationsTab({
                   <p className="text-sm font-medium text-slate-300 mb-2">
                     Recommended Allocation
                   </p>
-                  <div className="bg-surface-50 rounded p-3">
+                  <div className="card-surface p-3">
                     <p className="text-success font-medium">
                       CPU: {rec.recommended_cpu} cores
                     </p>
@@ -75,7 +75,7 @@ export default function RecommendationsTab({
                 </div>
               </div>
 
-              <div className="bg-surface-50 rounded p-3 mb-4">
+              <div className="card-surface p-3 mb-4">
                 <p className="text-sm font-medium text-slate-300 mb-1">
                   AI Reasoning:
                 </p>

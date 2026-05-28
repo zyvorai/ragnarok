@@ -74,7 +74,7 @@ export default function StorageIntelligencePanel({ vmId }: StorageIntelligencePa
       </div>
 
       {/* Storage Health Summary */}
-      <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+      <div className="card-surface p-4">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-xs text-slate-500 uppercase tracking-wider flex items-center gap-2">
             <HardDrive className="h-3.5 w-3.5 text-primary-400" />
@@ -83,23 +83,23 @@ export default function StorageIntelligencePanel({ vmId }: StorageIntelligencePa
           <HealthBadge overall={data.storage_health.overall} />
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className="p-2 bg-surface-50 rounded border border-primary-700/10 text-center">
+          <div className="rounded p-2 bg-slate-800/40 border border-slate-700/30 text-center">
             <div className="text-lg font-bold text-success">{data.storage_health.pvc_bound_count}</div>
             <div className="text-[10px] text-slate-600 uppercase">Bound PVCs</div>
           </div>
-          <div className="p-2 bg-surface-50 rounded border border-primary-700/10 text-center">
+          <div className="rounded p-2 bg-slate-800/40 border border-slate-700/30 text-center">
             <div className={`text-lg font-bold ${data.storage_health.pvc_pending_count > 0 ? "text-warning" : "text-slate-400"}`}>
               {data.storage_health.pvc_pending_count}
             </div>
             <div className="text-[10px] text-slate-600 uppercase">Pending PVCs</div>
           </div>
-          <div className="p-2 bg-surface-50 rounded border border-primary-700/10 text-center">
+          <div className="rounded p-2 bg-slate-800/40 border border-slate-700/30 text-center">
             <div className={`text-lg font-bold ${data.storage_health.pvc_lost_count > 0 ? "text-danger" : "text-slate-400"}`}>
               {data.storage_health.pvc_lost_count}
             </div>
             <div className="text-[10px] text-slate-600 uppercase">Lost PVCs</div>
           </div>
-          <div className="p-2 bg-surface-50 rounded border border-primary-700/10 text-center">
+          <div className="rounded p-2 bg-slate-800/40 border border-slate-700/30 text-center">
             <div className="text-lg font-bold text-primary-400">{data.storage_health.total_storage_requested}</div>
             <div className="text-[10px] text-slate-600 uppercase">Total Requested</div>
           </div>
@@ -108,17 +108,17 @@ export default function StorageIntelligencePanel({ vmId }: StorageIntelligencePa
 
       {/* Volumes Detail */}
       {data.volumes.length > 0 && (
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+        <div className="card-surface p-4">
           <h3 className="text-xs text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
             <HardDrive className="h-3.5 w-3.5 text-primary-400" />
             Volumes
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {data.volumes.map((vol) => (
-              <div key={vol.name} className="bg-surface-50 rounded-lg border border-primary-700/10 p-3">
+              <div key={vol.name} className="card-surface p-3">
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-white font-medium">{vol.name}</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-surface-200 text-slate-400">
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-slate-700/50 text-slate-400">
                     {vol.volume_type}
                   </span>
                 </div>
@@ -157,7 +157,7 @@ export default function StorageIntelligencePanel({ vmId }: StorageIntelligencePa
 
       {/* Snapshot Lineage */}
       {data.snapshot_lineage.length > 0 && (
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+        <div className="card-surface p-4">
           <h3 className="text-xs text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
             <Camera className="h-3.5 w-3.5 text-primary-400" />
             Snapshot Lineage
@@ -168,14 +168,14 @@ export default function StorageIntelligencePanel({ vmId }: StorageIntelligencePa
                 {i < data.snapshot_lineage.length - 1 && (
                   <div className="absolute left-[11px] top-5 bottom-0 w-px bg-primary-700/30" />
                 )}
-                <div className="absolute left-1 top-1 w-4 h-4 rounded-full border-2 border-primary-500 bg-surface-100 flex items-center justify-center">
+                <div className="absolute left-1 top-1 w-4 h-4 rounded-full border-2 border-primary-500 card-surface flex items-center justify-center">
                   {snap.ready ? (
                     <div className="w-2 h-2 rounded-full bg-success" />
                   ) : (
                     <div className="w-2 h-2 rounded-full bg-warning animate-pulse" />
                   )}
                 </div>
-                <div className="bg-surface-50 rounded-lg border border-primary-700/10 p-2">
+                <div className="card-surface p-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-white font-medium">{snap.name}</span>
                     <span className={`text-[10px] ${snap.ready ? "text-success" : "text-warning"}`}>
@@ -201,7 +201,7 @@ export default function StorageIntelligencePanel({ vmId }: StorageIntelligencePa
 
       {/* Storage Issues */}
       {data.issues.length > 0 && (
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+        <div className="card-surface p-4">
           <h3 className="text-xs text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
             <AlertTriangle className="h-3.5 w-3.5 text-warning" />
             Storage Issues
@@ -210,7 +210,7 @@ export default function StorageIntelligencePanel({ vmId }: StorageIntelligencePa
             {data.issues.map((issue, i) => (
               <div
                 key={i}
-                className={`p-3 bg-surface-50 rounded border-l-4 ${severityBorder(issue.severity)}`}
+                className={`card-surface p-3 border-l-4 ${severityBorder(issue.severity)}`}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-white font-medium">{issue.title}</span>
@@ -238,7 +238,7 @@ export default function StorageIntelligencePanel({ vmId }: StorageIntelligencePa
 
       {/* Recommendations */}
       {data.recommendations.length > 0 && (
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+        <div className="card-surface p-4">
           <h3 className="text-xs text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
             <CheckCircle className="h-3.5 w-3.5 text-success" />
             Recommendations

@@ -3,7 +3,8 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { useState, useEffect } from "react";
-import { Clock, User, Server, HardDrive, Puzzle, RefreshCw } from "lucide-react";
+import { Activity, Clock, User, Server, HardDrive, Puzzle } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
 import api from "@/services/api";
 
 interface AuditEntry {
@@ -45,15 +46,13 @@ export default function ActivityTimeline() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-white">Activity Timeline</h2>
-          <p className="text-sm text-slate-400 mt-1">{total} total events</p>
-        </div>
-        <button onClick={load} disabled={loading} className="flex items-center gap-2 px-4 py-2 bg-surface-50 text-slate-300 rounded-lg text-sm hover:bg-surface-100 transition-colors">
-          <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} /> Refresh
-        </button>
-      </div>
+      <PageHeader
+        title="Activity Timeline"
+        subtitle={`${total} total audit events`}
+        icon={<Activity className="h-7 w-7 text-primary-400" />}
+        onRefresh={load}
+        refreshing={loading}
+      />
 
       <div className="relative">
         <div className="absolute left-6 top-0 bottom-0 w-px bg-primary-700/20" />
@@ -66,7 +65,7 @@ export default function ActivityTimeline() {
                 <div className={`absolute left-4 w-5 h-5 rounded-full flex items-center justify-center ${isSuccess ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
                   <Icon className="w-3 h-3" />
                 </div>
-                <div className="flex-1 bg-surface-100 border border-primary-700/20 rounded-lg p-3">
+                <div className="flex-1 card-surface p-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-white">{entry.action}</span>

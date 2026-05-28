@@ -143,12 +143,12 @@ export default function VmConsole({ vmId, vmName }: VmConsoleProps) {
   }, []);
 
   return (
-    <div className="bg-surface-100 rounded-lg border border-primary-700/20 overflow-hidden">
+    <div className="card-surface overflow-hidden">
       {/* Console type tabs + status bar */}
-      <div className="bg-surface-50 px-4 py-2 flex items-center justify-between border-b border-primary-700/20">
+      <div className="bg-slate-900/80 px-4 py-2 flex items-center justify-between border-b border-slate-700/50">
         <div className="flex items-center gap-4">
           {/* Console type toggle */}
-          <div className="flex items-center bg-surface-200 rounded-lg p-0.5">
+          <div className="flex items-center bg-slate-800/60 rounded-lg p-0.5">
             <button
               onClick={() => { setConsoleType("serial"); setShowVnc(false); }}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
@@ -192,7 +192,7 @@ export default function VmConsole({ vmId, vmName }: VmConsoleProps) {
           {!connected && consoleType === "serial" && (
             <button
               onClick={handleReconnect}
-              className="px-3 py-1 text-xs bg-surface-50 text-white rounded hover:bg-surface-100 transition-colors"
+              className="btn-secondary text-xs"
             >
               Reconnect
             </button>

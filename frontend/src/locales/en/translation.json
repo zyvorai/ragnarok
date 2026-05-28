@@ -99,8 +99,7 @@
       "offlineHint": "The Ragnarok API does not appear reachable. Sign-in may fail until the backend is available.",
       "degradedHint": "The API is up but some dependencies are unhealthy. Sign-in may still work."
     },
-    "themeLight": "Switch to light theme",
-    "themeDark": "Switch to dark theme",
+    "themeCycle": "Cycle theme (dark → steel → aurora)",
     "languageLabel": "Language",
     "pills": {
       "kubevirt": "KubeVirt",

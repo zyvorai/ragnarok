@@ -155,7 +155,7 @@ export default function CommandPalette() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden md:flex items-center gap-2 px-3 py-1.5 text-xs text-slate-500 bg-surface-100 border border-primary-700/20 rounded-lg hover:border-primary-500/40 transition-colors"
+        className="hidden md:flex items-center gap-2 px-3 py-1.5 text-xs text-slate-500 card-surface hover:border-primary-500/40 transition-colors"
         title="Command palette (⌘K)"
       >
         <Search className="h-3.5 w-3.5" />
@@ -196,7 +196,7 @@ export default function CommandPalette() {
                 <li key={item.id}>
                   <button
                     type="button"
-                    className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-50"
+                    className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-700/50"
                     onClick={() => void run(item)}
                   >
                     <Icon className="h-4 w-4 text-primary-400 shrink-0" />

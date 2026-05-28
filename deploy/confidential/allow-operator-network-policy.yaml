@@ -1,0 +1,31 @@
+# Apply when operator pods cannot reach the Kubernetes API (timeouts to 10.43.0.1:443).
+# Included in k8s/base/network-policies.yaml; use this for clusters already deployed.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-operator
+  namespace: ragnarok
+spec:
+  podSelector:
+    matchLabels:
+      app: ragnarok-operator-controller
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress: []
+  egress:
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+  - to:
+    - ipBlock:
+        cidr: 0.0.0.0/0
+    ports:
+    - protocol: TCP
+      port: 443
+    - protocol: TCP
+      port: 6443

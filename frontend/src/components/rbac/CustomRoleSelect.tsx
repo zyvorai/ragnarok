@@ -24,7 +24,7 @@ export default function CustomRoleSelect({ value, onChange }: Props) {
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="w-full bg-surface-200 border border-primary-700/20 rounded px-3 py-2 text-sm text-white"
+      className="w-full input-field text-sm"
     >
       <option value="">No custom role</option>
       {roles.map((r) => (

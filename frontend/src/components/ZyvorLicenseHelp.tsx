@@ -74,7 +74,7 @@ export function ZyvorLicensePanel() {
 export function ZyvorLicenseSettingsSection() {
   const { t } = useTranslation();
   return (
-    <div className="bg-surface-100 border border-primary-700/20 rounded-lg">
+    <div className="card-surface">
       <div className="flex items-center gap-2 px-4 py-3 border-b border-primary-700/20">
         <Scale className="h-4 w-4 text-primary-400" />
         <h3 className="text-sm font-semibold text-white">{t("license.sectionTitle")}</h3>

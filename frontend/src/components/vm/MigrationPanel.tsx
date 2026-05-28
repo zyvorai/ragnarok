@@ -118,7 +118,7 @@ export default function MigrationPanel({
   const currentPhaseIndex = MIGRATION_PHASES.indexOf(migration.phase);
 
   return (
-    <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 mb-4">
+    <div className="card-surface p-4 mb-4">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
@@ -158,7 +158,7 @@ export default function MigrationPanel({
           const isCurrent = i === currentPhaseIndex;
           const isFailed = migration.failed && isCurrent;
 
-          let circleColor = "bg-surface-200";
+          let circleColor = "bg-slate-700/50";
           if (isFailed) circleColor = "bg-danger";
           else if (isCurrent) circleColor = "bg-primary-500";
           else if (isCompleted) circleColor = "bg-success";
@@ -182,7 +182,7 @@ export default function MigrationPanel({
               {i < MIGRATION_PHASES.length - 1 && (
                 <div
                   className={`flex-1 h-px mx-1 mt-[-12px] ${
-                    isCompleted ? "bg-success" : "bg-surface-200"
+                    isCompleted ? "bg-success" : "bg-slate-700/50"
                   }`}
                 />
               )}
@@ -193,7 +193,7 @@ export default function MigrationPanel({
 
       {/* Source -> Target */}
       <div className="flex items-center justify-center gap-4 mb-4">
-        <div className="flex items-center gap-2 bg-surface-50 rounded-md px-3 py-2">
+        <div className="flex items-center gap-2 card-surface px-3 py-2">
           <Server className="h-3.5 w-3.5 text-info" />
           <div>
             <div className="text-[10px] text-slate-500">Source</div>
@@ -209,7 +209,7 @@ export default function MigrationPanel({
           />
           <div className="w-8 h-px bg-primary-500" />
         </div>
-        <div className="flex items-center gap-2 bg-surface-50 rounded-md px-3 py-2">
+        <div className="flex items-center gap-2 card-surface px-3 py-2">
           <Server className="h-3.5 w-3.5 text-success" />
           <div>
             <div className="text-[10px] text-slate-500">Target</div>
@@ -227,7 +227,7 @@ export default function MigrationPanel({
             <span>Progress</span>
             <span>{migration.progress_percent}%</span>
           </div>
-          <div className="h-2 rounded-full bg-surface-200 overflow-hidden">
+          <div className="h-2 rounded-full bg-slate-700/50 overflow-hidden">
             <div
               className="h-full rounded-full bg-gradient-to-r from-primary-500 to-primary-400 transition-all duration-500"
               style={{ width: `${migration.progress_percent}%` }}

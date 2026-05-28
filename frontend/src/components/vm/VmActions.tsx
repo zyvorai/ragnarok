@@ -86,7 +86,7 @@ export default function VmActions({
           <button
             onClick={() => onAction(onStop, `${vm.name} is stopping`, `Failed to stop ${vm.name}`)}
             disabled={actionLoading}
-            className="flex items-center gap-2 px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 disabled:opacity-50 transition-colors"
+            className="btn-secondary disabled:opacity-50"
           >
             <Square className="h-4 w-4" />
             Stop
@@ -128,7 +128,7 @@ export default function VmActions({
         <button
           onClick={() => onAction(onRestart, `${vm.name} is restarting`, `Failed to restart ${vm.name}`)}
           disabled={actionLoading || (!isRunning && !isPaused)}
-          className="flex items-center gap-2 px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 disabled:opacity-50 transition-colors"
+          className="btn-secondary disabled:opacity-50"
           title="Requires vm_write"
         >
           <RotateCcw className="h-4 w-4" />
@@ -151,7 +151,7 @@ export default function VmActions({
           <button
             onClick={onSnapshot}
             disabled={actionLoading}
-            className="flex items-center gap-2 px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 disabled:opacity-50 transition-colors"
+            className="btn-secondary disabled:opacity-50"
             title="Requires vm_write"
           >
             <Camera className="h-4 w-4" />
@@ -160,7 +160,7 @@ export default function VmActions({
           <button
             onClick={onClone}
             disabled={actionLoading}
-            className="flex items-center gap-2 px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 disabled:opacity-50 transition-colors"
+            className="btn-secondary disabled:opacity-50"
             title="Requires vm_write"
           >
             <Copy className="h-4 w-4" />

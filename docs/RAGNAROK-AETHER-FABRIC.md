@@ -66,8 +66,19 @@ Aether ships `kata-clh-snp` and `kata-clh-tdx` RuntimeClasses under `deploy/conf
 | **1** | RuntimePool CRD, security profiles, fabric readiness, scheduler admit | **Shipped** — see [SECURITY-PROFILES.md](./SECURITY-PROFILES.md) |
 | **2** | Trust UX (risk levels), secret release on attest pass, SPIRE federation docs | Shipped / documented |
 | **3** | Trust domains, confidential quotas, audit log | Shipped — `GET /governance/*` |
-| **4** | Confidential AI pools | Planned |
-| **5** | Sovereign air-gap + regional pool enforcement | Preview (env flags) |
+| **4** | Confidential AI pools | **Shipped** — Kata workload API, GPU pools, operator sync |
+| **5** | Sovereign air-gap + regional pool enforcement | **Shipped** — region lock, audit export, SPIRE federation |
+| **6** | Production governance & fleet automation | **Shipped** |
+| **7** | Capacity marketplace | **Shipped** — `GET /intelligence/capacity/marketplace` |
+| **8** | Self-tuning infrastructure | **Shipped** — `GET /intelligence/self-tuning/status` |
+| **9** | Built-in monitoring dashboards | **Shipped** — `GET /observability/dashboards` |
+| **10** | Operator production hardening | **Shipped** — RagnarokInstance status conditions |
+| **11** | Platform health summary | **Shipped** — `GET /confidential/platform/summary` |
+| **12** | Security hardening | **Shipped** — trust policy validate API + pool cache |
+| **13** | Ansible automation | **Shipped** — `ansible/collections/zyvor/ragnarok` |
+| **14** | Performance caches | **Shipped** — fabric probes + TEE inventory TTL caches |
+| **15** | v1.0 production docs | **Shipped** — migration, security, PRODUCTION guides |
+| **16–65** | v1.1+ ecosystem catalog | **Shipped** (16–30) / **Planned** (31–65) — see [ROADMAP-PHASES-16-65.md](./ROADMAP-PHASES-16-65.md) |
 
 ### Positioning
 
@@ -86,7 +97,9 @@ Aether ships `kata-clh-snp` and `kata-clh-tdx` RuntimeClasses under `deploy/conf
 | SPIFFE/SPIRE | **Shipped** — `deploy/confidential/spire/`, `GET /confidential/spire/status` |
 | GPU TEE runtime classes | **Shipped** — `kata-clh-gpu-snp` manifests + example |
 | AI trust engine | **Shipped** — `RAGNAROK_TRUST_ENFORCE` + `POST /confidential/trust/enforce` |
-| Side-channel scoring | Heuristic in trust composite (preview weights) |
+| Side-channel scoring | Production weights in trust composite |
+| Trust domain enforcement | Scheduler admit, webhook, Kata workloads, VM create |
+| Confidential audit | Pool CRUD + Kata create logged; NDJSON export in hub |
 
 ## Out of scope (confidential fabric)
 

@@ -1,0 +1,254 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
+//! Kata Containers feature catalog derived from official docs.
+//! https://kata-containers.github.io/kata-containers/
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KataCatalog {
+    pub version: String,
+    pub docs_url: String,
+    pub shim: KataShimInfo,
+    pub hypervisors: Vec<KataHypervisor>,
+    pub storage: Vec<KataFeature>,
+    pub networking: Vec<KataFeature>,
+    pub confidential: Vec<KataConfidentialRuntime>,
+    pub kubernetes: KataKubernetesInfo,
+    pub utilities: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KataShimInfo {
+    pub architecture: String,
+    pub protocol: String,
+    pub oci_compatible: bool,
+    pub cri_compatible: bool,
+    pub multi_container_per_vm: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KataHypervisor {
+    pub id: String,
+    pub name: String,
+    pub language: String,
+    pub architectures: Vec<String>,
+    pub cri_compatibility: String,
+    pub virtio_fs: bool,
+    pub vfio: bool,
+    pub hotplug: bool,
+    pub recommended_for: Vec<String>,
+    pub ragnarok_status: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KataFeature {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub ragnarok_status: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KataConfidentialRuntime {
+    pub runtime_class: String,
+    pub tee: String,
+    pub gpu: bool,
+    pub handler: String,
+    pub ragnarok_pool: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KataKubernetesInfo {
+    pub runtime_class: bool,
+    pub sandbox_annotation: String,
+    pub container_annotation: String,
+    pub pod_annotations_prefix: String,
+}
+
+pub fn build_catalog() -> KataCatalog {
+    KataCatalog {
+        version: "3.x (CoCo bundle)".into(),
+        docs_url: "https://kata-containers.github.io/kata-containers/".into(),
+        shim: KataShimInfo {
+            architecture: "shimv2 — single containerd-shim-kata-v2 per pod".into(),
+            protocol: "gRPC over socket (OCI lifecycle verbs)".into(),
+            oci_compatible: true,
+            cri_compatible: true,
+            multi_container_per_vm: true,
+        },
+        hypervisors: vec![
+            hypervisor(
+                "dragonball",
+                "Dragonball (built-in VMM)",
+                "Rust",
+                &["x86_64", "aarch64"],
+                "Full",
+                true,
+                true,
+                true,
+                &["default", "high density", "fast startup"],
+                "partial",
+            ),
+            hypervisor(
+                "qemu",
+                "QEMU/KVM",
+                "C",
+                &["x86_64", "aarch64", "ppc64le", "s390x", "riscv64"],
+                "Full",
+                true,
+                true,
+                true,
+                &["production", "VFIO", "multi-arch", "SEV/SNP/TDX via CoCo"],
+                "shipped",
+            ),
+            hypervisor(
+                "cloud-hypervisor",
+                "Cloud Hypervisor",
+                "Rust",
+                &["x86_64", "aarch64"],
+                "Full",
+                true,
+                true,
+                true,
+                &["cloud-native", "seccomp isolation", "resize"],
+                "shipped",
+            ),
+            hypervisor(
+                "firecracker",
+                "Firecracker",
+                "Rust",
+                &["x86_64", "aarch64"],
+                "Partial",
+                false,
+                false,
+                false,
+                &["serverless", "minimal attack surface"],
+                "partial",
+            ),
+        ],
+        storage: vec![
+            feature(
+                "virtio-fs",
+                "virtio-fs overlay",
+                "Default shared rootfs via virtiofsd per VM",
+                "shipped",
+            ),
+            feature(
+                "virtio-scsi",
+                "virtio-scsi block",
+                "Block graph driver sharing",
+                "shipped",
+            ),
+            feature(
+                "devicemapper",
+                "devicemapper direct block",
+                "Hot-plug block devices; best I/O vs virtio-fs",
+                "partial",
+            ),
+        ],
+        networking: vec![
+            feature(
+                "tc-filter",
+                "TC-filter veth↔tap",
+                "Default CNI compatibility via traffic control redirect",
+                "shipped",
+            ),
+            feature("macvtap", "MACVTAP", "Legacy direct eth0 attachment", "partial"),
+            feature("cni-cnm", "CNI + CNM", "Standard Kubernetes networking plugins", "shipped"),
+            feature("net-hotplug", "Network hotplug", "Add/list/remove guest NICs and routes", "partial"),
+        ],
+        confidential: vec![
+            confidential_rc("kata-qemu-snp", "sev-snp", false, "kata-qemu-snp", Some("pool-standard-confidential-snp")),
+            confidential_rc("kata-qemu-tdx", "tdx", false, "kata-qemu-tdx", None),
+            confidential_rc("kata-qemu-sev", "sev", false, "kata-qemu-sev", None),
+            confidential_rc(
+                "kata-qemu-nvidia-gpu-snp",
+                "sev-snp",
+                true,
+                "kata-qemu-nvidia-gpu-snp",
+                Some("pool-ai-gpu-snp"),
+            ),
+            confidential_rc("kata-clh-snp", "sev-snp", false, "kata-qemu-snp", Some("pool-standard-confidential-snp")),
+            confidential_rc("kata-clh-tdx", "tdx", false, "kata-qemu-tdx", None),
+            confidential_rc(
+                "kata-clh-gpu-snp",
+                "sev-snp",
+                true,
+                "kata-qemu-nvidia-gpu-snp",
+                Some("pool-ai-gpu-snp"),
+            ),
+        ],
+        kubernetes: KataKubernetesInfo {
+            runtime_class: true,
+            sandbox_annotation: "io.kubernetes.cri-o.ContainerType=sandbox".into(),
+            container_annotation: "io.kubernetes.cri-o.ContainerType=container".into(),
+            pod_annotations_prefix: "io.katacontainers.".into(),
+        },
+        utilities: vec![
+            "kata-runtime exec — enter VM root environment".into(),
+            "kata-runtime policy set — agent API policy (Rego/genpolicy)".into(),
+            "kata-manager -L / -S — switch hypervisor".into(),
+            "kata-collect-data.sh — diagnostics".into(),
+        ],
+    }
+}
+
+fn hypervisor(
+    id: &str,
+    name: &str,
+    language: &str,
+    arch: &[&str],
+    cri: &str,
+    virtio_fs: bool,
+    vfio: bool,
+    hotplug: bool,
+    recommended: &[&str],
+    status: &str,
+) -> KataHypervisor {
+    KataHypervisor {
+        id: id.into(),
+        name: name.into(),
+        language: language.into(),
+        architectures: arch.iter().map(|s| (*s).into()).collect(),
+        cri_compatibility: cri.into(),
+        virtio_fs,
+        vfio,
+        hotplug,
+        recommended_for: recommended.iter().map(|s| (*s).into()).collect(),
+        ragnarok_status: status.into(),
+    }
+}
+
+fn feature(id: &str, name: &str, description: &str, status: &str) -> KataFeature {
+    KataFeature {
+        id: id.into(),
+        name: name.into(),
+        description: description.into(),
+        ragnarok_status: status.into(),
+    }
+}
+
+fn confidential_rc(
+    runtime_class: &str,
+    tee: &str,
+    gpu: bool,
+    handler: &str,
+    pool: Option<&str>,
+) -> KataConfidentialRuntime {
+    KataConfidentialRuntime {
+        runtime_class: runtime_class.into(),
+        tee: tee.into(),
+        gpu,
+        handler: handler.into(),
+        ragnarok_pool: pool.map(str::to_string),
+    }
+}

@@ -99,8 +99,7 @@
       "offlineHint": "La API de Ragnarok no parece accesible. El inicio de sesión puede fallar hasta que el backend esté disponible.",
       "degradedHint": "La API responde pero algunas dependencias no están sanas. El inicio de sesión puede funcionar."
     },
-    "themeLight": "Cambiar a tema claro",
-    "themeDark": "Cambiar a tema oscuro",
+    "themeCycle": "Alternar tema (oscuro → acero → aurora)",
     "languageLabel": "Idioma",
     "pills": {
       "kubevirt": "KubeVirt",

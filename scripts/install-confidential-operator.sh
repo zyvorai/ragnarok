@@ -24,6 +24,9 @@ echo "==> Ragnarok operator (namespace: ${NAMESPACE})"
 kubectl apply -f "${REPO_ROOT}/operator/config/crd.yaml"
 kubectl apply -f "${REPO_ROOT}/operator/config/runtime-pool-crd.yaml"
 kubectl apply -f "${REPO_ROOT}/operator/config/rbac.yaml"
+if [ -f "${REPO_ROOT}/deploy/confidential/allow-operator-network-policy.yaml" ]; then
+  kubectl apply -f "${REPO_ROOT}/deploy/confidential/allow-operator-network-policy.yaml"
+fi
 
 if $BUILD_LOCAL; then
   echo "    Building operator image via podman|docker..."

@@ -129,7 +129,7 @@ export default function NlpTab({
             value={nlpPrompt}
             onChange={(e) => setNlpPrompt(e.target.value)}
             placeholder='Try: "Create an Ubuntu 22.04 VM with 8GB RAM and 4 cores named web-server"'
-            className="flex-1 px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white placeholder-slate-400 focus:ring-2 focus:ring-primary-500/50 focus:border-transparent focus:outline-none"
+            className="input-field flex-1"
           />
           <button
             type="submit"
@@ -140,7 +140,7 @@ export default function NlpTab({
           </button>
         </div>
 
-        <div className="rounded-lg border border-primary-700/20 bg-surface-50/40 p-4 space-y-3">
+        <div className="card-surface p-4 space-y-3">
           <p className="text-xs font-medium text-slate-300">Optional provisioning (merged into parse + create)</p>
           <div className="flex items-start gap-2">
             <input
@@ -159,7 +159,7 @@ export default function NlpTab({
               rows={3}
               value={parseSshText}
               onChange={(e) => setParseSshText(e.target.value)}
-              className="w-full px-3 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white font-mono text-xs"
+              className="input-field font-mono text-xs"
               placeholder="ssh-ed25519 AAAA..."
             />
           )}
@@ -173,7 +173,7 @@ export default function NlpTab({
               autoComplete="new-password"
               value={parseRootPassword}
               onChange={(e) => setParseRootPassword(e.target.value)}
-              className="w-full px-3 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white text-sm"
+              className="input-field text-sm"
               placeholder="Leave empty for server default"
             />
           </div>
@@ -207,7 +207,7 @@ export default function NlpTab({
               <p className="text-sm font-medium text-slate-300 mb-1">
                 Parsed Specifications:
               </p>
-              <div className="bg-surface-50 rounded p-3 space-y-1 text-sm">
+              <div className="card-surface p-3 space-y-1 text-sm">
                 <p className="text-slate-300">
                   <span className="font-medium text-white">Name:</span>{" "}
                   {nlpResponse.parsed_request.name}
@@ -259,7 +259,7 @@ export default function NlpTab({
               <p className="text-sm font-medium text-slate-300 mb-1">
                 Suggested Command:
               </p>
-              <code className="block bg-surface-300 text-success p-3 rounded text-sm overflow-x-auto">
+              <code className="block shell-canvas text-success p-3 rounded text-sm overflow-x-auto">
                 {nlpResponse.suggested_command}
               </code>
             </div>

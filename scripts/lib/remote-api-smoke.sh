@@ -226,6 +226,22 @@ run_remote_api_smoke() {
     smoke_authed_get_200 "GET /confidential/sovereign/status" "/api/v1/confidential/sovereign/status" "$token"
     smoke_authed_get_200 "GET /confidential/images" "/api/v1/confidential/images" "$token"
 
+    # Platform ecosystem (v4/v6/v7/v8 verticals + production depth)
+    smoke_authed_get "GET /platform/phases" "/api/v1/platform/phases" "$token"
+    smoke_authed_get "GET /platform/ecosystem/v8" "/api/v1/platform/ecosystem/v8" "$token"
+    smoke_authed_get "GET /platform/v8/phases" "/api/v1/platform/v8/phases?from=841&to=850" "$token"
+    smoke_authed_get "GET /platform/v7/hyperscale/snapshot" "/api/v1/platform/v7/hyperscale/snapshot" "$token"
+    smoke_authed_get "GET /platform/v6/quantum-edge/snapshot" "/api/v1/platform/v6/quantum-edge/snapshot" "$token"
+    smoke_authed_get "GET /platform/v4/biotech/snapshot" "/api/v1/platform/v4/biotech/snapshot" "$token"
+    smoke_authed_get "GET /platform/v4/climate/snapshot" "/api/v1/platform/v4/climate/snapshot" "$token"
+    smoke_authed_get "GET /platform/v4/telco-5g/snapshot" "/api/v1/platform/v4/telco-5g/snapshot" "$token"
+    smoke_authed_get "GET /platform/v4/water-utility/snapshot" "/api/v1/platform/v4/water-utility/snapshot" "$token"
+    smoke_authed_get "GET /platform/multicloud/sync/live" "/api/v1/platform/multicloud/sync/live" "$token"
+    smoke_authed_get "GET /platform/edge/swarm-robotics" "/api/v1/platform/edge/swarm-robotics" "$token"
+    smoke_authed_get "GET /platform/v5/agentic/mcp" "/api/v1/platform/v5/agentic/mcp" "$token"
+    smoke_authed_get "GET /platform/v5/api-unification/grpc" "/api/v1/platform/v5/api-unification/grpc" "$token"
+    smoke_authed_get_200 "GET /confidential/kata/hotplug" "/api/v1/confidential/kata/hotplug" "$token"
+
     local placement_code
     placement_code=$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 \
         -X POST "${API_BASE}/api/v1/intelligence/placement/confidential" \

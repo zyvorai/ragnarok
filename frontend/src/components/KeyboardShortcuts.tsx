@@ -33,19 +33,43 @@ export default function KeyboardShortcuts({ open, onClose }: KeyboardShortcutsPr
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={onClose}>
-      <div className="bg-surface-100 border border-primary-700/30 rounded-xl shadow-2xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-4 py-3 border-b border-primary-700/20">
-          <h3 className="text-sm font-semibold text-white">Keyboard Shortcuts</h3>
-          <button onClick={onClose} className="p-1 text-slate-400 hover:text-white transition-colors">
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="keyboard-shortcuts-title"
+    >
+      <div
+        className="bg-slate-900 border border-slate-700/50 rounded-xl shadow-2xl w-full max-w-md animate-fade-in"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-700/50">
+          <h3 id="keyboard-shortcuts-title" className="text-sm font-semibold text-white">
+            Keyboard Shortcuts
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 text-slate-400 hover:text-white transition-colors rounded-lg hover:bg-slate-800"
+            aria-label="Close"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
         <div className="p-4 space-y-2">
+          <div className="flex items-center justify-between py-1.5 border-b border-slate-700/30 pb-3 mb-1">
+            <span className="text-sm text-slate-300">Command palette</span>
+            <kbd className="px-2 py-0.5 bg-slate-800 border border-slate-600 rounded text-xs text-slate-400 font-mono">
+              ⌘K
+            </kbd>
+          </div>
           {shortcuts.map((s) => (
             <div key={s.keys} className="flex items-center justify-between py-1.5">
               <span className="text-sm text-slate-300">{s.description}</span>
-              <kbd className="px-2 py-0.5 bg-surface-200 border border-primary-700/20 rounded text-xs text-slate-400 font-mono">{s.keys}</kbd>
+              <kbd className="px-2 py-0.5 bg-slate-800 border border-slate-600 rounded text-xs text-slate-400 font-mono">
+                {s.keys}
+              </kbd>
             </div>
           ))}
         </div>

@@ -50,7 +50,7 @@ export default function FabricReadinessPanel({ readiness }: Props) {
       : []),
   ];
   return (
-    <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+    <div className="card-surface p-4">
       <h2 className="text-white text-sm font-semibold mb-3">Fabric readiness</h2>
       <ul className="space-y-2">
         {items.map((item) => (

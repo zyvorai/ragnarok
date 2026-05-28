@@ -4,7 +4,8 @@
 
 import { useState, useMemo, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { Play, Square, Trash2, RefreshCw, Search, Server } from "lucide-react";
+import { Play, Square, Trash2, Search, Server } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { startVm, stopVm, deleteVm, bulkVmAction } from "@/services/api";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -15,6 +16,7 @@ import { useVmStore } from "@/stores/vm";
 import { usePermissions } from "@/hooks/usePermissions";
 import { usePolling } from "@/hooks/usePolling";
 import { getStatusColor } from "@/utils/vm";
+import { TABLE_TH_CLASS } from "@/utils/formClasses";
 import type { VirtualMachine } from "@/types";
 
 const STATUS_FILTERS = ["all", "running", "stopped", "starting", "failed"] as const;
@@ -157,29 +159,20 @@ export default function VmList() {
 
   return (
     <div className="animate-fade-in">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h2 className="text-2xl font-bold text-white">Virtual Machines</h2>
-          <p className="text-sm text-slate-500 mt-0.5">{vms.length} total</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => fetchVms(undefined, true)}
-            className="p-2 text-slate-400 hover:text-primary-400 hover:bg-surface-100 rounded-md transition-colors"
-            aria-label="Refresh VM list"
-          >
-            <RefreshCw className="h-4 w-4" />
-          </button>
-          {canWriteVm ? (
-            <Link
-              to="/vms/create"
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-500 text-white text-sm rounded-md hover:bg-primary-600 transition-colors font-medium"
-            >
+      <PageHeader
+        title="Virtual Machines"
+        subtitle={`${vms.length} total`}
+        icon={<Server className="h-7 w-7 text-primary-400" />}
+        onRefresh={() => fetchVms(undefined, true)}
+        refreshing={loading}
+        actions={
+          canWriteVm ? (
+            <Link to="/vms/create" className="btn-primary">
               Create VM
             </Link>
-          ) : null}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
       {error && <ErrorAlert message={error} onDismiss={() => setActionError(null)} />}
 
@@ -194,7 +187,7 @@ export default function VmList() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search VMs..."
               aria-label="Search virtual machines"
-              className="w-full pl-9 pr-3 py-1.5 bg-surface-100 border border-primary-700/20 rounded-md text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500"
+              className="w-full pl-9 pr-3 py-1.5 input-field text-sm"
             />
           </div>
           <div className="flex items-center gap-1">
@@ -209,7 +202,7 @@ export default function VmList() {
                 className={`px-2.5 py-1 text-xs rounded-md capitalize transition-colors ${
                   statusFilter === s
                     ? "bg-primary-500/20 text-primary-400 font-medium"
-                    : "text-slate-500 hover:text-slate-300 hover:bg-surface-100"
+                    : "text-slate-500 hover:text-slate-300 hover:bg-slate-700/50"
                 }`}
               >
                 {s}
@@ -225,7 +218,7 @@ export default function VmList() {
       )}
 
       {vms.length === 0 ? (
-        <div className="bg-surface-100 rounded-lg p-12 border border-primary-700/20 text-center">
+        <div className="card-surface p-12 text-center">
           <Server className="h-8 w-8 text-slate-600 mx-auto mb-3" />
           <p className="text-slate-400 text-sm mb-4">
             No virtual machines found
@@ -242,7 +235,7 @@ export default function VmList() {
           )}
         </div>
       ) : filteredVms.length === 0 ? (
-        <div className="bg-surface-100 rounded-lg p-12 border border-primary-700/20 text-center">
+        <div className="card-surface p-12 text-center">
           <p className="text-slate-500 text-sm">
             No VMs match your search
           </p>
@@ -251,7 +244,7 @@ export default function VmList() {
               setSearch("");
               setStatusFilter("all");
             }}
-            className="mt-3 px-3 py-1.5 bg-surface-50 text-slate-300 text-sm rounded-md hover:bg-surface-100 transition-colors"
+            className="btn-secondary text-sm mt-3"
           >
             Clear filters
           </button>
@@ -285,7 +278,7 @@ export default function VmList() {
         <div className="glass-card rounded-lg overflow-hidden hidden md:block">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-primary-700/20 bg-surface-200/50">
+              <tr className="border-b border-slate-700/50">
                 <th scope="col" className="px-2 py-2.5 w-10">
                   <input
                     type="checkbox"
@@ -298,30 +291,30 @@ export default function VmList() {
                         setSelectedVms(new Set());
                       }
                     }}
-                    className="rounded border-primary-700/30 bg-surface-50 text-primary-500 focus:ring-primary-500/50"
+                    className="rounded border-slate-600 bg-slate-900 text-primary-500 focus:ring-primary-500/50"
                   />
                 </th>
-                <th scope="col" className="px-4 py-2.5 text-left text-[10px] font-medium text-primary-400/70 uppercase tracking-widest">
+                <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
                   Name
                 </th>
                 {showNamespaceColumn && (
-                  <th scope="col" className="px-4 py-2.5 text-left text-[10px] font-medium text-primary-400/70 uppercase tracking-widest">
+                  <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
                     Namespace
                   </th>
                 )}
-                <th scope="col" className="px-4 py-2.5 text-left text-[10px] font-medium text-primary-400/70 uppercase tracking-widest">
+                <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
                   Status
                 </th>
-                <th scope="col" className="px-4 py-2.5 text-left text-[10px] font-medium text-primary-400/70 uppercase tracking-widest">
+                <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
                   CPU
                 </th>
-                <th scope="col" className="px-4 py-2.5 text-left text-[10px] font-medium text-primary-400/70 uppercase tracking-widest">
+                <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
                   Memory
                 </th>
-                <th scope="col" className="px-4 py-2.5 text-left text-[10px] font-medium text-primary-400/70 uppercase tracking-widest">
+                <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
                   IP Address
                 </th>
-                <th scope="col" className="px-4 py-2.5 text-left text-[10px] font-medium text-primary-400/70 uppercase tracking-widest">
+                <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
                   Actions
                 </th>
               </tr>
@@ -343,7 +336,7 @@ export default function VmList() {
                         else next.delete(vm.id);
                         setSelectedVms(next);
                       }}
-                      className="rounded border-primary-700/30 bg-surface-50 text-primary-500 focus:ring-primary-500/50"
+                      className="rounded border-slate-600 bg-slate-900 text-primary-500 focus:ring-primary-500/50"
                     />
                   </td>
                   <td className="px-4 py-2.5 whitespace-nowrap">
@@ -427,7 +420,7 @@ export default function VmList() {
                 <button
                   disabled={currentPage <= 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="px-3 py-1 text-xs bg-surface-50 text-slate-300 rounded hover:bg-surface-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="btn-secondary text-xs disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Previous
                 </button>
@@ -437,7 +430,7 @@ export default function VmList() {
                 <button
                   disabled={currentPage >= totalPages}
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="px-3 py-1 text-xs bg-surface-50 text-slate-300 rounded hover:bg-surface-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="btn-secondary text-xs disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Next
                 </button>

@@ -4,6 +4,7 @@
 
 import { useParams, useNavigate } from "react-router-dom";
 import { useState, useEffect, useCallback } from "react";
+import PageHeader from "@/components/PageHeader";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import VmActions from "@/components/vm/VmActions";
@@ -261,35 +262,37 @@ export default function VmDetail() {
 
   return (
     <div>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h2 className="text-3xl font-bold text-white">{vm.name}</h2>
-          <div className="flex items-center gap-2 mt-1">
+      <PageHeader
+        title={vm.name}
+        subtitle={
+          <span className="flex flex-wrap items-center gap-2">
             <span className={`h-2.5 w-2.5 rounded-full ${getStatusDotColor(vm.status)}`} />
-            <span className="text-slate-400 capitalize">{vm.status}</span>
+            <span className="capitalize">{vm.status}</span>
             {vm.state_intelligence && (
               <StateReasonBadge stateIntelligence={vm.state_intelligence} compact />
             )}
             {id && <DriftIndicator vmId={id} />}
             <span className="text-slate-600">|</span>
-            <span className="text-slate-400">{vm.namespace}</span>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          {canWriteVm ? (
-            <button
-              type="button"
-              onClick={() => {
-                setTemplateName(`${vm.name}-template`);
-                setShowTemplateDialog(true);
-              }}
-              className="px-3 py-1.5 text-sm rounded-lg border border-primary-700/30 text-slate-300 hover:bg-surface-100"
-            >
-              Save as template
-            </button>
-          ) : null}
-        <VmActions
+            <span>{vm.namespace}</span>
+          </span>
+        }
+        onRefresh={id ? () => fetchVm(id) : undefined}
+        refreshing={loading}
+        actions={
+          <>
+            {canWriteVm ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setTemplateName(`${vm.name}-template`);
+                  setShowTemplateDialog(true);
+                }}
+                className="px-3 py-1.5 text-sm rounded-lg border border-primary-700/30 text-slate-300 hover:bg-slate-700"
+              >
+                Save as template
+              </button>
+            ) : null}
+            <VmActions
           vm={vm}
           actionLoading={actionLoading}
           canWrite={canWriteVm}
@@ -319,17 +322,18 @@ export default function VmDetail() {
           }}
           onDelete={() => setShowDeleteConfirm(true)}
         />
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {showTemplateDialog && id && (
-        <div className="mb-4 p-4 bg-surface-100 border border-primary-700/20 rounded-lg">
+        <div className="mb-4 p-4 card-surface">
           <h3 className="text-white font-medium mb-2">Save as template</h3>
           <div className="flex gap-2">
             <input
               value={templateName}
               onChange={(e) => setTemplateName(e.target.value)}
-              className="flex-1 px-3 py-1.5 bg-surface-50 border border-primary-700/20 rounded text-white text-sm"
+              className="flex-1 input-field text-sm"
             />
             <button
               type="button"
@@ -381,7 +385,7 @@ export default function VmDetail() {
 
       {/* Snapshot/Clone inline dialog */}
       {(showSnapshot || showClone) && (
-        <div className="mb-4 p-4 bg-surface-100 border border-primary-700/20 rounded-lg">
+        <div className="mb-4 p-4 card-surface">
           <h3 className="text-white font-medium mb-3">
             {showSnapshot ? "Create Snapshot" : "Clone VM"}
           </h3>
@@ -392,7 +396,7 @@ export default function VmDetail() {
               type="text"
               value={inputName}
               onChange={(e) => setInputName(e.target.value)}
-              className="flex-1 max-w-md px-3 py-1.5 bg-surface-50 border border-primary-700/20 rounded text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+              className="flex-1 max-w-md input-field text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50"
             />
             <button
               onClick={() => handleSnapshotOrClone(showSnapshot)}
@@ -403,7 +407,7 @@ export default function VmDetail() {
             </button>
             <button
               onClick={() => { setShowSnapshot(false); setShowClone(false); }}
-              className="px-4 py-1.5 bg-surface-50 text-white rounded hover:bg-surface-100 text-sm"
+              className="btn-secondary text-sm"
             >
               Cancel
             </button>
@@ -424,7 +428,7 @@ export default function VmDetail() {
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
               activeGroup === g.id
                 ? "bg-primary-500/20 text-primary-300 border border-primary-500/40"
-                : "text-slate-400 hover:text-white bg-surface-100 border border-transparent"
+                : "text-slate-400 hover:text-white bg-slate-800/60 border border-transparent"
             }`}
           >
             {g.label}

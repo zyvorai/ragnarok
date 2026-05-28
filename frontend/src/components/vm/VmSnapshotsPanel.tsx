@@ -54,7 +54,7 @@ export default function VmSnapshotsPanel({ vmId }: VmSnapshotsPanelProps) {
   if (loading) return <LoadingSpinner className="py-8" />;
 
   return (
-    <div className="bg-surface-100 rounded-lg p-6 border border-primary-700/20">
+    <div className="card-surface p-6">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold text-white flex items-center gap-2">
           <Camera className="h-5 w-5 text-primary-400" />
@@ -63,7 +63,7 @@ export default function VmSnapshotsPanel({ vmId }: VmSnapshotsPanelProps) {
         <button
           type="button"
           onClick={load}
-          className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-surface-50"
+          className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50"
           aria-label="Refresh snapshots"
         >
           <RefreshCw className="h-4 w-4" />
@@ -81,7 +81,7 @@ export default function VmSnapshotsPanel({ vmId }: VmSnapshotsPanelProps) {
           {snaps.map((s) => (
             <div
               key={s.name}
-              className="flex flex-wrap items-center justify-between gap-2 p-3 bg-surface-50 rounded-lg"
+              className="flex flex-wrap items-center justify-between gap-2 p-3 card-surface"
             >
               <div>
                 <p className="text-white font-medium font-mono text-sm">{s.name}</p>

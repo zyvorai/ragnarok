@@ -27,6 +27,8 @@ import (
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
+	"k8s.io/client-go/tools/leaderelection"
+	"k8s.io/client-go/tools/leaderelection/resourcelock"
 )
 
 var riGVR = schema.GroupVersionResource{
@@ -65,17 +67,61 @@ func main() {
 
 	defaultImage := envOr("RAGNAROK_IMAGE", "ghcr.io/ssahani/ragnarok-backend:0.4.0")
 	defaultFrontend := envOr("RAGNAROK_FRONTEND_IMAGE", "ghcr.io/ssahani/ragnarok-frontend:0.4.0")
-	log.Printf("ragnarok operator started (interval=%s, backend=%s, frontend=%s)", interval, defaultImage, defaultFrontend)
+	leaderElect := envOr("LEADER_ELECT", "true") != "false"
+	log.Printf("ragnarok operator started (interval=%s, backend=%s, frontend=%s, leaderElect=%v)", interval, defaultImage, defaultFrontend, leaderElect)
 
-	for {
-		if err := reconcileAll(context.Background(), dyn, kube, defaultImage, defaultFrontend); err != nil {
-			log.Printf("reconcile error: %v", err)
+	runLoop := func(ctx context.Context) {
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			default:
+				if err := reconcileAll(ctx, dyn, kube, defaultImage, defaultFrontend); err != nil {
+					log.Printf("reconcile error: %v", err)
+				}
+				if err := reconcileRuntimePools(ctx, dyn, kube); err != nil {
+					log.Printf("runtime pool reconcile: %v", err)
+				}
+				time.Sleep(interval)
+			}
 		}
-		if err := reconcileRuntimePools(context.Background(), dyn, kube); err != nil {
-			log.Printf("runtime pool reconcile: %v", err)
-		}
-		time.Sleep(interval)
 	}
+
+	if !leaderElect {
+		runLoop(context.Background())
+		return
+	}
+
+	lockNS := envOr("POD_NAMESPACE", "ragnarok")
+	identity, _ := os.Hostname()
+	rl, err := resourcelock.New(
+		resourcelock.LeasesResourceLock,
+		lockNS,
+		"ragnarok-operator-leader",
+		kube.CoreV1(),
+		kube.CoordinationV1(),
+		resourcelock.ResourceLockConfig{Identity: identity},
+	)
+	if err != nil {
+		log.Fatalf("leader election lock: %v", err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	leaderelection.RunOrDie(ctx, leaderelection.LeaderElectionConfig{
+		Lock:            rl,
+		ReleaseOnCancel: true,
+		LeaseDuration:   15 * time.Second,
+		RenewDeadline:   10 * time.Second,
+		RetryPeriod:     2 * time.Second,
+		Callbacks: leaderelection.LeaderCallbacks{
+			OnStartedLeading: runLoop,
+			OnStoppedLeading: func() {
+				log.Printf("lost leader election — stopping reconciler")
+			},
+		},
+	})
 }
 
 func restConfig() (*rest.Config, error) {
@@ -130,31 +176,39 @@ func reconcileOne(ctx context.Context, dyn dynamic.Interface, kube kubernetes.In
 
 	dbSecret, err := ensureDatabaseSecret(ctx, kube, ns, deployName, databaseURL)
 	if err != nil {
-		return updateStatus(ctx, dyn, inst, "Error", err.Error())
+		return updateInstanceStatus(ctx, dyn, inst, "Error", err.Error(), false, false)
 	}
 	jwtSecretName, err := ensureJwtSecret(ctx, kube, ns, deployName, jwtSecret)
 	if err != nil {
-		return updateStatus(ctx, dyn, inst, "Error", err.Error())
+		return updateInstanceStatus(ctx, dyn, inst, "Error", err.Error(), false, false)
 	}
 	backendEnv := backendContainerEnv(dbSecret, jwtSecretName)
 
 	if err := ensureBackendDeployment(ctx, kube, ns, name, deployName, image, backendEnv); err != nil {
-		return updateStatus(ctx, dyn, inst, "Error", err.Error())
+		return updateInstanceStatus(ctx, dyn, inst, "Error", err.Error(), false, false)
 	}
 	if err := ensureFrontendDeployment(ctx, kube, ns, name, uiDeployName, frontendImage); err != nil {
-		return updateStatus(ctx, dyn, inst, "Error", err.Error())
+		return updateInstanceStatus(ctx, dyn, inst, "Error", err.Error(), false, false)
 	}
 	if err := ensureService(ctx, kube, ns, name, deployName); err != nil {
-		return updateStatus(ctx, dyn, inst, "Error", err.Error())
+		return updateInstanceStatus(ctx, dyn, inst, "Error", err.Error(), false, false)
 	}
 	if err := ensureFrontendService(ctx, kube, ns, name, uiDeployName); err != nil {
-		return updateStatus(ctx, dyn, inst, "Error", err.Error())
+		return updateInstanceStatus(ctx, dyn, inst, "Error", err.Error(), false, false)
 	}
 	if err := ensureIngress(ctx, kube, inst, ns, name, deployName); err != nil {
-		return updateStatus(ctx, dyn, inst, "Error", err.Error())
+		return updateInstanceStatus(ctx, dyn, inst, "Error", err.Error(), false, false)
 	}
 
-	return updateStatus(ctx, dyn, inst, "Ready", "Backend and frontend reconciled")
+	backendReady, backendMsg := deploymentReady(ctx, kube, ns, deployName)
+	frontendReady, frontendMsg := deploymentReady(ctx, kube, ns, uiDeployName)
+	phase := "Ready"
+	msg := "Backend and frontend reconciled"
+	if !backendReady || !frontendReady {
+		phase = "Degraded"
+		msg = fmt.Sprintf("backend: %s; frontend: %s", backendMsg, frontendMsg)
+	}
+	return updateInstanceStatus(ctx, dyn, inst, phase, msg, backendReady, frontendReady)
 }
 
 func ensureBackendDeployment(ctx context.Context, kube kubernetes.Interface, ns, instance, deployName, image string, env []corev1.EnvVar) error {
@@ -435,7 +489,30 @@ func ensureIngress(ctx context.Context, kube kubernetes.Interface, inst *unstruc
 	return err
 }
 
+func deploymentReady(ctx context.Context, kube kubernetes.Interface, ns, name string) (bool, string) {
+	dep, err := kube.AppsV1().Deployments(ns).Get(ctx, name, metav1.GetOptions{})
+	if err != nil {
+		return false, err.Error()
+	}
+	desired := int32(1)
+	if dep.Spec.Replicas != nil {
+		desired = *dep.Spec.Replicas
+	}
+	msg := fmt.Sprintf("%d/%d replicas ready", dep.Status.ReadyReplicas, desired)
+	return dep.Status.ReadyReplicas >= desired && desired > 0, msg
+}
+
 func updateStatus(ctx context.Context, dyn dynamic.Interface, inst *unstructured.Unstructured, phase, message string) error {
+	return updateInstanceStatus(ctx, dyn, inst, phase, message, phase == "Ready", phase == "Ready")
+}
+
+func updateInstanceStatus(
+	ctx context.Context,
+	dyn dynamic.Interface,
+	inst *unstructured.Unstructured,
+	phase, message string,
+	backendReady, frontendReady bool,
+) error {
 	u := inst.DeepCopy()
 	if err := unstructured.SetNestedField(u.Object, phase, "status", "phase"); err != nil {
 		return err
@@ -445,8 +522,49 @@ func updateStatus(ctx context.Context, dyn dynamic.Interface, inst *unstructured
 			return err
 		}
 	}
+	setInstanceConditions(u, backendReady, frontendReady, phase)
 	_, err := dyn.Resource(riGVR).Namespace(inst.GetNamespace()).UpdateStatus(ctx, u, metav1.UpdateOptions{})
 	return err
+}
+
+func setInstanceConditions(u *unstructured.Unstructured, backendReady, frontendReady bool, phase string) {
+	now := metav1.Now().Format(time.RFC3339)
+	reconciledStatus := "False"
+	if phase == "Ready" {
+		reconciledStatus = "True"
+	}
+	backendStatus := "False"
+	if backendReady {
+		backendStatus = "True"
+	}
+	frontendStatus := "False"
+	if frontendReady {
+		frontendStatus = "True"
+	}
+	conditions := []interface{}{
+		map[string]interface{}{
+			"type":               "Reconciled",
+			"status":             reconciledStatus,
+			"reason":             "ReconcileLoop",
+			"message":            phase,
+			"lastTransitionTime": now,
+		},
+		map[string]interface{}{
+			"type":               "BackendReady",
+			"status":             backendStatus,
+			"reason":             "DeploymentAvailable",
+			"message":            fmt.Sprintf("backend deployment ready=%v", backendReady),
+			"lastTransitionTime": now,
+		},
+		map[string]interface{}{
+			"type":               "FrontendReady",
+			"status":             frontendStatus,
+			"reason":             "DeploymentAvailable",
+			"message":            fmt.Sprintf("frontend deployment ready=%v", frontendReady),
+			"lastTransitionTime": now,
+		},
+	}
+	_ = unstructured.SetNestedSlice(u.Object, conditions, "status", "conditions")
 }
 
 func reconcileRuntimePools(ctx context.Context, dyn dynamic.Interface, kube kubernetes.Interface) error {
@@ -462,11 +580,13 @@ func reconcileRuntimePools(ctx context.Context, dyn dynamic.Interface, kube kube
 		poolName := pool.GetName()
 		selector, _, _ := unstructured.NestedStringMap(pool.Object, "spec", "nodeSelector")
 		total, ready := 0, 0
+		matching := map[string]bool{}
 		for _, node := range nodes.Items {
 			if !nodeMatchesPoolSelector(&node, selector) {
 				continue
 			}
 			total++
+			matching[node.Name] = true
 			nodeReady := false
 			for _, c := range node.Status.Conditions {
 				if c.Type == corev1.NodeReady && c.Status == corev1.ConditionTrue {
@@ -488,6 +608,29 @@ func reconcileRuntimePools(ctx context.Context, dyn dynamic.Interface, kube kube
 				_, _ = kube.CoreV1().Nodes().Patch(ctx, node.Name, types.MergePatchType, b, metav1.PatchOptions{})
 			}
 		}
+		// Remove stale pool member labels from nodes that no longer match.
+		for _, node := range nodes.Items {
+			if matching[node.Name] {
+				continue
+			}
+			if node.Labels["ragnarok.zyvor.dev/runtime-pool-member"] != poolName {
+				continue
+			}
+			newLabels := map[string]string{}
+			for k, v := range node.Labels {
+				if k == "ragnarok.zyvor.dev/runtime-pool-member" || k == "ragnarok.zyvor.dev/runtime-pool-ready" {
+					continue
+				}
+				newLabels[k] = v
+			}
+			patch := map[string]interface{}{
+				"metadata": map[string]interface{}{
+					"labels": newLabels,
+				},
+			}
+			b, _ := json.Marshal(patch)
+			_, _ = kube.CoreV1().Nodes().Patch(ctx, node.Name, types.MergePatchType, b, metav1.PatchOptions{})
+		}
 		phase := "Ready"
 		if total == 0 {
 			phase = "NoCapacity"
@@ -495,14 +638,43 @@ func reconcileRuntimePools(ctx context.Context, dyn dynamic.Interface, kube kube
 			phase = "Degraded"
 		}
 		u := pool.DeepCopy()
+		msg := fmt.Sprintf("%d/%d nodes ready", ready, total)
 		_ = unstructured.SetNestedField(u.Object, phase, "status", "phase")
 		_ = unstructured.SetNestedField(u.Object, int64(total), "status", "nodeCount")
 		_ = unstructured.SetNestedField(u.Object, int64(ready), "status", "readyNodes")
+		_ = unstructured.SetNestedField(u.Object, msg, "status", "message")
+		setRuntimePoolConditions(u, total, ready)
 		if _, err := dyn.Resource(runtimePoolGVR).UpdateStatus(ctx, u, metav1.UpdateOptions{}); err != nil {
 			log.Printf("runtime pool status %s: %v", pool.GetName(), err)
 		}
 	}
 	return nil
+}
+
+func setRuntimePoolConditions(u *unstructured.Unstructured, total, ready int) {
+	now := metav1.Now().Format(time.RFC3339)
+	poolReady := total > 0 && ready > 0
+	poolReadyStatus := "False"
+	if poolReady {
+		poolReadyStatus = "True"
+	}
+	conditions := []interface{}{
+		map[string]interface{}{
+			"type":               "NodesSynced",
+			"status":             "True",
+			"reason":             "ReconcileSuccess",
+			"message":            fmt.Sprintf("%d/%d nodes ready", ready, total),
+			"lastTransitionTime": now,
+		},
+		map[string]interface{}{
+			"type":               "PoolReady",
+			"status":             poolReadyStatus,
+			"reason":             "CapacityCheck",
+			"message":            fmt.Sprintf("pool capacity: %d nodes (%d ready)", total, ready),
+			"lastTransitionTime": now,
+		},
+	}
+	_ = unstructured.SetNestedSlice(u.Object, conditions, "status", "conditions")
 }
 
 func nodeMatchesPoolSelector(node *corev1.Node, selector map[string]string) bool {

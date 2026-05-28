@@ -49,7 +49,7 @@ export default function NamespaceMultiSelect({ value, onChange, disabled }: Prop
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Comma-separated namespaces"
-        className="w-full bg-surface-200 border border-primary-700/20 rounded px-3 py-2 text-sm text-white"
+        className="w-full input-field text-sm"
       />
     );
   }

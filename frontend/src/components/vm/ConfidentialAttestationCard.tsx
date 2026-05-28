@@ -30,7 +30,7 @@ function TrustBar({ label, value }: { label: string; value: number }) {
         <span>{label}</span>
         <span>{pct}%</span>
       </div>
-      <div className="h-1.5 rounded-full bg-surface-50 overflow-hidden">
+      <div className="h-1.5 rounded-full bg-slate-700/50 overflow-hidden">
         <div
           className={`h-full rounded-full ${
             pct >= 80 ? "bg-emerald-500" : pct >= 50 ? "bg-amber-500" : "bg-red-500"
@@ -118,11 +118,11 @@ export default function ConfidentialAttestationCard({ vmName, vmId }: Props) {
   const passed = status?.last_verdict === "pass";
 
   return (
-    <div className="rounded-lg border border-amber-500/25 bg-surface-100 p-4 space-y-4">
+    <div className="rounded-lg card-surface border-amber-500/25 p-4 space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-amber-200 flex items-center gap-2">
           {attestationMode && (
-            <span className="text-[10px] font-normal uppercase tracking-wide px-1.5 py-0.5 rounded bg-surface-50 text-slate-400 border border-primary-700/20">
+            <span className="text-[10px] font-normal uppercase tracking-wide px-1.5 py-0.5 rounded bg-slate-800/60 text-slate-400 border border-slate-700/40">
               {attestationMode}
             </span>
           )}
@@ -153,6 +153,12 @@ export default function ConfidentialAttestationCard({ vmName, vmId }: Props) {
           <TrustBar label="Attestation" value={trust.attestation_score} />
           <TrustBar label="Network policy" value={trust.network_policy_score} />
           <TrustBar label="Firmware exposure" value={trust.firmware_exposure_score} />
+          {trust.side_channel_score != null && (
+            <TrustBar label="Side-channel defense" value={trust.side_channel_score} />
+          )}
+          {trust.side_channel_summary && (
+            <p className="text-[11px] text-slate-500">{trust.side_channel_summary}</p>
+          )}
           {trust.spiffe_id && (
             <p className="text-[11px] text-slate-500 font-mono truncate" title={trust.spiffe_id}>
               SPIFFE identity: {trust.spiffe_id}

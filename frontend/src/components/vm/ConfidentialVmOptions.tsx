@@ -79,7 +79,7 @@ export default function ConfidentialVmOptions({ value, onChange, vmName }: Props
                   tee: e.target.value as ConfidentialVmSpec["tee"],
                 })
               }
-              className="w-full px-3 py-2 bg-surface-50 border border-primary-700/20 rounded text-white text-sm"
+              className="w-full input-field text-sm"
             >
               <option value="sev-snp">AMD SEV-SNP</option>
               <option value="sev-es">AMD SEV-ES</option>
@@ -150,7 +150,7 @@ export default function ConfidentialVmOptions({ value, onChange, vmName }: Props
             type="button"
             disabled={!vmName?.trim() || preflightLoading}
             onClick={() => void runPreflight()}
-            className="inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg bg-surface-100 border border-primary-700/25 text-slate-300 hover:text-white disabled:opacity-50"
+            className="inline-flex items-center gap-2 text-xs px-3 py-1.5 btn-secondary text-slate-300 hover:text-white disabled:opacity-50"
           >
             {preflightLoading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

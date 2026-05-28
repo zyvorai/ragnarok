@@ -190,7 +190,7 @@ export default function AiDashboard({ embedded }: { embedded?: boolean } = {}) {
       </div>
 
       {/* Tabs */}
-      <div className="bg-surface-100 rounded-lg border border-primary-700/20 mb-6">
+      <div className="card-surface mb-6">
         <div className="border-b border-primary-700/20">
           <nav className="flex -mb-px" role="tablist">
             {tabs.map((tab) => (
@@ -216,7 +216,7 @@ export default function AiDashboard({ embedded }: { embedded?: boolean } = {}) {
       </div>
 
       {/* Tab Content */}
-      <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-6" role="tabpanel" id={`ai-panel-${activeTab}`} aria-labelledby={`ai-tab-${activeTab}`}>
+      <div className="card-surface p-6" role="tabpanel" id={`ai-panel-${activeTab}`} aria-labelledby={`ai-tab-${activeTab}`}>
         {insightsLoading && activeTab !== "nlp" ? (
           <p className="text-slate-400 text-center py-8">Loading AI insights...</p>
         ) : (
@@ -276,7 +276,7 @@ function StatCard({
   valueColor?: string;
 }) {
   return (
-    <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-6">
+    <div className="card-surface p-6">
       <div className="flex items-center justify-between mb-2">
         <h3 className="text-sm font-medium text-slate-400">{label}</h3>
         {icon}

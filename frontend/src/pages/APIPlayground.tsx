@@ -3,7 +3,9 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { useState } from "react";
-import { Play, Copy, Check } from "lucide-react";
+import { Play, Copy, Check, Terminal } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
+import { CARD_SURFACE_CLASS, INPUT_FIELD_CLASS } from "@/utils/formClasses";
 import api from "@/services/api";
 
 const ENDPOINTS = [
@@ -66,10 +68,11 @@ export default function APIPlayground() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-white">API Playground</h2>
-        <p className="text-sm text-slate-400 mt-1">Test API endpoints interactively</p>
-      </div>
+      <PageHeader
+        title="API Playground"
+        subtitle="Test API endpoints interactively"
+        icon={<Terminal className="h-7 w-7 text-primary-400" />}
+      />
 
       {/* Quick select */}
       <div className="flex flex-wrap gap-2">
@@ -78,7 +81,7 @@ export default function APIPlayground() {
             key={ep.path + ep.method}
             onClick={() => { setMethod(ep.method); setPath(ep.path); setBody(ep.method === "POST" ? '{"prompt":"test"}' : ""); }}
             className={`px-3 py-1.5 text-xs rounded-lg border transition-colors ${
-              path === ep.path ? "bg-primary-600/20 text-primary-400 border-primary-600/30" : "bg-surface-50 text-slate-400 border-primary-700/20 hover:text-white"
+              path === ep.path ? "bg-primary-600/20 text-primary-400 border-primary-600/30" : "bg-slate-800/60 text-slate-400 border-slate-600/40 hover:text-white"
             }`}
           >
             <span className={`font-mono mr-1 ${ep.method === "GET" ? "text-green-400" : "text-yellow-400"}`}>{ep.method}</span>
@@ -88,14 +91,14 @@ export default function APIPlayground() {
       </div>
 
       {/* Request builder */}
-      <div className="bg-surface-100 border border-primary-700/20 rounded-lg p-4 space-y-3">
+      <div className={`${CARD_SURFACE_CLASS} p-4 space-y-3`}>
         <div className="flex gap-2">
           <select value={method} onChange={(e) => setMethod(e.target.value)}
-            className="bg-surface-200 border border-primary-700/20 rounded px-3 py-2 text-sm text-white w-24">
+            className={`${INPUT_FIELD_CLASS} text-sm w-24`}>
             <option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option>
           </select>
           <input type="text" value={path} onChange={(e) => setPath(e.target.value)}
-            placeholder="/api/v1/..." className="flex-1 bg-surface-200 border border-primary-700/20 rounded px-3 py-2 text-sm text-white font-mono" />
+            placeholder="/api/v1/..." className={`${INPUT_FIELD_CLASS} flex-1 text-sm font-mono`} />
           <button onClick={execute} disabled={loading}
             className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded hover:bg-primary-500 transition-colors disabled:opacity-50">
             <Play className={`w-4 h-4 ${loading ? "animate-pulse" : ""}`} />
@@ -106,14 +109,14 @@ export default function APIPlayground() {
         {method !== "GET" && (
           <textarea value={body} onChange={(e) => setBody(e.target.value)}
             placeholder='{"key": "value"}' rows={4}
-            className="w-full bg-surface-200 border border-primary-700/20 rounded px-3 py-2 text-sm text-white font-mono resize-y" />
+            className={`${INPUT_FIELD_CLASS} font-mono resize-y min-h-[6rem]`} />
         )}
       </div>
 
       {/* Response */}
       {response !== null && (
-        <div className="bg-surface-100 border border-primary-700/20 rounded-lg overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-2 bg-surface-50 border-b border-primary-700/20">
+        <div className={`${CARD_SURFACE_CLASS} overflow-hidden`}>
+          <div className="flex items-center justify-between px-4 py-2 border-b border-slate-700/50 bg-slate-800/40">
             <div className="flex items-center gap-2">
               <span className="text-xs text-slate-400">Response</span>
               <span className={`text-xs px-2 py-0.5 rounded ${

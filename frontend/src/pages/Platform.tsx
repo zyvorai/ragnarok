@@ -20,6 +20,7 @@ import {
   Lock,
   Sparkles,
 } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import {
   CONFIDENTIAL_TEMPLATE_PRESETS,
@@ -389,21 +390,25 @@ export default function Platform() {
     }
   };
 
+  const activeTab = tabs.find((t) => t.id === tab);
+
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Platform</h1>
-        <p className="text-slate-400 text-sm mt-1">
-          Templates, multi-cluster registry, Velero backups, snapshot schedules, quotas, network
-          policies, and GitOps sync.
+      <PageHeader
+        title="Platform"
+        subtitle={
+          activeTab
+            ? `${activeTab.label} — templates, clusters, backups, quotas, and GitOps`
+            : "Templates, multi-cluster registry, Velero backups, snapshot schedules, quotas, network policies, and GitOps sync."
+        }
+        icon={<Boxes className="h-7 w-7 text-primary-400" />}
+      />
+      {!canWrite && (
+        <p className="text-amber-500/90 text-sm -mt-4">
+          You are signed in with a read-only role. Forms for registering clusters, backup
+          policies, and GitOps repos require Admin or Developer.
         </p>
-        {!canWrite && (
-          <p className="text-amber-500/90 text-sm mt-2">
-            You are signed in with a read-only role. Forms for registering clusters, backup
-            policies, and GitOps repos require Admin or Developer.
-          </p>
-        )}
-      </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-primary-700/20 pb-3">
         <div className="flex flex-wrap gap-2">
@@ -431,7 +436,7 @@ export default function Platform() {
           type="button"
           disabled={loading}
           onClick={() => void loadTab()}
-          className="px-3 py-1.5 rounded-lg bg-surface-200 text-white text-sm border border-primary-700/20 disabled:opacity-50"
+          className="btn-secondary text-sm disabled:opacity-50"
         >
           Refresh
         </button>
@@ -442,7 +447,7 @@ export default function Platform() {
 
       {!loading && tab === "templates" && (
         <div className="space-y-4">
-          <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 space-y-3">
+          <div className="card-surface p-4 space-y-3">
             <div className="flex items-center gap-2">
               <Lock className="h-4 w-4 text-primary-400" />
               <h2 className="text-white text-sm font-semibold">Confidential computing presets</h2>
@@ -455,7 +460,7 @@ export default function Platform() {
               {CONFIDENTIAL_TEMPLATE_PRESETS.map((preset) => (
                 <div
                   key={preset.id}
-                  className="rounded-lg border border-primary-700/20 bg-surface-50 p-3 flex flex-col gap-2"
+                  className="card-surface p-3 flex flex-col gap-2"
                 >
                   <div className="text-white text-sm font-medium">{preset.name}</div>
                   <p className="text-slate-500 text-xs flex-1">{preset.description}</p>
@@ -466,7 +471,7 @@ export default function Platform() {
                     <span className="px-1.5 py-0.5 rounded bg-emerald-900/40 text-emerald-300">
                       {preset.tee}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-surface-200 text-slate-400">
+                    <span className="px-1.5 py-0.5 rounded bg-slate-700/50 text-slate-400">
                       {preset.workload}
                     </span>
                   </div>
@@ -493,7 +498,7 @@ export default function Platform() {
                         onClick={() =>
                           navigate(`/vms/create?preset=${encodeURIComponent(preset.id)}`)
                         }
-                        className="text-xs px-2 py-1 rounded border border-primary-700/30 text-slate-300 hover:bg-surface-200"
+                        className="text-xs px-2 py-1 rounded border border-primary-700/30 text-slate-300 hover:bg-slate-700/50"
                       >
                         Open in wizard
                       </button>
@@ -505,7 +510,7 @@ export default function Platform() {
           </div>
 
           {canWrite && (
-            <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 space-y-3">
+            <div className="card-surface p-4 space-y-3">
               <h2 className="text-white text-sm font-semibold flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-primary-400" />
                 New template
@@ -515,37 +520,37 @@ export default function Platform() {
                   placeholder="Name"
                   value={templateForm.name}
                   onChange={(e) => setTemplateForm((f) => ({ ...f, name: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   placeholder="Description"
                   value={templateForm.description}
                   onChange={(e) => setTemplateForm((f) => ({ ...f, description: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   placeholder="CPU"
                   value={templateForm.cpu}
                   onChange={(e) => setTemplateForm((f) => ({ ...f, cpu: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   placeholder="Memory (4Gi)"
                   value={templateForm.memory}
                   onChange={(e) => setTemplateForm((f) => ({ ...f, memory: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   placeholder="Disk (20Gi)"
                   value={templateForm.disk}
                   onChange={(e) => setTemplateForm((f) => ({ ...f, disk: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   placeholder="Container disk image"
                   value={templateForm.image}
                   onChange={(e) => setTemplateForm((f) => ({ ...f, image: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm sm:col-span-2"
+                  className="input-field text-sm sm:col-span-2"
                 />
                 <select
                   value={templateForm.hypervisor}
@@ -555,7 +560,7 @@ export default function Platform() {
                       hypervisor: e.target.value as HypervisorKind,
                     }))
                   }
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                   title="Hypervisor"
                 >
                   <option value="cloud-hypervisor">Cloud Hypervisor</option>
@@ -570,7 +575,7 @@ export default function Platform() {
                       tee: e.target.value as "sev-snp" | "tdx",
                     }))
                   }
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                   title="TEE"
                 >
                   <option value="sev-snp">SEV-SNP</option>
@@ -584,7 +589,7 @@ export default function Platform() {
                       workload: e.target.value as WorkloadProfile,
                     }))
                   }
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm sm:col-span-2"
+                  className="input-field text-sm sm:col-span-2"
                   title="Workload"
                 >
                   <option value="general">General workload</option>
@@ -645,7 +650,7 @@ export default function Platform() {
               </button>
             </div>
           )}
-          <div className="bg-surface-100 rounded-lg border border-primary-700/20 divide-y divide-primary-700/10">
+          <div className="card-surface divide-y divide-slate-700/40">
             {templates.length === 0 ? (
               <p className="p-6 text-slate-400 text-sm">No templates yet. Create one above or use the VM wizard.</p>
             ) : (
@@ -705,32 +710,32 @@ export default function Platform() {
       {!loading && tab === "clusters" && (
         <div className="space-y-6">
           {canManageCluster && (
-            <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 space-y-3">
+            <div className="card-surface p-4 space-y-3">
               <h2 className="text-white text-sm font-semibold">Register cluster</h2>
               <div className="grid sm:grid-cols-2 gap-3">
                 <input
                   placeholder="Name"
                   value={clusterForm.name}
                   onChange={(e) => setClusterForm((f) => ({ ...f, name: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   placeholder="API server URL"
                   value={clusterForm.api_server_url}
                   onChange={(e) => setClusterForm((f) => ({ ...f, api_server_url: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   placeholder="Description (optional)"
                   value={clusterForm.description}
                   onChange={(e) => setClusterForm((f) => ({ ...f, description: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm sm:col-span-2"
+                  className="input-field text-sm sm:col-span-2"
                 />
                 <input
                   placeholder="Kubeconfig path on API server (e.g. /etc/ragnarok/kubeconfigs/prod.yaml)"
                   value={clusterForm.kubeconfig_path}
                   onChange={(e) => setClusterForm((f) => ({ ...f, kubeconfig_path: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm sm:col-span-2 font-mono text-xs"
+                  className="input-field text-xs font-mono sm:col-span-2"
                 />
               </div>
               <p className="text-xs text-slate-500">
@@ -746,7 +751,7 @@ export default function Platform() {
               </button>
             </div>
           )}
-          <div className="bg-surface-100 rounded-lg border border-primary-700/20 divide-y divide-primary-700/10">
+          <div className="card-surface divide-y divide-slate-700/40">
             {clusters.length === 0 ? (
               <p className="p-6 text-slate-400 text-sm">No clusters registered.</p>
             ) : (
@@ -819,17 +824,17 @@ export default function Platform() {
               placeholder="Namespace (empty = default from server)"
               value={polNs}
               onChange={(e) => setPolNs(e.target.value)}
-              className="flex-1 px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+              className="flex-1 input-field text-sm"
             />
             <button
               type="button"
               onClick={() => void loadTab()}
-              className="px-3 py-2 rounded-lg bg-surface-200 text-white text-sm border border-primary-700/20"
+              className="btn-secondary text-sm"
             >
               Reload
             </button>
           </div>
-          <div className="bg-surface-100 rounded-lg border border-primary-700/20 divide-y divide-primary-700/10">
+          <div className="card-surface divide-y divide-slate-700/40">
             {policies.length === 0 ? (
               <p className="p-6 text-slate-400 text-sm">No NetworkPolicies in this namespace.</p>
             ) : (
@@ -861,19 +866,19 @@ export default function Platform() {
                 placeholder="e.g. default (empty = cluster-wide)"
                 value={meshAggNs}
                 onChange={(e) => setMeshAggNs(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                className="w-full input-field text-sm"
               />
             </div>
             <button
               type="button"
               onClick={() => void loadTab()}
-              className="px-3 py-2 rounded-lg bg-surface-200 text-white text-sm border border-primary-700/20"
+              className="btn-secondary text-sm"
             >
               Reload metrics
             </button>
           </div>
           <div className="grid md:grid-cols-2 gap-4">
-            <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+            <div className="card-surface p-4">
               <h2 className="text-white text-sm font-semibold mb-2">Istio (heuristic)</h2>
               {overview.service_mesh.istio.length === 0 ? (
                 <p className="text-slate-500 text-xs">No namespaces matched Istio injection labels.</p>
@@ -887,7 +892,7 @@ export default function Platform() {
                 </ul>
               )}
             </div>
-            <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+            <div className="card-surface p-4">
               <h2 className="text-white text-sm font-semibold mb-2">Linkerd (heuristic)</h2>
               {overview.service_mesh.linkerd.length === 0 ? (
                 <p className="text-slate-500 text-xs">No namespaces matched Linkerd markers.</p>
@@ -902,7 +907,7 @@ export default function Platform() {
               )}
             </div>
           </div>
-          <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+          <div className="card-surface p-4">
             <h2 className="text-white text-sm font-semibold mb-2">Network observability</h2>
             <p className="text-slate-400 text-xs mb-2">{overview.network.notes}</p>
             <p className="text-slate-500 text-xs mb-1">
@@ -916,7 +921,7 @@ export default function Platform() {
             </ul>
           </div>
           {netAggregates ? (
-            <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 space-y-4">
+            <div className="card-surface p-4 space-y-4">
               <div>
                 <h2 className="text-white text-sm font-semibold mb-1">Prometheus aggregates</h2>
                 <p className="text-slate-500 text-xs">
@@ -960,7 +965,7 @@ export default function Platform() {
           )}
         </div>
         ) : (
-          <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-6 text-slate-400 text-sm">
+          <div className="card-surface p-6 text-slate-400 text-sm">
             Observability overview did not return data. Try Refresh, or verify the cluster API and
             Prometheus configuration.
           </div>
@@ -970,7 +975,7 @@ export default function Platform() {
       {!loading && tab === "backups" && (
         <div className="space-y-4">
           {canWrite && (
-            <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 space-y-3">
+            <div className="card-surface p-4 space-y-3">
               <h2 className="text-white text-sm font-semibold">New backup policy (S3/MinIO)</h2>
               <p className="text-xs text-slate-500">
                 Persists policy metadata in Ragnarok. A backup controller (for example Velero) must
@@ -982,31 +987,31 @@ export default function Platform() {
                   placeholder="Policy name"
                   value={backupForm.name}
                   onChange={(e) => setBackupForm((f) => ({ ...f, name: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   placeholder="Target namespace"
                   value={backupForm.namespace}
                   onChange={(e) => setBackupForm((f) => ({ ...f, namespace: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   placeholder="S3 endpoint (https://minio:9000)"
                   value={backupForm.s3_endpoint}
                   onChange={(e) => setBackupForm((f) => ({ ...f, s3_endpoint: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm sm:col-span-2"
+                  className="input-field text-sm sm:col-span-2"
                 />
                 <input
                   placeholder="Bucket"
                   value={backupForm.s3_bucket}
                   onChange={(e) => setBackupForm((f) => ({ ...f, s3_bucket: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   placeholder="Cron schedule"
                   value={backupForm.schedule_cron}
                   onChange={(e) => setBackupForm((f) => ({ ...f, schedule_cron: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
               </div>
               <button
@@ -1018,7 +1023,7 @@ export default function Platform() {
               </button>
             </div>
           )}
-          <div className="bg-surface-100 rounded-lg border border-primary-700/20 divide-y divide-primary-700/10">
+          <div className="card-surface divide-y divide-slate-700/40">
             {backups.length === 0 ? (
               <p className="p-6 text-slate-400 text-sm">No backup policies.</p>
             ) : (
@@ -1072,7 +1077,7 @@ export default function Platform() {
             )}
           </div>
           {veleroBackups.length > 0 && (
-            <div className="bg-surface-100 rounded-lg border border-primary-700/20">
+            <div className="card-surface">
               <h3 className="px-4 py-3 text-sm font-semibold text-white border-b border-primary-700/10">
                 Velero backups in cluster
               </h3>
@@ -1111,7 +1116,7 @@ export default function Platform() {
       {!loading && tab === "snapshots" && (
         <div className="space-y-4">
           {canWrite && (
-            <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 space-y-3">
+            <div className="card-surface p-4 space-y-3">
               <h2 className="text-white text-sm font-semibold">New snapshot schedule</h2>
               <p className="text-xs text-slate-500">
                 Cron uses UTC (5 fields: minute hour day month weekday). The API worker creates
@@ -1122,13 +1127,13 @@ export default function Platform() {
                   placeholder="VM name"
                   value={scheduleForm.vm_name}
                   onChange={(e) => setScheduleForm((f) => ({ ...f, vm_name: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   placeholder="Namespace"
                   value={scheduleForm.namespace}
                   onChange={(e) => setScheduleForm((f) => ({ ...f, namespace: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   placeholder="Cron (e.g. 0 2 * * *)"
@@ -1136,7 +1141,7 @@ export default function Platform() {
                   onChange={(e) =>
                     setScheduleForm((f) => ({ ...f, cron_expression: e.target.value }))
                   }
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   type="number"
@@ -1150,7 +1155,7 @@ export default function Platform() {
                       retention_count: Number(e.target.value) || 3,
                     }))
                   }
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
               </div>
               <button
@@ -1162,7 +1167,7 @@ export default function Platform() {
               </button>
             </div>
           )}
-          <div className="bg-surface-100 rounded-lg border border-primary-700/20 divide-y divide-primary-700/10">
+          <div className="card-surface divide-y divide-slate-700/40">
             {schedules.length === 0 ? (
               <p className="p-6 text-slate-400 text-sm">No snapshot schedules.</p>
             ) : (
@@ -1215,7 +1220,7 @@ export default function Platform() {
             </p>
           )}
           {canManageQuotas && (
-            <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 space-y-3">
+            <div className="card-surface p-4 space-y-3">
               <h2 className="text-white text-sm font-semibold">Resource quota</h2>
               <p className="text-xs text-slate-500">
                 Enforced on VM create when scope matches namespace or user.
@@ -1229,7 +1234,7 @@ export default function Platform() {
                       scope_type: e.target.value as "namespace" | "user",
                     }))
                   }
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 >
                   <option value="namespace">namespace</option>
                   <option value="user">user</option>
@@ -1238,31 +1243,31 @@ export default function Platform() {
                   placeholder="Scope value (namespace name or username)"
                   value={quotaForm.scope_value}
                   onChange={(e) => setQuotaForm((f) => ({ ...f, scope_value: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   placeholder="Max VMs"
                   value={quotaForm.max_vms}
                   onChange={(e) => setQuotaForm((f) => ({ ...f, max_vms: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   placeholder="Max CPU cores"
                   value={quotaForm.max_cpu_cores}
                   onChange={(e) => setQuotaForm((f) => ({ ...f, max_cpu_cores: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   placeholder="Max memory (GB)"
                   value={quotaForm.max_memory_gb}
                   onChange={(e) => setQuotaForm((f) => ({ ...f, max_memory_gb: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   placeholder="Max SEV-SNP VMs"
                   value={quotaForm.max_snp_vms}
                   onChange={(e) => setQuotaForm((f) => ({ ...f, max_snp_vms: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   placeholder="Max confidential vCPU"
@@ -1270,7 +1275,7 @@ export default function Platform() {
                   onChange={(e) =>
                     setQuotaForm((f) => ({ ...f, max_confidential_vcpu: e.target.value }))
                   }
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   placeholder="Max GPU confidential pods"
@@ -1278,7 +1283,7 @@ export default function Platform() {
                   onChange={(e) =>
                     setQuotaForm((f) => ({ ...f, max_gpu_confidential_pods: e.target.value }))
                   }
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm sm:col-span-2"
+                  className="input-field text-sm sm:col-span-2"
                 />
               </div>
               <button
@@ -1293,7 +1298,7 @@ export default function Platform() {
           {!canManageQuotas && (
             <p className="text-slate-500 text-sm">You need quota_manage permission to create or delete quotas.</p>
           )}
-          <div className="bg-surface-100 rounded-lg border border-primary-700/20 divide-y divide-primary-700/10">
+          <div className="card-surface divide-y divide-slate-700/40">
             {quotas.length === 0 ? (
               <p className="p-6 text-slate-400 text-sm">No quotas defined.</p>
             ) : (
@@ -1342,21 +1347,21 @@ export default function Platform() {
       {!loading && tab === "gitops" && (
         <div className="space-y-4">
           {canEditGitops && (
-            <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 space-y-3">
+            <div className="card-surface p-4 space-y-3">
               <h2 className="text-white text-sm font-semibold">Register Git repository</h2>
               <div className="grid sm:grid-cols-2 gap-3">
                 <input
                   placeholder="Name"
                   value={gitForm.name}
                   onChange={(e) => setGitForm((f) => ({ ...f, name: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <select
                   value={gitForm.tool}
                   onChange={(e) =>
                     setGitForm((f) => ({ ...f, tool: e.target.value as "flux" | "argocd" }))
                   }
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 >
                   <option value="flux">Flux</option>
                   <option value="argocd">Argo CD</option>
@@ -1365,20 +1370,20 @@ export default function Platform() {
                   placeholder="Repository URL"
                   value={gitForm.repo_url}
                   onChange={(e) => setGitForm((f) => ({ ...f, repo_url: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm sm:col-span-2"
+                  className="input-field text-sm sm:col-span-2"
                 />
                 <input
                   placeholder="Branch"
                   value={gitForm.branch}
                   onChange={(e) => setGitForm((f) => ({ ...f, branch: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+                  className="input-field text-sm"
                 />
                 <input
                   placeholder="Git token (private repos, optional)"
                   type="password"
                   value={gitForm.auth_token}
                   onChange={(e) => setGitForm((f) => ({ ...f, auth_token: e.target.value }))}
-                  className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm sm:col-span-2"
+                  className="input-field text-sm sm:col-span-2"
                 />
               </div>
               <button
@@ -1390,7 +1395,7 @@ export default function Platform() {
               </button>
             </div>
           )}
-          <div className="bg-surface-100 rounded-lg border border-primary-700/20 divide-y divide-primary-700/10">
+          <div className="card-surface divide-y divide-slate-700/40">
             {gitops.length === 0 ? (
               <p className="p-6 text-slate-400 text-sm">No GitOps repositories.</p>
             ) : (

@@ -5,17 +5,7 @@
 import { useEffect, useState } from "react";
 import { Fingerprint } from "lucide-react";
 import api from "@/services/api";
-
-interface SpireStatus {
-  enabled: boolean;
-  agent_socket: string;
-  agent_reachable: boolean;
-  trust_domain: string;
-  federation_enabled: boolean;
-  federation_state?: string;
-  federation_bundle_path?: string;
-  notes: string[];
-}
+import type { SpireStatus } from "@/types";
 
 export default function SpireStatusCard() {
   const [status, setStatus] = useState<SpireStatus | null>(null);
@@ -56,7 +46,11 @@ export default function SpireStatusCard() {
           <span className="text-slate-400">Federation</span>
           <span
             className={
-              status.federation_state === "configured" ? "text-emerald-400" : "text-slate-500"
+              status.federation_ready
+                ? "text-emerald-400"
+                : status.federation_enabled
+                  ? "text-amber-400"
+                  : "text-slate-500"
             }
           >
             {status.federation_enabled
@@ -64,6 +58,22 @@ export default function SpireStatusCard() {
               : "not configured"}
           </span>
         </div>
+        {status.federation_peers && status.federation_peers.length > 0 && (
+          <div className="flex justify-between gap-2">
+            <span className="text-slate-400 shrink-0">Peers</span>
+            <span className="text-slate-300 font-mono text-right truncate">
+              {status.federation_peers.join(", ")}
+            </span>
+          </div>
+        )}
+        {status.federation_bundle_valid != null && status.federation_enabled && (
+          <div className="flex justify-between">
+            <span className="text-slate-400">Trust bundle</span>
+            <span className={status.federation_bundle_valid ? "text-emerald-400" : "text-amber-400"}>
+              {status.federation_bundle_valid ? "valid PEM" : "missing or invalid"}
+            </span>
+          </div>
+        )}
       </div>
       {status.notes.map((n) => (
         <p key={n} className="text-[11px] text-slate-500">

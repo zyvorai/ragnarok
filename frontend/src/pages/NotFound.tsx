@@ -40,7 +40,7 @@ export default function NotFound() {
         {isAuthenticated ? (
           <Link
             to="/vms"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border border-primary-700/30 text-slate-300 hover:bg-surface-50 transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border border-primary-700/30 text-slate-300 hover:bg-slate-700/50 transition-colors"
           >
             {t("nav.vms")}
           </Link>

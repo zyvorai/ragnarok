@@ -11,8 +11,8 @@ import {
   CheckCircle,
   ChevronDown,
   ChevronRight,
-  RefreshCw,
 } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
@@ -80,19 +80,13 @@ export default function Security() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-3">
-          <ShieldCheck className="h-8 w-8 text-primary-400" />
-          <h2 className="text-3xl font-bold text-white">Security &amp; Compliance</h2>
-        </div>
-        <button
-          onClick={fetchReport}
-          className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 transition-colors"
-          aria-label="Refresh security report"
-        >
-          <RefreshCw className="h-4 w-4" />
-        </button>
-      </div>
+      <PageHeader
+        title="Security & Compliance"
+        subtitle="Cluster security posture, compliance findings, and VM hardening"
+        icon={<ShieldCheck className="h-7 w-7 text-primary-400" />}
+        onRefresh={fetchReport}
+        refreshing={loading}
+      />
 
       {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
@@ -100,7 +94,7 @@ export default function Security() {
         <div className="space-y-6">
           {/* Stats cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+            <div className="card-surface p-4">
               <div className="text-xs text-slate-500 uppercase tracking-wider">
                 Average Score
               </div>
@@ -116,24 +110,24 @@ export default function Security() {
                 {Math.round(report.average_score)}
               </div>
             </div>
-            <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+            <div className="card-surface p-4">
               <div className="text-xs text-slate-500 uppercase tracking-wider">Total VMs</div>
               <div className="text-3xl font-bold mt-1 text-white">{report.total_vms}</div>
             </div>
-            <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+            <div className="card-surface p-4">
               <div className="text-xs text-slate-500 uppercase tracking-wider">
                 Critical Findings
               </div>
               <div className="text-3xl font-bold mt-1 text-danger">{report.critical_count}</div>
             </div>
-            <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+            <div className="card-surface p-4">
               <div className="text-xs text-slate-500 uppercase tracking-wider">Warnings</div>
               <div className="text-3xl font-bold mt-1 text-warning">{report.warning_count}</div>
             </div>
           </div>
 
           {/* VM security table */}
-          <div className="bg-surface-100 rounded-lg border border-primary-700/20 overflow-hidden">
+          <div className="card-surface overflow-hidden">
             <div className="px-4 py-3 border-b border-primary-700/20">
               <h3 className="text-lg font-semibold text-white">VM Security Reports</h3>
             </div>
@@ -162,7 +156,7 @@ export default function Security() {
                     <div key={vmKey}>
                       <button
                         onClick={() => toggleVm(vmKey)}
-                        className="w-full px-4 py-3 flex items-center gap-4 hover:bg-surface-200/50 transition-colors text-left"
+                        className="w-full px-4 py-3 flex items-center gap-4 table-row-hover transition-colors text-left"
                       >
                         {isExpanded ? (
                           <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />
@@ -214,7 +208,7 @@ export default function Security() {
                                     {finding.remediation}
                                   </div>
                                 )}
-                                <span className="inline-block text-[10px] text-slate-500 mt-1 px-1.5 py-0.5 rounded bg-surface-200/50 uppercase tracking-wider">
+                                <span className="table-header inline-block mt-1 px-1.5 py-0.5 rounded bg-slate-700/50">
                                   {finding.category}
                                 </span>
                               </div>

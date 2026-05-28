@@ -25,7 +25,9 @@ Operational intelligence layer: **collectors gather facts**, **engines rank hypo
 | POST | `/drift/{vm_id}/plan` | Drift remediation plan (no auto-apply) |
 | POST | `/twin/simulate` | VM performance what-if simulation |
 | GET | `/federation/summary` | Multi-cluster summary |
-| GET | `/features/{feature}` | Preview stubs (marketplace, self-tuning) |
+| GET | `/capacity/marketplace` | Runtime pool capacity marketplace (advisory) |
+| GET | `/self-tuning/status` | Self-tuning signals and recommendations |
+| GET | `/features/{feature}` | Feature status (marketplace, self-tuning, fabric) |
 
 Legacy `/api/v1/ai/*` remains for backward compatibility.
 

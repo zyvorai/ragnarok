@@ -89,7 +89,7 @@ export default function CustomRolesPanel() {
         built-in role + template + per-user extras.
       </p>
 
-      <div className="bg-surface-100 border border-primary-700/20 rounded-lg p-4 space-y-3">
+      <div className="card-surface p-4 space-y-3">
         <h3 className="text-sm font-semibold text-white flex items-center gap-2">
           {editingId ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
           {editingId ? "Edit custom role" : "New custom role"}
@@ -99,13 +99,13 @@ export default function CustomRolesPanel() {
             placeholder="Name (e.g. Auditor)"
             value={form.name}
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            className="bg-surface-200 border border-primary-700/20 rounded px-3 py-2 text-sm text-white"
+            className="input-field text-sm"
           />
           <input
             placeholder="Description"
             value={form.description}
             onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-            className="bg-surface-200 border border-primary-700/20 rounded px-3 py-2 text-sm text-white"
+            className="input-field text-sm"
           />
         </div>
         <ExtraPermissionsPicker
@@ -141,7 +141,7 @@ export default function CustomRolesPanel() {
           roles.map((r) => (
             <div
               key={r.id}
-              className="flex flex-wrap items-start justify-between gap-3 px-4 py-3 bg-surface-100"
+              className="flex flex-wrap items-start justify-between gap-3 px-4 py-3 table-row-hover"
             >
               <div className="min-w-0">
                 <p className="text-white font-medium flex items-center gap-2">

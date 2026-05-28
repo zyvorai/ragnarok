@@ -4,6 +4,7 @@
 
 import { useEffect, useRef } from "react";
 import { AUTH_STORAGE_KEY } from "@/stores/auth";
+import { useSseConnectionStore } from "@/stores/sseConnection";
 import type { SseEvent } from "@/types";
 
 /**
@@ -36,10 +37,12 @@ export function useSSE(onEvent: (event: SseEvent) => void) {
 
       const token = getToken();
       if (!token) {
-        // Not authenticated yet — retry later
+        useSseConnectionStore.getState().setConnection("offline");
         retryTimeout = setTimeout(connect, 5000);
         return;
       }
+
+      useSseConnectionStore.getState().setConnection("connecting");
 
       const baseUrl = import.meta.env.VITE_API_URL || "";
       const url = `${baseUrl}/api/v1/events/stream?token=${encodeURIComponent(token)}`;
@@ -47,7 +50,8 @@ export function useSSE(onEvent: (event: SseEvent) => void) {
       eventSource = new EventSource(url);
 
       eventSource.onopen = () => {
-        retryDelay = 1000; // Reset backoff on successful connection
+        retryDelay = 1000;
+        useSseConnectionStore.getState().setConnection("live");
       };
 
       eventSource.onmessage = (e) => {
@@ -63,8 +67,11 @@ export function useSSE(onEvent: (event: SseEvent) => void) {
         eventSource?.close();
         eventSource = null;
         if (!closed) {
+          useSseConnectionStore.getState().setConnection("connecting");
           retryTimeout = setTimeout(connect, retryDelay);
           retryDelay = Math.min(retryDelay * 2, 30000);
+        } else {
+          useSseConnectionStore.getState().setConnection("offline");
         }
       };
     }
@@ -86,6 +93,7 @@ export function useSSE(onEvent: (event: SseEvent) => void) {
       closed = true;
       clearTimeout(retryTimeout);
       eventSource?.close();
+      useSseConnectionStore.getState().setConnection("offline");
       document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, []);

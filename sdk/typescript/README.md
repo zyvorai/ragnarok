@@ -1,6 +1,8 @@
-# Ragnarok TypeScript client (minimal)
+# Ragnarok TypeScript client
 
-Track **5** — thin REST wrapper. Install by copying `ragnarok.ts` or publishing as `@zyvor/ragnarok` later.
+Track **5** — REST wrapper with full OpenAPI codegen.
+
+## Hand-maintained client
 
 ```typescript
 import { RagnarokClient } from "./ragnarok";
@@ -10,8 +12,23 @@ const client = new RagnarokClient({
   token: process.env.RAGNAROK_TOKEN,
 });
 
-const health = await client.health();
-const vms = await client.listVms({ limit: 10 });
+await client.graphqlQuery("{ health { status version } }");
+await client.getV7Phases(791, 840);
+await client.inferTransformerNlp?.({ prompt: "scale the cluster" }); // via fetch to /intelligence/nlp/transformer
 ```
 
-See [ragnarok.ts](./ragnarok.ts) for methods. Full OpenAPI client generation is planned for S2.
+## Generated client (full OpenAPI paths)
+
+```bash
+node scripts/generate-typescript-sdk.mjs
+```
+
+Outputs:
+
+- `generated-client.ts` — one method per OpenAPI path
+- `generated-paths.ts` — typed path list
+
+```typescript
+import { GeneratedRagnarokClient } from "./generated-client";
+import { OPENAPI_PATHS } from "./generated-paths";
+```

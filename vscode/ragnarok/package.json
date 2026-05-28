@@ -1,0 +1,55 @@
+{
+  "name": "ragnarok",
+  "displayName": "Ragnarok",
+  "description": "Ragnarok confidential platform IDE integration (Phase 16)",
+  "version": "0.4.0",
+  "publisher": "zyvor",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Other"],
+  "activationEvents": [
+    "onCommand:ragnarok.healthCheck",
+    "onCommand:ragnarok.openHub",
+    "onCommand:ragnarok.showPhases",
+    "onCommand:ragnarok.listVms",
+    "onCommand:ragnarok.openIntelligence"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "ragnarok.healthCheck", "title": "Ragnarok: Health Check" },
+      { "command": "ragnarok.openHub", "title": "Ragnarok: Open Confidential Hub URL" },
+      { "command": "ragnarok.showPhases", "title": "Ragnarok: Show Phase Catalog" },
+      { "command": "ragnarok.listVms", "title": "Ragnarok: List VMs (top 10)" },
+      { "command": "ragnarok.openIntelligence", "title": "Ragnarok: Open Intelligence Hub" }
+    ],
+    "configuration": {
+      "title": "Ragnarok",
+      "properties": {
+        "ragnarok.apiBase": {
+          "type": "string",
+          "default": "http://127.0.0.1:5010",
+          "description": "Ragnarok API origin (without /api/v1)"
+        },
+        "ragnarok.uiBase": {
+          "type": "string",
+          "default": "http://127.0.0.1:5173",
+          "description": "Ragnarok frontend origin"
+        },
+        "ragnarok.token": {
+          "type": "string",
+          "default": "",
+          "description": "JWT bearer token for authenticated API calls"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -watch -p ."
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.85.0",
+    "@types/node": "^20.0.0",
+    "typescript": "^5.3.0"
+  }
+}

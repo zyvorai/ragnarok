@@ -3,15 +3,20 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { useCallback, useEffect, useState } from "react";
-import { Lock, RefreshCw, ShieldCheck } from "lucide-react";
+import { Lock, ShieldCheck } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
+import { INPUT_FIELD_CLASS } from "@/utils/formClasses";
 import {
   getConfidentialCapabilities,
   getConfidentialImages,
   getConfidentialTrustScoresFleet,
   getFabricReadiness,
+  getPlatformSummary,
   getRuntimePools,
   getSovereignStatus,
 } from "@/services/api";
+import PlatformSummaryCard from "@/components/confidential/PlatformSummaryCard";
+import TrustPolicyValidateCard from "@/components/confidential/TrustPolicyValidateCard";
 import FabricReadinessPanel from "@/components/confidential/FabricReadinessPanel";
 import RuntimePoolsCard from "@/components/confidential/RuntimePoolsCard";
 import RuntimePoolAdminCard from "@/components/confidential/RuntimePoolAdminCard";
@@ -19,7 +24,10 @@ import EnforcementModePanel from "@/components/confidential/EnforcementModePanel
 import FirmwareInventoryCard from "@/components/confidential/FirmwareInventoryCard";
 import AiGpuPoolCard from "@/components/confidential/AiGpuPoolCard";
 import KataWorkloadCard from "@/components/confidential/KataWorkloadCard";
-import Phase3PreviewCard from "@/components/confidential/Phase3PreviewCard";
+import KataInventoryCard from "@/components/confidential/KataInventoryCard";
+import FabricCapabilitiesCard from "@/components/confidential/FabricCapabilitiesCard";
+import MonitoringDashboardsCard from "@/components/confidential/MonitoringDashboardsCard";
+import ConfidentialGovernanceCard from "@/components/confidential/ConfidentialGovernanceCard";
 import SpireStatusCard from "@/components/confidential/SpireStatusCard";
 import QuarantineFleetCard from "@/components/confidential/QuarantineFleetCard";
 import CompositeModeBanner from "@/components/confidential/CompositeModeBanner";
@@ -36,6 +44,7 @@ export default function ConfidentialHub() {
   const [images, setImages] = useState<MeasuredImageManifest[]>([]);
   const [pools, setPools] = useState<import("@/types").RuntimePoolEntry[]>([]);
   const [readiness, setReadiness] = useState<import("@/types").FabricReadiness | null>(null);
+  const [platformSummary, setPlatformSummary] = useState<import("@/types").PlatformSummary | null>(null);
   const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -43,13 +52,14 @@ export default function ConfidentialHub() {
     setLoading(true);
     setError(null);
     try {
-      const [c, f, s, i, p, r] = await Promise.all([
+      const [c, f, s, i, p, r, ps] = await Promise.all([
         getConfidentialCapabilities(),
         getConfidentialTrustScoresFleet().catch(() => []),
         getSovereignStatus().catch(() => null),
         getConfidentialImages().catch(() => []),
         getRuntimePools().catch(() => []),
         getFabricReadiness().catch(() => null),
+        getPlatformSummary().catch(() => null),
       ]);
       setCaps(c);
       setFleet(f);
@@ -57,6 +67,7 @@ export default function ConfidentialHub() {
       setImages(i);
       setPools(p);
       setReadiness(r);
+      setPlatformSummary(ps);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load confidential APIs");
     } finally {
@@ -70,17 +81,19 @@ export default function ConfidentialHub() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-          <Lock className="h-7 w-7 text-amber-400" />
-          Confidential computing
-        </h1>
-        <p className="text-slate-400 text-sm mt-1">
-          Fleet TEE inventory, trust scores, and sovereign status — backed by Ragnarok attestation APIs.
-        </p>
-      </div>
+      <PageHeader
+        title="Confidential computing"
+        subtitle="Fleet TEE inventory, trust scores, and sovereign status — backed by Ragnarok attestation APIs."
+        icon={<Lock className="h-7 w-7 text-amber-400" />}
+        onRefresh={load}
+        refreshing={loading}
+      />
 
       <CompositeModeBanner className="mb-6" />
+
+      <div className="mb-6">
+        <PlatformSummaryCard summary={platformSummary} loading={loading} />
+      </div>
 
       <div className="flex flex-wrap gap-3 mb-6">
         <input
@@ -88,17 +101,8 @@ export default function ConfidentialHub() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Filter confidential workloads…"
-          className="flex-1 min-w-[12rem] px-3 py-2 bg-surface-100 border border-primary-700/25 rounded-lg text-sm text-white"
+          className={`${INPUT_FIELD_CLASS} flex-1 min-w-[12rem] text-sm`}
         />
-        <button
-          type="button"
-          onClick={() => void load()}
-          disabled={loading}
-          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-100 border border-primary-700/25 text-sm text-slate-300 hover:text-white"
-        >
-          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </button>
       </div>
 
       {error && (
@@ -115,8 +119,13 @@ export default function ConfidentialHub() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-        <AiGpuPoolCard pools={pools} />
+        <KataInventoryCard />
         <KataWorkloadCard />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        <AiGpuPoolCard pools={pools} />
+        <ConfidentialGovernanceCard />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
@@ -129,10 +138,11 @@ export default function ConfidentialHub() {
           attestationMode={caps?.attestationMode}
           schedulerWebhook={caps?.schedulerWebhook}
         />
-        <RuntimePoolAdminCard pools={pools} onChanged={() => void load()} />
+        <TrustPolicyValidateCard />
       </div>
 
-      <div className="mb-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        <RuntimePoolAdminCard pools={pools} onChanged={() => void load()} />
         <FirmwareInventoryCard />
       </div>
 
@@ -141,12 +151,13 @@ export default function ConfidentialHub() {
         <QuarantineFleetCard />
       </div>
 
-      <div className="mb-6">
-        <Phase3PreviewCard />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        <MonitoringDashboardsCard embedGrafana={false} />
+        <FabricCapabilitiesCard />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div className="rounded-lg border border-primary-700/25 bg-surface-100 p-4">
+        <div className="card-surface p-4">
           <h2 className="text-lg font-semibold text-white mb-1 flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-emerald-400" />
             Fleet trust scores
@@ -161,7 +172,7 @@ export default function ConfidentialHub() {
           )}
         </div>
 
-        <div className="rounded-lg border border-primary-700/25 bg-surface-100 p-4">
+        <div className="card-surface p-4">
           <h2 className="text-lg font-semibold text-white mb-1">Measured images</h2>
           <p className="text-sm text-slate-500 mb-4">Signed launch digests in the image catalog</p>
           {images.length === 0 ? (

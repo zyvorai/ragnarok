@@ -11,7 +11,7 @@ type GrafanaPanelProps = {
 /** Sandboxed Grafana embed for in-app monitoring (Track 3). */
 export default function GrafanaPanel({ url, title = "Grafana", height = 480 }: GrafanaPanelProps) {
   return (
-    <div className="bg-surface-100 border border-primary-700/20 rounded-lg overflow-hidden">
+    <div className="card-surface overflow-hidden">
       <div className="px-4 py-2 border-b border-primary-700/20 flex items-center justify-between gap-2">
         <span className="text-sm font-medium text-white">{title}</span>
         <a
@@ -26,7 +26,7 @@ export default function GrafanaPanel({ url, title = "Grafana", height = 480 }: G
       <iframe
         title={title}
         src={url}
-        className="w-full bg-surface-200"
+        className="w-full bg-slate-800/40"
         style={{ height, border: 0 }}
         sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
         referrerPolicy="no-referrer"

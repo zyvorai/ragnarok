@@ -14,7 +14,7 @@ function TrustBar({ label, value }: { label: string; value: number }) {
         <span>{label}</span>
         <span>{pct}%</span>
       </div>
-      <div className="h-1.5 rounded-full bg-surface-50 overflow-hidden">
+      <div className="h-1.5 rounded-full bg-slate-700/50 overflow-hidden">
         <div
           className={`h-full rounded-full ${
             pct >= 80 ? "bg-emerald-500" : pct >= 50 ? "bg-amber-500" : "bg-red-500"
@@ -50,7 +50,7 @@ export default function FleetTrustTable({ scores, search }: Props) {
         <Link
           key={row.workload}
           to={`/vms/${encodeURIComponent(row.workload)}`}
-          className="block p-3 rounded-lg border border-primary-700/25 hover:border-primary-500/40 bg-surface-50 transition-colors"
+          className="block p-3 rounded-lg border border-primary-700/25 hover:border-primary-500/40 card-surface table-row-hover transition-colors"
         >
           <div className="flex items-center justify-between mb-2 gap-2">
             <span className="font-medium text-white">{row.workload}</span>
@@ -80,6 +80,9 @@ export default function FleetTrustTable({ scores, search }: Props) {
           <TrustBar label="Attestation" value={row.attestation_score} />
           <TrustBar label="Network policy" value={row.network_policy_score} />
           <TrustBar label="Firmware exposure" value={row.firmware_exposure_score} />
+          {row.side_channel_score != null && (
+            <TrustBar label="Side-channel defense" value={row.side_channel_score} />
+          )}
           {row.spiffe_id && (
             <p className="text-[10px] text-slate-500 font-mono truncate mt-1" title={row.spiffe_id}>
               SPIFFE: {row.spiffe_id}

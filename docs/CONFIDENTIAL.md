@@ -64,8 +64,8 @@ Honest status via `GET /api/v1/intelligence/features/{feature}`:
 | `gpu-snp` | **Available** — `install-confidential-kata.sh --gpu` |
 | `kata-helm` | **Available** — CoCo + Zyvor RuntimeClasses |
 | `composite-fabric` | **Available** — Kata + SPIRE install scripts |
-| `side-channel` | Preview — heuristic in trust composite |
-| `ai-trust-engine` | Preview — automated quarantine/revoke planned |
+| `side-channel` | **Available** — trust composite scoring (debug, SMT, measured boot, isolation) |
+| `ai-trust-engine` | **Available** — `RAGNAROK_TRUST_ENFORCE` + `POST /confidential/trust/enforce` |
 | `unified-preflight` | **Available** — `POST /confidential/preflight` (GuestKit + policy) |
 
 ## Out of scope
@@ -166,6 +166,17 @@ Install pool CRD + defaults:
 | `POST /confidential/security-profiles/resolve` | Resolve profile → pool + confidential spec |
 | `POST /confidential/scheduler/admit` | Placement enforcement (webhook helper) |
 | `GET /confidential/fabric/readiness` | CoCo / SPIRE / Aether / pool readiness |
+| `POST /confidential/kata/workloads` | Create Kata pod on a runtime pool |
+| `GET /confidential/kata/workloads` | List Kata-labeled pods |
+| `DELETE /confidential/kata/workloads/{ns}/{name}` | Delete Kata workload |
+| `GET /confidential/kata/catalog` | Kata feature matrix (hypervisors, storage, networking) |
+| `GET /confidential/kata/inventory` | Live RuntimeClasses + cluster Kata pods |
+| `GET /confidential/kata/preflight` | KVM / CoCo / RuntimeClass readiness |
+
+See [KATA-INTEGRATION-PLAN.md](./KATA-INTEGRATION-PLAN.md) for the full Kata Containers roadmap.
+
+| `GET /confidential/platform/summary` | Single-pane platform health rollup |
+| `POST /confidential/trust-policy/validate` | Dry-run trust policy JSON against a VM spec |
 
 See [SECURITY-PROFILES.md](./SECURITY-PROFILES.md).
 

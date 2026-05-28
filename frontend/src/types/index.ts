@@ -58,6 +58,8 @@ export interface NetworkTrustScore {
   attestation_score: number;
   network_policy_score: number;
   firmware_exposure_score: number;
+  side_channel_score?: number;
+  side_channel_summary?: string;
   composite: number;
   risk_level?: TrustRiskLevel;
   risk_summary?: string;
@@ -108,6 +110,302 @@ export interface FabricReadiness {
     ready: number;
     status: string;
   };
+}
+
+export interface PlatformSummary {
+  phase: string;
+  poolsTotal: number;
+  poolsReady: number;
+  trustDomains: number;
+  auditEvents: number;
+  spireReady: boolean;
+  sovereignActive: boolean;
+  fabricStatus: string;
+  compositeLinked: boolean;
+  notes: string[];
+}
+
+export interface TrustPolicyValidation {
+  valid: boolean;
+  violations: string[];
+  policy: { require?: string[] };
+}
+
+export interface PhaseEntry {
+  id: number;
+  name: string;
+  theme: string;
+  status: "shipped" | "scaffold" | "planned";
+  apiPath?: string;
+  summary: string;
+}
+
+export interface PhaseCatalog {
+  fromPhase: number;
+  toPhase: number;
+  shipped: number;
+  scaffold: number;
+  planned: number;
+  phases: PhaseEntry[];
+}
+
+export interface ComplianceReport {
+  score: number;
+  grade: string;
+  controlsPassed: number;
+  controlsTotal: number;
+  findings: string[];
+  recommendations: string[];
+}
+
+export interface DrAutomationStatus {
+  veleroInstalled: boolean;
+  backupCount: number;
+  scheduleCount: number;
+  restoreCount: number;
+  automationReady: boolean;
+  notes: string[];
+}
+
+export interface TemplateMarketplace {
+  total: number;
+  community: number;
+  tenant: number;
+  listings: { id: string; name: string; source: string; confidential: boolean; description: string }[];
+}
+
+export interface PluginMarketplace {
+  total: number;
+  curated: number;
+  registered: number;
+  listings: { id: string; name: string; source: string; verified: boolean; description: string }[];
+}
+
+export interface CloudConnectorInventory {
+  provider: string;
+  enabled: boolean;
+  region: string | null;
+  instances: { id: string; name: string; instanceType: string; state: string; region: string }[];
+  syncState: string;
+  hint: string;
+}
+
+export interface MulticloudControlPlane {
+  kubevirtVms: number;
+  cloudInstances: number;
+  unifiedTotal: number;
+  providers: CloudConnectorInventory[];
+  status: string;
+}
+
+export interface MigrationPlan {
+  source: string;
+  target: string;
+  steps: string[];
+  estimatedDowntimeMinutes: number;
+  advisory: string;
+}
+
+export interface MirroringManifest {
+  format: string;
+  namespace: string;
+  manifest: string;
+  notes: string[];
+}
+
+export interface LoadBalancerPoolAdvice {
+  metallbDetected: boolean;
+  ingressClasses: string[];
+  recommendations: string[];
+}
+
+export interface LatencyMap {
+  regions: { region: string; peer: string; latencyMs: number }[];
+  recommendation: string;
+}
+
+export interface CommunityTemplateRow {
+  id: string;
+  name: string;
+  description: string;
+  publisher: string;
+  confidential: boolean;
+  publishedAt: string;
+}
+
+export interface PluginRatingSummary {
+  pluginId: string;
+  averageRating: number;
+  ratingCount: number;
+  reviews: { username: string; rating: number; review: string; createdAt: string }[];
+}
+
+export interface HipaaPack {
+  score: number;
+  controlsPassed: number;
+  controlsTotal: number;
+  gaps: string[];
+  recommendations: string[];
+}
+
+export interface AdvancedEcosystemSnapshot {
+  fromPhase: number;
+  toPhase: number;
+  security: Record<string, unknown>;
+  ai: Record<string, unknown>;
+  edge: Record<string, unknown>;
+  sovereign: Record<string, unknown>;
+  observability: Record<string, unknown>;
+  governance: Record<string, unknown>;
+  operations: Record<string, unknown>;
+  confidential: Record<string, unknown>;
+}
+
+export interface CapacityReservationRow {
+  id: string;
+  namespace: string;
+  cpuCores: number;
+  memoryGi: number;
+  ttlHours: number;
+  status: string;
+  reservedBy: string;
+  createdAt: string;
+}
+
+export interface FleetEcosystemSnapshot {
+  fromPhase: number;
+  toPhase: number;
+  deploy: Record<string, unknown>;
+  security: Record<string, unknown>;
+  ai: Record<string, unknown>;
+  edge: Record<string, unknown>;
+  sovereign: Record<string, unknown>;
+  operations: Record<string, unknown>;
+  observability: Record<string, unknown>;
+  finops: Record<string, unknown>;
+  confidential: Record<string, unknown>;
+  developer: Record<string, unknown>;
+}
+
+export interface FeatureFlagRow {
+  id: string;
+  key: string;
+  enabled: boolean;
+  description: string;
+  updatedAt: string;
+}
+
+export interface BudgetAlertRow {
+  id: string;
+  scope: string;
+  thresholdUsd: number;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface HorizonEcosystemSnapshot {
+  fromPhase: number;
+  toPhase: number;
+  multicluster: Record<string, unknown>;
+  intelligence: Record<string, unknown>;
+  confidential: Record<string, unknown>;
+  compliance: Record<string, unknown>;
+  hardware: Record<string, unknown>;
+  edge: Record<string, unknown>;
+  finops: Record<string, unknown>;
+  reliability: Record<string, unknown>;
+  recovery: Record<string, unknown>;
+}
+
+export interface ComplianceExportRow {
+  id: string;
+  framework: string;
+  status: string;
+  requestedBy: string;
+  createdAt: string;
+}
+
+export interface V3Snapshot {
+  fromPhase: number;
+  toPhase: number;
+  total: number;
+  themes: { theme: string; count: number; from?: number; to?: number }[];
+}
+
+export interface V3PhasePayload {
+  id: number;
+  name: string;
+  theme: string;
+  status: string;
+  version: string;
+  advisory: string;
+}
+
+export interface KataHypervisor {
+  id: string;
+  name: string;
+  language: string;
+  architectures: string[];
+  criCompatibility: string;
+  virtioFs: boolean;
+  vfio: boolean;
+  hotplug: boolean;
+  recommendedFor: string[];
+  ragnarokStatus: string;
+}
+
+export interface KataCatalog {
+  version: string;
+  docsUrl: string;
+  shim: {
+    architecture: string;
+    protocol: string;
+    ociCompatible: boolean;
+    criCompatible: boolean;
+    multiContainerPerVm: boolean;
+  };
+  hypervisors: KataHypervisor[];
+  storage: { id: string; name: string; description: string; ragnarokStatus: string }[];
+  networking: { id: string; name: string; description: string; ragnarokStatus: string }[];
+  confidential: {
+    runtimeClass: string;
+    tee: string;
+    gpu: boolean;
+    handler: string;
+    ragnarokPool?: string;
+  }[];
+  kubernetes: {
+    runtimeClass: boolean;
+    sandboxAnnotation: string;
+    containerAnnotation: string;
+    podAnnotationsPrefix: string;
+  };
+  utilities: string[];
+}
+
+export interface KataPodRow {
+  name: string;
+  namespace: string;
+  phase: string;
+  runtimeClass?: string;
+  pool?: string;
+  node?: string;
+}
+
+export interface KataInventory {
+  runtimeClasses: { name: string; present: boolean; handler?: string }[];
+  runtimeClassesReady: number;
+  kataPods: KataPodRow[];
+  cocoNamespaceExists: boolean;
+  nestedVirtHint: string;
+}
+
+export interface KataPreflight {
+  canRunKata: boolean;
+  kvmAvailable: boolean;
+  cocoInstalled: boolean;
+  runtimeClassesReady: number;
+  notes: string[];
 }
 
 export interface TrustDomain {
@@ -185,6 +483,10 @@ export interface SovereignConfig {
   offline_attestation: boolean;
   embedded_cert_bundle?: string;
   region_lock?: string;
+  air_gap_active?: boolean;
+  region_enforcement?: boolean;
+  audit_export_available?: boolean;
+  federation_air_gap?: boolean;
 }
 
 export interface MeasuredImageManifest {
@@ -202,11 +504,17 @@ export interface CompositeStatus {
   aether_dashboard_url?: string;
   shared_data_dir: string;
   sovereign: SovereignConfig;
+  spire?: {
+    enabled: boolean;
+    federation_ready: boolean;
+    federation_state: string;
+  };
 }
 
 export interface TrustEvaluateResult {
   vm_id: string;
   composite: number;
+  side_channel_score?: number;
   action: "allow" | "advisory_quarantine" | "advisory_revoke";
   summary: string;
   spiffe_id?: string;
@@ -228,6 +536,11 @@ export interface SpireStatus {
   agent_reachable: boolean;
   trust_domain: string;
   federation_enabled: boolean;
+  federation_state?: string;
+  federation_bundle_path?: string;
+  federation_bundle_valid?: boolean;
+  federation_peers?: string[];
+  federation_ready?: boolean;
   notes: string[];
 }
 
@@ -1106,6 +1419,54 @@ export interface FederationSummary {
     memory_usage_percent: number;
   }>;
   recommendations: ExplainableRecommendation[];
+}
+
+export interface CapacityOffer {
+  poolName: string;
+  displayName: string;
+  tee: string;
+  runtimeClass: string;
+  availableNodes: number;
+  readyNodes: number;
+  gpu: boolean;
+  region?: string;
+  tier: string;
+  phase: string;
+  score: number;
+}
+
+export interface CapacityMarketplace {
+  offers: CapacityOffer[];
+  recommendations: ExplainableRecommendation[];
+  timestamp: string;
+}
+
+export interface SelfTuningSignal {
+  id: string;
+  severity: string;
+  summary: string;
+  source: string;
+}
+
+export interface SelfTuningStatus {
+  mode: string;
+  activeSignals: SelfTuningSignal[];
+  recommendations: ExplainableRecommendation[];
+  timestamp: string;
+}
+
+export interface DashboardCatalogEntry {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  prometheusQueries: string[];
+  grafanaPath?: string;
+}
+
+export interface MonitoringDashboardList {
+  grafanaUrl: string | null;
+  dashboards: DashboardCatalogEntry[];
 }
 
 export interface TwinSimulationResult {

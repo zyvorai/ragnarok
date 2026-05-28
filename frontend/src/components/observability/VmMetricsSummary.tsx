@@ -60,7 +60,7 @@ export default function VmMetricsSummary() {
   }
 
   return (
-    <div className="bg-surface-100 border border-primary-700/20 rounded-lg p-4 space-y-4">
+    <div className="card-surface p-4 space-y-4">
       <h3 className="text-white text-sm font-semibold flex items-center gap-2">
         <Activity className="h-4 w-4 text-primary-400" />
         Per-VM metrics
@@ -68,7 +68,7 @@ export default function VmMetricsSummary() {
       <select
         value={selected}
         onChange={(e) => setSelected(e.target.value)}
-        className="w-full max-w-md px-3 py-2 bg-surface-200 border border-primary-700/20 rounded text-sm text-white"
+        className="w-full max-w-md input-field text-sm"
         aria-label="Select VM for metrics"
       >
         {vms.map((vm) => (

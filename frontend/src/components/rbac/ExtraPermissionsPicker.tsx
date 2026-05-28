@@ -48,13 +48,13 @@ export default function ExtraPermissionsPicker({ value, onChange, disabled }: Pr
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
         placeholder="Comma-separated permission IDs"
-        className="w-full bg-surface-200 border border-primary-700/20 rounded px-3 py-2 text-sm text-white"
+        className="w-full input-field text-sm"
       />
     );
   }
 
   return (
-    <div className="grid sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2 border border-primary-700/20 rounded bg-surface-200/50">
+    <div className="grid sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2 border border-primary-700/20 rounded bg-slate-800/40">
       {options.map((id) => (
         <label
           key={id}

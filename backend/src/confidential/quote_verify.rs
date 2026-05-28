@@ -57,6 +57,31 @@ pub struct QuoteVerifyResult {
     pub reason_codes: Vec<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QuoteToolStatus {
+    pub mode: AttestationMode,
+    pub strict_requested: bool,
+    pub snpguest_available: bool,
+    pub sevctl_available: bool,
+    pub tdx_tools_available: bool,
+    pub install_hint: String,
+}
+
+pub fn quote_tool_status() -> QuoteToolStatus {
+    let strict_requested = std::env::var("RAGNAROK_ATTESTATION_STRICT")
+        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+        .unwrap_or(false);
+    QuoteToolStatus {
+        mode: attestation_mode(),
+        strict_requested,
+        snpguest_available: which("snpguest").is_some(),
+        sevctl_available: which("sevctl").is_some(),
+        tdx_tools_available: which("tdx-quote").is_some() || which("qgs").is_some(),
+        install_hint: "Install snpguest (AMD) or sevctl on TEE nodes; set RAGNAROK_ATTESTATION_STRICT=1 for strict mode".into(),
+    }
+}
+
 /// Attempt strict quote verification; never fakes a pass when tools are missing.
 pub fn verify_quote(tee: &str, report_b64: &str) -> QuoteVerifyResult {
     let mode = attestation_mode();

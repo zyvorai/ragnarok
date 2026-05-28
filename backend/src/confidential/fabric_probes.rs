@@ -8,7 +8,9 @@ use k8s_openapi::api::core::v1::Namespace;
 use k8s_openapi::api::node::v1::RuntimeClass;
 use kube::api::{Api, ListParams};
 use kube::Client;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 const COCO_NAMESPACE: &str = "coco-system";
 const PROBED_RUNTIME_CLASSES: &[&str] = &[
@@ -25,7 +27,7 @@ pub struct CocoProbe {
     pub hint: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RuntimeClassProbe {
     pub name: String,
@@ -40,8 +42,45 @@ pub struct FabricProbeResult {
     pub runtime_classes: Vec<RuntimeClassProbe>,
 }
 
+struct ProbeCache {
+    fetched_at: Instant,
+    result: FabricProbeResult,
+}
+
+static PROBE_CACHE: Mutex<Option<ProbeCache>> = Mutex::new(None);
+
+fn probe_cache_ttl() -> Duration {
+    let secs = std::env::var("RAGNAROK_FABRIC_PROBE_CACHE_TTL_SECS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(15);
+    Duration::from_secs(secs.max(1))
+}
+
 pub async fn probe_cluster(client: Option<&Client>) -> FabricProbeResult {
-    let Some(client) = client else {
+    if let Some(c) = client {
+        if let Ok(guard) = PROBE_CACHE.lock() {
+            if let Some(ref cache) = *guard {
+                if cache.fetched_at.elapsed() < probe_cache_ttl() {
+                    return cache.result.clone();
+                }
+            }
+        }
+        let result = probe_cluster_uncached(c).await;
+        if let Ok(mut guard) = PROBE_CACHE.lock() {
+            *guard = Some(ProbeCache {
+                fetched_at: Instant::now(),
+                result: result.clone(),
+            });
+        }
+        return result;
+    }
+
+    probe_cluster_uncached_or_unknown(client).await
+}
+
+async fn probe_cluster_uncached_or_unknown(client: Option<&Client>) -> FabricProbeResult {
+    let Some(c) = client else {
         return FabricProbeResult {
             coco: CocoProbe {
                 status: "unknown".into(),
@@ -58,7 +97,10 @@ pub async fn probe_cluster(client: Option<&Client>) -> FabricProbeResult {
                 .collect(),
         };
     };
+    probe_cluster_uncached(c).await
+}
 
+async fn probe_cluster_uncached(client: &Client) -> FabricProbeResult {
     let coco = probe_coco(client).await;
     let runtime_classes = probe_runtime_classes(client).await;
     FabricProbeResult {

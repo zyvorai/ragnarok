@@ -1251,6 +1251,874 @@ export const getFederationSummary = async (): Promise<FederationSummary> => {
   return response.data;
 };
 
+export const getCapacityMarketplace = async (): Promise<import("@/types").CapacityMarketplace> => {
+  const response = await api.get("/intelligence/capacity/marketplace");
+  return response.data;
+};
+
+export const getSelfTuningStatus = async (): Promise<import("@/types").SelfTuningStatus> => {
+  const response = await api.get("/intelligence/self-tuning/status");
+  return response.data;
+};
+
+type PlatformEnvelope<T> = { success: boolean; data: T };
+
+function unwrapPlatform<T>(raw: PlatformEnvelope<T>): T {
+  return raw.data;
+}
+
+export const getPhaseCatalog = async (): Promise<import("@/types").PhaseCatalog> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").PhaseCatalog>>("/platform/phases");
+  return unwrapPlatform(response.data);
+};
+
+export const getComplianceReport = async (): Promise<import("@/types").ComplianceReport> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").ComplianceReport>>(
+    "/platform/compliance/report",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getDrAutomationStatus = async (): Promise<import("@/types").DrAutomationStatus> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").DrAutomationStatus>>(
+    "/backups/dr/status",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getTemplateMarketplace = async (): Promise<import("@/types").TemplateMarketplace> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").TemplateMarketplace>>(
+    "/platform/templates/marketplace",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getPluginMarketplace = async (): Promise<import("@/types").PluginMarketplace> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").PluginMarketplace>>(
+    "/platform/plugins/marketplace",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getAwsInventory = async (): Promise<import("@/types").CloudConnectorInventory> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").CloudConnectorInventory>>(
+    "/platform/multicloud/aws/inventory",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getAzureInventory = async (): Promise<import("@/types").CloudConnectorInventory> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").CloudConnectorInventory>>(
+    "/platform/multicloud/azure/inventory",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getGcpInventory = async (): Promise<import("@/types").CloudConnectorInventory> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").CloudConnectorInventory>>(
+    "/platform/multicloud/gcp/inventory",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getMulticloudControlPlane = async (): Promise<import("@/types").MulticloudControlPlane> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").MulticloudControlPlane>>(
+    "/platform/multicloud/control-plane",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getMigrationPlan = async (
+  source = "aws",
+  target = "kubevirt",
+): Promise<import("@/types").MigrationPlan> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").MigrationPlan>>(
+    "/platform/multicloud/migration/plan",
+    { params: { source, target } },
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getMirroringManifest = async (
+  namespace = "traffic-mirror",
+): Promise<import("@/types").MirroringManifest> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").MirroringManifest>>(
+    "/platform/network/mirroring-manifest",
+    { params: { namespace } },
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getLoadBalancerPools = async (): Promise<import("@/types").LoadBalancerPoolAdvice> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").LoadBalancerPoolAdvice>>(
+    "/platform/network/load-balancer-pools",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getLatencyMap = async (): Promise<import("@/types").LatencyMap> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").LatencyMap>>(
+    "/platform/network/latency-map",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getCommunityTemplates = async (): Promise<import("@/types").CommunityTemplateRow[]> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").CommunityTemplateRow[]>>(
+    "/platform/templates/community",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const publishCommunityTemplate = async (body: {
+  name: string;
+  description?: string;
+  spec: Record<string, unknown>;
+  confidential?: boolean;
+}): Promise<import("@/types").CommunityTemplateRow> => {
+  const response = await api.post<PlatformEnvelope<import("@/types").CommunityTemplateRow>>(
+    "/platform/templates/community",
+    body,
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getPluginRatingsAll = async (): Promise<import("@/types").PluginRatingSummary[]> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").PluginRatingSummary[]>>(
+    "/platform/plugins/ratings",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const ratePlugin = async (
+  pluginId: string,
+  body: { rating: number; review?: string },
+): Promise<import("@/types").PluginRatingSummary> => {
+  const response = await api.post<PlatformEnvelope<import("@/types").PluginRatingSummary>>(
+    `/platform/plugins/${encodeURIComponent(pluginId)}/ratings`,
+    body,
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getAdvancedEcosystemSnapshot = async (): Promise<
+  import("@/types").AdvancedEcosystemSnapshot
+> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").AdvancedEcosystemSnapshot>>(
+    "/platform/ecosystem/advanced",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getHipaaPack = async (): Promise<import("@/types").HipaaPack> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").HipaaPack>>(
+    "/platform/compliance/hipaa",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getPlatformHealthComposite = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/health/composite",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const createCapacityReservation = async (body: {
+  namespace: string;
+  cpuCores?: number;
+  memoryGi?: number;
+  ttlHours?: number;
+}): Promise<import("@/types").CapacityReservationRow> => {
+  const response = await api.post<PlatformEnvelope<import("@/types").CapacityReservationRow>>(
+    "/platform/capacity/reservations",
+    body,
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getLstmForecast = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/intelligence/forecast/lstm",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getFleetEcosystemSnapshot = async (): Promise<
+  import("@/types").FleetEcosystemSnapshot
+> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").FleetEcosystemSnapshot>>(
+    "/platform/ecosystem/fleet",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getFeatureFlags = async (): Promise<import("@/types").FeatureFlagRow[]> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").FeatureFlagRow[]>>(
+    "/platform/features/flags",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const upsertFeatureFlag = async (body: {
+  key: string;
+  enabled: boolean;
+  description?: string;
+}): Promise<import("@/types").FeatureFlagRow> => {
+  const response = await api.post<PlatformEnvelope<import("@/types").FeatureFlagRow>>(
+    "/platform/features/flags",
+    body,
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const createBudgetAlert = async (body: {
+  scope: string;
+  thresholdUsd: number;
+}): Promise<import("@/types").BudgetAlertRow> => {
+  const response = await api.post<PlatformEnvelope<import("@/types").BudgetAlertRow>>(
+    "/platform/finops/budget-alerts",
+    { scope: body.scope, threshold_usd: body.thresholdUsd },
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const logPromptAudit = async (body: {
+  prompt: string;
+  model?: string;
+}): Promise<Record<string, unknown>> => {
+  const response = await api.post<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/ai/prompt-audit",
+    body,
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getChaosAdvisor = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/chaos/advisor",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getHorizonEcosystemSnapshot = async (): Promise<
+  import("@/types").HorizonEcosystemSnapshot
+> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").HorizonEcosystemSnapshot>>(
+    "/platform/ecosystem/horizon",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getEuAiActPack = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/compliance/eu-ai-act",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const requestComplianceExport = async (
+  framework: string,
+): Promise<import("@/types").ComplianceExportRow> => {
+  const response = await api.post<PlatformEnvelope<import("@/types").ComplianceExportRow>>(
+    "/platform/compliance/exports",
+    { framework },
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const recordMeterEvent = async (body: {
+  tenantId: string;
+  metric: string;
+  quantity: number;
+}): Promise<Record<string, unknown>> => {
+  const response = await api.post<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/finops/metering",
+    { tenant_id: body.tenantId, metric: body.metric, quantity: body.quantity },
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getRtoTracker = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/recovery/rto-tracker",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getV3Snapshot = async (): Promise<import("@/types").V3Snapshot> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").V3Snapshot>>(
+    "/platform/ecosystem/v3",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getV3Phases = async (
+  from = 191,
+  to = 390,
+): Promise<{ from: number; to: number; count: number; phases: import("@/types").V3PhasePayload[] }> => {
+  const response = await api.get<
+    PlatformEnvelope<{ from: number; to: number; count: number; phases: import("@/types").V3PhasePayload[] }>
+  >("/platform/v3/phases", { params: { from, to } });
+  return unwrapPlatform(response.data);
+};
+
+export const getV3Phase = async (id: number): Promise<import("@/types").V3PhasePayload> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").V3PhasePayload>>(
+    `/platform/v3/phases/${id}`,
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const activateV3Phase = async (
+  id: number,
+  note?: string,
+): Promise<Record<string, unknown>> => {
+  const response = await api.post<PlatformEnvelope<Record<string, unknown>>>(
+    `/platform/v3/phases/${id}/activate`,
+    { note },
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getV4Snapshot = async (): Promise<import("@/types").V3Snapshot> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").V3Snapshot>>(
+    "/platform/ecosystem/v4",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getV4Phases = async (
+  from = 391,
+  to = 690,
+): Promise<{ from: number; to: number; count: number; phases: import("@/types").V3PhasePayload[] }> => {
+  const response = await api.get<
+    PlatformEnvelope<{ from: number; to: number; count: number; phases: import("@/types").V3PhasePayload[] }>
+  >("/platform/v4/phases", { params: { from, to } });
+  return unwrapPlatform(response.data);
+};
+
+export const getV4Phase = async (id: number): Promise<import("@/types").V3PhasePayload> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").V3PhasePayload>>(
+    `/platform/v4/phases/${id}`,
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const activateV4Phase = async (
+  id: number,
+  note?: string,
+): Promise<Record<string, unknown>> => {
+  const response = await api.post<PlatformEnvelope<Record<string, unknown>>>(
+    `/platform/v4/phases/${id}/activate`,
+    { note },
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getEnergyGridSnapshot = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v4/energy-grid/snapshot",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getEnergyGridSites = async (): Promise<
+  Array<{ id: string; name: string; region: string; capacityMw: number; renewablePct: number }>
+> => {
+  const response = await api.get<
+    PlatformEnvelope<
+      Array<{ id: string; name: string; region: string; capacityMw: number; renewablePct: number }>
+    >
+  >("/platform/v4/energy-grid/sites");
+  return unwrapPlatform(response.data);
+};
+
+export const getEnergyGridReadiness = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v4/energy-grid/readiness",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const recordEnergyGridReading = async (body: {
+  siteId: string;
+  loadMw: number;
+  carbonGPerKwh: number;
+}): Promise<Record<string, unknown>> => {
+  const response = await api.post<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v4/energy-grid/readings",
+    body,
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getV5Snapshot = async (): Promise<import("@/types").V3Snapshot> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").V3Snapshot>>(
+    "/platform/ecosystem/v5",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getV5Phases = async (
+  from = 691,
+  to = 740,
+): Promise<{ from: number; to: number; count: number; phases: import("@/types").V3PhasePayload[] }> => {
+  const response = await api.get<
+    PlatformEnvelope<{ from: number; to: number; count: number; phases: import("@/types").V3PhasePayload[] }>
+  >("/platform/v5/phases", { params: { from, to } });
+  return unwrapPlatform(response.data);
+};
+
+export const getV5Phase = async (id: number): Promise<import("@/types").V3PhasePayload> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").V3PhasePayload>>(
+    `/platform/v5/phases/${id}`,
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const activateV5Phase = async (
+  id: number,
+  note?: string,
+): Promise<Record<string, unknown>> => {
+  const response = await api.post<PlatformEnvelope<Record<string, unknown>>>(
+    `/platform/v5/phases/${id}/activate`,
+    { note },
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getAgenticSnapshot = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v5/agentic/snapshot",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getAgenticTools = async (): Promise<
+  Array<{ id: string; name: string; category: string; endpoint: string; description: string; enabled: boolean }>
+> => {
+  const response = await api.get<
+    PlatformEnvelope<
+      Array<{ id: string; name: string; category: string; endpoint: string; description: string; enabled: boolean }>
+    >
+  >("/platform/v5/agentic/tools");
+  return unwrapPlatform(response.data);
+};
+
+export const getAgenticReadiness = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v5/agentic/readiness",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getAgenticRuns = async (): Promise<Record<string, unknown>[]> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>[]>>(
+    "/platform/v5/agentic/runs",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const runAgenticTool = async (body: {
+  toolId: string;
+  input?: Record<string, unknown>;
+}): Promise<Record<string, unknown>> => {
+  const response = await api.post<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v5/agentic/runs",
+    body,
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getFinanceTradingSnapshot = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v4/finance-trading/snapshot",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getFinanceTradingDesks = async (): Promise<
+  Array<{ id: string; name: string; region: string; assetClass: string; latencyBudgetUs: number }>
+> => {
+  const response = await api.get<
+    PlatformEnvelope<
+      Array<{ id: string; name: string; region: string; assetClass: string; latencyBudgetUs: number }>
+    >
+  >("/platform/v4/finance-trading/desks");
+  return unwrapPlatform(response.data);
+};
+
+export const getFinanceTradingReadiness = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v4/finance-trading/readiness",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const recordFinanceTradingTick = async (body: {
+  deskId: string;
+  symbol: string;
+  price: number;
+  volume: number;
+}): Promise<Record<string, unknown>> => {
+  const response = await api.post<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v4/finance-trading/ticks",
+    body,
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getApiUnificationSnapshot = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v5/api-unification/snapshot",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getApiUnificationSchema = async (): Promise<{ schema: string }> => {
+  const response = await api.get<PlatformEnvelope<{ schema: string }>>(
+    "/platform/v5/api-unification/schema",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getApiUnificationGrpc = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v5/api-unification/grpc",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const executeGraphQlQuery = async (body: {
+  query: string;
+  variables?: Record<string, unknown>;
+}): Promise<Record<string, unknown>> => {
+  const response = await api.post<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v5/api-unification/graphql",
+    body,
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getAutonomousOpsSnapshot = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v5/autonomous-ops/snapshot",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getAutonomousOpsExecutions = async (): Promise<Record<string, unknown>[]> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>[]>>(
+    "/platform/v5/autonomous-ops/executions",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const executeAutonomousRemediation = async (body: {
+  vmId: string;
+  action: string;
+  namespace?: string;
+}): Promise<Record<string, unknown>> => {
+  const response = await api.post<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v5/autonomous-ops/execute",
+    body,
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getPlatformMetaSnapshot = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v5/platform-meta/snapshot",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getPlatformMetaVotes = async (phaseId?: number): Promise<Record<string, unknown>[]> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>[]>>(
+    "/platform/v5/platform-meta/votes",
+    { params: phaseId ? { phaseId } : undefined },
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const castPlatformMetaVote = async (body: {
+  phaseId: number;
+  vote: number;
+}): Promise<Record<string, unknown>> => {
+  const response = await api.post<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v5/platform-meta/votes",
+    body,
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getPlatformMetaChangelog = async (): Promise<Record<string, unknown>[]> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>[]>>(
+    "/platform/v5/platform-meta/changelog",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getV6Snapshot = async (): Promise<import("@/types").V3Snapshot> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").V3Snapshot>>(
+    "/platform/ecosystem/v6",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getV6Phases = async (
+  from = 741,
+  to = 790,
+): Promise<{ from: number; to: number; count: number; phases: import("@/types").V3PhasePayload[] }> => {
+  const response = await api.get<
+    PlatformEnvelope<{ from: number; to: number; count: number; phases: import("@/types").V3PhasePayload[] }>
+  >("/platform/v6/phases", { params: { from, to } });
+  return unwrapPlatform(response.data);
+};
+
+export const getV6Phase = async (id: number): Promise<import("@/types").V3PhasePayload> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").V3PhasePayload>>(
+    `/platform/v6/phases/${id}`,
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const activateV6Phase = async (
+  id: number,
+  note?: string,
+): Promise<Record<string, unknown>> => {
+  const response = await api.post<PlatformEnvelope<Record<string, unknown>>>(
+    `/platform/v6/phases/${id}/activate`,
+    { note },
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getV7Snapshot = async (): Promise<import("@/types").V3Snapshot> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").V3Snapshot>>(
+    "/platform/ecosystem/v7",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getV7Phases = async (
+  from = 791,
+  to = 840,
+): Promise<{ from: number; to: number; count: number; phases: import("@/types").V3PhasePayload[] }> => {
+  const response = await api.get<
+    PlatformEnvelope<{ from: number; to: number; count: number; phases: import("@/types").V3PhasePayload[] }>
+  >("/platform/v7/phases", { params: { from, to } });
+  return unwrapPlatform(response.data);
+};
+
+export const activateV7Phase = async (
+  id: number,
+  note?: string,
+): Promise<Record<string, unknown>> => {
+  const response = await api.post<PlatformEnvelope<Record<string, unknown>>>(
+    `/platform/v7/phases/${id}/activate`,
+    { note },
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getV8Snapshot = async (): Promise<import("@/types").V3Snapshot> => {
+  const response = await api.get<PlatformEnvelope<import("@/types").V3Snapshot>>(
+    "/platform/ecosystem/v8",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getV8Phases = async (
+  from = 841,
+  to = 890,
+): Promise<{ from: number; to: number; count: number; phases: import("@/types").V3PhasePayload[] }> => {
+  const response = await api.get<
+    PlatformEnvelope<{ from: number; to: number; count: number; phases: import("@/types").V3PhasePayload[] }>
+  >("/platform/v8/phases", { params: { from, to } });
+  return unwrapPlatform(response.data);
+};
+
+export const activateV8Phase = async (
+  id: number,
+  note?: string,
+): Promise<Record<string, unknown>> => {
+  const response = await api.post<PlatformEnvelope<Record<string, unknown>>>(
+    `/platform/v8/phases/${id}/activate`,
+    { note },
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getHyperscaleV7Snapshot = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v7/hyperscale/snapshot",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getHyperscaleV7Clusters = async (): Promise<Record<string, unknown>[]> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>[]>>(
+    "/platform/v7/hyperscale/clusters",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getQuantumEdgeV6Snapshot = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v6/quantum-edge/snapshot",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getQuantumEdgeV6Nodes = async (): Promise<Record<string, unknown>[]> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>[]>>(
+    "/platform/v6/quantum-edge/nodes",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getBiotechSnapshot = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v4/biotech/snapshot",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getBiotechLabs = async (): Promise<Record<string, unknown>[]> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>[]>>(
+    "/platform/v4/biotech/labs",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getClimateSnapshot = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v4/climate/snapshot",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getTelco5gSnapshot = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v4/telco-5g/snapshot",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getWaterUtilitySnapshot = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v4/water-utility/snapshot",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getSovereignV3Snapshot = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v5/sovereign-v3/snapshot",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getSovereignV3Peers = async (): Promise<Record<string, unknown>[]> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>[]>>(
+    "/platform/v5/sovereign-v3/peers",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const registerSovereignV3Peer = async (body: {
+  name: string;
+  region: string;
+  trustDomain: string;
+}): Promise<Record<string, unknown>> => {
+  const response = await api.post<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v5/sovereign-v3/peers",
+    body,
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getSovereignV3Readiness = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v5/sovereign-v3/readiness",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getDefenseTacticalSnapshot = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v4/defense-tactical/snapshot",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getDefenseTacticalUnits = async (): Promise<
+  Array<{ id: string; callsign: string; theater: string; classification: string; readinessPct: number }>
+> => {
+  const response = await api.get<
+    PlatformEnvelope<
+      Array<{ id: string; callsign: string; theater: string; classification: string; readinessPct: number }>
+    >
+  >("/platform/v4/defense-tactical/units");
+  return unwrapPlatform(response.data);
+};
+
+export const getDefenseTacticalReadiness = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v4/defense-tactical/readiness",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const recordDefenseTacticalMission = async (body: {
+  unitId: string;
+  missionCode: string;
+  status?: string;
+}): Promise<Record<string, unknown>> => {
+  const response = await api.post<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v4/defense-tactical/missions",
+    body,
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getAgenticMcpServers = async (): Promise<Record<string, unknown>[]> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>[]>>(
+    "/platform/v5/agentic/mcp",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const registerAgenticMcpServer = async (body: {
+  name: string;
+  endpoint: string;
+  transport?: string;
+  tools?: string[];
+}): Promise<Record<string, unknown>> => {
+  const response = await api.post<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v5/agentic/mcp",
+    body,
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const inferTransformerNlp = async (body: {
+  prompt: string;
+}): Promise<Record<string, unknown>> => {
+  const response = await api.post<PlatformEnvelope<Record<string, unknown>>>(
+    "/intelligence/nlp/transformer",
+    body,
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getMonitoringDashboards = async (): Promise<import("@/types").MonitoringDashboardList> => {
+  const response = await api.get("/observability/dashboards");
+  return response.data;
+};
+
 export const simulateTwin = async (body: {
   vm_id: string;
   cpu_cores?: number;
@@ -1349,10 +2217,51 @@ export const createKataWorkload = async (body: {
   return unwrapConfidential(response.data);
 };
 
-export const getGpuQuotaUsage = async (): Promise<{ gpuPoolWorkloads: number }> => {
-  const response = await api.get<ConfidentialEnvelope<{ gpuPoolWorkloads: number }>>(
-    "/confidential/gpu-quota-usage",
+export const getKataCatalog = async (): Promise<import("@/types").KataCatalog> => {
+  const response = await api.get<ConfidentialEnvelope<import("@/types").KataCatalog>>(
+    "/confidential/kata/catalog",
   );
+  return unwrapConfidential(response.data);
+};
+
+export const getKataInventory = async (): Promise<import("@/types").KataInventory> => {
+  const response = await api.get<ConfidentialEnvelope<import("@/types").KataInventory>>(
+    "/confidential/kata/inventory",
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const getKataPreflight = async (): Promise<import("@/types").KataPreflight> => {
+  const response = await api.get<ConfidentialEnvelope<import("@/types").KataPreflight>>(
+    "/confidential/kata/preflight",
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const deleteKataWorkload = async (namespace: string, name: string): Promise<void> => {
+  await api.delete(`/confidential/kata/workloads/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}`);
+};
+
+export const getGpuQuotaUsage = async (
+  namespace?: string,
+): Promise<{
+  gpuPoolWorkloads: number;
+  maxGpuConfidentialPods?: number;
+  maxSnpVms?: number;
+  maxConfidentialVcpu?: number;
+  atLimit?: boolean;
+  namespace?: string;
+}> => {
+  const response = await api.get<
+    ConfidentialEnvelope<{
+      gpuPoolWorkloads: number;
+      maxGpuConfidentialPods?: number;
+      maxSnpVms?: number;
+      maxConfidentialVcpu?: number;
+      atLimit?: boolean;
+      namespace?: string;
+    }>
+  >("/confidential/gpu-quota-usage", { params: namespace ? { namespace } : undefined });
   return unwrapConfidential(response.data);
 };
 
@@ -1378,6 +2287,24 @@ export const getSecurityProfiles = async (): Promise<
 export const getFabricReadiness = async (): Promise<import("@/types").FabricReadiness> => {
   const response = await api.get<ConfidentialEnvelope<import("@/types").FabricReadiness>>(
     "/confidential/fabric/readiness",
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const getPlatformSummary = async (): Promise<import("@/types").PlatformSummary> => {
+  const response = await api.get<ConfidentialEnvelope<import("@/types").PlatformSummary>>(
+    "/confidential/platform/summary",
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const validateTrustPolicy = async (body: {
+  policy?: string | Record<string, unknown>;
+  vmSpec?: Record<string, unknown>;
+}): Promise<import("@/types").TrustPolicyValidation> => {
+  const response = await api.post<ConfidentialEnvelope<import("@/types").TrustPolicyValidation>>(
+    "/confidential/trust-policy/validate",
+    body,
   );
   return unwrapConfidential(response.data);
 };

@@ -85,7 +85,7 @@ export default function IncidentGraphView({ incidentId }: IncidentGraphViewProps
   if (!graph) return null;
 
   return (
-    <div className="h-80 rounded-lg border border-primary-700/20 bg-surface-50">
+    <div className="h-80 card-surface">
       <ReactFlow nodes={nodes} edges={edges} fitView proOptions={{ hideAttribution: true }}>
         <Background color="#334155" gap={16} />
         <Controls />

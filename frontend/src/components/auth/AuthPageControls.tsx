@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { Sun, Moon, Languages } from "lucide-react";
+import { Sparkles, Languages } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import { useThemeStore } from "@/stores/theme";
@@ -38,9 +38,10 @@ export function AuthPageControls() {
         type="button"
         onClick={cycleTheme}
         className="login-auth-control"
-        aria-label={theme === "dark" ? t("login.themeLight") : t("login.themeDark")}
+        aria-label={t("login.themeCycle")}
+        title={t("login.themeCycle")}
       >
-        {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+        <Sparkles className={`h-4 w-4 ${theme === "aurora" ? "text-cyan-300" : ""}`} />
       </button>
     </div>
   );

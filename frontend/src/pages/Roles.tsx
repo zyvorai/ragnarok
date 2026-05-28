@@ -7,8 +7,14 @@ import { Link } from "react-router-dom";
 import { Shield } from "lucide-react";
 import { getPermissionMatrix, type PermissionMatrixRow } from "@/services/api";
 import { usePermissions } from "@/hooks/usePermissions";
+import PageHeader from "@/components/PageHeader";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import CustomRolesPanel from "@/components/rbac/CustomRolesPanel";
+import {
+  CARD_SURFACE_CLASS,
+  TABLE_CONTAINER_CLASS,
+  TABLE_TH_CLASS,
+} from "@/utils/formClasses";
 
 type Tab = "matrix" | "custom";
 
@@ -42,19 +48,19 @@ export default function Roles() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-white flex items-center gap-3">
-          <Shield className="h-6 w-6 text-primary-400" />
-          Roles &amp; permissions
-        </h2>
-        <p className="text-sm text-slate-400 mt-1">
-          Built-in roles, custom templates (R3), and per-user extras on{" "}
-          <Link to="/users" className="text-primary-400 hover:text-primary-300">
-            Users
-          </Link>
-          .
-        </p>
-      </div>
+      <PageHeader
+        title="Roles & permissions"
+        subtitle={
+          <>
+            Built-in roles, custom templates, and per-user extras on{" "}
+            <Link to="/users" className="text-primary-400 hover:text-primary-300">
+              Users
+            </Link>
+            .
+          </>
+        }
+        icon={<Shield className="h-7 w-7 text-primary-400" />}
+      />
 
       <div className="flex gap-2 border-b border-primary-700/20 pb-2">
         <button
@@ -88,7 +94,7 @@ export default function Roles() {
       ) : (
         <>
           {validExtras.length > 0 && (
-            <div className="rounded-lg border border-primary-700/20 bg-surface-100 p-4">
+            <div className={`${CARD_SURFACE_CLASS} p-4`}>
               <h3 className="text-sm font-semibold text-white mb-2">Valid extra permissions</h3>
               <p className="text-xs text-slate-400 mb-2">
                 Used in custom role templates and per-user extras on Users.
@@ -106,20 +112,20 @@ export default function Roles() {
             </div>
           )}
 
-          <div className="overflow-x-auto rounded-lg border border-primary-700/20">
+          <div className={`overflow-x-auto ${TABLE_CONTAINER_CLASS}`}>
             <table className="min-w-full text-sm text-left">
-              <thead className="bg-surface-200 text-slate-400 uppercase text-xs">
-                <tr>
-                  <th className="px-4 py-3">Permission</th>
-                  <th className="px-4 py-3">Description</th>
-                  <th className="px-4 py-3 text-center">Admin</th>
-                  <th className="px-4 py-3 text-center">Developer</th>
-                  <th className="px-4 py-3 text-center">Viewer</th>
+              <thead>
+                <tr className="border-b border-slate-700/50">
+                  <th className={`${TABLE_TH_CLASS} px-4`}>Permission</th>
+                  <th className={`${TABLE_TH_CLASS} px-4`}>Description</th>
+                  <th className={`${TABLE_TH_CLASS} px-4 text-center`}>Admin</th>
+                  <th className={`${TABLE_TH_CLASS} px-4 text-center`}>Developer</th>
+                  <th className={`${TABLE_TH_CLASS} px-4 text-center`}>Viewer</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-primary-700/10">
+              <tbody className="divide-y divide-slate-700/40">
                 {rows.map((row) => (
-                  <tr key={row.permission} className="bg-surface-100 hover:bg-surface-150">
+                  <tr key={row.permission} className="table-row-hover">
                     <td className="px-4 py-2 font-mono text-primary-200">{row.permission}</td>
                     <td className="px-4 py-2 text-slate-300">{row.description}</td>
                     <td className="px-4 py-2 text-center">{row.admin ? "✓" : "—"}</td>

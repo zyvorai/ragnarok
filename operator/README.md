@@ -1,43 +1,72 @@
-# Ragnarok Kubernetes Operator (scaffold)
+# Ragnarok Kubernetes Operator
 
-Minimal operator deployment that runs the Ragnarok backend with cluster-admin RBAC. A future `RagnarokInstance` CRD and reconcile controller will manage Deployment, Ingress, DB URL, and cluster bindings.
+Reconciles `RagnarokInstance` and `RuntimePool` CRDs: Deployments, Services, Ingress, secrets, pool node labels, and status conditions.
 
 CI validates manifests with `kubectl apply --dry-run=client` (see `.github/workflows/ci.yml`).
 
 ## Install
 
 ```bash
-kubectl apply -f operator/config/crd.yaml
-kubectl apply -f operator/config/rbac.yaml
-kubectl apply -f operator/config/deployment.yaml
+./scripts/install-confidential-operator.sh
+# or build locally:
+./scripts/install-confidential-operator.sh --build
 ```
 
-Set `RAGNAROK_IMAGE` in `deployment.yaml` to your GHCR tag, e.g. `ghcr.io/ssahani/ragnarok-backend:0.2.0`.
-
-## Controller (v0.4.0)
-
-A minimal reconciler watches `RagnarokInstance` CRs and ensures a `ragnarok-<instance>` Deployment exists.
-
-Also reconciles cluster-scoped `RuntimePool` CRs (`operator/config/runtime-pool-crd.yaml`) — updates `status.nodeCount` / `status.readyNodes` from matching nodes.
+Manual apply:
 
 ```bash
-cd operator/controller && go build -o ragnarok-operator .
-kubectl apply -f operator/config/runtime-pool-crd.yaml
-kubectl apply -f deploy/confidential/runtime-pools/
 kubectl apply -f operator/config/crd.yaml
+kubectl apply -f operator/config/runtime-pool-crd.yaml
 kubectl apply -f operator/config/rbac.yaml
+kubectl apply -f deploy/confidential/allow-operator-network-policy.yaml  # if using network policies
 kubectl apply -f operator/config/controller-deployment.yaml
+kubectl apply -f deploy/confidential/runtime-pools/
 ```
 
-Build image locally or set `RAGNAROK_IMAGE` for the backend container tag.
+Set `OPERATOR_IMAGE` / `RAGNAROK_IMAGE` env on the controller Deployment for your GHCR tags.
 
-## Reconciled resources (v0.4+)
+## RagnarokInstance
 
-- `Deployment` `ragnarok-<instance>` from `spec.image`
-- `Service` `ragnarok-<instance>-api` (ClusterIP :5010)
-- `Ingress` when `spec.ingressHost` is set (routes `/` to the Service)
-- `Secret` `ragnarok-<instance>-db` when `spec.databaseUrl` is set → `DATABASE_URL` env on the backend container
+Watches namespaced `RagnarokInstance` CRs and ensures:
 
-## Roadmap
+| Resource | Name pattern |
+|----------|----------------|
+| Deployment (backend) | `ragnarok-<instance>` |
+| Deployment (frontend) | `ragnarok-<instance>-ui` |
+| Service (API) | `ragnarok-<instance>-api` |
+| Ingress | when `spec.ingressHost` is set |
+| Secrets | DB URL + JWT when set in spec |
 
-- Leader election and status conditions
+**Status conditions:**
+
+- `Reconciled` — reconcile loop completed
+- `BackendReady` — backend Deployment has ready replicas
+- `FrontendReady` — UI Deployment has ready replicas
+
+**Phase:** `Ready`, `Degraded`, or `Error`
+
+## RuntimePool
+
+Cluster-scoped `RuntimePool` reconciliation:
+
+- Counts matching nodes; sets `status.nodeCount`, `status.readyNodes`, `status.phase`
+- Labels ready nodes: `ragnarok.zyvor.dev/runtime-pool-member`, `runtime-pool-ready`
+- Removes stale labels from nodes that no longer match
+- **Conditions:** `NodesSynced`, `PoolReady`
+
+## Leader election
+
+Enabled by default (`LEADER_ELECT=true`). Lease: `ragnarok-operator-leader` in `POD_NAMESPACE`.
+
+## Ansible
+
+```bash
+ansible-playbook ansible/playbooks/confidential-fabric.yml -e ragnarok_repo_root="$(pwd)"
+```
+
+Modules: `zyvor.ragnarok.ragnarok_instance`, `zyvor.ragnarok.ragnarok_runtime_pool`.
+
+## Docs
+
+- [docs/guides/confidential/PRODUCTION.md](../docs/guides/confidential/PRODUCTION.md)
+- [docs/guides/MIGRATION-CONFIDENTIAL-FABRIC.md](../docs/guides/MIGRATION-CONFIDENTIAL-FABRIC.md)

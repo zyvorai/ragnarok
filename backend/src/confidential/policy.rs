@@ -50,54 +50,7 @@ impl TrustPolicy {
         conf: &ConfidentialVmSpec,
         host_tee: &TeeCapabilities,
     ) -> Result<()> {
-        if self.require.is_empty() || !conf.enabled {
-            return Ok(());
-        }
-
-        let host = &host_tee.host;
-        let mut violations = Vec::new();
-
-        for req in &self.require {
-            match req {
-                PolicyRequirement::ConfidentialCompute if !conf.enabled => {
-                    violations.push("confidential_compute not enabled on VM spec");
-                }
-                PolicyRequirement::SevSnp => {
-                    if !matches!(
-                        conf.tee,
-                        ConfidentialTee::SevSnp | ConfidentialTee::Sev | ConfidentialTee::SevEs
-                    ) {
-                        violations.push("VM TEE is not SEV-SNP");
-                    } else if !host.sev_snp {
-                        violations.push("host does not advertise SEV-SNP");
-                    }
-                }
-                PolicyRequirement::Tdx => {
-                    if conf.tee != ConfidentialTee::Tdx {
-                        violations.push("VM TEE is not TDX");
-                    } else if !host.tdx {
-                        violations.push("host does not advertise TDX");
-                    }
-                }
-                PolicyRequirement::SecureBoot | PolicyRequirement::NoDebug => {
-                    if conf.isolation.debug_allowed {
-                        violations.push("debug not allowed by policy");
-                    }
-                }
-                PolicyRequirement::SignedImage => {
-                    if conf.image_digest.is_none() {
-                        violations.push("signed/measured image digest required");
-                    }
-                }
-                PolicyRequirement::AttestationRequired => {
-                    if !conf.attestation.required {
-                        violations.push("attestation.required must be true");
-                    }
-                }
-                PolicyRequirement::ConfidentialCompute => {}
-            }
-        }
-
+        let violations = self.collect_violations(conf, host_tee);
         if violations.is_empty() {
             Ok(())
         } else {
@@ -107,6 +60,104 @@ impl TrustPolicy {
             )))
         }
     }
+
+    pub fn collect_violations(
+        &self,
+        conf: &ConfidentialVmSpec,
+        host_tee: &TeeCapabilities,
+    ) -> Vec<String> {
+        if self.require.is_empty() || !conf.enabled {
+            return vec![];
+        }
+
+        let host = &host_tee.host;
+        let mut violations = Vec::new();
+
+        for req in &self.require {
+            match req {
+                PolicyRequirement::ConfidentialCompute if !conf.enabled => {
+                    violations.push("confidential_compute not enabled on VM spec".into());
+                }
+                PolicyRequirement::SevSnp => {
+                    if !matches!(
+                        conf.tee,
+                        ConfidentialTee::SevSnp | ConfidentialTee::Sev | ConfidentialTee::SevEs
+                    ) {
+                        violations.push("VM TEE is not SEV-SNP".into());
+                    } else if !host.sev_snp {
+                        violations.push("host does not advertise SEV-SNP".into());
+                    }
+                }
+                PolicyRequirement::Tdx => {
+                    if conf.tee != ConfidentialTee::Tdx {
+                        violations.push("VM TEE is not TDX".into());
+                    } else if !host.tdx {
+                        violations.push("host does not advertise TDX".into());
+                    }
+                }
+                PolicyRequirement::SecureBoot | PolicyRequirement::NoDebug => {
+                    if conf.isolation.debug_allowed {
+                        violations.push("debug not allowed by policy".into());
+                    }
+                }
+                PolicyRequirement::SignedImage => {
+                    if conf.image_digest.is_none() {
+                        violations.push("signed/measured image digest required".into());
+                    }
+                }
+                PolicyRequirement::AttestationRequired => {
+                    if !conf.attestation.required {
+                        violations.push("attestation.required must be true".into());
+                    }
+                }
+                PolicyRequirement::ConfidentialCompute => {}
+            }
+        }
+        violations
+    }
+
+    pub fn parse(raw: &str) -> std::result::Result<Self, String> {
+        if raw.trim().is_empty() {
+            return Ok(Self::default());
+        }
+        serde_json::from_str(raw).map_err(|e| format!("invalid trust policy JSON: {e}"))
+    }
+
+    pub fn validate_against_vm(
+        policy: &Self,
+        conf: &ConfidentialVmSpec,
+        host_tee: &TeeCapabilities,
+    ) -> TrustPolicyValidation {
+        let violations = policy.collect_violations(conf, host_tee);
+        TrustPolicyValidation {
+            valid: violations.is_empty(),
+            violations,
+            policy: policy.clone(),
+        }
+    }
+
+    pub fn validate_json(
+        raw: &str,
+        conf: &ConfidentialVmSpec,
+        host_tee: &TeeCapabilities,
+    ) -> TrustPolicyValidation {
+        match Self::parse(raw) {
+            Ok(policy) => Self::validate_against_vm(&policy, conf, host_tee),
+            Err(e) => TrustPolicyValidation {
+                valid: false,
+                violations: vec![e],
+                policy: Self::default(),
+            },
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrustPolicyValidation {
+    pub valid: bool,
+    pub violations: Vec<String>,
+    pub policy: TrustPolicy,
 }
 
 #[cfg(test)]

@@ -19,3 +19,7 @@ Ensure `imagePullSecrets` reference a GHCR PAT if the cluster cannot pull anonym
 ## Velero backup policies
 
 Enable policies in Platform → Backups. The background worker syncs Velero `Schedule` CRs every 5 minutes. Manual sync: `POST /api/v1/backups/policies/sync-velero` (admin).
+
+## Standard → confidential fabric
+
+See [guides/MIGRATION-CONFIDENTIAL-FABRIC.md](./guides/MIGRATION-CONFIDENTIAL-FABRIC.md) for RuntimePool, Kata, SPIRE, trust domains, and rollback.

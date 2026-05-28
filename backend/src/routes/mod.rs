@@ -3,6 +3,7 @@
 // https://zyvor.dev · info@zyvor.dev
 
 pub mod ai;
+pub mod ecosystem;
 pub mod intelligence;
 pub mod audit;
 pub mod auth;
@@ -31,6 +32,7 @@ pub mod migrations;
 pub mod network_policies;
 pub mod networks;
 pub mod observability;
+pub mod dashboards;
 pub mod network_observability;
 pub mod notifications;
 pub mod plugins;

@@ -111,7 +111,7 @@ export default function MfaPanel() {
         </button>
       )}
       {setup && (
-        <div className="space-y-2 p-3 border border-primary-700/20 rounded bg-surface-200/50">
+        <div className="card-surface p-3 space-y-2">
           <p className="text-xs text-slate-400 break-all">Secret: {setup.secret}</p>
           <a
             href={setup.otpauth_url}
@@ -123,7 +123,7 @@ export default function MfaPanel() {
             value={code}
             onChange={(e) => setCode(e.target.value)}
             placeholder="6-digit code"
-            className="w-full px-2 py-1 bg-surface-100 border border-primary-700/20 rounded text-white text-sm"
+            className="input-field w-full text-sm"
           />
           <button
             type="button"
@@ -140,13 +140,13 @@ export default function MfaPanel() {
             value={code}
             onChange={(e) => setCode(e.target.value)}
             placeholder="Authenticator or backup code"
-            className="w-full px-2 py-1 bg-surface-100 border border-primary-700/20 rounded text-white text-sm"
+            className="input-field w-full text-sm"
           />
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => void onGenerateBackupCodes()}
-              className="px-3 py-1.5 bg-surface-50 text-white rounded text-xs border border-primary-700/20"
+              className="btn-secondary text-xs"
             >
               Regenerate backup codes
             </button>

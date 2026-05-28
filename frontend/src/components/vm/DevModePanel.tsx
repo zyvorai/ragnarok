@@ -66,7 +66,7 @@ function YamlTab({ vmId }: { vmId: string }) {
       <div className="absolute top-3 right-3 z-10">
         <button
           onClick={handleCopy}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs bg-surface-100 border border-primary-700/20 rounded text-slate-300 hover:text-white hover:bg-surface-50 transition-colors"
+          className="btn-secondary text-xs"
         >
           {copied ? (
             <>
@@ -81,7 +81,7 @@ function YamlTab({ vmId }: { vmId: string }) {
           )}
         </button>
       </div>
-      <pre className="text-xs font-mono text-slate-300 whitespace-pre overflow-auto max-h-[600px] bg-surface-200 rounded-lg p-4">
+      <pre className="text-xs font-mono text-slate-300 whitespace-pre overflow-auto max-h-[600px] rounded-lg p-4 bg-slate-900/80 border border-slate-700/50">
         {data.yaml}
       </pre>
     </div>
@@ -121,7 +121,7 @@ function PodTab({ vmId }: { vmId: string }) {
   return (
     <div className="space-y-4">
       {/* Pod info */}
-      <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+      <div className="card-surface p-4">
         <h4 className="text-sm font-semibold text-white mb-3">Pod Information</h4>
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="flex justify-between">
@@ -160,13 +160,13 @@ function PodTab({ vmId }: { vmId: string }) {
       </div>
 
       {/* Containers */}
-      <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+      <div className="card-surface p-4">
         <h4 className="text-sm font-semibold text-white mb-3">
           Containers ({pod.containers.length})
         </h4>
         <div className="space-y-3">
           {pod.containers.map((container) => (
-            <div key={container.name} className="bg-surface-200/50 rounded-lg p-3">
+            <div key={container.name} className="rounded-lg p-3 bg-slate-800/40 border border-slate-700/30">
               <div className="flex items-center justify-between">
                 <span className="text-sm text-white font-medium">{container.name}</span>
                 <span
@@ -190,13 +190,13 @@ function PodTab({ vmId }: { vmId: string }) {
 
       {/* Labels */}
       {labels.length > 0 && (
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+        <div className="card-surface p-4">
           <h4 className="text-sm font-semibold text-white mb-3">Labels</h4>
           <div className="flex flex-wrap gap-2">
             {labels.map(([key, value]) => (
               <span
                 key={key}
-                className="inline-flex items-center px-2 py-1 text-xs font-mono bg-surface-200/50 text-slate-300 rounded border border-primary-700/10"
+                className="inline-flex items-center px-2 py-1 text-xs font-mono bg-slate-800/50 text-slate-300 rounded border border-slate-700/30"
               >
                 <span className="text-primary-400">{key}</span>
                 <span className="text-slate-500 mx-1">=</span>
@@ -209,10 +209,10 @@ function PodTab({ vmId }: { vmId: string }) {
 
       {/* Annotations (collapsed) */}
       {annotations.length > 0 && (
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20">
+        <div className="card-surface">
           <button
             onClick={() => setShowAnnotations(!showAnnotations)}
-            className="w-full flex items-center gap-2 p-4 text-left hover:bg-surface-200/30 transition-colors rounded-lg"
+            className="w-full flex items-center gap-2 p-4 text-left table-row-hover transition-colors rounded-lg"
           >
             {showAnnotations ? (
               <ChevronDown className="h-4 w-4 text-slate-400" />
@@ -272,7 +272,7 @@ function TwinTab({ vmId }: { vmId: string }) {
             type="number"
             value={cpu}
             onChange={(e) => setCpu(e.target.value)}
-            className="block mt-1 w-20 px-2 py-1 rounded bg-surface-50 border border-primary-700/20 text-white text-sm"
+            className="input-field text-sm w-20 mt-1 block"
           />
         </label>
         <label className="text-sm text-slate-400">
@@ -281,7 +281,7 @@ function TwinTab({ vmId }: { vmId: string }) {
             type="number"
             value={mem}
             onChange={(e) => setMem(e.target.value)}
-            className="block mt-1 w-20 px-2 py-1 rounded bg-surface-50 border border-primary-700/20 text-white text-sm"
+            className="input-field text-sm w-20 mt-1 block"
           />
         </label>
         <button
@@ -322,7 +322,7 @@ export default function DevModePanel({ vmId }: DevModePanelProps) {
             className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
               activeTab === tab.id
                 ? "bg-primary-500/15 text-primary-400 font-medium"
-                : "text-slate-400 hover:bg-surface-50 hover:text-slate-200"
+                : "text-slate-400 hover:bg-slate-700/50 hover:text-slate-200"
             }`}
           >
             {tab.name}

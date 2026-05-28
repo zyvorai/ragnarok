@@ -3,11 +3,13 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { useState, useEffect, useCallback } from "react";
-import { RefreshCw } from "lucide-react";
+import { Network as NetworkIcon } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { getNetworks } from "@/services/api";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
+import { CARD_SURFACE_CLASS } from "@/utils/formClasses";
 import type { Network } from "@/types";
 
 export default function Networks() {
@@ -39,21 +41,18 @@ export default function Networks() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-8">
-        <h2 className="text-3xl font-bold text-white">Networks</h2>
-        <button
-          onClick={fetchNetworks}
-          className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 transition-colors"
-          aria-label="Refresh networks"
-        >
-          <RefreshCw className="h-4 w-4" />
-        </button>
-      </div>
+      <PageHeader
+        title="Networks"
+        subtitle="Cluster network definitions and attachments"
+        icon={<NetworkIcon className="h-7 w-7 text-primary-400" />}
+        onRefresh={fetchNetworks}
+        refreshing={loading}
+      />
 
       {error && <ErrorAlert message={error} />}
 
       {networks.length === 0 ? (
-        <div className="bg-surface-100 rounded-lg p-12 border border-primary-700/20 text-center">
+        <div className={`${CARD_SURFACE_CLASS} p-12 text-center`}>
           <p className="text-slate-400 text-lg">No networks found</p>
         </div>
       ) : (
@@ -61,7 +60,7 @@ export default function Networks() {
           {networks.map((network) => (
             <div
               key={`${network.namespace}/${network.name}`}
-              className="bg-surface-100 rounded-lg p-6 border border-primary-700/20"
+              className={`${CARD_SURFACE_CLASS} p-6`}
             >
               <h3 className="text-lg font-semibold text-white mb-2">
                 {network.name}

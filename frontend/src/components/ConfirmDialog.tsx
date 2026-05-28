@@ -75,7 +75,7 @@ export default function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
       onClick={onCancel}
       role="dialog"
       aria-modal="true"
@@ -84,19 +84,16 @@ export default function ConfirmDialog({
     >
       <div
         ref={dialogRef}
-        className="bg-surface-100 border border-primary-700/20 rounded-lg p-6 max-w-md w-full mx-4 shadow-xl"
+        className="bg-slate-900 border border-slate-700/50 rounded-xl p-6 max-w-md w-full shadow-2xl animate-fade-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-3 mb-4">
           <AlertTriangle
-            className={`h-6 w-6 flex-shrink-0 mt-0.5 ${destructive ? "text-danger" : "text-warning"}`}
+            className={`h-6 w-6 flex-shrink-0 mt-0.5 ${destructive ? "text-red-400" : "text-amber-400"}`}
             aria-hidden="true"
           />
           <div>
-            <h3
-              id={titleId}
-              className="text-lg font-semibold text-white"
-            >
+            <h3 id={titleId} className="text-lg font-semibold text-white">
               {title}
             </h3>
             <p id={messageId} className="text-slate-400 text-sm mt-1">
@@ -108,7 +105,7 @@ export default function ConfirmDialog({
           <button
             ref={cancelRef}
             onClick={onCancel}
-            className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 transition-colors"
+            className="btn-secondary px-4 py-2"
           >
             Cancel
           </button>
@@ -116,8 +113,8 @@ export default function ConfirmDialog({
             onClick={onConfirm}
             className={`px-4 py-2 text-white rounded-lg transition-colors ${
               destructive
-                ? "bg-danger hover:bg-red-700"
-                : "bg-primary-500 hover:bg-primary-600"
+                ? "bg-red-600 hover:bg-red-700"
+                : "btn-primary"
             }`}
           >
             {confirmLabel}

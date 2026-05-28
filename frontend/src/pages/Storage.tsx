@@ -3,8 +3,15 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { useState, useEffect, useCallback } from "react";
-import { Plus, RefreshCw } from "lucide-react";
+import { HardDrive, Plus } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import {
+  CARD_SURFACE_CLASS,
+  INPUT_FIELD_CLASS,
+  TABLE_CONTAINER_CLASS,
+  TABLE_TH_CLASS,
+} from "@/utils/formClasses";
 import { getVolumes, createVolume, getStorageClassRecommendations } from "@/services/api";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
@@ -65,30 +72,28 @@ export default function Storage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-8">
-        <h2 className="text-3xl font-bold text-white">Storage</h2>
-        <div className="flex items-center gap-3">
+      <PageHeader
+        title="Storage"
+        subtitle="Persistent volumes and storage class recommendations"
+        icon={<HardDrive className="h-7 w-7 text-primary-400" />}
+        onRefresh={fetchVolumes}
+        refreshing={loading}
+        actions={
           <button
-            onClick={fetchVolumes}
-            className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 transition-colors"
-            aria-label="Refresh volumes"
-          >
-            <RefreshCw className="h-4 w-4" />
-          </button>
-          <button
+            type="button"
             onClick={() => setShowCreate(!showCreate)}
-            className="flex items-center gap-2 px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
+            className="btn-primary"
           >
             <Plus className="h-4 w-4" />
             Create Volume
           </button>
-        </div>
-      </div>
+        }
+      />
 
       {error && <ErrorAlert message={error} />}
 
       {classRecs.length > 0 && (
-        <div className="mb-6 p-4 bg-surface-100 border border-primary-700/20 rounded-lg">
+        <div className={`mb-6 p-4 ${CARD_SURFACE_CLASS}`}>
           <h3 className="text-sm font-semibold text-white mb-2">Storage class recommendations</h3>
           <ul className="text-xs text-slate-400 space-y-1">
             {classRecs.map((c) => (
@@ -102,7 +107,7 @@ export default function Storage() {
       )}
 
       {showCreate && (
-        <div className="bg-surface-100 rounded-lg p-6 border border-primary-700/20 mb-6">
+        <div className={`${CARD_SURFACE_CLASS} p-6 mb-6`}>
           <h3 className="text-lg font-semibold text-white mb-4">
             Create Volume
           </h3>
@@ -118,7 +123,7 @@ export default function Storage() {
                 onChange={(e) =>
                   setNewVolume({ ...newVolume, name: e.target.value })
                 }
-                className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                className={INPUT_FIELD_CLASS}
                 placeholder="my-volume"
                 required
               />
@@ -134,7 +139,7 @@ export default function Storage() {
                   onChange={(e) =>
                     setNewVolume({ ...newVolume, size: e.target.value })
                   }
-                  className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white"
+                  className={INPUT_FIELD_CLASS}
                 >
                   <option value="1Gi">1 GB</option>
                   <option value="5Gi">5 GB</option>
@@ -157,7 +162,7 @@ export default function Storage() {
                       storage_class: e.target.value,
                     })
                   }
-                  className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white"
+                  className={INPUT_FIELD_CLASS}
                 >
                   <option value="standard">Standard</option>
                   <option value="fast">Fast (SSD)</option>
@@ -175,7 +180,7 @@ export default function Storage() {
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
-                className="px-4 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 transition-colors"
+                className="btn-secondary"
               >
                 Cancel
               </button>
@@ -185,7 +190,7 @@ export default function Storage() {
       )}
 
       {volumes.length === 0 ? (
-        <div className="bg-surface-100 rounded-lg p-12 border border-primary-700/20 text-center">
+        <div className={`${CARD_SURFACE_CLASS} p-12 text-center`}>
           <p className="text-slate-400 text-lg mb-4">
             No storage volumes found
           </p>
@@ -197,23 +202,23 @@ export default function Storage() {
           </button>
         </div>
       ) : (
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 overflow-hidden">
+        <div className={TABLE_CONTAINER_CLASS}>
           <table className="w-full">
-            <thead className="bg-surface-50">
-              <tr>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
+            <thead>
+              <tr className="border-b border-slate-700/50">
+                <th scope="col" className={TABLE_TH_CLASS}>
                   Name
                 </th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
+                <th scope="col" className={TABLE_TH_CLASS}>
                   Size
                 </th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
+                <th scope="col" className={TABLE_TH_CLASS}>
                   Storage Class
                 </th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
+                <th scope="col" className={TABLE_TH_CLASS}>
                   Namespace
                 </th>
-                <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase">
+                <th scope="col" className={TABLE_TH_CLASS}>
                   Status
                 </th>
               </tr>
@@ -222,7 +227,7 @@ export default function Storage() {
               {volumes.map((vol) => (
                 <tr
                   key={`${vol.namespace}/${vol.name}`}
-                  className="hover:bg-surface-50/30 transition-colors"
+                  className="table-row-hover transition-colors"
                 >
                   <td className="px-6 py-4 text-white font-medium">
                     {vol.name}

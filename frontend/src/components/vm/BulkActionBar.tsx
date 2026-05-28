@@ -27,7 +27,7 @@ export default function BulkActionBar({
   void selectedIds;
 
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 bg-surface-100 border border-primary-700/30 rounded-xl shadow-2xl shadow-black/50">
+    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 card-surface rounded-xl shadow-2xl shadow-black/50">
       <span className="text-sm text-white font-medium">{selectedCount} selected</span>
       <div className="h-5 w-px bg-primary-700/30" />
       {canWrite ? (

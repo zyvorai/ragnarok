@@ -59,7 +59,7 @@ export default function RuntimePoolAdminCard({ pools, onChanged }: Props) {
   };
 
   return (
-    <div className="rounded-lg border border-primary-700/25 bg-surface-100 p-4">
+    <div className="card-surface p-4">
       <h2 className="text-lg font-semibold text-white mb-1 flex items-center gap-2">
         <Layers className="h-5 w-5 text-primary-400" />
         Runtime pool admin
@@ -71,13 +71,13 @@ export default function RuntimePoolAdminCard({ pools, onChanged }: Props) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="pool-name"
-          className="px-3 py-2 bg-surface-50 border border-primary-700/25 rounded text-sm text-white"
+          className="input-field text-sm"
         />
         <input
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
           placeholder="Display name"
-          className="px-3 py-2 bg-surface-50 border border-primary-700/25 rounded text-sm text-white"
+          className="input-field text-sm"
         />
       </div>
       <button

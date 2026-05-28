@@ -21,7 +21,9 @@ import {
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
+import PageHeader from "@/components/PageHeader";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { CARD_SURFACE_CLASS, INPUT_FIELD_CLASS } from "@/utils/formClasses";
 import { useToastStore } from "@/stores/toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
@@ -179,60 +181,55 @@ export default function Plugins() {
   const enabledCount = plugins.filter((p) => p.status === "enabled").length;
   const disabledCount = plugins.filter((p) => p.status !== "enabled").length;
 
-  const inputClass =
-    "bg-surface-50 border border-primary-700/20 rounded text-white text-sm px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary-500/50 w-full";
+  const inputClass = `${INPUT_FIELD_CLASS} text-sm`;
 
   return (
     <div>
       {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500/20 to-primary-700/20 flex items-center justify-center border border-primary-500/20">
-            <Puzzle className="h-5 w-5 text-primary-400" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-white">Extensions</h1>
-            <p className="text-xs text-slate-500">
-              Manage plugins and integrations
-            </p>
-          </div>
-        </div>
-        {canWrite && (
-          <button
-            onClick={() => setShowRegisterForm(!showRegisterForm)}
-            className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-primary-500 to-primary-600 text-white text-sm rounded-md hover:from-primary-400 hover:to-primary-500 transition-all shadow-md shadow-primary-500/20 font-medium"
-            title="Requires vm_write"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Register Plugin
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="Extensions"
+        subtitle="Manage plugins and integrations"
+        icon={<Puzzle className="h-7 w-7 text-primary-400" />}
+        onRefresh={fetchPlugins}
+        refreshing={loading}
+        actions={
+          canWrite ? (
+            <button
+              type="button"
+              onClick={() => setShowRegisterForm(!showRegisterForm)}
+              className="btn-primary"
+              title="Requires vm_write"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Register Plugin
+            </button>
+          ) : undefined
+        }
+      />
 
       {/* Stats Row */}
       <div className="grid grid-cols-4 gap-4 mb-6">
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
-          <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-1">
+        <div className={`${CARD_SURFACE_CLASS} p-4`}>
+          <p className="table-header mb-1">
             Total Plugins
           </p>
           <p className="text-2xl font-bold text-white">{plugins.length}</p>
         </div>
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
-          <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-1">
+        <div className={`${CARD_SURFACE_CLASS} p-4`}>
+          <p className="table-header mb-1">
             Enabled
           </p>
           <p className="text-2xl font-bold text-success">{enabledCount}</p>
         </div>
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
-          <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-1">
+        <div className={`${CARD_SURFACE_CLASS} p-4`}>
+          <p className="table-header mb-1">
             Disabled
           </p>
           <p className="text-2xl font-bold text-slate-400">{disabledCount}</p>
         </div>
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
-          <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-1">
+        <div className={`${CARD_SURFACE_CLASS} p-4`}>
+          <p className="table-header mb-1">
             Types Available
           </p>
           <p className="text-2xl font-bold text-primary-400">
@@ -243,7 +240,7 @@ export default function Plugins() {
 
       {/* Register Form */}
       {canWrite && showRegisterForm && (
-        <div className="mb-6 bg-surface-100 rounded-lg border border-primary-500/30 p-4">
+        <div className={`mb-6 ${CARD_SURFACE_CLASS} border-primary-500/30 p-4`}>
           <h3 className="text-white font-medium text-sm mb-4">
             Register New Plugin
           </h3>
@@ -353,7 +350,7 @@ export default function Plugins() {
             </button>
             <button
               onClick={() => setShowRegisterForm(false)}
-              className="px-4 py-1.5 bg-surface-50 text-white text-sm rounded hover:bg-surface-100"
+              className="btn-secondary text-sm"
             >
               Cancel
             </button>
@@ -374,7 +371,7 @@ export default function Plugins() {
           {plugins.map((plugin) => (
             <div
               key={plugin.id}
-              className={`bg-surface-100 rounded-lg border p-4 ${
+              className={`card-surface p-4 ${
                 plugin.status === "enabled"
                   ? "border-primary-700/20"
                   : "border-surface-50/50 opacity-60"
@@ -399,7 +396,7 @@ export default function Plugins() {
                       className={`p-1.5 rounded transition-colors ${
                         plugin.status === "enabled"
                           ? "text-success hover:bg-success/10"
-                          : "text-slate-500 hover:bg-surface-50"
+                          : "text-slate-500 hover:bg-slate-700/50"
                       }`}
                       title={
                         plugin.status === "enabled" ? "Disable" : "Enable"
@@ -433,7 +430,7 @@ export default function Plugins() {
                 {plugin.capabilities.map((cap) => (
                   <span
                     key={cap}
-                    className="text-[10px] px-2 py-0.5 rounded-full bg-surface-200 text-slate-400"
+                    className="text-[10px] px-2 py-0.5 rounded-full bg-slate-700/50 text-slate-400"
                   >
                     {cap}
                   </span>

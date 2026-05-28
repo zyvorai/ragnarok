@@ -153,7 +153,12 @@ impl AttestationService {
         }
 
         let quote = super::quote_verify::verify_quote(&report.tee, &report.report_b64);
-        reason_codes.extend(quote.reason_codes);
+        if !quote.verified {
+            reason_codes.extend(quote.reason_codes);
+            if super::quote_verify::attestation_mode() == super::quote_verify::AttestationMode::Strict {
+                reason_codes.push("STRICT_QUOTE_VERIFY_FAILED".into());
+            }
+        }
 
         let gpu_attestation = report.gpu_report_b64.as_ref().map(|g| {
             if g.is_empty() {
@@ -168,11 +173,6 @@ impl AttestationService {
                 }
             }
         });
-        if super::quote_verify::attestation_mode() == super::quote_verify::AttestationMode::Strict
-            && !quote.verified
-        {
-            reason_codes.push("STRICT_QUOTE_VERIFY_FAILED".into());
-        }
 
         let verdict = if reason_codes.is_empty() {
             AttestationVerdict::Pass
@@ -330,6 +330,7 @@ mod tests {
             launch_digest: Some("abc123".into()),
             firmware_digest: None,
             kernel_digest: None,
+            gpu_report_b64: None,
         };
         let resp = svc.verify(&report).unwrap();
         assert_eq!(resp.verdict, AttestationVerdict::Pass);

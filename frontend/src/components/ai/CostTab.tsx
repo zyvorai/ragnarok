@@ -38,7 +38,7 @@ export default function CostTab({ costReport }: CostTabProps) {
           {costReport.cost_per_vm.map(([vmName, cost]) => (
             <div
               key={vmName}
-              className="flex justify-between items-center p-3 bg-surface-50 rounded"
+              className="flex justify-between items-center p-3 card-surface"
             >
               <span className="font-medium text-white">{vmName}</span>
               <span className="text-slate-300">${cost.toFixed(2)}/month</span>

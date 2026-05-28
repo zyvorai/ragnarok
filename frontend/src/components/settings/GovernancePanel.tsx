@@ -121,7 +121,7 @@ export default function GovernancePanel() {
             {domains.map((d) => (
               <li
                 key={d.id}
-                className="flex items-start justify-between gap-2 p-3 rounded-lg bg-surface-50 border border-primary-700/15 text-sm"
+                className="flex items-start justify-between gap-2 p-3 card-surface text-sm"
               >
                 <div>
                   <span className="text-white font-medium">{d.name}</span>
@@ -151,25 +151,25 @@ export default function GovernancePanel() {
             placeholder="Domain name"
             value={form.name}
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            className="px-3 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-sm text-white"
+            className="input-field text-sm"
           />
           <input
             placeholder="SPIFFE trust domain (optional)"
             value={form.spiffeTrustDomain}
             onChange={(e) => setForm((f) => ({ ...f, spiffeTrustDomain: e.target.value }))}
-            className="px-3 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-sm text-white"
+            className="input-field text-sm"
           />
           <input
             placeholder="Namespaces (comma-separated)"
             value={form.namespaceBindings}
             onChange={(e) => setForm((f) => ({ ...f, namespaceBindings: e.target.value }))}
-            className="md:col-span-2 px-3 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-sm text-white"
+            className="md:col-span-2 input-field text-sm"
           />
           <input
             placeholder="Description"
             value={form.description}
             onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-            className="md:col-span-2 px-3 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-sm text-white"
+            className="md:col-span-2 input-field text-sm"
           />
         </div>
         <div className="flex flex-wrap gap-2 mb-3">
@@ -232,7 +232,7 @@ export default function GovernancePanel() {
         ) : (
           <div className="max-h-64 overflow-auto rounded-lg border border-primary-700/15">
             <table className="w-full text-xs">
-              <thead className="sticky top-0 bg-surface-100">
+              <thead className="sticky top-0 shell-header">
                 <tr className="text-left text-slate-500 border-b border-primary-700/15">
                   <th className="p-2">Time</th>
                   <th className="p-2">Event</th>

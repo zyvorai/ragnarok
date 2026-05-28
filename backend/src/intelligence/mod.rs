@@ -14,9 +14,9 @@ pub mod types;
 
 pub use copilot::CopilotOrchestrator;
 pub use engines::{
-    DigitalTwinEngine, DriftRemediationEngine, FederationEngine, ForecastEngine,
-    HypothesisEngine, IncidentGraphBuilder, MigrationRiskEngine, PlacementEngine,
-    RemediationEngine,
+    CapacityMarketplaceEngine, DigitalTwinEngine, DriftRemediationEngine, FederationEngine,
+    ForecastEngine, HypothesisEngine, IncidentGraphBuilder, MigrationRiskEngine, PlacementEngine,
+    RemediationEngine, SelfTuningEngine,
 };
 pub use types::{
     CopilotResponse, EvidenceRef, ExplainableRecommendation, Hypothesis, IncidentGraph,

@@ -8,7 +8,7 @@ use k8s_openapi::api::core::v1::{
     Container, Pod, PodSpec, ResourceRequirements, SecurityContext,
 };
 use k8s_openapi::apimachinery::pkg::api::resource::Quantity;
-use kube::api::{Api, PostParams};
+use kube::api::{Api, DeleteParams, PostParams};
 use kube::Client;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -28,6 +28,9 @@ pub struct KataWorkloadRequest {
     pub gpu_count: Option<u32>,
     pub cpu_limit: Option<String>,
     pub memory_limit: Option<String>,
+    /// Kata pod annotations (e.g. io.katacontainers.config.*)
+    #[serde(default)]
+    pub annotations: Option<std::collections::BTreeMap<String, String>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -46,6 +49,9 @@ pub async fn create_kata_workload(
     let pools = list_runtime_pools(Some(client.clone())).await;
     let pool = find_pool(&pools, &req.runtime_pool_ref)
         .ok_or_else(|| anyhow::anyhow!("Unknown runtime pool '{}'", req.runtime_pool_ref))?;
+
+    super::sovereign::enforce_pool_region(pool)
+        .map_err(|e| anyhow::anyhow!(e))?;
 
     if !pool.workload_kind.contains("kata") && pool.workload_kind != "both" {
         anyhow::bail!("pool '{}' does not allow kata workloads", pool.name);
@@ -81,6 +87,10 @@ fn build_pod(
         .filter_map(|(k, v)| v.as_str().map(|s| (k, s.to_string())))
         .collect();
     k8s_labels.insert("app".into(), req.name.clone());
+    k8s_labels.insert(
+        super::kata_inventory::KATA_POD_LABEL.into(),
+        "true".into(),
+    );
 
     let mut limits = BTreeMap::new();
     if let Some(ref g) = req.gpu_count {
@@ -122,6 +132,7 @@ fn build_pod(
             name: Some(req.name.clone()),
             namespace: Some(req.namespace.clone()),
             labels: Some(k8s_labels),
+            annotations: req.annotations.clone(),
             ..Default::default()
         },
         spec: Some(PodSpec {
@@ -133,4 +144,14 @@ fn build_pod(
         }),
         status: None,
     })
+}
+
+pub async fn delete_kata_workload(
+    client: Client,
+    namespace: &str,
+    name: &str,
+) -> Result<(), anyhow::Error> {
+    let api: Api<Pod> = Api::namespaced(client, namespace);
+    api.delete(name, &DeleteParams::default()).await?;
+    Ok(())
 }

@@ -587,6 +587,58 @@ impl MetricsService {
         })
     }
 
+    /// Range query returning hourly average samples (for LSTM hybrid forecast).
+    pub async fn query_range_average(&self, query: &str, hours: u32) -> Option<Vec<f64>> {
+        let end = chrono::Utc::now().timestamp();
+        let start = end - (hours as i64 * 3600);
+        let url = format!("{}/api/v1/query_range", self.prometheus_url);
+        let step = if hours > 72 { "3600" } else { "900" };
+        let response = self
+            .client
+            .get(&url)
+            .query(&[
+                ("query", query),
+                ("start", &start.to_string()),
+                ("end", &end.to_string()),
+                ("step", step),
+            ])
+            .send()
+            .await
+            .ok()?;
+        if !response.status().is_success() {
+            return None;
+        }
+        #[derive(Deserialize)]
+        struct RangeResponse {
+            data: RangeData,
+        }
+        #[derive(Deserialize)]
+        struct RangeData {
+            result: Vec<RangeResult>,
+        }
+        #[derive(Deserialize)]
+        struct RangeResult {
+            values: Vec<(f64, String)>,
+        }
+        let parsed: RangeResponse = response.json().await.ok()?;
+        let mut out = Vec::new();
+        for series in parsed.data.result {
+            for (_, v) in series.values {
+                if let Ok(n) = v.parse::<f64>() {
+                    out.push(n);
+                }
+            }
+            if !out.is_empty() {
+                break;
+            }
+        }
+        if out.is_empty() {
+            None
+        } else {
+            Some(out)
+        }
+    }
+
     async fn query_prometheus(&self, query: &str) -> Result<f64> {
         let url = format!("{}/api/v1/query", self.prometheus_url);
 

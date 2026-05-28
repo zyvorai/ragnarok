@@ -35,7 +35,7 @@ export default function ExplainableCard({ rec, compact }: ExplainableCardProps) 
     : LABEL_COLORS.heuristic;
 
   return (
-    <div className="rounded-lg border border-primary-700/20 bg-surface-100 p-3">
+    <div className="rounded-lg card-surface p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">

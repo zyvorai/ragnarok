@@ -66,7 +66,7 @@ export default function ConfidentialPlacementCard({ vmName, confidential }: Prop
               {result.candidates.slice(0, 5).map((c) => (
                 <li
                   key={c.node_name}
-                  className="flex justify-between gap-2 p-2 rounded bg-surface-50 border border-primary-700/15"
+                  className="flex justify-between gap-2 card-surface p-2"
                 >
                   <span className="text-slate-200 font-mono">{c.node_name}</span>
                   <span className="text-emerald-400 shrink-0">{c.score.toFixed(0)}</span>

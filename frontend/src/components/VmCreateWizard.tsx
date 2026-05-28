@@ -280,7 +280,7 @@ export default function VmCreateWizard() {
                         ? "bg-primary-500 text-white"
                         : isCompleted
                           ? "bg-success text-white"
-                          : "bg-surface-50 text-slate-400"
+                          : "bg-slate-800/60 text-slate-400"
                     }`}
                   >
                     <Icon className="h-6 w-6" />
@@ -296,7 +296,7 @@ export default function VmCreateWizard() {
                 {index < steps.length - 1 && (
                   <div
                     className={`h-1 flex-1 mx-4 ${
-                      isCompleted ? "bg-success" : "bg-surface-50"
+                      isCompleted ? "bg-success" : "bg-slate-700/50"
                     }`}
                   />
                 )}
@@ -307,7 +307,7 @@ export default function VmCreateWizard() {
       </div>
 
       {/* Form */}
-      <div className="bg-surface-100 rounded-lg p-8 border border-primary-700/20">
+      <div className="card-surface p-8">
         {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
         {/* Step 1: Basic Info */}
@@ -322,7 +322,7 @@ export default function VmCreateWizard() {
                   id="vm-template"
                   value={templateId}
                   onChange={(e) => applyTemplate(e.target.value)}
-                  className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                  className="input-field w-full"
                 >
                   <option value="">Custom configuration</option>
                   {templates.map((t) => (
@@ -349,7 +349,7 @@ export default function VmCreateWizard() {
                 type="text"
                 value={config.name}
                 onChange={(e) => updateConfig({ name: e.target.value })}
-                className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                className="input-field w-full"
                 placeholder="my-vm"
                 required
               />
@@ -364,7 +364,7 @@ export default function VmCreateWizard() {
                   id="vm-namespace"
                   value={config.namespace}
                   onChange={(e) => updateConfig({ namespace: e.target.value })}
-                  className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                  className="input-field w-full"
                 >
                   {clusterNamespaces.map((ns) => (
                     <option key={ns} value={ns}>
@@ -377,7 +377,7 @@ export default function VmCreateWizard() {
                   id="vm-namespace"
                   value={config.namespace}
                   onChange={(e) => updateConfig({ namespace: e.target.value })}
-                  className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                  className="input-field w-full"
                 >
                   {scopedNamespaces.map((ns) => (
                     <option key={ns} value={ns}>
@@ -391,7 +391,7 @@ export default function VmCreateWizard() {
                   type="text"
                   readOnly
                   value={scopedNamespaces[0]}
-                  className="w-full px-4 py-2 bg-surface-200 border border-primary-700/20 rounded-lg text-slate-300 cursor-not-allowed"
+                  className="input-field w-full opacity-70 cursor-not-allowed"
                 />
               ) : (
                 <input
@@ -399,7 +399,7 @@ export default function VmCreateWizard() {
                   type="text"
                   value={config.namespace}
                   onChange={(e) => updateConfig({ namespace: e.target.value })}
-                  className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                  className="input-field w-full"
                 />
               )}
               {scopedNamespaces.length > 0 && (
@@ -417,7 +417,7 @@ export default function VmCreateWizard() {
                 id="vm-os"
                 value={config.image}
                 onChange={(e) => updateConfig({ image: e.target.value })}
-                className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                className="input-field w-full"
               >
                 {osImages.map((os) => (
                   <option key={os.value} value={os.value}>
@@ -467,7 +467,7 @@ export default function VmCreateWizard() {
                 id="vm-memory"
                 value={config.memory}
                 onChange={(e) => updateConfig({ memory: e.target.value })}
-                className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                className="input-field w-full"
               >
                 <option value="1Gi">1 GB</option>
                 <option value="2Gi">2 GB</option>
@@ -508,7 +508,7 @@ export default function VmCreateWizard() {
                     else if (id === "sandbox")
                       setConfidential({ enabled: false, tee: "sev-snp" });
                   }}
-                  className="w-full px-3 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white text-sm"
+                  className="input-field w-full text-sm"
                 >
                   <option value="">Custom confidential settings</option>
                   {profileOptions.map((p) => (
@@ -544,7 +544,7 @@ export default function VmCreateWizard() {
                 id="vm-disk"
                 value={config.disk}
                 onChange={(e) => updateConfig({ disk: e.target.value })}
-                className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                className="input-field w-full"
               >
                 <option value="10Gi">10 GB</option>
                 <option value="20Gi">20 GB</option>
@@ -568,7 +568,7 @@ export default function VmCreateWizard() {
                 id="vm-network"
                 value={config.network}
                 onChange={(e) => updateConfig({ network: e.target.value })}
-                className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                className="input-field w-full"
               >
                 <option value="default">Default (Pod Network)</option>
                 {availableNetworks
@@ -581,7 +581,7 @@ export default function VmCreateWizard() {
               </select>
             </div>
 
-            <div className="rounded-lg border border-primary-700/25 bg-surface-50/40 p-4 space-y-3">
+            <div className="card-surface p-4 space-y-3">
               <div className="flex items-start gap-3">
                 <input
                   type="checkbox"
@@ -623,7 +623,7 @@ export default function VmCreateWizard() {
                     rows={4}
                     value={config.sshPublicKeys}
                     onChange={(e) => updateConfig({ sshPublicKeys: e.target.value })}
-                    className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                    className="input-field w-full font-mono text-sm"
                     placeholder={"One key per line, e.g.\nssh-ed25519 AAAA... comment"}
                   />
                   {addSshKeysOption && !reviewSshKeys?.length ? (
@@ -636,7 +636,7 @@ export default function VmCreateWizard() {
               )}
             </div>
 
-            <div className="rounded-lg border border-primary-700/25 bg-surface-50/40 p-4 space-y-3">
+            <div className="card-surface p-4 space-y-3">
               <div>
                 <label
                   htmlFor="vm-root-pw"
@@ -650,7 +650,7 @@ export default function VmCreateWizard() {
                   autoComplete="new-password"
                   value={config.optionalRootPassword}
                   onChange={(e) => updateConfig({ optionalRootPassword: e.target.value })}
-                  className="w-full px-4 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/50"
+                  className="input-field w-full text-sm"
                   placeholder="Empty = use server default (e.g. changeme)"
                 />
                 <p className="text-xs text-slate-500 mt-1">
@@ -693,7 +693,7 @@ export default function VmCreateWizard() {
             <h3 className="text-lg font-semibold text-white mb-4">
               Review Configuration
             </h3>
-            <div className="space-y-2 bg-surface-50 rounded-lg p-4">
+            <div className="card-surface p-4 space-y-2">
               {[
                 [
                   "Template",
@@ -742,7 +742,7 @@ export default function VmCreateWizard() {
           <button
             onClick={handlePrevious}
             disabled={currentStep === 1}
-            className="px-6 py-2 bg-surface-50 text-white rounded-lg hover:bg-surface-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="btn-secondary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             Previous
           </button>

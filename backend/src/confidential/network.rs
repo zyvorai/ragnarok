@@ -7,6 +7,8 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+use super::side_channel::{self, SideChannelFactors};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TrustRiskLevel {
@@ -22,9 +24,11 @@ pub struct NetworkTrustScore {
     pub attestation_score: f64,
     pub network_policy_score: f64,
     pub firmware_exposure_score: f64,
+    pub side_channel_score: f64,
     pub composite: f64,
     pub risk_level: TrustRiskLevel,
     pub risk_summary: String,
+    pub side_channel_summary: String,
     pub spiffe_id: Option<String>,
 }
 
@@ -43,32 +47,31 @@ pub fn compute_trust_score(
     };
     let firmware_exposure_score: f64 = if debug_allowed { 0.3 } else { 0.95 };
 
-    // Side-channel exposure heuristic (Phase 3 preview — research-backed weights TBD)
-    let side_channel_score: f64 = if debug_allowed {
-        0.4
-    } else if launch_digest.is_some() {
-        0.85
-    } else {
-        0.65
-    };
+    let sc_factors =
+        SideChannelFactors::from_workload(debug_allowed, launch_digest, cilium_policy_count);
+    let side_channel_score = side_channel::compute_side_channel_score(&sc_factors);
+    let side_channel_summary = side_channel::risk_summary(&sc_factors, side_channel_score);
 
-    let composite: f64 = attestation_score * 0.45_f64
-        + network_policy_score * 0.25_f64
-        + firmware_exposure_score * 0.15_f64
-        + side_channel_score * 0.15_f64;
+    let composite: f64 = attestation_score * 0.40_f64
+        + network_policy_score * 0.22_f64
+        + firmware_exposure_score * 0.13_f64
+        + side_channel_score * 0.25_f64;
     let composite = composite.clamp(0.0_f64, 1.0_f64);
 
     let spiffe_id = Some(super::spire::workload_spiffe_id(workload, launch_digest));
-    let (risk_level, risk_summary) = classify_risk(composite, attestation_passed, debug_allowed);
+    let (risk_level, risk_summary) =
+        classify_risk(composite, attestation_passed, debug_allowed, side_channel_score);
 
     NetworkTrustScore {
         workload: workload.to_string(),
         attestation_score,
         network_policy_score,
         firmware_exposure_score,
+        side_channel_score,
         composite,
         risk_level,
         risk_summary,
+        side_channel_summary,
         spiffe_id,
     }
 }
@@ -77,6 +80,7 @@ pub fn classify_risk(
     composite: f64,
     attestation_passed: bool,
     debug_allowed: bool,
+    side_channel_score: f64,
 ) -> (TrustRiskLevel, String) {
     if !attestation_passed {
         return (
@@ -84,10 +88,10 @@ pub fn classify_risk(
             "Attestation not passed — secrets and east-west trust should be blocked".into(),
         );
     }
-    if debug_allowed {
+    if debug_allowed || side_channel_score < 0.5 {
         return (
             TrustRiskLevel::High,
-            "Debug allowed — reduced firmware assurance".into(),
+            "Debug or side-channel exposure elevated — review firmware and host isolation".into(),
         );
     }
     if composite >= 0.85 {

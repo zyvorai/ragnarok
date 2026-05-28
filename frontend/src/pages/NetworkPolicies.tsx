@@ -13,7 +13,9 @@ import {
   replaceNetworkPolicy,
 } from "@/services/api";
 import { useToastStore } from "@/stores/toast";
+import PageHeader from "@/components/PageHeader";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { INPUT_FIELD_CLASS } from "@/utils/formClasses";
 import type { NetworkPolicySummary } from "@/types";
 
 export default function NetworkPolicies() {
@@ -77,24 +79,28 @@ export default function NetworkPolicies() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-          <Network className="h-6 w-6 text-primary-400" />
-          Network policy editor
-        </h2>
-        <input
-          className="px-3 py-1.5 bg-surface-50 border border-primary-700/20 rounded text-sm text-white"
-          placeholder="Namespace"
-          value={ns}
-          onChange={(e) => setNs(e.target.value)}
-        />
-      </div>
+      <PageHeader
+        title="Network policy editor"
+        subtitle="Create and edit Kubernetes NetworkPolicies"
+        icon={<Network className="h-7 w-7 text-primary-400" />}
+        onRefresh={load}
+        refreshing={loading}
+        actions={
+          <input
+            className={`${INPUT_FIELD_CLASS} max-w-[10rem] text-sm`}
+            placeholder="Namespace"
+            value={ns}
+            onChange={(e) => setNs(e.target.value)}
+            aria-label="Namespace"
+          />
+        }
+      />
 
       <div className="glass-card p-4 rounded-lg border border-primary-700/20 flex flex-wrap gap-2 items-end">
         <div>
           <label className="text-xs text-slate-500">New deny-ingress policy</label>
           <input
-            className="block mt-1 px-3 py-1.5 bg-surface-50 border border-primary-700/20 rounded text-sm text-white"
+            className="input-field text-sm mt-1 block"
             placeholder="policy-name"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
@@ -113,7 +119,7 @@ export default function NetworkPolicies() {
       <div className="grid md:grid-cols-2 gap-4">
         <div className="glass-card rounded-lg border border-primary-700/20 overflow-hidden">
           <table className="w-full text-sm">
-            <thead className="bg-surface-200/50 text-slate-400 text-left">
+            <thead>
               <tr>
                 <th className="px-3 py-2">Name</th>
                 <th className="px-3 py-2">Types</th>
@@ -160,7 +166,7 @@ export default function NetworkPolicies() {
             {selected ? `Policy: ${selected}` : "Select a policy"}
           </h3>
           <textarea
-            className="w-full h-64 text-xs font-mono bg-surface-50 border border-primary-700/20 rounded p-2 text-slate-200"
+            className="input-field font-mono text-xs h-64 min-h-[16rem] p-2"
             value={editorYaml}
             onChange={(e) => setEditorYaml(e.target.value)}
           />

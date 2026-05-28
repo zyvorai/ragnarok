@@ -123,15 +123,6 @@
 .login-auth-select:focus {
   outline: none;
 }
-.login-page-light .login-auth-control {
-  color: #334155;
-  background: rgba(255, 255, 255, 0.85);
-  border-color: #cbd5e1;
-}
-.login-page-light .login-auth-control:hover {
-  background: #fff;
-  border-color: #94a3b8;
-}
 .login-aurora {
   position: fixed;
   inset: 0;
@@ -326,20 +317,6 @@
   background: rgba(12, 74, 110, 0.25);
   border: 1px solid rgba(56, 189, 248, 0.3);
 }
-.login-page-light .login-banner-warning {
-  background: rgba(254, 243, 199, 0.9);
-  border-color: rgba(245, 158, 11, 0.45);
-}
-.login-page-light .login-banner-warning p {
-  color: #92400e;
-}
-.login-page-light .login-banner-info {
-  background: rgba(224, 242, 254, 0.9);
-  border-color: rgba(14, 165, 233, 0.35);
-}
-.login-page-light .login-banner-info p {
-  color: #0369a1;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .login-hero {
@@ -408,12 +385,6 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-}
-.login-page-light .login-text-gradient {
-  background: none;
-  color: #0f172a;
-  -webkit-background-clip: unset;
-  background-clip: unset;
 }
 .login-stat-pill {
   display: inline-flex;
@@ -522,32 +493,6 @@
 }
 .login-btn-secondary:hover {
   background: rgba(30, 41, 59, 0.9);
-}
-.login-page-light .login-panel {
-  background-color: #f8fafc;
-  background-image: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(59, 130, 246, 0.08), transparent);
-}
-.login-page-light .login-glass {
-  background: rgba(255, 255, 255, 0.9);
-  border-color: #e2e8f0;
-}
-.login-page-light .login-input {
-  background: #fff;
-  border-color: #cbd5e1;
-  color: #0f172a;
-}
-.login-page-light .login-hero {
-  background: linear-gradient(145deg, #f1f5f9 0%, #e0f2fe 40%, #f8fafc 100%);
-}
-.login-page-light .login-fade-in h2,
-.login-page-light .login-fade-in .text-white,
-.login-page-light .text-white {
-  color: #0f172a;
-}
-.login-page-light .login-stat-pill {
-  background: rgba(15, 23, 42, 0.05);
-  border-color: #cbd5e1;
-  color: #475569;
 }
 .login-page-steel .login-hero {
   background: linear-gradient(145deg, #121820 0%, #1a2230 40%, #243044 70%, #1a2230 100%);

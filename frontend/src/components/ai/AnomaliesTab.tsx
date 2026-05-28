@@ -75,7 +75,7 @@ export default function AnomaliesTab({
 
               <p className="text-slate-300 mb-3">{anomaly.description}</p>
 
-              <div className="bg-surface-50 rounded p-3">
+              <div className="card-surface p-3">
                 <p className="text-sm font-medium text-slate-300 mb-1">
                   Recommended Action:
                 </p>

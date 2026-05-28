@@ -50,7 +50,7 @@ export default function GuestInfoPanel({ vmId }: GuestInfoPanelProps) {
   // Agent not connected
   if (!info.agent_connected) {
     return (
-      <div className="bg-surface-100 rounded-lg border border-danger/30 p-4">
+      <div className="card-surface border-danger/30 p-4">
         <div className="flex items-center gap-3">
           <AlertCircle className="h-5 w-5 text-danger shrink-0" />
           <div>
@@ -79,7 +79,7 @@ export default function GuestInfoPanel({ vmId }: GuestInfoPanelProps) {
       </div>
 
       {/* OS Information */}
-      <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+      <div className="card-surface p-4">
         <h3 className="text-xs text-slate-500 uppercase tracking-wider mb-3">Guest OS</h3>
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -103,7 +103,7 @@ export default function GuestInfoPanel({ vmId }: GuestInfoPanelProps) {
 
       {/* Filesystems */}
       {info.filesystems.length > 0 && (
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+        <div className="card-surface p-4">
           <h3 className="text-xs text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
             <HardDrive className="h-3.5 w-3.5 text-primary-400" />
             Filesystems
@@ -120,7 +120,7 @@ export default function GuestInfoPanel({ vmId }: GuestInfoPanelProps) {
                     {formatBytes(fs.used_bytes)} / {formatBytes(fs.total_bytes)}
                   </span>
                 </div>
-                <div className="h-1.5 bg-surface-200 rounded-full mt-1">
+                <div className="h-1.5 bg-slate-700/50 rounded-full mt-1">
                   <div
                     className={`h-full rounded-full ${
                       fs.usage_percent > 90
@@ -143,7 +143,7 @@ export default function GuestInfoPanel({ vmId }: GuestInfoPanelProps) {
 
       {/* Logged-in Users */}
       {info.users.length > 0 && (
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+        <div className="card-surface p-4">
           <h3 className="text-xs text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
             <Users className="h-3.5 w-3.5 text-primary-400" />
             Logged-in Users
@@ -152,7 +152,7 @@ export default function GuestInfoPanel({ vmId }: GuestInfoPanelProps) {
             {info.users.map((user) => (
               <div
                 key={`${user.username}-${user.login_time ?? 0}`}
-                className="flex items-center justify-between p-2 bg-surface-50 rounded border border-primary-700/10"
+                className="flex items-center justify-between rounded p-2 bg-slate-800/40 border border-slate-700/30"
               >
                 <span className="text-sm text-white font-medium">{user.username}</span>
                 <div className="flex items-center gap-3 text-xs text-slate-500">
@@ -171,7 +171,7 @@ export default function GuestInfoPanel({ vmId }: GuestInfoPanelProps) {
 
       {/* Guest Network Interfaces */}
       {info.interfaces.length > 0 && (
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+        <div className="card-surface p-4">
           <h3 className="text-xs text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
             <Wifi className="h-3.5 w-3.5 text-primary-400" />
             Guest Interfaces
@@ -180,7 +180,7 @@ export default function GuestInfoPanel({ vmId }: GuestInfoPanelProps) {
             {info.interfaces.map((iface) => (
               <div
                 key={iface.name}
-                className="p-2 bg-surface-50 rounded border border-primary-700/10"
+                className="rounded p-2 bg-slate-800/40 border border-slate-700/30"
               >
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-white font-medium font-mono">{iface.name}</span>

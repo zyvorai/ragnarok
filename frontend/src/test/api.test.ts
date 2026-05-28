@@ -7,20 +7,20 @@ import { getStatusDotColor } from "@/utils/vm";
 import { AUTH_STORAGE_KEY } from "@/stores/auth";
 
 describe("getStatusDotColor utility", () => {
-  it("returns success for running", () => {
-    expect(getStatusDotColor("running")).toBe("bg-success");
+  it("returns green for running", () => {
+    expect(getStatusDotColor("running")).toBe("bg-green-500");
   });
 
-  it("returns danger for failed", () => {
-    expect(getStatusDotColor("failed")).toBe("bg-danger");
+  it("returns red for failed", () => {
+    expect(getStatusDotColor("failed")).toBe("bg-red-500");
   });
 
-  it("returns warning for starting", () => {
-    expect(getStatusDotColor("starting")).toBe("bg-warning");
+  it("returns orange for starting", () => {
+    expect(getStatusDotColor("starting")).toBe("bg-orange-500");
   });
 
-  it("returns warning for paused", () => {
-    expect(getStatusDotColor("paused")).toBe("bg-warning");
+  it("returns yellow for paused", () => {
+    expect(getStatusDotColor("paused")).toBe("bg-yellow-500");
   });
 
   it("returns slate for stopped", () => {
@@ -30,7 +30,6 @@ describe("getStatusDotColor utility", () => {
   it("returns slate for unknown status", () => {
     expect(getStatusDotColor("unknown")).toBe("bg-slate-500");
   });
-
 });
 
 describe("AUTH_STORAGE_KEY constant", () => {

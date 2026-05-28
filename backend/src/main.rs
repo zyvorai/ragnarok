@@ -148,6 +148,13 @@ async fn main() -> Result<()> {
         ragnarok::intelligence::baseline_worker::run_baseline_worker(baseline_state, leader).await;
     });
 
+    let grpc_state = app_state.clone();
+    tokio::spawn(async move {
+        if let Err(e) = ragnarok::grpc::run_grpc_server(grpc_state).await {
+            tracing::error!("gRPC server exited: {e}");
+        }
+    });
+
     let cors = {
         let mut cors = CorsLayer::new()
             .allow_methods([
@@ -629,6 +636,7 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             "/backups/velero/restores",
             get(routes::backups::list_velero_restores),
         )
+        .route("/backups/dr/status", get(routes::ecosystem::get_dr_status))
         .route(
             "/backups/policies/{id}/trigger",
             post(routes::backups::trigger_backup_policy),
@@ -660,6 +668,14 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             "/observability/overview",
             get(routes::observability::observability_overview),
         )
+        .route(
+            "/observability/dashboards",
+            get(routes::dashboards::list_dashboards),
+        )
+        .route(
+            "/observability/dashboards/{id}",
+            get(routes::dashboards::get_dashboard),
+        )
         .route("/auth/permissions", get(routes::auth::my_permissions))
         .route("/auth/sessions", get(routes::sessions::list_sessions))
         .route("/auth/sessions/revoke", post(routes::sessions::revoke_session))
@@ -679,6 +695,7 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route("/rbac/matrix", get(routes::rbac::permission_matrix))
         .nest("/ai", ai_read_routes)
         .nest("/intelligence", routes::intelligence::intelligence_routes())
+        .nest("/platform", routes::ecosystem::ecosystem_routes())
         .route(
             "/confidential/capabilities",
             get(routes::confidential::get_capabilities),
@@ -732,6 +749,27 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             post(routes::confidential::post_kata_workload),
         )
         .route(
+            "/confidential/kata/workloads",
+            get(routes::confidential::list_kata_workloads),
+        )
+        .route(
+            "/confidential/kata/workloads/{namespace}/{name}",
+            delete(routes::confidential::delete_kata_workload),
+        )
+        .route(
+            "/confidential/kata/catalog",
+            get(routes::confidential::get_kata_catalog),
+        )
+        .route(
+            "/confidential/kata/inventory",
+            get(routes::confidential::get_kata_inventory),
+        )
+        .route(
+            "/confidential/kata/preflight",
+            get(routes::confidential::get_kata_preflight),
+        )
+        .merge(ragnarok::confidential::kata_hotplug::kata_hotplug_routes())
+        .route(
             "/confidential/gpu-quota-usage",
             get(routes::confidential::get_gpu_quota_usage),
         )
@@ -742,6 +780,14 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route(
             "/confidential/fabric/readiness",
             get(routes::confidential::get_fabric_readiness),
+        )
+        .route(
+            "/confidential/platform/summary",
+            get(routes::confidential::get_platform_summary),
+        )
+        .route(
+            "/confidential/trust-policy/validate",
+            post(routes::confidential::post_trust_policy_validate),
         );
 
     // Wrap mutation routes with audit logging

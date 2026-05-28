@@ -1,0 +1,20 @@
+---
+# Verify confidential platform APIs after install.
+- name: Confidential platform API verify
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    ragnarok_repo_root: "{{ playbook_dir | dirname | dirname }}"
+    api_base: "{{ lookup('env', 'API_BASE') | default('http://127.0.0.1:30062', true) }}"
+    admin_user: admin
+    admin_pass: Admin@321
+  tasks:
+    - name: Run confidential-platform-verify.sh
+      ansible.builtin.command:
+        cmd: "{{ ragnarok_repo_root }}/scripts/confidential-platform-verify.sh"
+      environment:
+        API_BASE: "{{ api_base }}"
+        ADMIN_USER: "{{ admin_user }}"
+        ADMIN_PASS: "{{ admin_pass }}"
+      changed_when: false

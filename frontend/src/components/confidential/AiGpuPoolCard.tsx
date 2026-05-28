@@ -2,8 +2,10 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
+import { useEffect, useState } from "react";
 import { Cpu, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
+import { getGpuQuotaUsage } from "@/services/api";
 import type { RuntimePoolEntry } from "@/types";
 
 interface Props {
@@ -12,9 +14,23 @@ interface Props {
 
 export default function AiGpuPoolCard({ pools }: Props) {
   const aiPool = pools.find((p) => p.spec.name === "pool-ai-gpu-snp");
+  const [quota, setQuota] = useState<{
+    gpuPoolWorkloads: number;
+    maxGpuConfidentialPods?: number;
+    atLimit?: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    getGpuQuotaUsage()
+      .then(setQuota)
+      .catch(() => setQuota(null));
+  }, []);
+
   if (!aiPool) return null;
 
   const ready = aiPool.status.phase === "Ready";
+  const atLimit = quota?.atLimit ?? false;
+
   return (
     <div className="rounded-lg border border-violet-500/25 bg-violet-950/20 p-4">
       <h2 className="text-lg font-semibold text-white flex items-center gap-2 mb-1">
@@ -37,6 +53,15 @@ export default function AiGpuPoolCard({ pools }: Props) {
           SEV-SNP + GPU
         </span>
       </div>
+      {quota && (
+        <div className="text-sm mb-3">
+          <span className={atLimit ? "text-amber-400" : "text-slate-400"}>
+            GPU workloads: {quota.gpuPoolWorkloads}
+            {quota.maxGpuConfidentialPods != null && ` / ${quota.maxGpuConfidentialPods} quota`}
+            {atLimit && " · at limit"}
+          </span>
+        </div>
+      )}
       <Link
         to="/vms/create?preset=confidential-ai-gpu"
         className="inline-flex text-sm text-violet-300 hover:text-violet-200"

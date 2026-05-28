@@ -42,7 +42,7 @@ export default function CompositeModeBanner({ className = "", compact = false }:
         {reachable ? "connected" : "configured (unreachable)"}
       </span>
       {status.sovereign.offline_attestation && (
-        <span className="text-xs px-2 py-0.5 rounded bg-surface-100/50 border border-white/10">
+        <span className="text-xs px-2 py-0.5 rounded bg-slate-800/40 border border-white/10">
           Sovereign / offline attestation
         </span>
       )}

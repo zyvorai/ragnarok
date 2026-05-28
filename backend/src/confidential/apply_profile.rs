@@ -62,20 +62,9 @@ pub async fn apply_security_profile_to_vm_request(
     apply_runtime_labels(&mut merged, pool, profile_name);
     req.labels = Some(serde_json::Value::Object(merged));
 
-    if let Some(lock) = crate::confidential::sovereign::SovereignConfig::from_env().region_lock {
-        if let Some(ref region) = pool.region {
-            if region != &lock {
-                return Err(AppError::ValidationError(format!(
-                    "Runtime pool region '{region}' violates RAGNAROK_REGION_LOCK={lock}"
-                )));
-            }
-        } else if pool_ref.is_some() {
-            return Err(AppError::ValidationError(format!(
-                "Runtime pool '{}' has no region but RAGNAROK_REGION_LOCK={lock} is set",
-                pool.name
-            )));
-        }
-    }
+    crate::confidential::sovereign::enforce_pool_region(pool).map_err(|e| {
+        AppError::ValidationError(e)
+    })?;
 
     Ok(req)
 }

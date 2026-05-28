@@ -48,7 +48,7 @@ export default function MigrationRiskCard({ vmId }: MigrationRiskCardProps) {
   if (!risk) return null;
 
   return (
-    <div className="rounded-lg border border-primary-700/20 bg-surface-100 p-4 mb-4">
+    <div className="card-surface p-4 mb-4">
       <div className="flex items-center gap-2 mb-3">
         <ArrowRightLeft className="h-4 w-4 text-primary-400" />
         <h3 className="text-sm font-medium text-white">Migration intelligence</h3>

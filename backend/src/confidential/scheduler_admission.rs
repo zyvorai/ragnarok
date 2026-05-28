@@ -18,6 +18,7 @@ use kube::Client;
 pub struct SchedulerAdmitRequest {
     pub security_profile: Option<String>,
     pub runtime_pool_ref: Option<String>,
+    pub namespace: Option<String>,
     pub node_name: Option<String>,
     pub placement_require: Option<Vec<String>>,
 }
@@ -34,10 +35,36 @@ pub struct SchedulerAdmitResponse {
 pub async fn evaluate_admission(
     client: Option<Client>,
     req: &SchedulerAdmitRequest,
+    trust_domains: Option<&[super::governance::TrustDomain]>,
 ) -> Result<SchedulerAdmitResponse> {
     let pools = list_runtime_pools(client.clone()).await;
     let (profile, pool_name, requirements) = resolve_request(req, &pools)?;
     let mut reasons = Vec::new();
+
+    if let Some(ref pname) = pool_name {
+        if let Some(pool) = pools.iter().find(|p| p.spec.name == *pname) {
+            if let Err(e) = super::sovereign::enforce_pool_region(&pool.spec) {
+                reasons.push(e);
+                return Ok(SchedulerAdmitResponse {
+                    allowed: false,
+                    reasons,
+                    resolved_profile: profile,
+                    runtime_pool_ref: pool_name,
+                });
+            }
+        }
+        if let (Some(ns), Some(domains)) = (req.namespace.as_deref(), trust_domains) {
+            if let Err(e) = super::governance::validate_pool_for_namespace(domains, ns, pname) {
+                reasons.push(e);
+                return Ok(SchedulerAdmitResponse {
+                    allowed: false,
+                    reasons,
+                    resolved_profile: profile,
+                    runtime_pool_ref: pool_name,
+                });
+            }
+        }
+    }
 
     if requirements.is_empty() {
         return Ok(SchedulerAdmitResponse {
@@ -124,6 +151,7 @@ async fn fetch_node(client: &Client, name: &str) -> Result<Node> {
 pub async fn handle_k8s_admission_review(
     client: Option<Client>,
     body: serde_json::Value,
+    trust_domains: Option<&[super::governance::TrustDomain]>,
 ) -> Result<serde_json::Value> {
     let request = body
         .get("request")
@@ -149,6 +177,11 @@ pub async fn handle_k8s_admission_review(
         .and_then(|l| l.get("ragnarok.zyvor.dev/security-profile"))
         .and_then(|v| v.as_str())
         .map(String::from);
+    let namespace = pod
+        .get("metadata")
+        .and_then(|m| m.get("namespace"))
+        .and_then(|v| v.as_str())
+        .map(String::from);
 
     if pool_ref.is_none() && profile.is_none() {
         return Ok(allow_review(&uid, "No confidential placement labels"));
@@ -163,10 +196,11 @@ pub async fn handle_k8s_admission_review(
     let req = SchedulerAdmitRequest {
         security_profile: profile,
         runtime_pool_ref: pool_ref,
+        namespace,
         node_name,
         placement_require: None,
     };
-    let eval = evaluate_admission(client, &req).await?;
+    let eval = evaluate_admission(client, &req, trust_domains).await?;
     if eval.allowed {
         Ok(allow_review(&uid, &eval.reasons.join("; ")))
     } else {

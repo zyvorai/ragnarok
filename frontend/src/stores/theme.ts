@@ -5,21 +5,31 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
-export type ThemeId = "dark" | "light" | "midnight" | "obsidian" | "aurora";
+export type ThemeId = "dark" | "steel" | "aurora";
+
+export const THEME_CYCLE: ThemeId[] = ["dark", "steel", "aurora"];
 
 export const THEME_OPTIONS: { id: ThemeId; label: string; description: string }[] = [
-  { id: "dark", label: "Ragnarok Dark", description: "Default metallic slate" },
-  { id: "midnight", label: "Midnight", description: "Deeper near-black" },
-  { id: "obsidian", label: "Obsidian", description: "Blue-black enterprise" },
-  { id: "aurora", label: "Aurora", description: "Northern lights accents" },
-  { id: "light", label: "Light", description: "Day mode" },
+  { id: "dark", label: "Dark", description: "Default slate shell" },
+  { id: "steel", label: "Steel", description: "Machina steel dashboard" },
+  { id: "aurora", label: "Aurora", description: "Prismatic northern lights" },
 ];
+
+/** Map legacy persisted themes to the 3-theme set. */
+export function migrateTheme(raw: unknown): ThemeId {
+  if (raw === "light") return "dark";
+  if (raw === "midnight" || raw === "obsidian") return "steel";
+  if (raw === "steel" || raw === "aurora" || raw === "dark") return raw;
+  return "dark";
+}
 
 export function applyThemeToDocument(theme: ThemeId) {
   const root = document.documentElement;
+  root.classList.remove("steel-theme", "aurora-theme", "light");
+  root.classList.add("dark");
+  if (theme === "steel") root.classList.add("steel-theme");
+  else if (theme === "aurora") root.classList.add("aurora-theme");
   root.setAttribute("data-theme", theme);
-  root.classList.remove("dark", "light");
-  root.classList.add(theme === "light" ? "light" : "dark");
 }
 
 interface ThemeState {
@@ -37,9 +47,8 @@ export const useThemeStore = create<ThemeState>()(
         set({ theme });
       },
       cycleTheme: () => {
-        const order: ThemeId[] = ["dark", "midnight", "obsidian", "aurora", "light"];
-        const idx = order.indexOf(get().theme);
-        const next = order[(idx + 1) % order.length];
+        const idx = THEME_CYCLE.indexOf(get().theme);
+        const next = THEME_CYCLE[(idx + 1) % THEME_CYCLE.length];
         applyThemeToDocument(next);
         set({ theme: next });
       },
@@ -47,11 +56,20 @@ export const useThemeStore = create<ThemeState>()(
     {
       name: "ragnarok-theme",
       storage: createJSONStorage(() => localStorage),
+      merge: (persisted, current) => {
+        const p = persisted as Partial<ThemeState> | undefined;
+        const theme = migrateTheme(p?.theme);
+        return { ...current, ...p, theme };
+      },
       onRehydrateStorage: () => (state) => {
-        if (state?.theme) applyThemeToDocument(state.theme);
+        if (state?.theme) {
+          const theme = migrateTheme(state.theme);
+          if (theme !== state.theme) state.theme = theme;
+          applyThemeToDocument(theme);
+        }
       },
     },
   ),
 );
 
-applyThemeToDocument(useThemeStore.getState().theme);
+applyThemeToDocument(migrateTheme(useThemeStore.getState().theme));

@@ -57,7 +57,7 @@ export default function VmEventsTab({ vmId }: Props) {
           {events.map((event, i) => (
             <div
               key={`${event.name}-${i}`}
-              className="px-4 py-3 flex items-start gap-3 hover:bg-surface-50/50 transition-colors"
+              className="px-4 py-3 flex items-start gap-3 hover:bg-slate-700/50 transition-colors"
             >
               <span
                 className={`mt-1.5 h-2 w-2 rounded-full flex-shrink-0 ${
@@ -77,7 +77,7 @@ export default function VmEventsTab({ vmId }: Props) {
                     </span>
                   )}
                   {event.count != null && event.count > 1 && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-surface-50 text-slate-500">
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800/60 text-slate-500">
                       {event.count}x
                     </span>
                   )}

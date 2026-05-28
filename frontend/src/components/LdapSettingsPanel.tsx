@@ -82,25 +82,25 @@ export default function LdapSettingsPanel() {
         Enable LDAP authentication
       </label>
       <input
-        className="w-full px-3 py-2 bg-surface-50 border border-primary-700/20 rounded text-sm text-white"
+        className="input-field w-full text-sm"
         placeholder="ldap://ldap.example.com:389"
         value={form.url}
         onChange={(e) => setForm({ ...form, url: e.target.value })}
       />
       <input
-        className="w-full px-3 py-2 bg-surface-50 border border-primary-700/20 rounded text-sm text-white"
+        className="input-field w-full text-sm"
         placeholder="dc=example,dc=com"
         value={form.base_dn}
         onChange={(e) => setForm({ ...form, base_dn: e.target.value })}
       />
       <input
-        className="w-full px-3 py-2 bg-surface-50 border border-primary-700/20 rounded text-sm text-white font-mono"
+        className="input-field text-sm font-mono"
         placeholder="User filter"
         value={form.user_filter}
         onChange={(e) => setForm({ ...form, user_filter: e.target.value })}
       />
       <select
-        className="w-full px-3 py-2 bg-surface-50 border border-primary-700/20 rounded text-sm text-white"
+        className="input-field w-full text-sm"
         value={form.default_role}
         onChange={(e) => setForm({ ...form, default_role: e.target.value })}
       >
@@ -109,14 +109,14 @@ export default function LdapSettingsPanel() {
         <option value="admin">admin</option>
       </select>
       <input
-        className="w-full px-3 py-2 bg-surface-50 border border-primary-700/20 rounded text-sm text-white"
+        className="input-field w-full text-sm"
         placeholder="Bind DN (optional)"
         value={form.bind_dn}
         onChange={(e) => setForm({ ...form, bind_dn: e.target.value })}
       />
       <input
         type="password"
-        className="w-full px-3 py-2 bg-surface-50 border border-primary-700/20 rounded text-sm text-white"
+        className="input-field w-full text-sm"
         placeholder="Bind password (leave blank to keep)"
         value={form.bind_password}
         onChange={(e) => setForm({ ...form, bind_password: e.target.value })}
@@ -140,7 +140,7 @@ export default function LdapSettingsPanel() {
               addToast("LDAP test failed", "error");
             }
           }}
-          className="px-3 py-1.5 text-sm bg-surface-50 text-slate-300 rounded border border-primary-700/20"
+          className="btn-secondary text-sm"
         >
           Test connection
         </button>

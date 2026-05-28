@@ -73,7 +73,7 @@ export default function NetworkDebugPanel({ vmId }: NetworkDebugPanelProps) {
 
       {/* Interfaces Table */}
       {data.interfaces.length > 0 && (
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 overflow-hidden">
+        <div className="card-surface overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -107,7 +107,7 @@ export default function NetworkDebugPanel({ vmId }: NetworkDebugPanelProps) {
 
       {/* DNS Configuration */}
       {data.dns_status && (
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+        <div className="card-surface p-4">
           <h3 className="text-xs text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
             <Globe className="h-3.5 w-3.5 text-primary-400" />
             DNS Configuration
@@ -127,7 +127,7 @@ export default function NetworkDebugPanel({ vmId }: NetworkDebugPanelProps) {
                 {data.dns_status.search_domains.map((domain) => (
                   <span
                     key={domain}
-                    className="text-xs px-1.5 py-0.5 bg-surface-50 text-slate-400 rounded font-mono"
+                    className="text-xs px-1.5 py-0.5 bg-slate-800/60 text-slate-400 rounded font-mono"
                   >
                     {domain}
                   </span>
@@ -140,7 +140,7 @@ export default function NetworkDebugPanel({ vmId }: NetworkDebugPanelProps) {
 
       {/* Network Issues */}
       {data.issues.length > 0 && (
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+        <div className="card-surface p-4">
           <h3 className="text-xs text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
             <AlertTriangle className="h-3.5 w-3.5 text-warning" />
             Network Issues
@@ -149,7 +149,7 @@ export default function NetworkDebugPanel({ vmId }: NetworkDebugPanelProps) {
             {data.issues.map((issue, i) => (
               <div
                 key={i}
-                className={`p-3 bg-surface-50 rounded border-l-4 ${severityBorder(issue.severity)}`}
+                className={`card-surface p-3 border-l-4 ${severityBorder(issue.severity)}`}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-white font-medium">{issue.title}</span>
@@ -177,7 +177,7 @@ export default function NetworkDebugPanel({ vmId }: NetworkDebugPanelProps) {
 
       {/* Network Events */}
       {data.network_events.length > 0 && (
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+        <div className="card-surface p-4">
           <h3 className="text-xs text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
             <Activity className="h-3.5 w-3.5 text-primary-400" />
             Network Events
@@ -218,7 +218,7 @@ export default function NetworkDebugPanel({ vmId }: NetworkDebugPanelProps) {
 
       {/* Empty state */}
       {data.interfaces.length === 0 && data.issues.length === 0 && data.network_events.length === 0 && !data.dns_status && (
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-6 text-center">
+        <div className="card-surface p-6 text-center">
           <Network className="h-8 w-8 text-slate-600 mx-auto mb-2" />
           <p className="text-slate-400 text-sm">No network diagnostic data available</p>
         </div>

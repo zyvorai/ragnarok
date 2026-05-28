@@ -14,9 +14,9 @@ use serde::Deserialize;
 
 use crate::error::{AppError, Result};
 use crate::intelligence::{
-    copilot::CopilotOrchestrator, engines::load_or_build_graph, DigitalTwinEngine,
-    DriftRemediationEngine, FederationEngine, ForecastEngine, MigrationRiskEngine,
-    PlacementEngine, RemediationEngine,
+    copilot::CopilotOrchestrator, engines::load_or_build_graph, CapacityMarketplaceEngine,
+    DigitalTwinEngine, DriftRemediationEngine, FederationEngine, ForecastEngine,
+    MigrationRiskEngine, PlacementEngine, RemediationEngine, SelfTuningEngine,
 };
 use crate::intelligence::explainable::{
     from_anomaly, from_cost_recommendation, from_resource_recommendation,
@@ -71,7 +71,10 @@ pub fn intelligence_routes() -> Router<AppState> {
         .route("/drift/{id}/plan", post(drift_plan))
         .route("/twin/simulate", post(twin_simulate))
         .route("/federation/summary", get(federation_summary))
+        .route("/capacity/marketplace", get(capacity_marketplace))
+        .route("/self-tuning/status", get(self_tuning_status))
         .route("/features/{feature}", get(preview_feature))
+        .merge(crate::routes::ecosystem::ecosystem_intelligence_routes())
 }
 
 async fn copilot_ask(
@@ -307,6 +310,32 @@ async fn federation_summary(
     Ok(Json(summary))
 }
 
+async fn capacity_marketplace(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+) -> Result<Json<crate::intelligence::types::CapacityMarketplace>> {
+    let client = state
+        .cluster_manager
+        .get_client(cluster_opt(&cluster))
+        .await
+        .ok();
+    let market = CapacityMarketplaceEngine::marketplace(client).await?;
+    Ok(Json(market))
+}
+
+async fn self_tuning_status(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+) -> Result<Json<crate::intelligence::types::SelfTuningStatus>> {
+    let client = state
+        .cluster_manager
+        .get_client(cluster_opt(&cluster))
+        .await
+        .ok();
+    let status = SelfTuningEngine::status(&state.metrics_service, client).await?;
+    Ok(Json(status))
+}
+
 fn parse_memory_gi(mem: &str) -> f64 {
     if let Some(gi) = mem.strip_suffix("Gi") {
         gi.parse().unwrap_or(4.0)
@@ -330,8 +359,8 @@ async fn preview_feature(
             "GPU TEE RuntimeClass kata-clh-gpu-snp — deploy/confidential/kata-clh-gpu/runtime-classes.yaml",
         ),
         "side-channel" => (
-            "preview",
-            "Side-channel defense scoring uses heuristic weights in trust composite; research tuning ongoing.",
+            "available",
+            "Side-channel defense scoring in trust composite (debug, SMT, measured boot, network isolation, tenancy).",
         ),
         "ai-trust-engine" => (
             "available",
@@ -341,17 +370,81 @@ async fn preview_feature(
             "available",
             "Unified preflight via POST /confidential/preflight (GuestKit + trust policy checks only).",
         ),
-        "kata-helm" | "confidential-kata" => (
+        "kata-helm" | "confidential-kata" | "kata-containers" => (
             "available",
-            "Kata / CoCo: ./scripts/install-confidential-kata.sh — charts/zyvor-confidential-kata",
+            "Kata / CoCo: ./scripts/install-confidential-kata.sh — GET /confidential/kata/catalog",
         ),
         "composite-fabric" => (
             "available",
             "Full stack: ./scripts/install-confidential-fabric.sh — Kata + SPIRE + optional backend enable",
         ),
-        "capacity-marketplace" | "self-tuning" => (
-            "preview",
-            "Capacity marketplace and self-tuning infrastructure are planned; API contract reserved.",
+        "governance-enforcement" | "trust-domains" => (
+            "available",
+            "Trust domain pool enforcement on VM create, Kata workloads, and scheduler admit/webhook",
+        ),
+        "audit-export" | "confidential-audit" => (
+            "available",
+            "Confidential audit log with NDJSON export — GET /governance/confidential-audit/export",
+        ),
+        "operator-sync" | "runtime-pool-operator" => (
+            "available",
+            "Operator reconciles RuntimePool status, node labels, leader election, stale label cleanup",
+        ),
+        "capacity-marketplace" => (
+            "available",
+            "Advisory runtime pool capacity ranking — GET /intelligence/capacity/marketplace",
+        ),
+        "self-tuning" => (
+            "available",
+            "Self-tuning signals from metrics, pools, SPIRE — GET /intelligence/self-tuning/status",
+        ),
+        "platform-summary" | "platform-health" => (
+            "available",
+            "Confidential platform rollup — GET /confidential/platform/summary",
+        ),
+        "trust-policy-validate" | "trust-policy" => (
+            "available",
+            "Dry-run trust policy JSON — POST /confidential/trust-policy/validate",
+        ),
+        "operator-production" | "instance-conditions" => (
+            "available",
+            "Operator sets RagnarokInstance BackendReady/FrontendReady/Reconciled conditions",
+        ),
+        "ansible" | "ansible-modules" => (
+            "available",
+            "Ansible collection zyvor.ragnarok — ansible/playbooks/confidential-fabric.yml",
+        ),
+        "phase-catalog" | "roadmap-phases" => (
+            "available",
+            "50-phase ecosystem catalog — GET /platform/phases (phases 16–65)",
+        ),
+        "compliance-report" => (
+            "available",
+            "Automated compliance checklist — GET /platform/compliance/report",
+        ),
+        "template-marketplace" | "plugin-marketplace" => (
+            "available",
+            "Marketplace catalogs — GET /platform/templates/marketplace and /platform/plugins/marketplace",
+        ),
+        "dr-automation" => (
+            "available",
+            "Velero DR readiness — GET /backups/dr/status",
+        ),
+        "multicloud-inventory" => (
+            "available",
+            "AWS/Azure/GCP stubs — GET /platform/multicloud/inventory",
+        ),
+        "vscode-extension" => (
+            "available",
+            "VS Code extension scaffold — vscode/ragnarok/",
+        ),
+        "go-sdk" => (
+            "available",
+            "Go client — sdk/go/ragnarok/",
+        ),
+        "monitoring-dashboards" => (
+            "available",
+            "Built-in dashboard catalog — GET /observability/dashboards",
         ),
         _ => (
             "unknown",

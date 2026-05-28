@@ -7,12 +7,53 @@
 use crate::confidential::tee::ClusterTeeStatus;
 use k8s_openapi::api::core::v1::Node;
 use kube::{Api, Client};
+use std::collections::HashMap;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+struct InventoryCache {
+    fetched_at: Instant,
+    by_cluster: HashMap<String, Vec<ClusterTeeStatus>>,
+}
+
+static INVENTORY_CACHE: Mutex<Option<InventoryCache>> = Mutex::new(None);
+
+fn inventory_cache_ttl() -> Duration {
+    let secs = std::env::var("RAGNAROK_TEE_INVENTORY_CACHE_TTL_SECS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(15);
+    Duration::from_secs(secs.max(1))
+}
+
+pub async fn inventory_cluster(client: Client, cluster_name: &str) -> anyhow::Result<Vec<ClusterTeeStatus>> {
+    if let Ok(guard) = INVENTORY_CACHE.lock() {
+        if let Some(ref cache) = *guard {
+            if cache.fetched_at.elapsed() < inventory_cache_ttl() {
+                if let Some(rows) = cache.by_cluster.get(cluster_name) {
+                    return Ok(rows.clone());
+                }
+            }
+        }
+    }
+
+    let rows = inventory_cluster_uncached(client, cluster_name).await?;
+    if let Ok(mut guard) = INVENTORY_CACHE.lock() {
+        let entry = guard.get_or_insert_with(|| InventoryCache {
+            fetched_at: Instant::now(),
+            by_cluster: HashMap::new(),
+        });
+        entry.fetched_at = Instant::now();
+        entry.by_cluster.insert(cluster_name.to_string(), rows.clone());
+    }
+    Ok(rows)
+}
 
 pub const LABEL_SNP: &str = "node.kubernetes.io/sev-snp";
 pub const LABEL_SEV: &str = "feature.node.kubernetes.io/sev";
 pub const LABEL_TDX: &str = "feature.node.kubernetes.io/tdx";
 
-pub async fn inventory_cluster(client: Client, cluster_name: &str) -> anyhow::Result<Vec<ClusterTeeStatus>> {
+async fn inventory_cluster_uncached(client: Client, cluster_name: &str) -> anyhow::Result<Vec<ClusterTeeStatus>> {
     let nodes: Api<Node> = Api::all(client);
     let list = nodes.list(&kube::api::ListParams::default()).await?;
 

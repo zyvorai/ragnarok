@@ -1,0 +1,14 @@
+namespace: zyvor
+name: ragnarok
+version: 0.4.0
+readme: README.md
+authors:
+  - ZyvorAI Labs <info@zyvor.dev>
+description: Ansible modules for Ragnarok confidential platform CRDs and install automation
+license:
+  - Proprietary
+tags:
+  - kubernetes
+  - confidential
+  - kubevirt
+dependencies: {}

@@ -53,7 +53,7 @@ export default function CopilotPanel({
             onChange={(e) => setQuestion(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleAsk()}
             placeholder={placeholder}
-            className="w-full pl-9 pr-3 py-2 text-sm rounded-lg bg-surface-50 border border-primary-700/20 text-white placeholder:text-slate-500"
+            className="w-full input-field text-sm pl-9 placeholder:text-slate-500"
           />
         </div>
         <button
@@ -68,7 +68,7 @@ export default function CopilotPanel({
       </div>
       {error && <p className="text-danger text-sm">{error}</p>}
       {response?.narrative && (
-        <div className="rounded-lg bg-surface-50 border border-primary-700/15 p-3 text-sm text-slate-300">
+        <div className="card-surface p-3 text-sm text-slate-300">
           {response.narrative}
         </div>
       )}

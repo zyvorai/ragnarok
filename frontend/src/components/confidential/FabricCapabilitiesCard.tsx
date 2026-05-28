@@ -6,29 +6,34 @@ import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 import api from "@/services/api";
 
-interface FeaturePreview {
+interface FeatureStatus {
   feature: string;
   status: string;
   message: string;
 }
 
-const PHASE3_FEATURES = [
+const FABRIC_FEATURES = [
   "unified-preflight",
   "spiffe",
   "gpu-snp",
   "side-channel",
   "ai-trust-engine",
+  "governance-enforcement",
+  "audit-export",
+  "operator-sync",
+  "capacity-marketplace",
+  "self-tuning",
 ] as const;
 
-export default function Phase3PreviewCard() {
-  const [features, setFeatures] = useState<FeaturePreview[]>([]);
+export default function FabricCapabilitiesCard() {
+  const [features, setFeatures] = useState<FeatureStatus[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all(
-      PHASE3_FEATURES.map(async (f) => {
+      FABRIC_FEATURES.map(async (f) => {
         try {
-          const res = await api.get<FeaturePreview>(`/intelligence/features/${f}`);
+          const res = await api.get<FeatureStatus>(`/intelligence/features/${f}`);
           return res.data;
         } catch {
           return { feature: f, status: "unknown", message: "Could not load status" };
@@ -60,7 +65,7 @@ export default function Phase3PreviewCard() {
                       ? "bg-emerald-500/20 text-emerald-300"
                       : f.status === "preview"
                         ? "bg-amber-500/20 text-amber-300"
-                        : "bg-surface-100 text-slate-500"
+                        : "bg-slate-800/60 text-slate-500"
                   }`}
                 >
                   {f.status}

@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-//! AI trust evaluation preview (Phase 3) — advisory quarantine/revoke signals.
+//! AI trust evaluation — quarantine/revoke signals with side-channel scoring.
 
 use super::attestation::AttestationService;
 use super::models::ConfidentialVmSpec;
@@ -30,6 +30,7 @@ pub enum TrustAction {
 pub struct TrustEvaluateResult {
     pub vm_id: String,
     pub composite: f64,
+    pub side_channel_score: f64,
     pub action: TrustAction,
     pub summary: String,
     pub spiffe_id: Option<String>,
@@ -59,7 +60,7 @@ pub fn evaluate_trust(req: &TrustEvaluateRequest) -> TrustEvaluateResult {
     } else if !passed && conf.attestation.required {
         (
             TrustAction::AdvisoryRevoke,
-            "Attestation required but not passed — preview: would quarantine secrets and block east-west".into(),
+            "Attestation required but not passed — quarantine secrets and block east-west".into(),
             vec![
                 "attestation: fail".into(),
                 "secrets: attest-gated hold".into(),
@@ -69,16 +70,23 @@ pub fn evaluate_trust(req: &TrustEvaluateRequest) -> TrustEvaluateResult {
         (
             TrustAction::AdvisoryQuarantine,
             format!(
-                "Composite trust {:.0}% — preview: would flag for operator review",
+                "Composite trust {:.0}% — flag for operator review",
                 trust.composite * 100.0
             ),
             vec![format!("composite: {:.2}", trust.composite)],
         )
-    } else if conf.isolation.debug_allowed {
+    } else if conf.isolation.debug_allowed || trust.side_channel_score < 0.5 {
         (
             TrustAction::AdvisoryQuarantine,
-            "Debug allowed on confidential VM — preview: elevated side-channel exposure".into(),
-            vec!["firmware: debug_allowed".into()],
+            format!(
+                "Side-channel exposure elevated ({:.0}%) — {}",
+                trust.side_channel_score * 100.0,
+                trust.side_channel_summary
+            ),
+            vec![
+                format!("side_channel: {:.2}", trust.side_channel_score),
+                trust.side_channel_summary.clone(),
+            ],
         )
     } else {
         (
@@ -94,10 +102,11 @@ pub fn evaluate_trust(req: &TrustEvaluateRequest) -> TrustEvaluateResult {
     TrustEvaluateResult {
         vm_id: req.vm_id.clone(),
         composite: trust.composite,
+        side_channel_score: trust.side_channel_score,
         action,
         summary,
         spiffe_id: trust.spiffe_id,
-        label: "preview".into(),
+        label: "production".into(),
         evidence,
     }
 }

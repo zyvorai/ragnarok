@@ -9,6 +9,8 @@ use kube::api::{Api, ListParams};
 use kube::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -118,15 +120,56 @@ fn builtin_pools() -> Vec<RuntimePoolSpec> {
     ]
 }
 
+struct PoolListCache {
+    fetched_at: Instant,
+    entries: Vec<RuntimePoolEntry>,
+}
+
+static POOL_CACHE: Mutex<Option<PoolListCache>> = Mutex::new(None);
+
+fn pool_cache_ttl() -> Duration {
+    let secs = std::env::var("RAGNAROK_POOL_CACHE_TTL_SECS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(15);
+    Duration::from_secs(secs.max(1))
+}
+
 pub async fn list_runtime_pools(client: Option<Client>) -> Vec<RuntimePoolEntry> {
+    if client.is_some() {
+        if let Ok(guard) = POOL_CACHE.lock() {
+            if let Some(ref c) = *guard {
+                if c.fetched_at.elapsed() < pool_cache_ttl() {
+                    return c.entries.clone();
+                }
+            }
+        }
+    }
+
+    let entries = list_runtime_pools_uncached(client).await;
+
+    if entries.iter().any(|e| e.source == "cluster" || e.source == "crd") {
+        if let Ok(mut guard) = POOL_CACHE.lock() {
+            *guard = Some(PoolListCache {
+                fetched_at: Instant::now(),
+                entries: entries.clone(),
+            });
+        }
+    }
+    entries
+}
+
+async fn list_runtime_pools_uncached(client: Option<Client>) -> Vec<RuntimePoolEntry> {
     let mut specs = builtin_pools();
     let has_client = client.is_some();
+    let mut crd_rows: Vec<CrdPoolRow> = Vec::new();
     if let Some(ref c) = client {
-        if let Ok(from_crd) = fetch_crd_pools(c).await {
-            for crd in from_crd {
-                if !specs.iter().any(|s| s.name == crd.name) {
-                    specs.push(crd);
+        if let Ok(from_crd) = fetch_crd_pool_rows(c).await {
+            for row in from_crd {
+                if !specs.iter().any(|s| s.name == row.spec.name) {
+                    specs.push(row.spec.clone());
                 }
+                crd_rows.push(row);
             }
         }
     }
@@ -140,15 +183,26 @@ pub async fn list_runtime_pools(client: Option<Client>) -> Vec<RuntimePoolEntry>
     specs
         .into_iter()
         .map(|spec| {
-            let status = compute_status(&spec, &nodes);
+            let crd_status = crd_rows
+                .iter()
+                .find(|r| r.spec.name == spec.name)
+                .and_then(|r| r.status.clone());
+            let computed = compute_status(&spec, &nodes);
+            let status = match crd_status {
+                Some(crd) => merge_pool_status(crd, &computed),
+                None => computed,
+            };
+            let source = if crd_rows.iter().any(|r| r.spec.name == spec.name) {
+                "crd"
+            } else if has_client {
+                "cluster"
+            } else {
+                "builtin"
+            };
             RuntimePoolEntry {
                 spec,
                 status,
-                source: if has_client {
-                    "cluster".into()
-                } else {
-                    "builtin".into()
-                },
+                source: source.into(),
             }
         })
         .collect()
@@ -240,7 +294,22 @@ fn compute_status(spec: &RuntimePoolSpec, nodes: &[Node]) -> RuntimePoolStatus {
     }
 }
 
+#[derive(Debug, Clone)]
+struct CrdPoolRow {
+    spec: RuntimePoolSpec,
+    status: Option<RuntimePoolStatus>,
+}
+
+#[allow(dead_code)]
 async fn fetch_crd_pools(client: &Client) -> Result<Vec<RuntimePoolSpec>, kube::Error> {
+    Ok(fetch_crd_pool_rows(client)
+        .await?
+        .into_iter()
+        .map(|r| r.spec)
+        .collect())
+}
+
+async fn fetch_crd_pool_rows(client: &Client) -> Result<Vec<CrdPoolRow>, kube::Error> {
     use kube::api::DynamicObject;
     use kube::discovery::ApiResource;
     use kube::ResourceExt;
@@ -262,6 +331,7 @@ async fn fetch_crd_pools(client: &Client) -> Result<Vec<RuntimePoolSpec>, kube::
     for item in list.items {
         let name = item.name_any();
         let spec_obj = item.data.get("spec").cloned().unwrap_or(json!({}));
+        let status_obj = item.data.get("status").cloned();
         let display_name = spec_obj
             .get("displayName")
             .and_then(|v| v.as_str())
@@ -316,8 +386,8 @@ async fn fetch_crd_pools(client: &Client) -> Result<Vec<RuntimePoolSpec>, kube::
                     .collect()
             })
             .unwrap_or_default();
-        out.push(RuntimePoolSpec {
-            name,
+        let spec = RuntimePoolSpec {
+            name: name.clone(),
             display_name,
             tee,
             runtime_class,
@@ -328,9 +398,61 @@ async fn fetch_crd_pools(client: &Client) -> Result<Vec<RuntimePoolSpec>, kube::
             firmware_policy,
             security_profiles,
             node_selector,
-        });
+        };
+        let status = status_obj.map(|s| crd_status_from_json(&s, &name));
+        out.push(CrdPoolRow { spec, status });
     }
     Ok(out)
+}
+
+fn crd_status_from_json(status: &serde_json::Value, _name: &str) -> RuntimePoolStatus {
+    let phase = status
+        .get("phase")
+        .and_then(|v| v.as_str())
+        .unwrap_or("Unknown")
+        .to_string();
+    let node_count = status
+        .get("nodeCount")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0) as u32;
+    let ready_nodes = status
+        .get("readyNodes")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0) as u32;
+    let message = status
+        .get("message")
+        .and_then(|v| v.as_str())
+        .map(String::from);
+    RuntimePoolStatus {
+        phase,
+        node_count,
+        ready_nodes,
+        message,
+        nodes: vec![],
+    }
+}
+
+/// Prefer operator CRD counts/phase; fill node list from live cluster inventory when empty.
+fn merge_pool_status(crd: RuntimePoolStatus, computed: &RuntimePoolStatus) -> RuntimePoolStatus {
+    RuntimePoolStatus {
+        phase: crd.phase,
+        node_count: if crd.node_count > 0 {
+            crd.node_count
+        } else {
+            computed.node_count
+        },
+        ready_nodes: if crd.ready_nodes > 0 {
+            crd.ready_nodes
+        } else {
+            computed.ready_nodes
+        },
+        message: crd.message.clone().or_else(|| computed.message.clone()),
+        nodes: if crd.nodes.is_empty() {
+            computed.nodes.clone()
+        } else {
+            crd.nodes
+        },
+    }
 }
 
 const BUILTIN_POOL_NAMES: &[&str] = &[

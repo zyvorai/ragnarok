@@ -5,7 +5,7 @@
 //! Confidential computing API (attestation, trust, images, sovereign).
 
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     response::Json,
     Extension,
 };
@@ -17,7 +17,6 @@ use crate::confidential::{
     guestkit::{inspect, GuestKitRequest, InspectionMode},
     image::ImageCatalog,
     secrets::{BrokerRequest, SecretBroker, SecretBrokerProvider},
-    sovereign::SovereignConfig,
     tee::{probe_host_tee, TeeCapabilities},
     trust::fleet_trust_scores,
 };
@@ -59,6 +58,7 @@ pub async fn get_capabilities(
         "clusters": caps_value.get("clusters"),
         "supportedRuntimeClasses": caps_value.get("supportedRuntimeClasses"),
         "attestationMode": mode,
+        "quoteTools": crate::confidential::quote_verify::quote_tool_status(),
         "schedulerWebhook": scheduler_webhook_status(),
     });
     Ok(ok_json(enriched))
@@ -233,7 +233,7 @@ pub async fn get_image_catalog() -> Json<serde_json::Value> {
 
 /// GET /confidential/sovereign/status
 pub async fn get_sovereign_status() -> Json<serde_json::Value> {
-    ok_json(SovereignConfig::from_env())
+    ok_json(crate::confidential::sovereign::sovereign_status())
 }
 
 /// GET /confidential/composite/status — composite Ragnarok + Aether deployment facts (no secrets).
@@ -341,15 +341,25 @@ pub async fn get_runtime_pools(
 pub async fn post_runtime_pool(
     State(state): State<AppState>,
     Extension(ctx): Extension<ClusterContext>,
+    Extension(claims): Extension<Claims>,
     Json(spec): Json<crate::confidential::runtime_pool::RuntimePoolSpec>,
 ) -> Result<(axum::http::StatusCode, Json<serde_json::Value>), AppError> {
     let client = state
         .cluster_manager
         .get_client(cluster_opt(&ctx))
         .await?;
-    crate::confidential::runtime_pool::create_runtime_pool_crd(&client, spec)
+    crate::confidential::runtime_pool::create_runtime_pool_crd(&client, spec.clone())
         .await
         .map_err(AppError::ValidationError)?;
+    let _ = crate::confidential::governance::append_audit(
+        &state.db,
+        "runtime_pool.created",
+        &claims.username,
+        "runtime_pool",
+        &spec.name,
+        &spec.display_name,
+    )
+    .await;
     Ok((axum::http::StatusCode::CREATED, ok_json(json!({ "created": true }))))
 }
 
@@ -357,6 +367,7 @@ pub async fn post_runtime_pool(
 pub async fn delete_runtime_pool(
     State(state): State<AppState>,
     Extension(ctx): Extension<ClusterContext>,
+    Extension(claims): Extension<Claims>,
     Path(name): Path<String>,
 ) -> Result<axum::http::StatusCode, AppError> {
     let client = state
@@ -366,6 +377,15 @@ pub async fn delete_runtime_pool(
     crate::confidential::runtime_pool::delete_runtime_pool_crd(&client, &name)
         .await
         .map_err(AppError::ValidationError)?;
+    let _ = crate::confidential::governance::append_audit(
+        &state.db,
+        "runtime_pool.deleted",
+        &claims.username,
+        "runtime_pool",
+        &name,
+        "",
+    )
+    .await;
     Ok(axum::http::StatusCode::NO_CONTENT)
 }
 
@@ -385,19 +405,107 @@ pub async fn get_firmware_inventory(
 pub async fn post_kata_workload(
     State(state): State<AppState>,
     Extension(ctx): Extension<ClusterContext>,
+    Extension(claims): Extension<Claims>,
     Json(body): Json<crate::confidential::kata_workload::KataWorkloadRequest>,
 ) -> Result<(axum::http::StatusCode, Json<serde_json::Value>), AppError> {
+    let domains = crate::confidential::governance::list_trust_domains(&state.db).await?;
+    crate::confidential::governance::validate_pool_for_namespace(
+        &domains,
+        &body.namespace,
+        &body.runtime_pool_ref,
+    )
+    .map_err(AppError::Forbidden)?;
     let client = state.cluster_manager.get_client(cluster_opt(&ctx)).await?;
-    let resp = crate::confidential::kata_workload::create_kata_workload(client, body)
+    let resp = crate::confidential::kata_workload::create_kata_workload(client, body.clone())
         .await
         .map_err(|e| AppError::ValidationError(e.to_string()))?;
+    let _ = crate::confidential::governance::append_audit(
+        &state.db,
+        "kata_workload.created",
+        &claims.username,
+        "pod",
+        &resp.name,
+        &format!("pool={} ns={}", resp.pool, resp.namespace),
+    )
+    .await;
     Ok((axum::http::StatusCode::CREATED, ok_json(resp)))
+}
+
+/// GET /confidential/kata/catalog
+pub async fn get_kata_catalog() -> Json<serde_json::Value> {
+    ok_json(crate::confidential::kata_catalog::build_catalog())
+}
+
+/// GET /confidential/kata/inventory
+pub async fn get_kata_inventory(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<ClusterContext>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let client = state
+        .cluster_manager
+        .get_client(cluster_opt(&ctx))
+        .await
+        .ok();
+    let inv = crate::confidential::kata_inventory::inventory(client.as_ref()).await;
+    Ok(ok_json(inv))
+}
+
+/// GET /confidential/kata/preflight
+pub async fn get_kata_preflight(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<ClusterContext>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let client = state
+        .cluster_manager
+        .get_client(cluster_opt(&ctx))
+        .await
+        .ok();
+    let pf = crate::confidential::kata_inventory::preflight(client.as_ref()).await;
+    Ok(ok_json(pf))
+}
+
+/// GET /confidential/kata/workloads
+pub async fn list_kata_workloads(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<ClusterContext>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let client = state
+        .cluster_manager
+        .get_client(cluster_opt(&ctx))
+        .await
+        .ok();
+    let inv = crate::confidential::kata_inventory::inventory(client.as_ref()).await;
+    Ok(ok_json(inv.kata_pods))
+}
+
+/// DELETE /confidential/kata/workloads/{namespace}/{name}
+pub async fn delete_kata_workload(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<ClusterContext>,
+    Extension(claims): Extension<Claims>,
+    axum::extract::Path((namespace, name)): axum::extract::Path<(String, String)>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let client = state.cluster_manager.get_client(cluster_opt(&ctx)).await?;
+    crate::confidential::kata_workload::delete_kata_workload(client, &namespace, &name)
+        .await
+        .map_err(|e| AppError::ValidationError(e.to_string()))?;
+    let _ = crate::confidential::governance::append_audit(
+        &state.db,
+        "kata_workload.deleted",
+        &claims.username,
+        "pod",
+        &name,
+        &format!("ns={namespace}"),
+    )
+    .await;
+    Ok(ok_json(serde_json::json!({ "deleted": true, "namespace": namespace, "name": name })))
 }
 
 /// GET /confidential/gpu-quota-usage
 pub async fn get_gpu_quota_usage(
     State(state): State<AppState>,
     Extension(ctx): Extension<ClusterContext>,
+    Query(q): Query<GpuQuotaQuery>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let client = state.cluster_manager.get_client(cluster_opt(&ctx)).await?;
     let pods: kube::Api<k8s_openapi::api::core::v1::Pod> = kube::Api::all(client);
@@ -405,8 +513,15 @@ pub async fn get_gpu_quota_usage(
         .list(&kube::api::ListParams::default())
         .await
         .map_err(|e| AppError::Internal(e.to_string()))?;
+    let namespace = q
+        .namespace
+        .unwrap_or_else(|| state.config.default_namespace.clone());
     let mut gpu_workloads = 0u32;
     for p in list.items {
+        let ns = p.metadata.namespace.as_deref().unwrap_or_default();
+        if ns != namespace {
+            continue;
+        }
         let labels = p.metadata.labels.unwrap_or_default();
         if labels
             .get("ragnarok.zyvor.dev/runtime-pool")
@@ -416,10 +531,21 @@ pub async fn get_gpu_quota_usage(
             gpu_workloads += 1;
         }
     }
+    let quota = crate::middleware::quota::fetch_namespace_quota(&state.db, &namespace).await?;
     Ok(ok_json(json!({
+        "namespace": namespace,
         "gpuPoolWorkloads": gpu_workloads,
-        "hint": "Counts pods with runtime-pool containing gpu"
+        "maxGpuConfidentialPods": quota.as_ref().and_then(|q| q.max_gpu_confidential_pods),
+        "maxSnpVms": quota.as_ref().and_then(|q| q.max_snp_vms),
+        "maxConfidentialVcpu": quota.as_ref().and_then(|q| q.max_confidential_vcpu),
+        "atLimit": quota.as_ref().and_then(|q| q.max_gpu_confidential_pods).map(|max| gpu_workloads as i64 >= max).unwrap_or(false),
+        "hint": "Counts pods with runtime-pool containing gpu in the target namespace"
     })))
+}
+
+#[derive(Deserialize)]
+pub struct GpuQuotaQuery {
+    pub namespace: Option<String>,
 }
 
 /// GET /confidential/security-profiles
@@ -476,8 +602,13 @@ pub async fn post_scheduler_admit_webhook(
         .get_client(cluster_opt(&ctx))
         .await
         .ok();
-    let resp =
-        crate::confidential::scheduler_admission::handle_k8s_admission_review(client, body).await?;
+    let domains = crate::confidential::governance::list_trust_domains(&state.db).await?;
+    let resp = crate::confidential::scheduler_admission::handle_k8s_admission_review(
+        client,
+        body,
+        Some(&domains),
+    )
+    .await?;
     Ok(Json(resp))
 }
 
@@ -492,7 +623,10 @@ pub async fn post_scheduler_admit(
         .get_client(cluster_opt(&ctx))
         .await
         .ok();
-    let resp = crate::confidential::scheduler_admission::evaluate_admission(client, &body).await?;
+    let domains = crate::confidential::governance::list_trust_domains(&state.db).await?;
+    let resp =
+        crate::confidential::scheduler_admission::evaluate_admission(client, &body, Some(&domains))
+            .await?;
     Ok(ok_json(resp))
 }
 
@@ -523,6 +657,65 @@ pub async fn get_fabric_readiness(
         ready,
         &probes,
     )))
+}
+
+/// GET /confidential/platform/summary
+pub async fn get_platform_summary(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<ClusterContext>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let client = state
+        .cluster_manager
+        .get_client(cluster_opt(&ctx))
+        .await
+        .ok();
+    let composite = crate::confidential::aether_client::composite_status(&state.config).await;
+    let summary = crate::confidential::platform_summary::build_platform_summary(
+        &state.db,
+        client,
+        composite.aether_reachable,
+    )
+    .await?;
+    Ok(ok_json(summary))
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrustPolicyValidateBody {
+    /// Policy JSON string or object; defaults to `RAGNAROK_TRUST_POLICY` when omitted.
+    #[serde(default)]
+    pub policy: Option<serde_json::Value>,
+    /// Sample VM spec to evaluate against; defaults to confidential-enabled SEV-SNP stub.
+    #[serde(default)]
+    pub vm_spec: Option<crate::confidential::models::ConfidentialVmSpec>,
+}
+
+/// POST /confidential/trust-policy/validate
+pub async fn post_trust_policy_validate(
+    Json(body): Json<TrustPolicyValidateBody>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    use crate::confidential::models::ConfidentialVmSpec;
+    use crate::confidential::policy::TrustPolicy;
+    use crate::confidential::tee::{capabilities_with_inventory, probe_host_tee};
+
+    let host_status = probe_host_tee();
+    let caps = capabilities_with_inventory(host_status, vec![]);
+    let mut conf = body.vm_spec.unwrap_or_else(|| ConfidentialVmSpec {
+        enabled: true,
+        ..Default::default()
+    });
+    if conf.enabled && !conf.attestation.required {
+        conf.attestation.required = true;
+    }
+
+    let raw = match body.policy {
+        Some(v) if v.is_string() => v.as_str().unwrap_or("").to_string(),
+        Some(v) => serde_json::to_string(&v).unwrap_or_default(),
+        None => std::env::var("RAGNAROK_TRUST_POLICY").unwrap_or_default(),
+    };
+
+    let result = TrustPolicy::validate_json(&raw, &conf, &caps);
+    Ok(ok_json(result))
 }
 
 /// POST /confidential/guestkit/inspect

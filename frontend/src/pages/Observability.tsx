@@ -18,7 +18,9 @@ import type {
   NetworkObservabilityAggregates,
   ObservabilityOverview,
 } from "@/types";
+import PageHeader from "@/components/PageHeader";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { INPUT_FIELD_CLASS } from "@/utils/formClasses";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import PrometheusHint from "@/components/observability/PrometheusHint";
 
@@ -68,24 +70,23 @@ export default function Observability() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Radar className="h-6 w-6 text-primary-400" />
-            Observability
-          </h2>
-          <p className="text-sm text-slate-400 mt-1">
-            Service mesh detection, Prometheus queries, and pod network traffic
-          </p>
-        </div>
-        <input
-          type="text"
-          placeholder="Filter namespace"
-          value={nsFilter}
-          onChange={(e) => setNsFilter(e.target.value)}
-          className="px-3 py-1.5 bg-surface-100 border border-primary-700/20 rounded-md text-sm text-white"
-        />
-      </div>
+      <PageHeader
+        title="Observability"
+        subtitle="Service mesh detection, Prometheus queries, and pod network traffic"
+        icon={<Radar className="h-7 w-7 text-primary-400" />}
+        onRefresh={load}
+        refreshing={loading}
+        actions={
+          <input
+            type="text"
+            placeholder="Filter namespace"
+            value={nsFilter}
+            onChange={(e) => setNsFilter(e.target.value)}
+            className={`${INPUT_FIELD_CLASS} max-w-xs text-sm`}
+            aria-label="Filter namespace"
+          />
+        }
+      />
 
       {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
@@ -96,7 +97,7 @@ export default function Observability() {
       {grafanaUrl ? (
         <GrafanaPanel url={grafanaUrl} title="Grafana dashboards" />
       ) : (
-        <p className="text-xs text-slate-500 rounded-lg border border-primary-700/20 bg-surface-100/50 p-4">
+        <p className="text-xs text-slate-500 card-surface p-4">
           Set <code className="text-primary-300">RAGNAROK_GRAFANA_URL</code> on the API server to embed Grafana
           here. Prometheus queries below still work without Grafana.
         </p>
@@ -104,7 +105,7 @@ export default function Observability() {
 
       {overview && (
         <section className="grid md:grid-cols-2 gap-4">
-          <div className="rounded-lg border border-primary-700/20 bg-surface-100/50 p-4">
+          <div className="card-surface p-4">
             <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
               <Network className="h-4 w-4" /> Istio ({overview.service_mesh.istio.length})
             </h3>
@@ -120,7 +121,7 @@ export default function Observability() {
               </ul>
             )}
           </div>
-          <div className="rounded-lg border border-primary-700/20 bg-surface-100/50 p-4">
+          <div className="card-surface p-4">
             <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
               <Network className="h-4 w-4" /> Linkerd ({overview.service_mesh.linkerd.length})
             </h3>
@@ -144,7 +145,7 @@ export default function Observability() {
       )}
 
       {overview?.network && (
-        <section className="rounded-lg border border-primary-700/20 bg-surface-100/50 p-4">
+        <section className="card-surface p-4">
           <h3 className="text-sm font-semibold text-white mb-2">Prometheus</h3>
           {!overview.network.prometheus_url?.trim() ? (
             <PrometheusHint />
@@ -161,7 +162,7 @@ export default function Observability() {
       )}
 
       {net && (
-        <section className="rounded-lg border border-primary-700/20 bg-surface-100/50 p-4">
+        <section className="card-surface p-4">
           <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
             <Activity className="h-4 w-4" /> Pod network (top 25)
           </h3>

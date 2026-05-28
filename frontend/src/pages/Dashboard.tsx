@@ -5,6 +5,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Server, RefreshCw, Activity, ArrowRight, Cpu, MemoryStick, Zap, HardDrive, Plus } from "lucide-react";
+import Hero from "@/components/Hero";
 import EstimatedWarning from "@/components/ui/EstimatedWarning";
 import OnboardingBanner from "@/components/OnboardingBanner";
 import { getClusterMetrics, getCapacityForecast } from "@/services/api";
@@ -41,7 +42,7 @@ function ResourceGauge({ label, value, max, unit, percentage, colorClass, icon: 
         {max && <span className="text-sm text-slate-500">/ {max}</span>}
         {unit && <span className="text-xs text-slate-500">{unit}</span>}
       </div>
-      <div className="w-full h-2 bg-surface-300 rounded-full overflow-hidden">
+      <div className="w-full h-2 shell-canvas rounded-full overflow-hidden">
         <div
           className={`h-full rounded-full transition-all duration-700 ease-out ${gaugeClass}`}
           style={{ width: `${Math.min(percentage, 100)}%` }}
@@ -51,29 +52,34 @@ function ResourceGauge({ label, value, max, unit, percentage, colorClass, icon: 
   );
 }
 
-function StatCard({ icon: Icon, label, value, color, bgColor, trend }: {
+function StatCard({
+  icon: Icon,
+  label,
+  value,
+  color,
+  cardClass,
+  trend,
+}: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
   value: number;
   color: string;
-  bgColor: string;
+  cardClass: string;
   trend?: string;
 }) {
   return (
-    <div className="glass-card rounded-lg p-4 transition-all hover:scale-[1.02] group">
+    <div
+      className={`${cardClass} rounded-xl border border-slate-700/50 p-4 transition-all hover:scale-[1.02] group`}
+    >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className={`p-2.5 rounded-lg ${bgColor} transition-transform group-hover:scale-110`}>
-            <Icon className={`h-5 w-5 ${color}`} />
-          </div>
+          <Icon className={`h-5 w-5 ${color}`} />
           <div>
             <p className={`text-2xl font-bold ${color}`}>{value}</p>
             <p className="text-[10px] text-slate-500 uppercase tracking-widest font-medium">{label}</p>
           </div>
         </div>
-        {trend && (
-          <span className="text-[10px] text-slate-600 font-mono">{trend}</span>
-        )}
+        {trend && <span className="text-[10px] text-slate-600 font-mono">{trend}</span>}
       </div>
     </div>
   );
@@ -118,22 +124,19 @@ export default function Dashboard() {
 
   return (
     <div className="animate-fade-in">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-            Dashboard
-          </h2>
-          <p className="text-sm text-slate-500 mt-0.5">Cluster overview and VM status</p>
-        </div>
-        <button
-          onClick={loadDashboard}
-          className="p-2 text-slate-400 hover:text-primary-400 hover:bg-surface-100 rounded-md transition-colors"
-          aria-label="Refresh dashboard"
-        >
-          <RefreshCw className="h-4 w-4" />
-        </button>
-      </div>
+      <Hero
+        title="Dashboard"
+        subtitle="Cluster overview and VM status"
+        actions={
+          <button
+            onClick={loadDashboard}
+            className="p-2 text-slate-400 hover:text-primary-400 hover:bg-slate-700/50 rounded-lg transition-colors"
+            aria-label="Refresh dashboard"
+          >
+            <RefreshCw className="h-4 w-4" />
+          </button>
+        }
+      />
 
       <OnboardingBanner />
 
@@ -146,30 +149,30 @@ export default function Dashboard() {
           icon={Server}
           label="Total VMs"
           value={vms.length}
-          color="text-primary-400"
-          bgColor="bg-primary-500/10"
+          color="text-blue-300"
+          cardClass="stat-card-blue"
         />
         <StatCard
           icon={Activity}
           label="Running"
           value={runningCount}
-          color="text-success"
-          bgColor="bg-success/10"
+          color="text-green-400"
+          cardClass="stat-card-green"
           trend={vms.length > 0 ? `${((runningCount / vms.length) * 100).toFixed(0)}%` : undefined}
         />
         <StatCard
           icon={Server}
           label="Stopped"
           value={stoppedCount}
-          color="text-slate-400"
-          bgColor="bg-slate-500/10"
+          color="text-slate-300"
+          cardClass="stat-card-cyan"
         />
         <StatCard
           icon={Zap}
           label="Failed"
           value={failedCount}
-          color="text-danger"
-          bgColor="bg-danger/10"
+          color="text-red-400"
+          cardClass="stat-card-red"
         />
       </div>
 
@@ -225,7 +228,7 @@ export default function Dashboard() {
         </div>
         {recentVms.length === 0 ? (
           <div className="p-8 text-center">
-            <div className="w-12 h-12 rounded-xl bg-surface-200 flex items-center justify-center mx-auto mb-3">
+            <div className="w-12 h-12 rounded-xl bg-slate-800/60 flex items-center justify-center mx-auto mb-3">
               <Server className="h-6 w-6 text-slate-600" />
             </div>
             <p className="text-slate-500 text-sm">No virtual machines found</p>
@@ -255,7 +258,7 @@ export default function Dashboard() {
                 <span className={`text-xs capitalize min-w-[70px] font-medium ${getStatusColor(vm.status)}`}>
                   {vm.status}
                 </span>
-                <span className="text-[10px] text-slate-600 font-mono px-1.5 py-0.5 rounded bg-surface-300/50">
+                <span className="text-[10px] text-slate-600 font-mono px-1.5 py-0.5 rounded shell-canvas/50">
                   {vm.namespace}
                 </span>
                 <span className="text-xs text-cpu font-mono ml-auto">
@@ -280,7 +283,7 @@ export default function Dashboard() {
       {capacity && (
         <div className="grid grid-cols-2 gap-4 mt-6">
           {capacity.cpu_exhaustion_days != null && (
-            <div className={`bg-surface-100 rounded-lg border p-4 ${
+            <div className={`card-surface p-4 ${
               capacity.cpu_exhaustion_days < 7 ? 'border-danger/30' : capacity.cpu_exhaustion_days < 30 ? 'border-warning/30' : 'border-primary-700/20'
             }`}>
               <div className="text-xs text-slate-500 uppercase tracking-wider">CPU Capacity</div>
@@ -293,7 +296,7 @@ export default function Dashboard() {
             </div>
           )}
           {capacity.memory_exhaustion_days != null && (
-            <div className={`bg-surface-100 rounded-lg border p-4 ${
+            <div className={`card-surface p-4 ${
               capacity.memory_exhaustion_days < 7 ? 'border-danger/30' : capacity.memory_exhaustion_days < 30 ? 'border-warning/30' : 'border-primary-700/20'
             }`}>
               <div className="text-xs text-slate-500 uppercase tracking-wider">Memory Capacity</div>
@@ -309,7 +312,7 @@ export default function Dashboard() {
       )}
 
       {capacity && capacity.recommendations.length > 0 && (
-        <div className="mt-4 bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+        <div className="mt-4 card-surface p-4">
           <h3 className="text-xs text-slate-500 uppercase tracking-wider mb-2">Capacity Recommendations</h3>
           <div className="space-y-1.5">
             {capacity.recommendations.map((rec, i) => (

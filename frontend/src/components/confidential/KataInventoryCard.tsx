@@ -1,0 +1,155 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+
+import { useCallback, useEffect, useState } from "react";
+import { Box, RefreshCw, Trash2 } from "lucide-react";
+import {
+  deleteKataWorkload,
+  getKataCatalog,
+  getKataInventory,
+  getKataPreflight,
+} from "@/services/api";
+import type { KataCatalog, KataInventory, KataPreflight, KataPodRow } from "@/types";
+
+export default function KataInventoryCard() {
+  const [catalog, setCatalog] = useState<KataCatalog | null>(null);
+  const [inventory, setInventory] = useState<KataInventory | null>(null);
+  const [preflight, setPreflight] = useState<KataPreflight | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [c, i, p] = await Promise.all([
+        getKataCatalog().catch(() => null),
+        getKataInventory().catch(() => null),
+        getKataPreflight().catch(() => null),
+      ]);
+      setCatalog(c);
+      setInventory(i);
+      setPreflight(p);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const remove = async (row: KataPodRow) => {
+    await deleteKataWorkload(row.namespace, row.name);
+    void load();
+  };
+
+  return (
+    <div className="card-surface p-4 space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+          <Box className="h-5 w-5 text-cyan-400" />
+          Kata Containers
+        </h2>
+        <button
+          type="button"
+          onClick={() => void load()}
+          className="p-1.5 rounded border border-primary-700/30 text-slate-400 hover:text-white"
+        >
+          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+        </button>
+      </div>
+
+      {preflight && (
+        <div
+          className={`text-xs rounded px-3 py-2 border ${
+            preflight.canRunKata
+              ? "border-emerald-700/40 bg-emerald-900/20 text-emerald-200"
+              : "border-amber-700/40 bg-amber-900/20 text-amber-200"
+          }`}
+        >
+          <p className="font-medium">
+            Preflight: {preflight.canRunKata ? "Ready" : "Not ready"} —{" "}
+            {preflight.runtimeClassesReady} RuntimeClasses, CoCo{" "}
+            {preflight.cocoInstalled ? "installed" : "missing"}
+          </p>
+          {preflight.notes.slice(0, 2).map((n) => (
+            <p key={n} className="mt-1 text-slate-400">
+              {n}
+            </p>
+          ))}
+        </div>
+      )}
+
+      {inventory && (
+        <div>
+          <h3 className="text-xs font-semibold text-slate-400 uppercase mb-2">RuntimeClasses</h3>
+          <div className="flex flex-wrap gap-1.5">
+            {inventory.runtimeClasses.map((rc) => (
+              <span
+                key={rc.name}
+                className={`text-xs px-2 py-0.5 rounded border ${
+                  rc.present
+                    ? "border-emerald-700/40 text-emerald-300"
+                    : "border-slate-600/40 text-slate-500"
+                }`}
+                title={rc.handler ?? undefined}
+              >
+                {rc.name}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {inventory && inventory.kataPods.length > 0 && (
+        <div>
+          <h3 className="text-xs font-semibold text-slate-400 uppercase mb-2">Kata workloads</h3>
+          <ul className="text-xs space-y-1">
+            {inventory.kataPods.map((row) => (
+              <li
+                key={`${row.namespace}/${row.name}`}
+                className="flex items-center justify-between gap-2 py-1 border-b border-primary-700/10"
+              >
+                <span className="text-slate-300">
+                  {row.namespace}/{row.name}{" "}
+                  <span className="text-slate-500">({row.phase})</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void remove(row)}
+                  className="text-red-400 hover:text-red-300"
+                  title="Delete pod"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {catalog && (
+        <div>
+          <h3 className="text-xs font-semibold text-slate-400 uppercase mb-2">Hypervisors</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            {catalog.hypervisors.map((h) => (
+              <div
+                key={h.id}
+                className="input-field text-xs py-1.5"
+              >
+                <p className="text-white font-medium">{h.name}</p>
+                <p className="text-slate-500 capitalize">{h.ragnarokStatus}</p>
+              </div>
+            ))}
+          </div>
+          <a
+            href={catalog.docsUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-block mt-2 text-xs text-primary-400 hover:underline"
+          >
+            Kata docs
+          </a>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -93,4 +93,52 @@ export class RagnarokClient {
   observabilityOverview(): Promise<unknown> {
     return this.request("/api/v1/observability/overview");
   }
+
+  /** Platform phase catalog (16–790) */
+  getPhaseCatalog(): Promise<{ fromPhase: number; toPhase: number; phases: unknown[] }> {
+    return this.request("/api/v1/platform/phases");
+  }
+
+  /** GraphQL gateway (phases 701–710) */
+  graphqlQuery(query: string, variables?: Record<string, unknown>): Promise<unknown> {
+    return this.request("/platform/v5/api-unification/graphql", {
+      method: "POST",
+      body: JSON.stringify({ query, variables: variables ?? {} }),
+    });
+  }
+
+  /** Autonomous remediation execute (phases 721–730) */
+  executeAutonomousRemediation(body: {
+    vmId: string;
+    action: string;
+    namespace?: string;
+  }): Promise<unknown> {
+    return this.request("/platform/v5/autonomous-ops/execute", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  }
+
+  /** v6 phase batch (741–790) */
+  getV6Phases(from = 741, to = 790): Promise<unknown> {
+    return this.request(`/platform/v6/phases?from=${from}&to=${to}`);
+  }
+
+  /** Transformer NLP intent (ROADMAP v1.1.0) */
+  inferTransformerNlp(body: { prompt: string }): Promise<unknown> {
+    return this.request("/intelligence/nlp/transformer", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  }
+
+  /** v7 phase batch (791–840) */
+  getV7Phases(from = 791, to = 840): Promise<unknown> {
+    return this.request(`/platform/v7/phases?from=${from}&to=${to}`);
+  }
+
+  /** Finance trading desks (571–580) */
+  listFinanceDesks(): Promise<unknown> {
+    return this.request("/platform/v4/finance-trading/desks");
+  }
 }

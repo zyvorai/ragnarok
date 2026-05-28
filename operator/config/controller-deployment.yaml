@@ -33,5 +33,11 @@ spec:
           env:
             - name: RAGNAROK_IMAGE
               value: ghcr.io/ssahani/ragnarok-backend:0.4.0
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: LEADER_ELECT
+              value: "true"
             - name: RECONCILE_INTERVAL
               value: 30s

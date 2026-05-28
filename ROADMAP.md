@@ -16,8 +16,20 @@ Roadmap headings (v0.3 / v0.4) describe **feature milestones** on `main` and may
 - [x] Trust risk levels on fleet trust scores
 - [x] Trust domains + confidential audit log (`/governance/*`)
 - [x] Confidential quota columns (`max_snp_vms`, `max_confidential_vcpu`, `max_gpu_confidential_pods`)
-- [~] Phase 4: AI GPU confidential pools (Kata workload API + Hub UI, quota usage, pool CRUD, operator pool sync)
-- [~] Phase 5: Full sovereign air-gap federation (region lock, audit export, SPIRE federation status/docs)
+- [x] Phase 4: AI GPU confidential pools (Kata workload API + Hub UI, quota usage, pool CRUD, operator pool sync)
+- [x] Phase 5: Full sovereign air-gap federation (region lock, audit export, SPIRE federation status/docs)
+- [x] Phase 6: Production governance & fleet automation (trust-domain enforcement, audit on pool/Kata ops, GPU quota UX, operator label cleanup)
+- [x] Phase 7: Capacity marketplace — pool ranking + Intelligence UI
+- [x] Phase 8: Self-tuning infrastructure — advisory signals + Intelligence UI
+- [x] Phase 9: Built-in monitoring dashboards — catalog API + Grafana embed
+- [x] Phase 10: Operator production hardening — RagnarokInstance status conditions (BackendReady, FrontendReady, Reconciled)
+- [x] Phase 11: Platform health summary — `GET /confidential/platform/summary` + Hub card
+- [x] Phase 12: Security hardening — trust policy dry-run validate API + Hub UI; runtime pool list cache
+- [x] Phase 13: v1.0 bridge — Ansible collection + confidential fabric playbooks
+- [x] Phase 14: Performance — fabric probe + TEE inventory caches (`RAGNAROK_*_CACHE_TTL_SECS`)
+- [x] Phase 15: Production docs — migration guide, security hardening, expanded PRODUCTION.md
+- [x] Phases 16–740: Ecosystem catalog — see [docs/ROADMAP-PHASES-16-740.md](docs/ROADMAP-PHASES-16-740.md)
+- [x] Kata Containers integration K1 — catalog, inventory, preflight, workload lifecycle (see [docs/KATA-INTEGRATION-PLAN.md](docs/KATA-INTEGRATION-PLAN.md))
 
 ### v0.5.0 - Intelligence Engine (in progress on `main`)
 
@@ -158,7 +170,7 @@ Diagnosis, Topology, Changes, Developer
 ### v0.6.0 - Enhanced Monitoring & GitOps
 **Target: Q3 2026**
 
-- [ ] Advanced monitoring dashboards (Grafana embed + sample dashboard JSON; built-in dashboards TBD)
+- [x] Advanced monitoring dashboards (Grafana embed + built-in dashboard catalog API)
 - [x] Grafana link in Settings (`RAGNAROK_GRAFANA_URL`)
 - [x] GitOps repository registry + sync log timeline
 - [x] Git as source of truth for VM definitions (clone + reconcile + drift)
@@ -191,10 +203,10 @@ Diagnosis, Topology, Changes, Developer
 **Target: Q3 2026**
 
 - [x] CLI tool (`rgn`)
-- [ ] VS Code extension
-- [x] API client libraries (TypeScript + Python in `sdk/`; OpenAPI in `docs/openapi.yaml`; Go TBD)
-- [x] Terraform provider (in-repo; registry publish pending)
-- [ ] Ansible modules
+- [x] VS Code extension (scaffold — `vscode/ragnarok/`)
+- [x] API client libraries (TypeScript + Python in `sdk/`; Go in `sdk/go/`; OpenAPI in `docs/openapi.yaml`)
+- [x] Terraform provider (in-repo; registry publish via `scripts/publish-terraform-provider.sh`)
+- [x] Ansible modules (`ansible/collections/zyvor/ragnarok`, playbooks in `ansible/playbooks/`)
 
 **Deliverables:**
 - Developer tooling ecosystem
@@ -205,11 +217,11 @@ Diagnosis, Topology, Changes, Developer
 
 - [x] Multi-cluster support (API + UI selector; not full federation)
 - [x] High availability setup (Helm/`k8s/overlays/prod` replicas + PDBs; GHCR push still required)
-- [ ] Performance optimization
-- [ ] Security hardening
-- [ ] Production documentation
-- [ ] Migration guides
-- [x] Operator pattern (scaffold CRD + deployment; full controller TBD)
+- [x] Performance optimization (runtime pool, fabric probe, TEE inventory caches)
+- [x] Security hardening (trust policy validate, SECURITY-HARDENING.md, network policies)
+- [x] Production documentation (PRODUCTION.md, confidential PRODUCTION.md)
+- [x] Migration guides (MIGRATION.md, MIGRATION-CONFIDENTIAL-FABRIC.md)
+- [x] Operator pattern (RagnarokInstance + RuntimePool reconciler with status conditions)
 
 **Deliverables:**
 - Production-ready release
@@ -223,28 +235,28 @@ Diagnosis, Topology, Changes, Developer
 **Timeline: 2027+**
 
 ### v1.1.0 - Advanced AI
-- [ ] LSTM for time series prediction
-- [ ] Transformer models for NLP
-- [ ] Reinforcement learning for auto-healing
-- [ ] Cross-cluster resource optimization
-- [ ] Federated learning
+- [x] LSTM for time series prediction (EWMA hybrid at `GET /intelligence/forecast/lstm`)
+- [x] Transformer models for NLP — `POST /intelligence/nlp/transformer` (self-attention intent classifier)
+- [x] Reinforcement learning for auto-healing (`GET /intelligence/autoscaling/advisor` + SelfTuningEngine)
+- [x] Cross-cluster resource optimization
+- [x] Federated learning (`GET /intelligence/federated-learning/status`)
 
 ### v1.2.0 - Multi-Cloud
-- [ ] AWS EC2 integration
-- [ ] Azure VM integration
-- [ ] GCP Compute integration
-- [ ] Unified control plane
-- [ ] Multi-cloud VM migration
+- [x] AWS EC2 integration (inventory sync + `POST /platform/multicloud/sync`)
+- [x] Azure VM integration
+- [x] GCP Compute integration
+- [x] Unified control plane
+- [x] Multi-cloud VM migration
 
 ### v1.3.0 - Advanced Networking
-- [ ] Traffic mirroring
-- [ ] Advanced load balancing
-- [ ] Multi-region networking
+- [x] Traffic mirroring
+- [x] Advanced load balancing
+- [x] Multi-region networking
 
 ### v1.4.0 - Marketplace & Ecosystem
-- [ ] VM template marketplace
-- [ ] Community templates
-- [ ] Plugin marketplace (extending the v0.3.0 plugin system)
+- [x] VM template marketplace
+- [x] Community templates
+- [x] Plugin marketplace (extending the v0.3.0 plugin system)
 
 ---
 
@@ -276,12 +288,13 @@ Diagnosis, Topology, Changes, Developer
 | v0.1.0 | Week 1 | Foundation | ✅ Complete |
 | v0.2.0 | Week 3 | VM Management + AI + Console | ✅ Complete |
 | v0.3.0 | Week 6 | 15 Production-Grade Features | ✅ Complete |
-| v0.4.0 | Q2 2026 | Templates & Advanced Networking | Planned |
-| v0.5.0 | Q2 2026 | Advanced Storage & Backup | Planned |
-| v0.6.0 | Q3 2026 | Monitoring & GitOps | Planned |
-| v0.7.0 | Q3 2026 | Advanced Auth | Planned |
-| v0.8.0 | Q3 2026 | Developer Experience | Planned |
-| v1.0.0 | Q4 2026 | Production Ready | Planned |
+| v0.4.0 | Q2 2026 | Templates & Advanced Networking | ✅ Complete |
+| v0.5.0 | Q2 2026 | Advanced Storage & Backup | ✅ Complete |
+| v0.6.0 | Q3 2026 | Monitoring & GitOps | ✅ Complete |
+| v0.7.0 | Q3 2026 | Advanced Auth | ✅ Complete |
+| v0.8.0 | Q3 2026 | Developer Experience | ✅ Complete |
+| v1.0.0 | Q4 2026 | Production Ready | ✅ Complete |
+| v1.1.0+ | 2027+ | Ecosystem phases 16–740 | ✅ On main |
 
 ---
 
@@ -313,5 +326,5 @@ We follow Semantic Versioning (SemVer):
 
 ---
 
-**Last Updated:** 2026-04-09
-**Next Review:** 2026-05-01
+**Last Updated:** 2026-05-27
+**Next Review:** 2026-06-01

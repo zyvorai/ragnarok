@@ -119,8 +119,8 @@ export function RagnarokAuthShell({
 
   const accent = resolveLoginAccent();
   const pageThemeClass = [
-    theme === "light" ? "login-page-light" : "",
-    accent === "steel" && theme !== "light" ? "login-page-steel" : "",
+    theme === "steel" ? "login-page-steel" : "",
+    theme === "aurora" ? "login-page-aurora" : "",
   ]
     .filter(Boolean)
     .join(" ");

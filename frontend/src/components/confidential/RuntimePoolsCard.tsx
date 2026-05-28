@@ -11,7 +11,7 @@ interface Props {
 
 export default function RuntimePoolsCard({ pools, loading }: Props) {
   return (
-    <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4">
+    <div className="card-surface p-4">
       <h2 className="text-white text-sm font-semibold mb-3">Runtime pools</h2>
       {loading && <p className="text-slate-500 text-sm">Loading pools…</p>}
       {!loading && pools.length === 0 && (
@@ -21,12 +21,17 @@ export default function RuntimePoolsCard({ pools, loading }: Props) {
         {pools.map((p) => (
           <div
             key={p.spec.name}
-            className="rounded-lg border border-primary-700/15 bg-surface-50 p-3"
+            className="card-surface p-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="text-white text-sm font-medium">{p.spec.displayName}</div>
-                <div className="text-slate-500 text-xs mt-0.5">{p.spec.name}</div>
+                <div className="text-slate-500 text-xs mt-0.5">
+                  {p.spec.name}
+                  {p.source === "crd" && (
+                    <span className="ml-2 text-cyan-400/80">operator</span>
+                  )}
+                </div>
               </div>
               <span
                 className={`text-[10px] uppercase px-2 py-0.5 rounded ${
@@ -47,6 +52,7 @@ export default function RuntimePoolsCard({ pools, loading }: Props) {
             </div>
             <p className="text-slate-500 text-xs mt-2">
               {p.status.readyNodes}/{p.status.nodeCount} nodes ready
+              {p.status.message && ` · ${p.status.message}`}
               {p.spec.securityProfiles.length > 0 &&
                 ` · profiles: ${p.spec.securityProfiles.join(", ")}`}
             </p>

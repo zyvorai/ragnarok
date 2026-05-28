@@ -18,7 +18,7 @@ export default function VmOverviewTab({ vm }: VmOverviewTabProps) {
       <ConfidentialAttestationCard vmName={vm.name} vmId={vmId} />
     )}
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <div className="bg-surface-100 rounded-lg p-6 border border-primary-700/20">
+      <div className="card-surface p-6">
         <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
           Details
           {vm.attestation_state === "pending" && (
@@ -65,7 +65,7 @@ export default function VmOverviewTab({ vm }: VmOverviewTabProps) {
         </dl>
       </div>
       {(vm.state_intelligence?.contributing_factors?.length ?? 0) > 0 && (
-        <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-4 mt-4">
+        <div className="card-surface p-4 mt-4">
           <h3 className="text-white font-medium text-sm mb-3">State Analysis</h3>
           <div className="space-y-2">
             {vm.state_intelligence!.contributing_factors.map((factor, i) => (

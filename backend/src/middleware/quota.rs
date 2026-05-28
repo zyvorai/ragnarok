@@ -181,16 +181,16 @@ fn vm_is_snp(conf: Option<&ConfidentialVmSpec>) -> bool {
 }
 
 #[derive(sqlx::FromRow)]
-struct QuotaRow {
-    max_vms: Option<i64>,
-    max_cpu_cores: Option<i64>,
-    max_memory_gb: Option<i64>,
-    max_snp_vms: Option<i64>,
-    max_confidential_vcpu: Option<i64>,
-    max_gpu_confidential_pods: Option<i64>,
+pub struct QuotaRow {
+    pub max_vms: Option<i64>,
+    pub max_cpu_cores: Option<i64>,
+    pub max_memory_gb: Option<i64>,
+    pub max_snp_vms: Option<i64>,
+    pub max_confidential_vcpu: Option<i64>,
+    pub max_gpu_confidential_pods: Option<i64>,
 }
 
-async fn fetch_namespace_quota(
+pub async fn fetch_namespace_quota(
     db: &crate::db::DbPool,
     namespace: &str,
 ) -> Result<Option<QuotaRow>, AppError> {

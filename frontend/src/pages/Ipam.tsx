@@ -4,7 +4,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Network } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { INPUT_FIELD_CLASS } from "@/utils/formClasses";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import EmptyState from "@/components/ui/EmptyState";
 import { getServiceIps, getVmiIps } from "@/services/api";
@@ -43,22 +45,20 @@ export default function Ipam() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-          <Network className="h-7 w-7 text-primary-400" />
-          IP Address Management
-        </h1>
-        <p className="text-slate-400 text-sm mt-1">
-          KubeVirt VMI interface IPs and Kubernetes Service ClusterIPs.
-        </p>
-      </div>
+      <PageHeader
+        title="IP Address Management"
+        subtitle="KubeVirt VMI interface IPs and Kubernetes Service ClusterIPs"
+        icon={<Network className="h-7 w-7 text-primary-400" />}
+        onRefresh={load}
+        refreshing={loading}
+      />
 
       <div className="flex flex-wrap gap-2 items-center">
         <input
           placeholder="Filter namespace (optional)"
           value={ns}
           onChange={(e) => setNs(e.target.value)}
-          className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm max-w-xs"
+          className={`${INPUT_FIELD_CLASS} text-sm max-w-xs`}
         />
         <button
           type="button"
@@ -74,7 +74,7 @@ export default function Ipam() {
 
       {!loading && (
         <>
-          <section className="bg-surface-100 rounded-lg border border-primary-700/20 overflow-hidden">
+          <section className="card-surface overflow-hidden">
             <h2 className="px-4 py-3 text-sm font-semibold text-white border-b border-primary-700/20">
               VM interface IPs ({vmi.length})
             </h2>
@@ -110,7 +110,7 @@ export default function Ipam() {
             )}
           </section>
 
-          <section className="bg-surface-100 rounded-lg border border-primary-700/20 overflow-hidden">
+          <section className="card-surface overflow-hidden">
             <h2 className="px-4 py-3 text-sm font-semibold text-white border-b border-primary-700/20">
               Service ClusterIPs ({svc.length})
             </h2>

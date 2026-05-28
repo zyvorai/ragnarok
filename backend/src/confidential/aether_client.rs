@@ -43,6 +43,14 @@ impl AetherClient {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompositeSpireSummary {
+    pub enabled: bool,
+    pub federation_ready: bool,
+    pub federation_state: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CompositeStatus {
     pub ragnarok_version: String,
     pub aether_url_configured: bool,
@@ -50,6 +58,7 @@ pub struct CompositeStatus {
     pub aether_dashboard_url: Option<String>,
     pub shared_data_dir: String,
     pub sovereign: crate::confidential::sovereign::SovereignConfig,
+    pub spire: CompositeSpireSummary,
 }
 
 pub async fn composite_status(config: &crate::config::Config) -> CompositeStatus {
@@ -60,6 +69,7 @@ pub async fn composite_status(config: &crate::config::Config) -> CompositeStatus
     } else {
         false
     };
+    let spire_status = crate::confidential::spire::status();
 
     CompositeStatus {
         ragnarok_version: env!("CARGO_PKG_VERSION").to_string(),
@@ -68,5 +78,10 @@ pub async fn composite_status(config: &crate::config::Config) -> CompositeStatus
         aether_dashboard_url: config.aether_dashboard_url.clone(),
         shared_data_dir: crate::confidential::data_dir().display().to_string(),
         sovereign: crate::confidential::sovereign::SovereignConfig::from_env(),
+        spire: CompositeSpireSummary {
+            enabled: spire_status.enabled,
+            federation_ready: spire_status.federation_ready,
+            federation_state: spire_status.federation_state,
+        },
     }
 }

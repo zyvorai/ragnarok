@@ -23,7 +23,7 @@ export default function EnforcementModePanel({ attestationMode, schedulerWebhook
   };
 
   return (
-    <div className="rounded-lg border border-primary-700/25 bg-surface-100 p-4">
+    <div className="card-surface p-4">
       <h2 className="text-lg font-semibold text-white mb-1 flex items-center gap-2">
         <Shield className="h-5 w-5 text-amber-400" />
         Enforcement mode
@@ -44,7 +44,7 @@ export default function EnforcementModePanel({ attestationMode, schedulerWebhook
         </div>
       </dl>
       <div className="flex items-start gap-2">
-        <code className="flex-1 text-xs bg-surface-50 border border-primary-700/20 rounded px-2 py-2 text-slate-300 break-all">
+        <code className="flex-1 text-xs input-field py-2 text-slate-300 break-all">
           {cmd}
         </code>
         <button

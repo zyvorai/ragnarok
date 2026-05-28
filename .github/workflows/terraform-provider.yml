@@ -35,3 +35,9 @@ jobs:
         with:
           name: terraform-provider-ragnarok
           path: terraform/provider/ragnarok/terraform-provider-ragnarok_*
+
+      - name: Registry publish checklist
+        run: |
+          echo "HashiCorp Registry: connect repo at https://registry.terraform.io/publish-provider"
+          echo "Sign artifacts with GPG per terraform/provider/ragnarok/REGISTRY.md"
+          echo "Tag push triggers this workflow; upload signed release assets manually or via gh release"

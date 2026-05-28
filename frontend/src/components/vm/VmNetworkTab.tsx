@@ -10,7 +10,7 @@ interface VmNetworkTabProps {
 
 export default function VmNetworkTab({ networks }: VmNetworkTabProps) {
   return (
-    <div className="bg-surface-100 rounded-lg p-6 border border-primary-700/20">
+    <div className="card-surface p-6">
       <h3 className="text-lg font-semibold text-white mb-4">Networks</h3>
       {networks.length === 0 ? (
         <p className="text-slate-400">No networks available</p>
@@ -19,7 +19,7 @@ export default function VmNetworkTab({ networks }: VmNetworkTabProps) {
           {networks.map((net) => (
             <div
               key={`${net.namespace}/${net.name}`}
-              className="flex items-center justify-between p-3 bg-surface-50 rounded"
+              className="flex items-center justify-between p-3 card-surface"
             >
               <div>
                 <p className="text-white font-medium">{net.name}</p>

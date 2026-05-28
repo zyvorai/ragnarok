@@ -225,6 +225,58 @@ pub struct PreviewFeatureResponse {
     pub message: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CapacityOffer {
+    pub pool_name: String,
+    pub display_name: String,
+    pub tee: String,
+    pub runtime_class: String,
+    pub available_nodes: u32,
+    pub ready_nodes: u32,
+    pub gpu: bool,
+    pub region: Option<String>,
+    pub tier: String,
+    pub phase: String,
+    pub score: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CapacityMarketplace {
+    pub offers: Vec<CapacityOffer>,
+    pub recommendations: Vec<ExplainableRecommendation>,
+    pub timestamp: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SelfTuningSignal {
+    pub id: String,
+    pub severity: String,
+    pub summary: String,
+    pub source: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SelfTuningStatus {
+    pub mode: String,
+    pub active_signals: Vec<SelfTuningSignal>,
+    pub recommendations: Vec<ExplainableRecommendation>,
+    pub timestamp: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DashboardCatalogEntry {
+    pub id: String,
+    pub title: String,
+    pub description: String,
+    pub category: String,
+    pub prometheus_queries: Vec<String>,
+    pub grafana_path: Option<String>,
+}
+
 /// Collector signal before ranking.
 #[derive(Debug, Clone)]
 pub struct RawSignal {

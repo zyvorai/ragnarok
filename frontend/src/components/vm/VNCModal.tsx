@@ -81,10 +81,10 @@ export default function VNCModal({ vmId, vmName, onClose }: VNCModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90" onClick={onClose}>
       <div
-        className="bg-surface-100 border border-primary-700/30 rounded-2xl shadow-2xl w-[92vw] h-[85vh] flex flex-col overflow-hidden"
+        className="card-surface rounded-2xl shadow-2xl w-[92vw] h-[85vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-4 py-2 bg-surface-50 border-b border-primary-700/30">
+        <div className="flex items-center justify-between px-4 py-2 border-b border-slate-700/50 bg-slate-900/80">
           <div className="flex items-center gap-3">
             <span className="text-sm font-semibold text-white">{vmName}</span>
             <span className="text-xs text-slate-500">VNC Console</span>
@@ -95,9 +95,9 @@ export default function VNCModal({ vmId, vmName, onClose }: VNCModalProps) {
             }`}>{status}</span>
           </div>
           <div className="flex items-center gap-1">
-            <button onClick={sendCtrlAltDel} className="px-2 py-1 text-xs text-slate-300 hover:text-white hover:bg-surface-100 rounded transition-colors" title="Send Ctrl+Alt+Del">Ctrl+Alt+Del</button>
-            <button onClick={clipboardPaste} className="p-1.5 text-slate-300 hover:text-white hover:bg-surface-100 rounded transition-colors" title="Paste from clipboard"><Clipboard className="w-3.5 h-3.5" /></button>
-            <button onClick={toggleFullscreen} className="p-1.5 text-slate-300 hover:text-white hover:bg-surface-100 rounded transition-colors" title="Fullscreen">
+            <button onClick={sendCtrlAltDel} className="px-2 py-1 text-xs text-slate-300 hover:text-white hover:bg-slate-700/50 rounded transition-colors" title="Send Ctrl+Alt+Del">Ctrl+Alt+Del</button>
+            <button onClick={clipboardPaste} className="p-1.5 text-slate-300 hover:text-white hover:bg-slate-700/50 rounded transition-colors" title="Paste from clipboard"><Clipboard className="w-3.5 h-3.5" /></button>
+            <button onClick={toggleFullscreen} className="p-1.5 text-slate-300 hover:text-white hover:bg-slate-700/50 rounded transition-colors" title="Fullscreen">
               {fullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
             </button>
             <button onClick={onClose} className="p-1.5 text-slate-400 hover:text-white hover:bg-red-500/20 rounded transition-colors ml-1"><X className="w-4 h-4" /></button>
@@ -109,7 +109,7 @@ export default function VNCModal({ vmId, vmName, onClose }: VNCModalProps) {
               <div className="text-center space-y-3">
                 <p className="text-red-400 text-sm">VNC connection failed or disconnected</p>
                 <p className="text-xs text-slate-400">The VM may not support VNC or the console proxy could not connect.</p>
-                <button onClick={onClose} className="px-4 py-2 bg-surface-50 text-slate-300 rounded-lg text-sm hover:bg-surface-100 transition-colors">Close</button>
+                <button onClick={onClose} className="btn-secondary text-sm hover:bg-slate-700/50 transition-colors">Close</button>
               </div>
             </div>
           )}

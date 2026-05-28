@@ -95,12 +95,18 @@ impl RemediationEngine {
     }
 
     pub fn policy_for_claims(claims: &Claims, setting: &str) -> String {
-        if claims.role.eq_ignore_ascii_case("admin") && setting == "auto_low_risk" {
-            setting.to_string()
-        } else if setting == "off" {
-            "off".to_string()
-        } else {
-            "suggest".to_string()
+        match setting {
+            "off" => "off".to_string(),
+            "auto_low_risk" => {
+                if claims.role.eq_ignore_ascii_case("admin")
+                    || claims.role.eq_ignore_ascii_case("operator")
+                {
+                    "auto_low_risk".to_string()
+                } else {
+                    "suggest".to_string()
+                }
+            }
+            _ => "suggest".to_string(),
         }
     }
 }

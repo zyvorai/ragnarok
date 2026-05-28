@@ -44,7 +44,7 @@ export default function KataWorkloadCard({
   };
 
   return (
-    <div className="rounded-lg border border-violet-500/20 bg-surface-100 p-4">
+    <div className="rounded-lg card-surface border-violet-500/20 p-4">
       <h2 className="text-lg font-semibold text-white flex items-center gap-2 mb-1">
         <Box className="h-5 w-5 text-violet-400" />
         Kata confidential workload
@@ -58,25 +58,25 @@ export default function KataWorkloadCard({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="pod name"
-          className="px-3 py-2 bg-surface-50 border border-primary-700/25 rounded text-sm text-white"
+          className="input-field text-sm"
         />
         <input
           value={namespace}
           onChange={(e) => setNamespace(e.target.value)}
           placeholder="namespace"
-          className="px-3 py-2 bg-surface-50 border border-primary-700/25 rounded text-sm text-white"
+          className="input-field text-sm"
         />
         <input
           value={image}
           onChange={(e) => setImage(e.target.value)}
           placeholder="container image"
-          className="px-3 py-2 bg-surface-50 border border-primary-700/25 rounded text-sm text-white sm:col-span-2"
+          className="input-field text-sm sm:col-span-2"
         />
         <input
           value={pool}
           onChange={(e) => setPool(e.target.value)}
           placeholder="runtime pool"
-          className="px-3 py-2 bg-surface-50 border border-primary-700/25 rounded text-sm text-white"
+          className="input-field text-sm"
         />
         <input
           value={gpuCount}
@@ -84,7 +84,7 @@ export default function KataWorkloadCard({
           placeholder="GPU count"
           type="number"
           min={0}
-          className="px-3 py-2 bg-surface-50 border border-primary-700/25 rounded text-sm text-white"
+          className="input-field text-sm"
         />
       </div>
       <button

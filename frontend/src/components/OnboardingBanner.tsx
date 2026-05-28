@@ -55,7 +55,7 @@ export default function OnboardingBanner() {
           <div className="flex flex-wrap gap-3">
             <Link
               to="/platform/clusters"
-              className="inline-flex items-center gap-2 px-3 py-1.5 text-sm bg-surface-50 hover:bg-surface-200 text-white rounded-lg border border-primary-700/20"
+              className="btn-secondary text-sm"
             >
               <Boxes className="h-4 w-4" /> Clusters
             </Link>

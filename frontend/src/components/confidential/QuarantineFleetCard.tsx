@@ -28,7 +28,7 @@ export default function QuarantineFleetCard() {
 
   if (records.length === 0) {
     return (
-      <div className="rounded-lg border border-primary-700/25 bg-surface-100 p-4">
+      <div className="card-surface p-4">
         <h3 className="text-sm font-semibold text-white flex items-center gap-2 mb-1">
           <ShieldOff className="h-4 w-4 text-slate-400" />
           Trust quarantine

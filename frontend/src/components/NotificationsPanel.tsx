@@ -71,7 +71,7 @@ export default function NotificationsPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="bg-surface-100 border border-primary-700/20 rounded-lg p-4 space-y-3">
+      <div className="card-surface p-4 space-y-3">
         <h3 className="text-sm font-semibold text-white flex items-center gap-2">
           <Plus className="h-4 w-4 text-primary-400" />
           Add notification channel
@@ -81,12 +81,12 @@ export default function NotificationsPanel() {
             placeholder="Name"
             value={form.name}
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+            className="input-field text-sm"
           />
           <select
             value={form.channel_type}
             onChange={(e) => setForm((f) => ({ ...f, channel_type: e.target.value }))}
-            className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm"
+            className="input-field text-sm"
           >
             <option value="slack">Slack</option>
             <option value="webhook">Webhook</option>
@@ -103,7 +103,7 @@ export default function NotificationsPanel() {
             }
             value={form.webhook_url}
             onChange={(e) => setForm((f) => ({ ...f, webhook_url: e.target.value }))}
-            className="px-3 py-2 rounded-lg bg-surface-50 border border-primary-700/20 text-white text-sm sm:col-span-1"
+            className="input-field text-sm sm:col-span-1"
           />
         </div>
         <p className="text-xs text-slate-500">
@@ -127,7 +127,7 @@ export default function NotificationsPanel() {
           description="Add Slack or webhook endpoints for incidents, failed migrations, and security alerts."
         />
       ) : (
-        <ul className="divide-y divide-primary-700/10 bg-surface-100 border border-primary-700/20 rounded-lg">
+        <ul className="divide-y divide-primary-700/10 card-surface">
           {channels.map((ch) => (
             <li key={ch.id} className="p-4 flex items-center justify-between gap-2">
               <div>

@@ -23,7 +23,7 @@ export default function FirmwareInventoryCard() {
   }, []);
 
   return (
-    <div className="rounded-lg border border-primary-700/25 bg-surface-100 p-4">
+    <div className="card-surface p-4">
       <h2 className="text-lg font-semibold text-white mb-1 flex items-center gap-2">
         <Cpu className="h-5 w-5 text-slate-400" />
         Firmware / TEE inventory

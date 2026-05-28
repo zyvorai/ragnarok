@@ -138,7 +138,7 @@ export default function HardwareEditor({ vmId }: HardwareEditorProps) {
     title: string; icon: React.ElementType; open: boolean; onToggle: () => void; children: React.ReactNode;
   }) => (
     <div className="border border-primary-700/20 rounded-lg overflow-hidden">
-      <button onClick={onToggle} className="flex items-center gap-2 w-full px-4 py-3 bg-surface-50 hover:bg-surface-100 transition-colors text-left">
+      <button onClick={onToggle} className="flex items-center gap-2 w-full px-4 py-3 card-surface table-row-hover transition-colors text-left">
         {open ? <ChevronDown className="h-4 w-4 text-slate-400" /> : <ChevronRight className="h-4 w-4 text-slate-400" />}
         <Icon className="h-4 w-4 text-primary-400" />
         <span className="text-sm font-medium text-white">{title}</span>
@@ -164,7 +164,7 @@ export default function HardwareEditor({ vmId }: HardwareEditorProps) {
 
       {/* Refresh */}
       <div className="flex justify-end">
-        <button onClick={loadHardware} disabled={loading} className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-slate-400 hover:text-white bg-surface-50 rounded-lg hover:bg-surface-100 transition-colors">
+        <button onClick={loadHardware} disabled={loading} className="btn-secondary text-xs text-slate-400 hover:text-white">
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
         </button>
       </div>
@@ -176,7 +176,7 @@ export default function HardwareEditor({ vmId }: HardwareEditorProps) {
           <input type="range" min={1} max={64} value={newCpu} onChange={(e) => setNewCpu(Number(e.target.value))}
             className="flex-1 accent-primary-500" />
           <input type="number" min={1} max={64} value={newCpu} onChange={(e) => setNewCpu(Number(e.target.value))}
-            className="w-16 bg-surface-200 border border-primary-700/20 rounded px-2 py-1 text-sm text-white text-center" />
+            className="input-field text-sm w-16 text-center" />
           <button onClick={applyCpu} disabled={newCpu === hw.cpu.cores}
             className="px-3 py-1.5 bg-primary-600 text-white text-xs rounded hover:bg-primary-500 transition-colors disabled:opacity-30">
             Apply
@@ -190,7 +190,7 @@ export default function HardwareEditor({ vmId }: HardwareEditorProps) {
           <label className="text-xs text-slate-400 w-16">Size</label>
           <input type="text" value={newMemory} onChange={(e) => setNewMemory(e.target.value)}
             placeholder="e.g. 8Gi, 512Mi"
-            className="flex-1 bg-surface-200 border border-primary-700/20 rounded px-3 py-1.5 text-sm text-white" />
+            className="input-field flex-1 text-sm" />
           <button onClick={applyMemory} disabled={newMemory === hw.memory.requested}
             className="px-3 py-1.5 bg-primary-600 text-white text-xs rounded hover:bg-primary-500 transition-colors disabled:opacity-30">
             Apply
@@ -203,7 +203,7 @@ export default function HardwareEditor({ vmId }: HardwareEditorProps) {
         {hw.disks.length > 0 && (
           <div className="space-y-2">
             {hw.disks.map((d) => (
-              <div key={d.name} className="flex items-center justify-between px-3 py-2 bg-surface-200 rounded-lg">
+              <div key={d.name} className="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-800/40">
                 <div className="flex items-center gap-3">
                   <span className="text-sm text-white font-medium">{d.name}</span>
                   <span className="text-xs text-slate-500">{d.volume_type}</span>
@@ -220,9 +220,9 @@ export default function HardwareEditor({ vmId }: HardwareEditorProps) {
         )}
         <div className="flex items-center gap-2 pt-2 border-t border-primary-700/20">
           <input type="text" value={newDiskPvc} onChange={(e) => setNewDiskPvc(e.target.value)}
-            placeholder="PVC name" className="flex-1 bg-surface-200 border border-primary-700/20 rounded px-2 py-1.5 text-xs text-white" />
+            placeholder="PVC name" className="flex-1 input-field text-xs" />
           <select value={newDiskBus} onChange={(e) => setNewDiskBus(e.target.value)}
-            className="bg-surface-200 border border-primary-700/20 rounded px-2 py-1.5 text-xs text-white">
+            className="input-field text-xs">
             <option value="virtio">virtio</option>
             <option value="scsi">scsi</option>
             <option value="sata">sata</option>
@@ -239,7 +239,7 @@ export default function HardwareEditor({ vmId }: HardwareEditorProps) {
         {hw.interfaces.length > 0 && (
           <div className="space-y-2">
             {hw.interfaces.map((i) => (
-              <div key={i.name} className="flex items-center justify-between px-3 py-2 bg-surface-200 rounded-lg">
+              <div key={i.name} className="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-800/40">
                 <div className="flex items-center gap-3">
                   <span className="text-sm text-white font-medium">{i.name}</span>
                   <span className="text-xs text-slate-500">network: {i.network}</span>
@@ -257,9 +257,9 @@ export default function HardwareEditor({ vmId }: HardwareEditorProps) {
         )}
         <div className="flex items-center gap-2 pt-2 border-t border-primary-700/20">
           <input type="text" value={newNicName} onChange={(e) => setNewNicName(e.target.value)}
-            placeholder="Interface name" className="flex-1 bg-surface-200 border border-primary-700/20 rounded px-2 py-1.5 text-xs text-white" />
+            placeholder="Interface name" className="flex-1 input-field text-xs" />
           <input type="text" value={newNicNetwork} onChange={(e) => setNewNicNetwork(e.target.value)}
-            placeholder="Network" className="w-32 bg-surface-200 border border-primary-700/20 rounded px-2 py-1.5 text-xs text-white" />
+            placeholder="Network" className="w-32 input-field text-xs" />
           <button onClick={addInterface} disabled={!newNicName}
             className="flex items-center gap-1 px-3 py-1.5 bg-primary-600 text-white text-xs rounded hover:bg-primary-500 transition-colors disabled:opacity-30">
             <Plus className="h-3 w-3" /> Add

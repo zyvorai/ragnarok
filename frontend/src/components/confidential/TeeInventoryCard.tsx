@@ -22,7 +22,7 @@ export default function TeeInventoryCard({ caps }: Props) {
   const cluster = caps?.clusters?.[0];
 
   return (
-    <div className="rounded-lg border border-primary-700/25 bg-surface-100 p-4 space-y-4">
+    <div className="card-surface p-4 space-y-4">
       <h3 className="text-sm font-semibold text-white uppercase tracking-wide">Host TEE</h3>
       <div className="space-y-2">
         <BoolBadge ok={!!host?.sev_device} label="SEV device" />
@@ -61,7 +61,7 @@ export default function TeeInventoryCard({ caps }: Props) {
             {caps.supported_runtime_classes.map((rc) => (
               <span
                 key={rc}
-                className="text-[11px] px-2 py-0.5 rounded bg-surface-50 border border-primary-700/20 text-slate-400 font-mono"
+                className="text-[11px] px-2 py-0.5 rounded bg-slate-800/60 border border-slate-700/40 text-slate-400 font-mono"
               >
                 {rc}
               </span>

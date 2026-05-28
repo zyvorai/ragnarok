@@ -53,7 +53,7 @@ export default function StateReasonBadge({ stateIntelligence, compact }: StateRe
   }
 
   return (
-    <div className={`bg-surface-100 rounded-lg border border-primary-700/20 p-4`}>
+    <div className={`card-surface p-4`}>
       <div className="flex items-start gap-2 mb-2">
         <Icon className={`h-4 w-4 mt-0.5 shrink-0 ${config.text}`} />
         <div>

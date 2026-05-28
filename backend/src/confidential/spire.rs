@@ -42,6 +42,7 @@ impl SpireConfig {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SpireStatus {
     pub enabled: bool,
     pub agent_socket: String,
@@ -49,9 +50,30 @@ pub struct SpireStatus {
     pub trust_domain: String,
     pub federation_enabled: bool,
     pub federation_bundle_path: Option<String>,
+    pub federation_bundle_valid: bool,
+    pub federation_peers: Vec<String>,
     pub federation_state: String,
+    pub federation_ready: bool,
     pub install_manifest: String,
     pub notes: Vec<String>,
+}
+
+fn federation_peers_from_env() -> Vec<String> {
+    std::env::var("RAGNAROK_SPIRE_FEDERATION_PEERS")
+        .ok()
+        .map(|v| {
+            v.split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn bundle_valid(path: &str) -> bool {
+    std::fs::read_to_string(path)
+        .map(|s| s.contains("BEGIN CERTIFICATE") || s.contains("BEGIN TRUSTED KEY"))
+        .unwrap_or(false)
 }
 
 pub fn status() -> SpireStatus {
@@ -71,17 +93,37 @@ pub fn status() -> SpireStatus {
     let federation_bundle_path = std::env::var("RAGNAROK_SPIRE_FEDERATION_BUNDLE")
         .ok()
         .filter(|p| Path::new(p).exists());
+    let federation_bundle_valid = federation_bundle_path
+        .as_deref()
+        .map(bundle_valid)
+        .unwrap_or(false);
+    let federation_peers = federation_peers_from_env();
     let federation_state = if !cfg.federation_enabled {
         "not_configured".into()
+    } else if federation_bundle_valid {
+        "ready".into()
     } else if federation_bundle_path.is_some() {
-        "configured".into()
+        "invalid_bundle".into()
     } else {
         "pending_bundle".into()
     };
+    let federation_ready =
+        cfg.federation_enabled && federation_bundle_valid && !federation_peers.is_empty();
     if cfg.federation_enabled && federation_bundle_path.is_none() {
         notes.push(
-            "Set RAGNAROK_SPIRE_FEDERATION_BUNDLE to federation bundle path (see docs)".into(),
+            "Set RAGNAROK_SPIRE_FEDERATION_BUNDLE to PEM trust bundle path (see deploy/confidential/spire/)".into(),
         );
+    }
+    if cfg.federation_enabled && federation_peers.is_empty() {
+        notes.push(
+            "Set RAGNAROK_SPIRE_FEDERATION_PEERS=aether.zyvor.dev,partner.example (comma-separated)".into(),
+        );
+    }
+    if federation_ready {
+        notes.push(format!(
+            "Federation ready — peers: {}",
+            federation_peers.join(", ")
+        ));
     }
     SpireStatus {
         enabled: cfg.enabled,
@@ -90,7 +132,10 @@ pub fn status() -> SpireStatus {
         trust_domain: cfg.trust_domain.clone(),
         federation_enabled: cfg.federation_enabled,
         federation_bundle_path: federation_bundle_path.clone(),
+        federation_bundle_valid,
+        federation_peers,
         federation_state,
+        federation_ready,
         install_manifest: "deploy/confidential/spire/README.md".into(),
         notes,
     }

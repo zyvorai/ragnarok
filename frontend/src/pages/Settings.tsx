@@ -24,7 +24,10 @@ import MfaPanel from "@/components/settings/MfaPanel";
 import SecuritySettingsPanel from "@/components/settings/SecuritySettingsPanel";
 import CompositeSovereignPanel from "@/components/settings/CompositeSovereignPanel";
 import GovernancePanel from "@/components/settings/GovernancePanel";
+import PageHeader from "@/components/PageHeader";
 import { ZyvorLicenseSettingsSection } from "@/components/ZyvorLicenseHelp";
+import { INPUT_FIELD_CLASS } from "@/utils/formClasses";
+import { APP_VERSION } from "@/utils/appInfo";
 import { useToastStore } from "@/stores/toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import type { AuthConfig } from "@/types";
@@ -87,7 +90,7 @@ export default function Settings() {
     icon: React.ElementType;
     children: React.ReactNode;
   }) => (
-    <div className="bg-surface-100 border border-primary-700/20 rounded-lg">
+    <div className="card-surface">
       <div className="flex items-center gap-2 px-4 py-3 border-b border-primary-700/20">
         <Icon className="h-4 w-4 text-primary-400" />
         <h3 className="text-sm font-semibold text-white">{title}</h3>
@@ -139,14 +142,11 @@ export default function Settings() {
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <div>
-        <h2 className="text-2xl font-bold text-white flex items-center gap-3">
-          <SettingsIcon className="h-6 w-6 text-primary-400" /> Settings
-        </h2>
-        <p className="text-sm text-slate-400 mt-1">
-          Account security, system health, and platform configuration
-        </p>
-      </div>
+      <PageHeader
+        title="Settings"
+        subtitle="Account security, system health, and platform configuration"
+        icon={<SettingsIcon className="h-7 w-7 text-primary-400" />}
+      />
 
       <div className="flex flex-wrap gap-2 border-b border-primary-700/20 pb-2">
         {tabs.map(({ id, label, icon: Icon }) => (
@@ -157,7 +157,7 @@ export default function Settings() {
             className={`flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition-colors ${
               tab === id
                 ? "bg-primary-600 text-white"
-                : "text-slate-400 hover:text-white hover:bg-surface-100"
+                : "text-slate-400 hover:text-white hover:bg-slate-700/50"
             }`}
           >
             <Icon className="h-4 w-4" />
@@ -178,7 +178,7 @@ export default function Settings() {
                 localStorage.setItem("ragnarok-lang", lng);
                 void i18n.changeLanguage(lng);
               }}
-              className="w-full px-3 py-2 bg-surface-50 border border-primary-700/20 rounded-lg text-sm text-white"
+              className={INPUT_FIELD_CLASS + " text-sm"}
             >
               <option value="en">English</option>
               <option value="es">Español</option>
@@ -241,7 +241,7 @@ export default function Settings() {
           </Section>
 
           <Section title="API" icon={Globe}>
-            <Row label="Version" value="v0.2.0" />
+            <Row label="Version" value={`v${APP_VERSION}`} />
             <Row label="Base URL" value="/api/v1" />
           </Section>
         </div>
@@ -273,7 +273,7 @@ export default function Settings() {
               type="button"
               disabled={exporting}
               onClick={() => void exportCompliance()}
-              className="inline-flex items-center gap-2 px-3 py-1.5 text-sm bg-surface-50 hover:bg-surface-200 text-white rounded-lg border border-primary-700/20 disabled:opacity-50"
+              className="btn-secondary text-sm disabled:opacity-50"
             >
               <Download className="h-4 w-4" />
               {exporting ? "Exporting…" : "Export compliance JSON"}

@@ -77,7 +77,7 @@ export default function ChangeHistoryPanel({ vmId }: ChangeHistoryPanelProps) {
         <button
           onClick={handleSetBaseline}
           disabled={settingBaseline}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-100 border border-primary-700/20 text-slate-300 text-xs rounded-md hover:bg-surface-200/50 hover:text-white transition-colors disabled:opacity-50"
+          className="flex items-center gap-1.5 px-3 py-1.5 btn-secondary text-xs rounded-md hover:bg-slate-700/50 hover:text-white transition-colors disabled:opacity-50"
         >
           <Bookmark className="h-3.5 w-3.5" />
           {settingBaseline ? "Setting..." : "Set Baseline"}
@@ -111,7 +111,7 @@ export default function ChangeHistoryPanel({ vmId }: ChangeHistoryPanelProps) {
 
       {/* Timeline */}
       {changes.length === 0 ? (
-        <div className="bg-surface-100 rounded-lg p-8 border border-primary-700/20 text-center">
+        <div className="card-surface p-8 text-center">
           <GitCompare className="h-6 w-6 text-slate-600 mx-auto mb-2" />
           <p className="text-slate-500 text-sm">No changes recorded yet</p>
         </div>
@@ -126,7 +126,7 @@ export default function ChangeHistoryPanel({ vmId }: ChangeHistoryPanelProps) {
               {/* Dot */}
               <div className="absolute left-1.5 top-1.5 w-3 h-3 rounded-full bg-primary-500 border-2 border-surface-100" />
               {/* Content */}
-              <div className="bg-surface-100 rounded-lg border border-primary-700/20 p-3">
+              <div className="card-surface p-3">
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs text-primary-400 font-medium capitalize">{change.action}</span>
                   <span className="text-[10px] text-slate-600 font-mono">

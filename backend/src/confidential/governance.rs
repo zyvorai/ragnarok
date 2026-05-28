@@ -138,8 +138,35 @@ pub async fn list_audit(db: &DbPool, limit: i64) -> Result<Vec<ConfidentialAudit
     Ok(rows.into_iter().map(Into::into).collect())
 }
 
+pub async fn count_audit(db: &DbPool) -> Result<i64> {
+    let row: (i64,) = sqlx::query_as("SELECT COUNT(*) FROM confidential_audit_log")
+        .fetch_one(db)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+    Ok(row.0)
+}
+
 pub fn trust_domain_allows_pool(domain: &TrustDomain, pool_name: &str) -> bool {
     domain.allowed_pools.is_empty() || domain.allowed_pools.iter().any(|p| p == pool_name)
+}
+
+/// Returns Err when a namespace-bound trust domain rejects the runtime pool (Phase 6).
+pub fn validate_pool_for_namespace(
+    domains: &[TrustDomain],
+    namespace: &str,
+    pool_name: &str,
+) -> std::result::Result<(), String> {
+    for d in domains {
+        if d.namespace_bindings.iter().any(|n| n == namespace)
+            && !trust_domain_allows_pool(d, pool_name)
+        {
+            return Err(format!(
+                "Trust domain '{}' does not allow runtime pool '{}'",
+                d.name, pool_name
+            ));
+        }
+    }
+    Ok(())
 }
 
 #[derive(sqlx::FromRow)]

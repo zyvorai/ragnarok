@@ -30,8 +30,19 @@ import {
   Cloud,
   Radar,
   Lock,
+  Sparkles,
 } from "lucide-react";
 import CommandPalette from "@/components/CommandPalette";
+import ConnectionStatus from "@/components/ConnectionStatus";
+import HelpMenu from "@/components/HelpMenu";
+import AboutDialog from "@/components/AboutDialog";
+import KeyboardShortcuts from "@/components/KeyboardShortcuts";
+import Breadcrumb from "@/components/Breadcrumb";
+import NavLink, {
+  createVmButtonClass,
+  navDropdownPanelClass,
+  navGroupButtonClass,
+} from "@/components/NavLink";
 import { ZyvorFooter } from "@/components/ZyvorBrand";
 import { performLogout } from "@/auth/session";
 import { useAuthStore } from "@/stores/auth";
@@ -43,6 +54,7 @@ import { getClusters, getMyPermissions } from "@/services/api";
 import type { ClusterInfo } from "@/types";
 import { useVmStore } from "@/stores/vm";
 import ThemePicker from "@/components/ThemePicker";
+import { useThemeStore } from "@/stores/theme";
 import { useToastStore } from "@/stores/toast";
 import { useSSE } from "@/hooks/useSSE";
 import IncidentBanner from "@/components/IncidentBanner";
@@ -130,8 +142,26 @@ export default function Layout() {
   );
 
   useEffect(() => () => cancelDropdownClose(), [cancelDropdownClose]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "?" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      e.preventDefault();
+      setShortcutsOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [clusters, setClusters] = useState<ClusterInfo[]>([]);
+  const theme = useThemeStore((s) => s.theme);
+  const cycleTheme = useThemeStore((s) => s.cycleTheme);
+  const steel = theme === "steel";
+  const aurora = theme === "aurora";
   const selectedClusterId = useClusterStore((s) => s.selectedClusterId);
   const setSelectedClusterId = useClusterStore((s) => s.setSelectedClusterId);
 
@@ -185,11 +215,23 @@ export default function Layout() {
     navigate("/login", { state: { reason: "signed_out" }, replace: true });
   };
 
+  const shellClass =
+    steel ? "dashboard-steel" : aurora ? "dashboard-aurora" : "";
+  const contentClass = steel ? "steel-content" : aurora ? "aurora-content" : "";
+  const headerBorder = steel
+    ? "border-[rgba(140,160,190,0.18)]"
+    : aurora
+      ? "border-[rgba(167,139,250,0.15)]"
+      : "border-primary-700/30";
+
   return (
-    <div className="h-screen flex flex-col bg-surface-300">
+    <div className={`h-screen flex flex-col shell-canvas ${shellClass}`}>
       {/* Top Navbar */}
-      <header className="sticky top-0 z-50 bg-surface-100 border-b border-primary-700/30 flex-shrink-0">
-        <div className="flex items-center h-14 px-4">
+      <header
+        id="app-topnav"
+        className={`sticky top-0 z-50 shell-header border-b ${headerBorder} flex-shrink-0`}
+      >
+        <div className="app-shell flex items-center h-14">
           {/* Left: Logo */}
           <Link to="/" className="flex items-center gap-2 mr-8 shrink-0 group">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-400 to-primary-700 flex items-center justify-center shadow-lg shadow-primary-500/20 group-hover:shadow-primary-500/40 transition-shadow">
@@ -212,11 +254,7 @@ export default function Layout() {
                   onClick={() =>
                     setOpenDropdown(openDropdown === group.label ? null : group.label)
                   }
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    isGroupActive(group)
-                      ? "bg-primary-600/20 text-primary-400"
-                      : "text-slate-400 hover:text-slate-200 hover:bg-surface-50"
-                  }`}
+                  className={navGroupButtonClass(isGroupActive(group), theme)}
                 >
                   {group.label}
                   <ChevronDown className="h-3.5 w-3.5" />
@@ -228,29 +266,25 @@ export default function Layout() {
                     onMouseEnter={cancelDropdownClose}
                     onMouseLeave={scheduleDropdownClose}
                   >
-                    <div className="bg-surface-100 border border-primary-700/30 rounded-xl shadow-2xl p-2">
+                    <div className={navDropdownPanelClass(theme)}>
                       {group.items
                         .filter((item) => navItemAllowed(item.href, can))
                         .map((item) => {
                           const Icon = item.icon;
+                          const label =
+                            "i18nKey" in item && item.i18nKey ? t(item.i18nKey) : item.name;
                           return (
-                            <Link
+                            <NavLink
                               key={item.href}
                               to={item.href}
+                              isActive={isActive(item.href)}
+                              theme={theme}
                               onClick={() => setOpenDropdown(null)}
-                              className={`flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm transition-colors ${
-                                isActive(item.href)
-                                  ? "bg-primary-600/20 text-primary-400"
-                                  : "text-slate-300 hover:bg-surface-50 hover:text-slate-100"
-                              }`}
+                              className="w-full"
                             >
                               <Icon className="h-4 w-4" />
-                              <span>
-                                {"i18nKey" in item && item.i18nKey
-                                  ? t(item.i18nKey)
-                                  : item.name}
-                              </span>
-                            </Link>
+                              <span>{label}</span>
+                            </NavLink>
                           );
                         })}
                     </div>
@@ -263,11 +297,24 @@ export default function Layout() {
           {/* Right side controls */}
           <div className="flex items-center gap-3 ml-auto">
             <CommandPalette />
+            <div className="hidden sm:block">
+              <ConnectionStatus />
+            </div>
+            <HelpMenu
+              onOpenShortcuts={() => setShortcutsOpen(true)}
+              onOpenAbout={() => setAboutOpen(true)}
+            />
             {clusters.length > 0 && (
               <select
                 value={selectedClusterId ?? ""}
                 onChange={(e) => setSelectedClusterId(e.target.value || null)}
-                className="hidden sm:block text-xs bg-surface-200 border border-primary-700/20 rounded-md px-2 py-1.5 text-slate-200 max-w-[140px]"
+                className={`hidden sm:block text-xs border rounded-md px-2 py-1.5 text-slate-200 max-w-[140px] ${
+                  steel
+                    ? "nav-steel-select"
+                    : aurora
+                      ? "nav-aurora-select"
+                      : "shell-panel border-primary-700/20"
+                }`}
                 title="Target cluster"
               >
                 <option value="">Default cluster</option>
@@ -279,19 +326,39 @@ export default function Layout() {
               </select>
             )}
             {canWriteVm ? (
-              <Link
-                to="/vms/create"
-                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-primary-500 to-primary-600 text-white text-sm rounded-md hover:from-primary-400 hover:to-primary-500 transition-all shadow-md shadow-primary-500/20 font-medium"
-              >
+              <Link to="/vms/create" className={createVmButtonClass(theme)}>
                 <Plus className="h-3.5 w-3.5" />
                 Create VM
               </Link>
             ) : null}
 
             <ThemePicker />
+            <button
+              type="button"
+              onClick={cycleTheme}
+              className={`h-8 w-8 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
+                steel
+                  ? "text-[#9aa8b8] hover:text-white hover:bg-white/5"
+                  : aurora
+                    ? "text-[#a89ec8] hover:text-[#f5f3ff] hover:bg-white/5"
+                    : "hover:bg-slate-700/50 text-slate-400 hover:text-slate-200"
+              }`}
+              title="Cycle theme (dark → steel → aurora)"
+              aria-label="Cycle theme"
+            >
+              <Sparkles className={`w-4 h-4 ${aurora ? "text-cyan-300" : ""}`} />
+            </button>
             {/* User / Logout */}
             {user && (
-              <div className="hidden sm:flex items-center gap-2 pl-3 border-l border-primary-700/30">
+              <div
+                className={`hidden sm:flex items-center gap-2 pl-3 border-l ${
+                  steel
+                    ? "border-[rgba(140,160,190,0.2)]"
+                    : aurora
+                      ? "border-[rgba(167,139,250,0.2)]"
+                      : "border-primary-700/30"
+                }`}
+              >
                 <span className="text-xs text-slate-400 flex items-center gap-1.5">
                   <User className="h-3.5 w-3.5" />
                   <span className="hidden lg:inline">{user.username}</span>
@@ -314,7 +381,7 @@ export default function Layout() {
             {/* Mobile menu button */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="h-8 w-8 rounded-lg hover:bg-surface-50 flex md:hidden items-center justify-center transition-colors text-slate-400"
+              className="h-8 w-8 rounded-lg hover:bg-slate-700/50 flex md:hidden items-center justify-center transition-colors text-slate-400"
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -329,7 +396,15 @@ export default function Layout() {
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="absolute top-14 left-0 right-0 bg-surface-200 border-b border-primary-700/30 shadow-2xl max-h-[80vh] overflow-y-auto z-50">
+          <div
+            className={`absolute top-14 left-0 right-0 shadow-2xl max-h-[80vh] overflow-y-auto z-50 border-b ${
+              steel
+                ? "nav-steel-dropdown shell-panel"
+                : aurora
+                  ? "nav-aurora-dropdown shell-panel"
+                  : "shell-panel border-primary-700/30"
+            }`}
+          >
             {navGroups.map((group) => (
               <div key={group.label} className="px-4 py-3">
                 <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
@@ -340,20 +415,20 @@ export default function Layout() {
                     .filter((item) => navItemAllowed(item.href, can))
                     .map((item) => {
                     const Icon = item.icon;
+                    const label =
+                      "i18nKey" in item && item.i18nKey ? t(item.i18nKey) : item.name;
                     return (
-                      <Link
+                      <NavLink
                         key={item.href}
                         to={item.href}
+                        isActive={isActive(item.href)}
+                        theme={theme}
                         onClick={() => setMobileMenuOpen(false)}
-                        className={`flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                          isActive(item.href)
-                            ? "bg-primary-600/20 text-primary-400"
-                            : "text-slate-300 hover:bg-surface-50 hover:text-slate-100"
-                        }`}
+                        className="w-full gap-3 px-3 py-2.5"
                       >
                         <Icon className="w-4 h-4" />
-                        <span>{"i18nKey" in item && item.i18nKey ? t(item.i18nKey) : item.name}</span>
-                      </Link>
+                        <span>{label}</span>
+                      </NavLink>
                     );
                   })}
                 </div>
@@ -361,12 +436,20 @@ export default function Layout() {
             ))}
 
             {/* Mobile Create VM + Logout */}
-            <div className="px-4 py-3 border-t border-primary-700/30 space-y-1">
+            <div
+              className={`px-4 py-3 space-y-1 border-t ${
+                steel
+                  ? "border-[rgba(140,160,190,0.2)]"
+                  : aurora
+                    ? "border-[rgba(167,139,250,0.2)]"
+                    : "border-primary-700/30"
+              }`}
+            >
               {canWriteVm ? (
                 <Link
                   to="/vms/create"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm text-primary-400 hover:bg-surface-50 transition-colors"
+                  className={`flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm transition-colors ${createVmButtonClass(theme).replace("hidden sm:flex", "flex")}`}
                 >
                   <Plus className="w-4 h-4" />
                   <span>Create VM</span>
@@ -374,7 +457,7 @@ export default function Layout() {
               ) : null}
               <button
                 onClick={handleLogout}
-                className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm text-red-400 hover:bg-surface-50 transition-colors"
+                className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm text-red-400 hover:bg-slate-700/50 transition-colors"
               >
                 <LogOut className="w-4 h-4" />
                 <span>Logout</span>
@@ -388,12 +471,17 @@ export default function Layout() {
       <SessionExpiryBanner />
       <IncidentBanner />
 
-      {/* Main content — full width */}
-      <main className="flex-1 overflow-auto px-6 py-6 animate-fade-in">
+      {/* Main content */}
+      <main
+        className={`flex-1 overflow-auto animate-fade-in app-shell py-6 lg:py-8 ${contentClass}`}
+      >
         <NamespaceScopeBanner />
+        <Breadcrumb />
         <Outlet />
       </main>
       <ZyvorFooter />
+      <KeyboardShortcuts open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
     </div>
   );
 }

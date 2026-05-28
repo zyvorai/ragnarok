@@ -24,7 +24,7 @@ interface MetricsChartProps {
 
 export default function MetricsChart({ data, title }: MetricsChartProps) {
   return (
-    <div className="bg-surface-100 rounded-lg p-4 border border-primary-700/20">
+    <div className="card-surface p-4">
       <h3 className="text-sm font-semibold text-primary-400 uppercase tracking-wider mb-4">{title}</h3>
       <ResponsiveContainer width="100%" height={280}>
         <LineChart data={data}>

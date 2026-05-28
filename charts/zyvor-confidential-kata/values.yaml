@@ -21,3 +21,29 @@ runtimeClasses:
     handler: kata-qemu-nvidia-gpu-snp
     nodeSelector:
       node.kubernetes.io/sev-snp: "true"
+  # Official CoCo handler names (direct use without clh alias)
+  qemuSnp:
+    enabled: false
+    name: kata-qemu-snp
+    handler: kata-qemu-snp
+    nodeSelector:
+      node.kubernetes.io/sev-snp: "true"
+  qemuTdx:
+    enabled: false
+    name: kata-qemu-tdx
+    handler: kata-qemu-tdx
+    nodeSelector:
+      feature.node.kubernetes.io/tdx: "true"
+  qemuSev:
+    enabled: false
+    name: kata-qemu-sev
+    handler: kata-qemu-sev
+    nodeSelector:
+      feature.node.kubernetes.io/sev: "true"
+  qemuGpuSnp:
+    enabled: false
+    name: kata-qemu-nvidia-gpu-snp
+    handler: kata-qemu-nvidia-gpu-snp
+    nodeSelector:
+      node.kubernetes.io/sev-snp: "true"
+      nvidia.com/gpu.present: "true"

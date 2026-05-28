@@ -33,7 +33,7 @@ export default function Pagination({
         <button
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
-          className="p-1.5 rounded hover:bg-surface-100 disabled:opacity-30 disabled:cursor-not-allowed text-slate-400"
+          className="p-1.5 rounded hover:bg-slate-700/50 disabled:opacity-30 disabled:cursor-not-allowed text-slate-400"
           aria-label="Previous page"
         >
           <ChevronLeft className="h-4 w-4" />
@@ -56,7 +56,7 @@ export default function Pagination({
               className={`px-3 py-1 text-sm rounded ${
                 pageNum === page
                   ? "bg-primary-600 text-white"
-                  : "text-slate-400 hover:bg-surface-100"
+                  : "text-slate-400 hover:bg-slate-700/50"
               }`}
             >
               {pageNum}
@@ -66,7 +66,7 @@ export default function Pagination({
         <button
           onClick={() => onPageChange(page + 1)}
           disabled={page >= totalPages}
-          className="p-1.5 rounded hover:bg-surface-100 disabled:opacity-30 disabled:cursor-not-allowed text-slate-400"
+          className="p-1.5 rounded hover:bg-slate-700/50 disabled:opacity-30 disabled:cursor-not-allowed text-slate-400"
           aria-label="Next page"
         >
           <ChevronRight className="h-4 w-4" />

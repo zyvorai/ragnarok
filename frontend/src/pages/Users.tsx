@@ -18,6 +18,8 @@ import { useToastStore } from "@/stores/toast";
 import ExtraPermissionsPicker from "@/components/rbac/ExtraPermissionsPicker";
 import CustomRoleSelect from "@/components/rbac/CustomRoleSelect";
 import NamespaceMultiSelect from "@/components/rbac/NamespaceMultiSelect";
+import PageHeader from "@/components/PageHeader";
+import { CARD_SURFACE_CLASS, INPUT_FIELD_CLASS } from "@/utils/formClasses";
 import { usePermissions } from "@/hooks/usePermissions";
 
 export default function Users() {
@@ -120,39 +122,38 @@ export default function Users() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-white flex items-center gap-3">
-          <UsersIcon className="h-6 w-6 text-primary-400" /> Users
-        </h2>
-        <p className="text-sm text-slate-400 mt-1">
-          Admin user management, roles, and per-user extra permissions (R3)
-        </p>
-      </div>
+      <PageHeader
+        title="Users"
+        subtitle="Admin user management, roles, and per-user extra permissions"
+        icon={<UsersIcon className="h-7 w-7 text-primary-400" />}
+        onRefresh={load}
+        refreshing={loading}
+      />
 
-      <div className="bg-surface-100 border border-primary-700/20 rounded-lg p-4 grid md:grid-cols-2 gap-3">
+      <div className={`${CARD_SURFACE_CLASS} p-4 grid md:grid-cols-2 gap-3`}>
         <input
           placeholder="Username"
           value={form.username}
           onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))}
-          className="bg-surface-200 border border-primary-700/20 rounded px-3 py-2 text-sm text-white"
+          className={`${INPUT_FIELD_CLASS} text-sm`}
         />
         <input
           placeholder="Email"
           value={form.email}
           onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-          className="bg-surface-200 border border-primary-700/20 rounded px-3 py-2 text-sm text-white"
+          className={`${INPUT_FIELD_CLASS} text-sm`}
         />
         <input
           type="password"
           placeholder="Password"
           value={form.password}
           onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-          className="bg-surface-200 border border-primary-700/20 rounded px-3 py-2 text-sm text-white"
+          className={`${INPUT_FIELD_CLASS} text-sm`}
         />
         <select
           value={form.role}
           onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))}
-          className="bg-surface-200 border border-primary-700/20 rounded px-3 py-2 text-sm text-white"
+          className={`${INPUT_FIELD_CLASS} text-sm`}
         >
           <option value="admin">Admin</option>
           <option value="developer">Developer</option>
@@ -188,7 +189,7 @@ export default function Users() {
         </button>
       </div>
 
-      <div className="bg-surface-100 border border-primary-700/20 rounded-lg divide-y divide-primary-700/10">
+      <div className={`${CARD_SURFACE_CLASS} divide-y divide-slate-700/40 overflow-hidden`}>
         {loading ? (
           <p className="p-6 text-slate-400 text-sm">Loading…</p>
         ) : users.length === 0 ? (

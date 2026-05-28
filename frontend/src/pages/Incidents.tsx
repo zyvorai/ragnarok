@@ -12,10 +12,10 @@ import {
   HardDrive,
   Network,
   CheckCircle,
-  RefreshCw,
 } from "lucide-react";
 import { getIncidents } from "@/services/api";
 import { usePolling } from "@/hooks/usePolling";
+import PageHeader from "@/components/PageHeader";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import type { IncidentReport, Incident } from "@/types";
 
@@ -76,7 +76,7 @@ function IncidentCard({ incident }: { incident: Incident }) {
 
   return (
     <div
-      className={`bg-surface-100 rounded-lg border-l-4 p-4 ${
+      className={`card-surface border-l-4 p-4 ${
         incident.severity === "critical"
           ? "border-l-danger"
           : incident.severity === "warning"
@@ -107,7 +107,7 @@ function IncidentCard({ incident }: { incident: Incident }) {
                 <Link
                   key={vm}
                   to={`/vms/${vm}`}
-                  className="text-xs px-2 py-0.5 bg-surface-200 rounded text-slate-300 hover:text-primary-400"
+                  className="text-xs px-2 py-0.5 bg-slate-700/50 rounded text-slate-300 hover:text-primary-400"
                 >
                   {vm}
                 </Link>
@@ -122,7 +122,7 @@ function IncidentCard({ incident }: { incident: Incident }) {
               {incident.affected_nodes.map((node) => (
                 <span
                   key={node}
-                  className="text-xs px-2 py-0.5 bg-surface-200 rounded text-slate-300"
+                  className="text-xs px-2 py-0.5 bg-slate-700/50 rounded text-slate-300"
                 >
                   {node}
                 </span>
@@ -136,7 +136,7 @@ function IncidentCard({ incident }: { incident: Incident }) {
         <button
           type="button"
           onClick={() => setShowGraph(!showGraph)}
-          className="text-xs px-2 py-1 rounded bg-surface-200 text-slate-300 hover:text-white"
+          className="text-xs px-2 py-1 rounded bg-slate-700/50 text-slate-300 hover:text-white"
         >
           {showGraph ? "Hide" : "Show"} correlation graph
         </button>
@@ -209,24 +209,12 @@ export default function Incidents() {
 
   return (
     <div className="animate-fade-in">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-            Incidents
-          </h2>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Active incidents and system status
-          </p>
-        </div>
-        <button
-          onClick={fetchData}
-          className="p-2 text-slate-400 hover:text-primary-400 hover:bg-surface-100 rounded-md transition-colors"
-          aria-label="Refresh incidents"
-        >
-          <RefreshCw className="h-4 w-4" />
-        </button>
-      </div>
+      <PageHeader
+        title="Incidents"
+        subtitle="Active incidents and system status"
+        icon={<AlertTriangle className="h-7 w-7 text-primary-400" />}
+        onRefresh={fetchData}
+      />
 
       {error && <ErrorAlert message={error} />}
 

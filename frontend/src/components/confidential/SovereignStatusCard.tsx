@@ -12,13 +12,14 @@ export default function SovereignStatusCard({ sovereign }: Props) {
   if (!sovereign) return null;
 
   const active =
+    sovereign.air_gap_active ||
     sovereign.offline_attestation ||
     sovereign.region_lock ||
     sovereign.byok_signing_key;
 
   if (!active) {
     return (
-      <div className="rounded-lg border border-primary-700/25 bg-surface-100 p-4">
+      <div className="card-surface p-4">
         <h3 className="text-sm font-semibold text-white mb-2">Sovereign mode</h3>
         <p className="text-sm text-slate-500">Standard deployment — no sovereign locks active.</p>
       </div>
@@ -30,18 +31,29 @@ export default function SovereignStatusCard({ sovereign }: Props) {
       <h3 className="text-sm font-semibold text-violet-200">Sovereign mode</h3>
       <div className="flex flex-wrap gap-2 text-xs">
         {sovereign.offline_attestation && (
-          <span className="px-2 py-1 rounded bg-surface-100 border border-primary-700/30 text-slate-300">
+          <span className="px-2 py-1 rounded card-surface text-slate-300">
             Offline attestation
           </span>
         )}
         {sovereign.region_lock && (
-          <span className="px-2 py-1 rounded bg-surface-100 border border-primary-700/30 text-slate-300">
+          <span className="px-2 py-1 rounded card-surface text-slate-300">
             Region lock: {sovereign.region_lock}
+            {sovereign.region_enforcement && " (enforced)"}
           </span>
         )}
         {sovereign.byok_signing_key && (
-          <span className="px-2 py-1 rounded bg-surface-100 border border-primary-700/30 text-slate-300">
+          <span className="px-2 py-1 rounded card-surface text-slate-300">
             BYOK signing configured
+          </span>
+        )}
+        {sovereign.audit_export_available && (
+          <span className="px-2 py-1 rounded bg-emerald-900/30 border border-emerald-700/30 text-emerald-300">
+            Audit export ready
+          </span>
+        )}
+        {sovereign.federation_air_gap && (
+          <span className="px-2 py-1 rounded bg-amber-900/30 border border-amber-700/30 text-amber-200">
+            Air-gap blocks SPIRE federation egress
           </span>
         )}
       </div>
