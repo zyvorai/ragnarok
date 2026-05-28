@@ -72,6 +72,10 @@ spec:
   - ports:
     - protocol: TCP
       port: 5010
+  # gRPC (ClusterIP ragnarok-grpc:50051 — in-cluster clients, grpcurl health jobs)
+  - ports:
+    - protocol: TCP
+      port: 50051
   egress:
   # DNS
   - to:
@@ -171,3 +175,31 @@ spec:
       port: 443
     - protocol: TCP
       port: 6443
+---
+# Ephemeral grpcurl / gRPC health probes (default-deny otherwise blocks egress)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-grpc-probe
+  namespace: ragnarok
+spec:
+  podSelector:
+    matchLabels:
+      app: ragnarok-grpc-probe
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+  - to:
+    - podSelector:
+        matchLabels:
+          app: ragnarok-backend
+    ports:
+    - protocol: TCP
+      port: 50051

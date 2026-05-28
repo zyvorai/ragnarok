@@ -60,4 +60,28 @@ if [ -z "$listen" ]; then
 fi
 ok "backend pod listening on 50051"
 
+if [ "${CHECK_GRPC_IN_CLUSTER:-1}" = "1" ]; then
+  proto="${REPO_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}/backend/proto/platform.proto"
+  [ -f "$proto" ] || fail "missing $proto for in-cluster gRPC probe"
+
+  scp "${SSH_OPTS[@]}" "$proto" "${REMOTE}:/tmp/ragnarok-grpc-proto-platform.proto" >/dev/null
+  _ssh "kubectl create configmap ragnarok-grpc-proto \
+    --from-file=platform.proto=/tmp/ragnarok-grpc-proto-platform.proto \
+    -n ragnarok --dry-run=client -o yaml | kubectl apply -f -" >/dev/null
+
+  probe=$(_ssh "kubectl run ragnarok-grpc-probe --rm -i --restart=Never -n ragnarok \
+    --labels=app=ragnarok-grpc-probe \
+    --image=fullstorydev/grpcurl:v1.9.1 \
+    --overrides='{\"spec\":{\"securityContext\":{\"runAsNonRoot\":true,\"runAsUser\":65532,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"volumes\":[{\"name\":\"proto\",\"configMap\":{\"name\":\"ragnarok-grpc-proto\"}}],\"containers\":[{\"name\":\"grpcurl\",\"image\":\"fullstorydev/grpcurl:v1.9.1\",\"args\":[\"-plaintext\",\"-import-path\",\"/proto\",\"-proto\",\"platform.proto\",\"-d\",\"{}\",\"ragnarok-grpc:50051\",\"ragnarok.platform.v1.PlatformService/Health\"],\"volumeMounts\":[{\"name\":\"proto\",\"mountPath\":\"/proto\",\"readOnly\":true}],\"securityContext\":{\"allowPrivilegeEscalation\":false,\"capabilities\":{\"drop\":[\"ALL\"]}}}]}}' \
+    2>&1" || true)
+  if echo "$probe" | grep -q '"status"[[:space:]]*:[[:space:]]*"ok"'; then
+    ok "in-cluster PlatformService/Health returned ok"
+  elif echo "$probe" | grep -qi 'does not support the reflection API'; then
+    ok "in-cluster grpcurl connected (reflection disabled)"
+  else
+    echo "$probe" | tail -8 >&2
+    fail "in-cluster gRPC probe failed"
+  fi
+fi
+
 echo "=== gRPC health verify passed ==="

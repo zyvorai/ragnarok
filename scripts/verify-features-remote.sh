@@ -68,5 +68,12 @@ if ! _ssh "SMOKE_MODE=full API_BASE=http://127.0.0.1:${API_PORT} UI_BASE=http://
     exit 1
 fi
 
+if [ -f "${SCRIPT_DIR}/grpc-health-remote.sh" ]; then
+    echo ""
+    echo "── gRPC health ──"
+    DEPLOY_HOST="$HOST" DEPLOY_USER="$USER" API_PORT="$API_PORT" \
+        bash "${SCRIPT_DIR}/grpc-health-remote.sh" "$HOST" "$USER" || exit 1
+fi
+
 echo ""
 echo "Remote feature verify passed."
