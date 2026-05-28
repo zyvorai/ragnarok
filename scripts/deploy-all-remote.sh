@@ -174,12 +174,9 @@ REMOTE_RELDIR="${DEPLOY_DIR:-.deployment/ragnarok}"
 SCRIPT_DIR="${SCRIPT_DIR_EARLY}"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 REMOTE="${USER}@${HOST}"
-SSH_OPTS=(
-    -o StrictHostKeyChecking=no
-    -o ServerAliveInterval=30
-    -o ServerAliveCountMax=120
-    -o TCPKeepAlive=yes
-)
+# shellcheck source=scripts/lib/remote-ssh.sh
+source "${SCRIPT_DIR}/lib/remote-ssh.sh"
+remote_ssh_init
 
 [ -d "$REPO_DIR/backend" ]  || error "Not in ragnarok repo: $REPO_DIR"
 [ -d "$REPO_DIR/frontend" ] || error "Not in ragnarok repo: $REPO_DIR"
@@ -189,11 +186,7 @@ if [ -n "$PASS" ] && ! command -v sshpass &>/dev/null; then
 fi
 
 _ssh() {
-    if [ -n "$PASS" ]; then
-        SSHPASS="$PASS" sshpass -e ssh "${SSH_OPTS[@]}" "${REMOTE}" "$@"
-    else
-        ssh "${SSH_OPTS[@]}" "${REMOTE}" "$@"
-    fi
+    remote_ssh "${REMOTE}" "$@"
 }
 
 _rsync() {

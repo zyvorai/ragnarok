@@ -14,6 +14,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 SMOKE_LIB="${SCRIPT_DIR}/lib/remote-api-smoke.sh"
+# shellcheck source=scripts/lib/remote-ssh.sh
+source "${SCRIPT_DIR}/lib/remote-ssh.sh"
 
 POSITIONAL=()
 for arg in "$@"; do
@@ -34,7 +36,7 @@ API_PORT="${API_PORT:-30062}"
 UI_PORT="${UI_PORT:-30061}"
 
 REMOTE="${USER}@${HOST}"
-SSH_OPTS=(-o StrictHostKeyChecking=no)
+remote_ssh_init
 
 [ -f "$SMOKE_LIB" ] || { echo "Missing $SMOKE_LIB"; exit 1; }
 
@@ -44,11 +46,7 @@ if [ -n "$PASS" ] && ! command -v sshpass &>/dev/null; then
 fi
 
 _ssh() {
-    if [ -n "$PASS" ]; then
-        SSHPASS="$PASS" sshpass -e ssh "${SSH_OPTS[@]}" "${REMOTE}" "$@"
-    else
-        ssh "${SSH_OPTS[@]}" "${REMOTE}" "$@"
-    fi
+    remote_ssh "${REMOTE}" "$@"
 }
 
 echo ""

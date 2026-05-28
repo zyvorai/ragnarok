@@ -6,19 +6,24 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+# shellcheck source=scripts/lib/remote-ssh.sh
+source "${SCRIPT_DIR}/lib/remote-ssh.sh"
+
 HOST="${1:-${DEPLOY_HOST:-212.8.252.194}}"
 USER="${2:-${DEPLOY_USER:-sus}}"
 API_PORT="${API_PORT:-30062}"
 ADMIN_USER="${ADMIN_USER:-admin}"
 ADMIN_PASS="${ADMIN_PASS:-Admin@321}"
 REMOTE="${USER}@${HOST}"
-SSH_OPTS=(-o StrictHostKeyChecking=no)
+remote_ssh_init
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 ok() { echo "  OK: $*"; }
 
 _ssh() {
-  ssh "${SSH_OPTS[@]}" "${REMOTE}" "$@"
+  remote_ssh "${REMOTE}" "$@"
 }
 
 echo "=== gRPC health verify (${REMOTE}) ==="
@@ -61,10 +66,10 @@ fi
 ok "backend pod listening on 50051"
 
 if [ "${CHECK_GRPC_IN_CLUSTER:-1}" = "1" ]; then
-  proto="${REPO_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}/backend/proto/platform.proto"
+  proto="${REPO_DIR}/backend/proto/platform.proto"
   [ -f "$proto" ] || fail "missing $proto for in-cluster gRPC probe"
 
-  scp "${SSH_OPTS[@]}" "$proto" "${REMOTE}:/tmp/ragnarok-grpc-proto-platform.proto" >/dev/null
+  remote_scp "$proto" "${REMOTE}:/tmp/ragnarok-grpc-proto-platform.proto" >/dev/null
   _ssh "kubectl create configmap ragnarok-grpc-proto \
     --from-file=platform.proto=/tmp/ragnarok-grpc-proto-platform.proto \
     -n ragnarok --dry-run=client -o yaml | kubectl apply -f -" >/dev/null

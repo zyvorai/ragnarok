@@ -12,16 +12,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Quick deploy and verify
+      - name: Configure deploy SSH key
         if: ${{ secrets.DEPLOY_HOST != '' }}
         env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
         run: |
           mkdir -p ~/.ssh
           echo "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+          echo "DEPLOY_SSH_KEY=${HOME}/.ssh/deploy_key" >> "$GITHUB_ENV"
+
+      - name: Quick deploy and verify
+        if: ${{ secrets.DEPLOY_HOST != '' }}
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ~/.ssh/deploy_key
+          ENABLE_GRPC: "1"
+        run: |
           ./scripts/deploy-remote.sh "$DEPLOY_HOST" "${DEPLOY_USER:-sus}" --quick
           ./scripts/verify-features-remote.sh "$DEPLOY_HOST" "${DEPLOY_USER:-sus}"
 
