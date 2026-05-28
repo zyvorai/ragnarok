@@ -47,7 +47,11 @@ export default function CopilotPanel({
     if (!response) return [];
     const text = [
       response.narrative ?? "",
-      ...response.recommendations.map((r) => r.action ?? ""),
+      ...response.recommendations.flatMap((r) => [
+        r.title,
+        r.why,
+        ...r.actions.map((a) => a.description),
+      ]),
       ...response.hypotheses.map((h) => h.cause),
     ]
       .join(" ")

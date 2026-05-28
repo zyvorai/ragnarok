@@ -46,15 +46,7 @@ export default function KataWorkloadCard({
   const [sidecars, setSidecars] = useState<SidecarRow[]>([]);
   const [annotations, setAnnotations] = useState<Record<string, string>>({});
   const [templates, setTemplates] = useState<
-    {
-      id: string;
-      name: string;
-      runtimePoolRef: string;
-      gpuCount: number;
-      image: string;
-      containers: { name: string; image: string; command?: string[] }[];
-      annotations: Record<string, string>;
-    }[]
+    Awaited<ReturnType<typeof getKataTemplates>>
   >([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);

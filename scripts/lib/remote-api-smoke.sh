@@ -240,8 +240,8 @@ run_remote_api_smoke() {
     smoke_authed_get "GET /platform/edge/swarm-robotics" "/api/v1/platform/edge/swarm-robotics" "$token"
     smoke_authed_get "GET /platform/v5/agentic/mcp" "/api/v1/platform/v5/agentic/mcp" "$token"
     smoke_authed_get "GET /platform/v5/api-unification/grpc" "/api/v1/platform/v5/api-unification/grpc" "$token"
-    smoke_authed_get "GET /confidential/kata/templates" "/api/v1/confidential/kata/templates" "$token"
-    smoke_authed_get "GET /platform/v8/edge-ai/snapshot" "/api/v1/platform/v8/edge-ai/snapshot" "$token"
+    smoke_authed_get_200 "GET /confidential/kata/templates" "/api/v1/confidential/kata/templates" "$token"
+    smoke_authed_get_200 "GET /platform/v8/edge-ai/snapshot" "/api/v1/platform/v8/edge-ai/snapshot" "$token"
     smoke_authed_get_200 "GET /confidential/kata/hotplug" "/api/v1/confidential/kata/hotplug" "$token"
 
     local placement_code
