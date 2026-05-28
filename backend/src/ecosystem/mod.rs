@@ -10,6 +10,7 @@ pub mod autonomous_ops;
 pub mod biotech_compute;
 pub mod climate_carbon;
 pub mod defense_tactical;
+pub mod edge_ai_v8;
 pub mod edge_registry;
 pub mod energy_grid;
 pub mod finance_trading;

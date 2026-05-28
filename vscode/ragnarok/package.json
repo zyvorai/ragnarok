@@ -1,26 +1,62 @@
 {
   "name": "ragnarok",
   "displayName": "Ragnarok",
-  "description": "Ragnarok confidential platform IDE integration (Phase 16)",
-  "version": "0.4.0",
+  "description": "Ragnarok confidential platform IDE integration",
+  "version": "0.4.1",
   "publisher": "zyvor",
   "engines": { "vscode": "^1.85.0" },
   "categories": ["Other"],
   "activationEvents": [
+    "onView:ragnarokVms",
     "onCommand:ragnarok.healthCheck",
     "onCommand:ragnarok.openHub",
     "onCommand:ragnarok.showPhases",
     "onCommand:ragnarok.listVms",
-    "onCommand:ragnarok.openIntelligence"
+    "onCommand:ragnarok.openIntelligence",
+    "onCommand:ragnarok.startVm",
+    "onCommand:ragnarok.stopVm",
+    "onCommand:ragnarok.refreshVms"
   ],
   "main": "./out/extension.js",
   "contributes": {
+    "views": {
+      "explorer": [
+        {
+          "id": "ragnarokVms",
+          "name": "Ragnarok VMs"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "ragnarok.refreshVms",
+          "when": "view == ragnarokVms",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "ragnarok.startVm",
+          "when": "view == ragnarokVms && viewItem == ragnarokVm",
+          "group": "inline"
+        },
+        {
+          "command": "ragnarok.stopVm",
+          "when": "view == ragnarokVms && viewItem == ragnarokVm",
+          "group": "inline"
+        }
+      ]
+    },
     "commands": [
       { "command": "ragnarok.healthCheck", "title": "Ragnarok: Health Check" },
       { "command": "ragnarok.openHub", "title": "Ragnarok: Open Confidential Hub URL" },
       { "command": "ragnarok.showPhases", "title": "Ragnarok: Show Phase Catalog" },
       { "command": "ragnarok.listVms", "title": "Ragnarok: List VMs (top 10)" },
-      { "command": "ragnarok.openIntelligence", "title": "Ragnarok: Open Intelligence Hub" }
+      { "command": "ragnarok.openIntelligence", "title": "Ragnarok: Open Intelligence Hub" },
+      { "command": "ragnarok.refreshVms", "title": "Ragnarok: Refresh VM Tree", "icon": "$(refresh)" },
+      { "command": "ragnarok.startVm", "title": "Ragnarok: Start VM", "icon": "$(debug-start)" },
+      { "command": "ragnarok.stopVm", "title": "Ragnarok: Stop VM", "icon": "$(debug-stop)" }
     ],
     "configuration": {
       "title": "Ragnarok",

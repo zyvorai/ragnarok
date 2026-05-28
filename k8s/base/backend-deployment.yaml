@@ -38,6 +38,8 @@ spec:
         ports:
         - containerPort: 5010
           name: http
+        - containerPort: 50051
+          name: grpc
         env:
         - name: RAGNAROK_LOG_LEVEL
           value: "info"
@@ -45,6 +47,10 @@ spec:
           value: "development"
         - name: PORT
           value: "5010"
+        - name: RAGNAROK_GRPC_ENABLED
+          value: "0"
+        - name: RAGNAROK_GRPC_LISTEN
+          value: "0.0.0.0:50051"
         # TLS is terminated at the Ingress controller, so disable backend TLS.
         # Set to "true" only for standalone deployments without an Ingress.
         - name: TLS_ENABLED

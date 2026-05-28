@@ -7,6 +7,8 @@
 
 use serde::{Deserialize, Serialize};
 
+const CRIO_CONTAINER_TYPE_KEY: &str = "io.kubernetes.cri-o.ContainerType";
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct KataCatalog {
@@ -251,4 +253,104 @@ fn confidential_rc(
         handler: handler.into(),
         ragnarok_pool: pool.map(str::to_string),
     }
+}
+
+/// K3 — workload templates derived from the confidential runtime catalog.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KataWorkloadTemplate {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub tee: String,
+    pub runtime_pool_ref: String,
+    pub runtime_class: String,
+    pub gpu_count: u32,
+    pub image: String,
+    #[serde(default)]
+    pub containers: Vec<KataTemplateContainer>,
+    #[serde(default)]
+    pub annotations: std::collections::BTreeMap<String, String>,
+    #[serde(default)]
+    pub command: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KataTemplateContainer {
+    pub name: String,
+    pub image: String,
+    #[serde(default)]
+    pub command: Vec<String>,
+}
+
+pub fn build_templates() -> Vec<KataWorkloadTemplate> {
+    let catalog = build_catalog();
+    let mut out = Vec::new();
+
+    for rc in &catalog.confidential {
+        let pool = rc
+            .ragnarok_pool
+            .clone()
+            .unwrap_or_else(|| format!("pool-{}-{}", rc.tee, if rc.gpu { "gpu" } else { "std" }));
+
+        let (id, name, image, gpu_count, containers) = if rc.gpu {
+            (
+                format!("{}-gpu", rc.tee),
+                format!("{} GPU confidential workload", rc.tee.to_uppercase()),
+                "nvidia/cuda:12.0-base-ubuntu22.04".into(),
+                1u32,
+                vec![
+                    KataTemplateContainer {
+                        name: "gpu-workload".into(),
+                        image: "nvidia/cuda:12.0-base-ubuntu22.04".into(),
+                        command: vec!["sleep".into(), "3600".into()],
+                    },
+                    KataTemplateContainer {
+                        name: "metrics".into(),
+                        image: "prom/node-exporter:v1.7.0".into(),
+                        command: vec![],
+                    },
+                ],
+            )
+        } else {
+            (
+                rc.tee.clone(),
+                format!("{} confidential sandbox", rc.tee.to_uppercase()),
+                "busybox:1.36".into(),
+                0u32,
+                vec![],
+            )
+        };
+
+        let mut annotations = std::collections::BTreeMap::new();
+        annotations.insert(CRIO_CONTAINER_TYPE_KEY.into(), "sandbox".into());
+        annotations.insert(
+            "io.katacontainers.config.hypervisor.default_vcpus".into(),
+            if rc.gpu { "4".into() } else { "2".into() },
+        );
+        annotations.insert(
+            "io.katacontainers.config.hypervisor.default_memory".into(),
+            if rc.gpu { "8192".into() } else { "2048".into() },
+        );
+
+        out.push(KataWorkloadTemplate {
+            id,
+            name,
+            description: format!(
+                "Kata {} template via runtime class {}",
+                rc.tee, rc.runtime_class
+            ),
+            tee: rc.tee.clone(),
+            runtime_pool_ref: pool,
+            runtime_class: rc.runtime_class.clone(),
+            gpu_count,
+            image,
+            containers,
+            annotations,
+            command: vec!["sleep".into(), "3600".into()],
+        });
+    }
+
+    out
 }

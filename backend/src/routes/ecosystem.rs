@@ -93,6 +93,7 @@ pub fn ecosystem_routes() -> Router<AppState> {
         .route("/cost/attribution", get(get_cost_attribution))
         .route("/security/zero-trust-score", get(get_zero_trust_score))
         .merge(crate::ecosystem::energy_grid::energy_grid_routes())
+        .merge(crate::ecosystem::edge_ai_v8::edge_ai_v8_routes())
         .merge(crate::ecosystem::finance_trading::finance_trading_routes())
         .merge(crate::ecosystem::defense_tactical::defense_tactical_routes())
         .merge(crate::ecosystem::biotech_compute::biotech_compute_routes())

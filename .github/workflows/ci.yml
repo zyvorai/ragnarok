@@ -215,10 +215,45 @@ jobs:
       working-directory: ./terraform/provider/ragnarok
       run: go build -o /dev/null .
 
+  sdk-typescript:
+    name: TypeScript SDK drift check
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: Generate SDK
+      run: node scripts/generate-typescript-sdk.mjs
+
+    - name: Check generated client is committed
+      run: |
+        git diff --exit-code sdk/typescript/generated-client.ts sdk/typescript/generated-paths.ts
+
+  vscode-extension:
+    name: VS Code extension compile
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: Compile extension
+      working-directory: ./vscode/ragnarok
+      run: npm install && npm run compile
+
   docker-build:
     name: Docker Build
     runs-on: ubuntu-latest
-    needs: [backend-test, frontend-test]
+    needs: [backend-test, frontend-test, sdk-typescript]
 
     steps:
     - uses: actions/checkout@v4

@@ -17,6 +17,8 @@ use uuid::Uuid;
 
 use crate::db::DbPool;
 use crate::error::{AppError, Result};
+use crate::middleware::cluster::ClusterContext;
+use crate::routes::cluster_opt;
 use crate::services::auth_service::Claims;
 use crate::AppState;
 use crate::ecosystem::phases::{PhaseEntry, PhaseStatus};
@@ -91,7 +93,11 @@ pub fn catalog_entries() -> Vec<PhaseEntry> {
             name: d.name.clone(),
             theme: d.theme.clone(),
             status: PhaseStatus::Shipped,
-            api_path: Some(format!("/platform/v8/phases/{}", d.id)),
+            api_path: if d.theme == "edge-ai-v8" {
+                Some("/platform/v8/edge-ai/snapshot".into())
+            } else {
+                Some(format!("/platform/v8/phases/{}", d.id))
+            },
             summary: d.summary.clone(),
         })
         .collect()
@@ -99,13 +105,24 @@ pub fn catalog_entries() -> Vec<PhaseEntry> {
 
 pub fn phase_payload(id: u32) -> Option<Value> {
     registry().iter().find(|d| d.id == id).map(|d| {
+        let implementation = if d.theme == "edge-ai-v8" {
+            "full"
+        } else {
+            "registry"
+        };
+        let api_prefix = if d.theme == "edge-ai-v8" {
+            "/platform/v8/edge-ai"
+        } else {
+            "/platform/v8/phases"
+        };
         json!({
             "id": d.id,
             "name": d.name,
             "theme": d.theme,
             "status": "shipped",
             "version": "v8",
-            "implementation": "registry",
+            "implementation": implementation,
+            "apiPrefix": api_prefix,
             "advisory": format!("{} — v8 operational advisory for phase {}", d.name, d.id),
             "envPrefix": format!("RAGNAROK_P{}_", d.id),
         })
@@ -126,7 +143,7 @@ pub fn v8_snapshot() -> Value {
             "count": ids.len(),
             "from": ids.first(),
             "to": ids.last(),
-            "implementation": "registry",
+            "implementation": if t == "edge-ai-v8" { "full" } else { "registry" },
         })).collect::<Vec<_>>(),
     })
 }
@@ -246,7 +263,24 @@ async fn get_v8_phase_list(Query(q): Query<PhaseListQuery>) -> Json<Value> {
     ok_json(json!({ "from": from, "to": to, "count": items.len(), "phases": items }))
 }
 
-async fn get_v8_phase_by_id(Path(id): Path<u32>) -> Result<Json<Value>> {
+async fn get_v8_phase_by_id(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+    Path(id): Path<u32>,
+) -> Result<Json<Value>> {
+    if crate::ecosystem::edge_ai_v8::FROM_PHASE <= id
+        && id <= crate::ecosystem::edge_ai_v8::TO_PHASE
+    {
+        let client = state
+            .cluster_manager
+            .get_client(cluster_opt(&cluster))
+            .await
+            .ok();
+        if let Some(payload) = crate::ecosystem::edge_ai_v8::phase_detail(&state, id, client).await
+        {
+            return Ok(ok_json(payload));
+        }
+    }
     phase_payload(id)
         .map(ok_json)
         .ok_or_else(|| AppError::NotFound(format!("phase {id} not found")))

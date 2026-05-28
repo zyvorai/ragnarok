@@ -24,6 +24,7 @@ import EnforcementModePanel from "@/components/confidential/EnforcementModePanel
 import FirmwareInventoryCard from "@/components/confidential/FirmwareInventoryCard";
 import AiGpuPoolCard from "@/components/confidential/AiGpuPoolCard";
 import KataWorkloadCard from "@/components/confidential/KataWorkloadCard";
+import KataInitDataWizardCard from "@/components/confidential/KataInitDataWizardCard";
 import KataInventoryCard from "@/components/confidential/KataInventoryCard";
 import FabricCapabilitiesCard from "@/components/confidential/FabricCapabilitiesCard";
 import MonitoringDashboardsCard from "@/components/confidential/MonitoringDashboardsCard";
@@ -139,6 +140,10 @@ export default function ConfidentialHub() {
           schedulerWebhook={caps?.schedulerWebhook}
         />
         <TrustPolicyValidateCard />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        <KataInitDataWizardCard />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">

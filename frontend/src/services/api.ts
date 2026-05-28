@@ -1930,6 +1930,49 @@ export const getV8Snapshot = async (): Promise<import("@/types").V3Snapshot> => 
   return unwrapPlatform(response.data);
 };
 
+export const getEdgeAiSnapshot = async (): Promise<Record<string, unknown>> => {
+  const response = await api.get<PlatformEnvelope<Record<string, unknown>>>(
+    "/platform/v8/edge-ai/snapshot",
+  );
+  return unwrapPlatform(response.data);
+};
+
+export const getEdgeAiSites = async (): Promise<
+  { id: string; name: string; region: string; tier: string; gpuSlots: number; createdAt: string }[]
+> => {
+  const response = await api.get<
+    PlatformEnvelope<
+      { id: string; name: string; region: string; tier: string; gpuSlots: number; createdAt: string }[]
+    >
+  >("/platform/v8/edge-ai/sites");
+  return unwrapPlatform(response.data);
+};
+
+export const createEdgeAiJob = async (body: {
+  siteId: string;
+  modelId?: string;
+  inputRef?: string;
+}): Promise<{
+  id: string;
+  siteId: string;
+  modelId?: string;
+  status: string;
+  inputRef: string;
+  recordedAt: string;
+}> => {
+  const response = await api.post<
+    PlatformEnvelope<{
+      id: string;
+      siteId: string;
+      modelId?: string;
+      status: string;
+      inputRef: string;
+      recordedAt: string;
+    }>
+  >("/platform/v8/edge-ai/jobs", body);
+  return unwrapPlatform(response.data);
+};
+
 export const getV8Phases = async (
   from = 841,
   to = 890,
@@ -2200,11 +2243,21 @@ export const createKataWorkload = async (body: {
   gpuCount?: number;
   cpuLimit?: string;
   memoryLimit?: string;
+  annotations?: Record<string, string>;
+  sandboxAnnotations?: Record<string, string>;
+  containers?: {
+    name: string;
+    image: string;
+    env?: Record<string, string>;
+    ports?: { containerPort: number; name?: string }[];
+    command?: string[];
+  }[];
 }): Promise<{
   name: string;
   namespace: string;
   runtimeClass: string;
   pool: string;
+  containerCount?: number;
 }> => {
   const response = await api.post<
     ConfidentialEnvelope<{
@@ -2212,8 +2265,92 @@ export const createKataWorkload = async (body: {
       namespace: string;
       runtimeClass: string;
       pool: string;
+      containerCount?: number;
     }>
   >("/confidential/kata/workloads", body);
+  return unwrapConfidential(response.data);
+};
+
+export const getKataTemplates = async (): Promise<
+  {
+    id: string;
+    name: string;
+    description: string;
+    tee: string;
+    runtimePoolRef: string;
+    runtimeClass: string;
+    gpuCount: number;
+    image: string;
+    containers: { name: string; image: string; command?: string[] }[];
+    annotations: Record<string, string>;
+    command: string[];
+  }[]
+> => {
+  const response = await api.get<
+    ConfidentialEnvelope<
+      {
+        id: string;
+        name: string;
+        description: string;
+        tee: string;
+        runtimePoolRef: string;
+        runtimeClass: string;
+        gpuCount: number;
+        image: string;
+        containers: { name: string; image: string; command?: string[] }[];
+        annotations: Record<string, string>;
+        command: string[];
+      }[]
+    >
+  >("/confidential/kata/templates");
+  return unwrapConfidential(response.data);
+};
+
+export const validateKataInitData = async (body: {
+  policy: string;
+  workloadName?: string;
+  hypervisorVcpus?: number;
+  hypervisorMemoryMb?: number;
+}): Promise<{
+  valid: boolean;
+  violations: string[];
+  annotations: Record<string, string>;
+  policyHash: string;
+  initDataPreview: string;
+}> => {
+  const response = await api.post<
+    ConfidentialEnvelope<{
+      valid: boolean;
+      violations: string[];
+      annotations: Record<string, string>;
+      policyHash: string;
+      initDataPreview: string;
+    }>
+  >("/confidential/kata/init-data/validate", body);
+  return unwrapConfidential(response.data);
+};
+
+export const generateKataInitData = async (body: {
+  policy: string;
+  workloadName?: string;
+  hypervisorVcpus?: number;
+  hypervisorMemoryMb?: number;
+}): Promise<{
+  valid: boolean;
+  violations: string[];
+  annotations: Record<string, string>;
+  policyHash: string;
+  initDataPreview: string;
+}> => {
+  const response = await api.post<
+    ConfidentialEnvelope<{
+      valid: boolean;
+      violations: string[];
+      annotations: Record<string, string>;
+      policyHash: string;
+      initDataPreview: string;
+    }>
+  >("/confidential/kata/init-data/generate", body);
   return unwrapConfidential(response.data);
 };
 

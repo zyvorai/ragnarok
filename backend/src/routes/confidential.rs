@@ -436,6 +436,51 @@ pub async fn get_kata_catalog() -> Json<serde_json::Value> {
     ok_json(crate::confidential::kata_catalog::build_catalog())
 }
 
+/// GET /confidential/kata/templates
+pub async fn get_kata_templates() -> Json<serde_json::Value> {
+    ok_json(crate::confidential::kata_catalog::build_templates())
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KataInitDataBody {
+    pub policy: String,
+    #[serde(default)]
+    pub workload_name: Option<String>,
+    #[serde(default)]
+    pub hypervisor_vcpus: Option<u32>,
+    #[serde(default)]
+    pub hypervisor_memory_mb: Option<u32>,
+}
+
+/// POST /confidential/kata/init-data/validate
+pub async fn post_kata_init_data_validate(
+    Json(body): Json<KataInitDataBody>,
+) -> Json<serde_json::Value> {
+    let req = crate::confidential::kata_init_data::KataInitDataRequest {
+        policy: body.policy,
+        workload_name: body.workload_name,
+        hypervisor_vcpus: body.hypervisor_vcpus,
+        hypervisor_memory_mb: body.hypervisor_memory_mb,
+    };
+    ok_json(crate::confidential::kata_init_data::validate_init_data(&req))
+}
+
+/// POST /confidential/kata/init-data/generate
+pub async fn post_kata_init_data_generate(
+    Json(body): Json<KataInitDataBody>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let req = crate::confidential::kata_init_data::KataInitDataRequest {
+        policy: body.policy,
+        workload_name: body.workload_name,
+        hypervisor_vcpus: body.hypervisor_vcpus,
+        hypervisor_memory_mb: body.hypervisor_memory_mb,
+    };
+    let result = crate::confidential::kata_init_data::generate_init_data(&req)
+        .map_err(|e| AppError::ValidationError(e))?;
+    Ok(ok_json(result))
+}
+
 /// GET /confidential/kata/inventory
 pub async fn get_kata_inventory(
     State(state): State<AppState>,

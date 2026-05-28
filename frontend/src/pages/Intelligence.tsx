@@ -42,6 +42,7 @@ import PlatformV5Card from "@/components/intelligence/PlatformV5Card";
 import PlatformV6Card from "@/components/intelligence/PlatformV6Card";
 import PlatformV7Card from "@/components/intelligence/PlatformV7Card";
 import PlatformV8Card from "@/components/intelligence/PlatformV8Card";
+import EdgeAiV8Card from "@/components/intelligence/EdgeAiV8Card";
 import MonitoringDashboardsCard from "@/components/confidential/MonitoringDashboardsCard";
 import type { ClusterIntelligenceForecast, FederationSummary } from "@/types";
 
@@ -177,7 +178,12 @@ export default function Intelligence() {
       {tab === "v5" && <PlatformV5Card />}
       {tab === "v6" && <PlatformV6Card />}
       {tab === "v7" && <PlatformV7Card />}
-      {tab === "v8" && <PlatformV8Card />}
+      {tab === "v8" && (
+        <div className="space-y-6">
+          <EdgeAiV8Card />
+          <PlatformV8Card />
+        </div>
+      )}
       {tab === "tuning" && <SelfTuningCard />}
       {tab === "monitoring" && <MonitoringDashboardsCard />}
       {tab === "federation" && federation && (

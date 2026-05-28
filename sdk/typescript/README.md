@@ -21,7 +21,10 @@ await client.inferTransformerNlp?.({ prompt: "scale the cluster" }); // via fetc
 
 ```bash
 node scripts/generate-typescript-sdk.mjs
+# or: make sdk-gen  (when defined in Makefile)
 ```
+
+CI runs the same generator and fails if `generated-client.ts` / `generated-paths.ts` drift from `docs/openapi.yaml`.
 
 Outputs:
 

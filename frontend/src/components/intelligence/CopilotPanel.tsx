@@ -2,8 +2,9 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useState } from "react";
-import { MessageSquare, Send, Loader2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { ExternalLink, MessageSquare, Send, Loader2 } from "lucide-react";
 import { askCopilot } from "@/services/api";
 import type { CopilotResponse } from "@/types";
 import ExplainableCard from "./ExplainableCard";
@@ -42,6 +43,32 @@ export default function CopilotPanel({
     }
   };
 
+  const deepLinks = useMemo(() => {
+    if (!response) return [];
+    const text = [
+      response.narrative ?? "",
+      ...response.recommendations.map((r) => r.action ?? ""),
+      ...response.hypotheses.map((h) => h.cause),
+    ]
+      .join(" ")
+      .toLowerCase();
+    const links: { label: string; to: string }[] = [];
+    const restartMatch = text.match(/\b(?:restart|reboot)\s+(?:vm\s+)?([a-z0-9][a-z0-9-]{1,62})/i);
+    const vmTarget = restartMatch?.[1] ?? vmId;
+    if (text.includes("restart") || text.includes("reboot") || text.includes("stop vm")) {
+      if (vmTarget) {
+        links.push({ label: `Open VM ${vmTarget}`, to: `/vms/${encodeURIComponent(vmTarget)}` });
+      }
+    }
+    if (text.includes("incident") || text.includes("alert") || text.includes("outage")) {
+      links.push({ label: "View incidents", to: "/incidents" });
+    }
+    if (text.includes("confidential") || text.includes("attestation") || text.includes("tee")) {
+      links.push({ label: "Confidential Hub", to: "/confidential" });
+    }
+    return links;
+  }, [response, vmId]);
+
   return (
     <div className="space-y-4">
       <div className="flex gap-2">
@@ -70,6 +97,20 @@ export default function CopilotPanel({
       {response?.narrative && (
         <div className="card-surface p-3 text-sm text-slate-300">
           {response.narrative}
+        </div>
+      )}
+      {deepLinks.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {deepLinks.map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded border border-primary-600/40 text-primary-300 hover:bg-primary-900/30"
+            >
+              <ExternalLink className="h-3 w-3" />
+              {link.label}
+            </Link>
+          ))}
         </div>
       )}
       {response && response.hypotheses.length > 0 && (

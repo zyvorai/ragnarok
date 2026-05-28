@@ -8,6 +8,7 @@ resources:
   - ../../base/rbac.yaml
   - ../../base/backend-deployment.yaml
   - ../../base/backend-service.yaml
+  - ../../base/backend-grpc-service.yaml
   - ../../base/frontend-deployment.yaml
   - ../../base/frontend-service.yaml
   - ../../base/ingress.yaml

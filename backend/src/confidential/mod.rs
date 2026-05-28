@@ -17,6 +17,7 @@ pub mod firmware_inventory;
 pub mod governance;
 pub mod kata_catalog;
 pub mod kata_hotplug;
+pub mod kata_init_data;
 pub mod kata_inventory;
 pub mod kata_workload;
 pub mod quote_verify;

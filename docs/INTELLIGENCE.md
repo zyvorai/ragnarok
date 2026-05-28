@@ -31,6 +31,20 @@ Operational intelligence layer: **collectors gather facts**, **engines rank hypo
 
 Legacy `/api/v1/ai/*` remains for backward compatibility.
 
+## gRPC gateway (platform v5)
+
+Native gRPC complements the REST API for automation clients. Proto definition: [`backend/proto/platform.proto`](../backend/proto/platform.proto).
+
+| Env | Default | Description |
+|-----|---------|-------------|
+| `RAGNAROK_GRPC_ENABLED` | `0` | Set `1` to start tonic server |
+| `RAGNAROK_GRPC_LISTEN` | `0.0.0.0:50051` | Bind address |
+| `RAGNAROK_GRPC_AUTH_TOKEN` | *(optional)* | Bearer token required when set |
+
+Kubernetes: apply overlay `k8s/overlays/grpc` for enabled gRPC + `ragnarok-grpc` ClusterIP service (`k8s/base/backend-grpc-service.yaml`).
+
+REST status: `GET /api/v1/platform/v5/api-unification/grpc`
+
 ## Configuration
 
 - `OPENAI_API_KEY` — optional; enables Copilot narrative synthesis and NLP LLM path

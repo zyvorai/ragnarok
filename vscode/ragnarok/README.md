@@ -1,29 +1,35 @@
-# Ragnarok VS Code extension (Phase 16)
+# Ragnarok VS Code extension (v0.4.1)
 
-IDE integration for the Ragnarok platform.
+IDE integration for the Ragnarok confidential platform API.
 
-## Commands
+## Features
 
-- **Ragnarok: Health Check** — `GET /health`
-- **Ragnarok: Open Confidential Hub URL** — opens `{uiBase}/confidential`
-- **Ragnarok: Show Phase Catalog** — `GET /platform/phases` summary
-- **Ragnarok: List VMs (top 10)** — authenticated `GET /vms`
-- **Ragnarok: Open Intelligence Hub** — opens `{uiBase}/intelligence`
+- **VM tree** in the Explorer sidebar (`Ragnarok VMs`) with status badges
+- **Start / stop VM** from the tree context menu or command palette
+- Health check, phase catalog, and quick links to Confidential Hub / Intelligence UI
 
-## Settings
-
-| Key | Default |
-|-----|---------|
-| `ragnarok.apiBase` | `http://127.0.0.1:5010` |
-| `ragnarok.uiBase` | `http://127.0.0.1:5173` |
-| `ragnarok.token` | JWT for authenticated API calls |
-
-## Develop
+## Install (local)
 
 ```bash
 cd vscode/ragnarok
 npm install
 npm run compile
+code --install-extension .
 ```
 
-Press F5 in VS Code to launch Extension Development Host.
+Or package with `vsce package` and install the `.vsix`.
+
+## Settings
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `ragnarok.apiBase` | `http://127.0.0.1:5010` | API origin (no `/api/v1` suffix) |
+| `ragnarok.uiBase` | `http://127.0.0.1:5173` | Frontend origin for deep links |
+| `ragnarok.token` | *(empty)* | JWT bearer token for authenticated calls |
+
+## Commands
+
+- `Ragnarok: Refresh VM Tree`
+- `Ragnarok: Start VM` / `Ragnarok: Stop VM` (requires tree selection)
+- `Ragnarok: Health Check`
+- `Ragnarok: Show Phase Catalog`

@@ -761,6 +761,18 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             get(routes::confidential::get_kata_catalog),
         )
         .route(
+            "/confidential/kata/templates",
+            get(routes::confidential::get_kata_templates),
+        )
+        .route(
+            "/confidential/kata/init-data/validate",
+            post(routes::confidential::post_kata_init_data_validate),
+        )
+        .route(
+            "/confidential/kata/init-data/generate",
+            post(routes::confidential::post_kata_init_data_generate),
+        )
+        .route(
             "/confidential/kata/inventory",
             get(routes::confidential::get_kata_inventory),
         )
