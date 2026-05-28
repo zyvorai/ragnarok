@@ -88,9 +88,9 @@ export default function PlatformSummaryCard({ summary, loading }: Props) {
         )}
       </div>
 
-      {summary.notes.length > 0 && (
+      {(summary.notes ?? []).length > 0 && (
         <ul className="text-xs text-slate-400 space-y-1 list-disc list-inside">
-          {summary.notes.map((n) => (
+          {(summary.notes ?? []).map((n) => (
             <li key={n}>{n}</li>
           ))}
         </ul>

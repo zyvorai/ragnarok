@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Verify gRPC is enabled on the remote Ragnarok backend (REST status + in-pod listen check).
+#
+# Usage:
+#   ./scripts/grpc-health-remote.sh [host] [user]
+
+set -euo pipefail
+
+HOST="${1:-${DEPLOY_HOST:-212.8.252.194}}"
+USER="${2:-${DEPLOY_USER:-sus}}"
+API_PORT="${API_PORT:-30062}"
+ADMIN_USER="${ADMIN_USER:-admin}"
+ADMIN_PASS="${ADMIN_PASS:-Admin@321}"
+REMOTE="${USER}@${HOST}"
+SSH_OPTS=(-o StrictHostKeyChecking=no)
+
+fail() { echo "FAIL: $*" >&2; exit 1; }
+ok() { echo "  OK: $*"; }
+
+_ssh() {
+  ssh "${SSH_OPTS[@]}" "${REMOTE}" "$@"
+}
+
+echo "=== gRPC health verify (${REMOTE}) ==="
+
+token=$(curl -sf -X POST "http://${HOST}:${API_PORT}/api/v1/auth/login" \
+  -H 'Content-Type: application/json' \
+  -d "{\"username\":\"${ADMIN_USER}\",\"password\":\"${ADMIN_PASS}\"}" \
+  | python3 -c "import sys,json; print(json.load(sys.stdin)['token'])") || fail "login"
+
+status=$(curl -sf -H "Authorization: Bearer ${token}" \
+  "http://${HOST}:${API_PORT}/api/v1/platform/v5/api-unification/grpc")
+echo "${status}" | python3 -c "
+import json,sys
+d=json.load(sys.stdin).get('data',{})
+assert d.get('enabled') is True, 'gRPC not enabled on backend'
+print('  enabled:', d.get('enabled'))
+print('  listen:', d.get('listenAddr'))
+"
+ok "GET /platform/v5/api-unification/grpc reports enabled"
+
+env_check=$(_ssh "kubectl exec -n ragnarok deploy/ragnarok-backend -- printenv RAGNAROK_GRPC_ENABLED 2>/dev/null" || echo "")
+[ "$env_check" = "1" ] || fail "RAGNAROK_GRPC_ENABLED != 1 in backend pod"
+ok "backend pod RAGNAROK_GRPC_ENABLED=1"
+
+listen=$(_ssh "kubectl exec -n ragnarok deploy/ragnarok-backend -- sh -c '
+  port_hex=\$(printf \"%04X\" 50051)
+  if command -v ss >/dev/null 2>&1; then
+    ss -lnt 2>/dev/null | grep -F \":50051\"
+  elif command -v netstat >/dev/null 2>&1; then
+    netstat -lnt 2>/dev/null | grep -F \":50051\"
+  elif [ -r /proc/net/tcp ]; then
+    grep -i \":\${port_hex}\" /proc/net/tcp
+  else
+    exit 1
+  fi
+'" || true)
+if [ -z "$listen" ]; then
+  fail "port 50051 not listening in backend pod"
+fi
+ok "backend pod listening on 50051"
+
+echo "=== gRPC health verify passed ==="

@@ -14,8 +14,8 @@ export default function MonitoringDashboardsCard({ embedGrafana = true }: { embe
   useEffect(() => {
     getMonitoringDashboards()
       .then((r) => {
-        setDashboards(r.dashboards);
-        setGrafanaUrl(r.grafanaUrl);
+        setDashboards(r.dashboards ?? []);
+        setGrafanaUrl(r.grafanaUrl ?? null);
       })
       .catch(() => {
         setDashboards([]);

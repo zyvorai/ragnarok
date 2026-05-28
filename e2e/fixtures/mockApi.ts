@@ -3,6 +3,7 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import type { Page, Route } from "@playwright/test";
+import { fulfillConfidentialRoute } from "./confidentialHubMocks";
 
 export const mockUser = {
   id: "e2e-user",
@@ -37,6 +38,10 @@ function json(route: Route, body: unknown, status = 200) {
 async function handleApiV1(route: Route): Promise<void> {
   const url = route.request().url();
   const method = route.request().method();
+
+  if (await fulfillConfidentialRoute(route)) {
+    return;
+  }
 
   if (url.includes("/auth/config")) {
     return json(route, mockAuthConfig);
@@ -155,6 +160,27 @@ async function handleApiV1(route: Route): Promise<void> {
 
   if (url.includes("/incidents")) {
     return json(route, { severity: "normal", active_incidents: [], affected_vm_count: 0 });
+  }
+
+  if (url.includes("/observability/dashboards")) {
+    return json(route, { dashboards: [], grafanaUrl: null });
+  }
+
+  if (url.includes("/governance/trust-domains")) {
+    return json(route, { data: [] });
+  }
+
+  if (url.includes("/governance/confidential-audit")) {
+    return json(route, { data: [] });
+  }
+
+  if (url.includes("/intelligence/features/")) {
+    const feature = url.split("/intelligence/features/")[1]?.split(/[/?#]/)[0] ?? "unknown";
+    return json(route, {
+      feature,
+      status: "preview",
+      message: "Mock feature status for e2e",
+    });
   }
 
   return json(route, {});

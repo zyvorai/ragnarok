@@ -75,7 +75,7 @@ export default function SpireStatusCard() {
           </div>
         )}
       </div>
-      {status.notes.map((n) => (
+      {(status.notes ?? []).map((n) => (
         <p key={n} className="text-[11px] text-slate-500">
           {n}
         </p>

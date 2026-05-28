@@ -79,7 +79,8 @@ if ! $SKIP_LOCAL; then
             tests/permissions-developer.spec.ts \
             tests/permissions-forbidden-toast.spec.ts \
             tests/permissions-mfa.spec.ts \
-            tests/settings-sessions.spec.ts)
+            tests/settings-sessions.spec.ts \
+            tests/confidential-hub-kata.spec.ts)
         pkill -f "vite preview.*4173" 2>/dev/null || true
     else
         log "Phase 3/5: e2e skipped (use --e2e to run permission/MFA specs)"
