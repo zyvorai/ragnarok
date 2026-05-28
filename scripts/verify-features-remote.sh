@@ -75,5 +75,14 @@ if [ -f "${SCRIPT_DIR}/grpc-health-remote.sh" ]; then
         bash "${SCRIPT_DIR}/grpc-health-remote.sh" "$HOST" "$USER" || exit 1
 fi
 
+if [ -f "${SCRIPT_DIR}/confidential-platform-verify.sh" ]; then
+    echo ""
+    echo "── Confidential platform ──"
+    API_BASE="http://${HOST}:${API_PORT}" UI_BASE="http://${HOST}:${UI_PORT}" \
+        ADMIN_PASS="${ADMIN_PASS:-Admin@321}" \
+        CONFIDENTIAL_SKIP_EMBEDDED_SMOKE=1 \
+        bash "${SCRIPT_DIR}/confidential-platform-verify.sh" || exit 1
+fi
+
 echo ""
 echo "Remote feature verify passed."

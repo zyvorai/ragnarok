@@ -14,7 +14,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/lib/remote-api-smoke.sh"
 
 API_BASE="${API_BASE:-http://127.0.0.1:30062}"
-export API_BASE UI_BASE="${UI_BASE:-http://127.0.0.1:30061}"
+if [ -z "${UI_BASE:-}" ]; then
+  UI_BASE="$(python3 -c "from urllib.parse import urlparse, urlunparse; u=urlparse('${API_BASE}'); print(urlunparse((u.scheme, f'{u.hostname}:30061', '', '', '', '')))")"
+fi
+export API_BASE UI_BASE
 
 echo "=== Confidential fabric E2E ==="
 run_remote_api_smoke || exit 1

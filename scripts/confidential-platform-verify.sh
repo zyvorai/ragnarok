@@ -124,10 +124,11 @@ code=$(curl -s -o /tmp/export.json -w '%{http_code}' \
 [ "$code" = "200" ] || fail "audit/export HTTP $code"
 ok "GET /governance/confidential-audit/export"
 
-# Run legacy fabric e2e if present
+# Run legacy fabric e2e if present (skip when caller already ran full API smoke)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [ -f "${SCRIPT_DIR}/confidential-fabric-e2e.sh" ]; then
-  API_BASE="${API_BASE}" "${SCRIPT_DIR}/confidential-fabric-e2e.sh" || true
+if [ -f "${SCRIPT_DIR}/confidential-fabric-e2e.sh" ] && [ "${CONFIDENTIAL_SKIP_EMBEDDED_SMOKE:-}" != "1" ]; then
+  API_BASE="${API_BASE}" UI_BASE="${UI_BASE:-${API_BASE%:*}:30061}" \
+    "${SCRIPT_DIR}/confidential-fabric-e2e.sh" || fail "confidential-fabric-e2e failed"
 fi
 
 echo "=== Confidential platform API verify passed ==="
