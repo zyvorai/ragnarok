@@ -173,7 +173,12 @@ REMOTE_RELDIR="${DEPLOY_DIR:-.deployment/ragnarok}"
 SCRIPT_DIR="${SCRIPT_DIR_EARLY}"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 REMOTE="${USER}@${HOST}"
-SSH_OPTS=(-o StrictHostKeyChecking=no)
+SSH_OPTS=(
+    -o StrictHostKeyChecking=no
+    -o ServerAliveInterval=30
+    -o ServerAliveCountMax=120
+    -o TCPKeepAlive=yes
+)
 
 [ -d "$REPO_DIR/backend" ]  || error "Not in ragnarok repo: $REPO_DIR"
 [ -d "$REPO_DIR/frontend" ] || error "Not in ragnarok repo: $REPO_DIR"
@@ -387,19 +392,53 @@ elif $USE_GHCR; then
     log_step "⏭️  [3/7] Skipping compile (USE_GHCR_IMAGES=1 → ${GHCR_REGISTRY}/ragnarok-*:${GHCR_TAG})"
 else
     start_phase "🦀 [3/7] Building backend + frontend"
+    # Detached builds + poll: avoids SSH drop during long cargo/npm output streams.
     stream_remote "cargo" "
         set -e
         source \"\$HOME/.cargo/env\" 2>/dev/null || true
         cd '${CHECKOUT_DIR}/backend'
-        cargo build --release 2>&1 | tail -8
-        ls -lh target/release/ragnarok
+        LOG=/tmp/ragnarok-cargo-build.log
+        rm -f \"\$LOG\"
+        nohup cargo build --release >\"\$LOG\" 2>&1 &
+        CPID=\$!
+        for i in \$(seq 1 240); do
+          if [ -f target/release/ragnarok ] && ! kill -0 \$CPID 2>/dev/null; then
+            tail -12 \"\$LOG\"
+            ls -lh target/release/ragnarok
+            exit 0
+          fi
+          if ! kill -0 \$CPID 2>/dev/null; then
+            tail -40 \"\$LOG\"
+            exit 1
+          fi
+          sleep 15
+        done
+        tail -40 \"\$LOG\"
+        echo 'cargo build timed out after 60m'
+        exit 1
     "
     stream_remote "npm" "
         set -e
         cd '${CHECKOUT_DIR}/frontend'
-        npm ci --prefer-offline 2>&1 | tail -5
-        npm run build 2>&1 | tail -5
-        test -f dist/index.html && echo Frontend OK
+        LOG=/tmp/ragnarok-npm-build.log
+        rm -f \"\$LOG\"
+        nohup sh -c 'npm ci --prefer-offline && npm run build' >\"\$LOG\" 2>&1 &
+        CPID=\$!
+        for i in \$(seq 1 120); do
+          if [ -f dist/index.html ] && ! kill -0 \$CPID 2>/dev/null; then
+            tail -8 \"\$LOG\"
+            echo Frontend OK
+            exit 0
+          fi
+          if ! kill -0 \$CPID 2>/dev/null; then
+            tail -40 \"\$LOG\"
+            exit 1
+          fi
+          sleep 15
+        done
+        tail -40 \"\$LOG\"
+        echo 'npm build timed out after 30m'
+        exit 1
     "
     end_phase
 fi
@@ -604,8 +643,9 @@ end_phase
 SMOKE_LIB="${SCRIPT_DIR}/lib/remote-api-smoke.sh"
 start_phase "🔍 [7/7] Verifying"
 _ssh "
-    kubectl wait --for=condition=available --timeout=120s \\
-        deployment/ragnarok-backend deployment/ragnarok-frontend -n ragnarok 2>/dev/null || true
+    kubectl rollout status deployment/ragnarok-backend -n ragnarok --timeout=180s
+    kubectl rollout status deployment/ragnarok-frontend -n ragnarok --timeout=180s
+    sleep 3
     echo ''
     kubectl get pods -n ragnarok -o wide 2>/dev/null || true
     echo ''
