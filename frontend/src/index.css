@@ -1,7 +1,7 @@
 @import "./zyvor-premium-login.css";
 @import "./styles/themes.css";
 @import "./styles/machina-themes.css";
-@import "./styles/aether-design.css";
+@import "./styles/secure-design.css";
 
 @tailwind base;
 @tailwind components;

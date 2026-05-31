@@ -13,14 +13,14 @@ const designRoutes = [
   { path: "/platform/templates", expectTabs: true },
 ] as const;
 
-test.describe("Aether design smoke", () => {
+test.describe("Secure design smoke", () => {
   test.beforeEach(async ({ page }) => {
     await installAuthApiMocks(page);
     await seedAuthenticatedSession(page);
   });
 
   for (const { path, expectTabs } of designRoutes) {
-    test(`${path} renders Aether shell tokens`, async ({ page }) => {
+    test(`${path} renders secure shell tokens`, async ({ page }) => {
       await page.goto(path);
       await expect(page.locator(".overview-section-shell").first()).toBeVisible({
         timeout: 15_000,
@@ -36,8 +36,16 @@ test.describe("Aether design smoke", () => {
     });
   }
 
-  test("navbar uses glass shell class", async ({ page }) => {
+  test("navbar uses solid shell class", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("#app-topnav")).toHaveClass(/navbar-blur/);
+    await expect(page.locator("#app-topnav")).toHaveClass(/navbar-solid/);
+  });
+
+  test("main section shell has no backdrop blur", async ({ page }) => {
+    await page.goto("/");
+    const blur = await page.locator(".overview-section-shell").first().evaluate((el) => {
+      return window.getComputedStyle(el).backdropFilter;
+    });
+    expect(blur === "none" || blur === "").toBeTruthy();
   });
 });

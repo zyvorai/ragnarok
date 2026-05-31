@@ -147,7 +147,7 @@ export default function Layout() {
       ? "dashboard-steel"
       : aurora
         ? "dashboard-aurora"
-        : "steel-grid";
+        : "bg-[#0A0C11]";
   const contentClass = steel ? "steel-content" : aurora ? "aurora-content" : "";
   const headerClass = `sticky top-0 z-50 flex-shrink-0 border-b ${navbarShellClass(theme)}`;
 
@@ -311,7 +311,7 @@ export default function Layout() {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
           <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/70"
             onClick={() => setMobileMenuOpen(false)}
           />
           <div

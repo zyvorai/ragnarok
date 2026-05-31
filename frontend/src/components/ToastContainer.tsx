@@ -30,7 +30,7 @@ export default function ToastContainer() {
         return (
           <div
             key={toast.id}
-            className={`flex items-start gap-3 p-4 border rounded-lg shadow-lg backdrop-blur-sm ${color}`}
+            className={`flex items-start gap-3 p-4 border rounded-lg shadow-lg bg-[#11151C] ${color}`}
             role="alert"
           >
             <Icon className="h-5 w-5 flex-shrink-0 mt-0.5" />

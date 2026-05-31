@@ -82,7 +82,7 @@ export default function Hero({ title, subtitle, icon, actions, children, hideBad
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-3">
             {icon && <span className="text-aether">{icon}</span>}
-            <h1 className="section-title bg-gradient-to-r from-white via-sky-100 to-violet-200 bg-clip-text text-2xl font-semibold tracking-tight text-transparent">
+            <h1 className="section-title text-2xl font-semibold tracking-tight text-slate-100">
               {title}
             </h1>
           </div>

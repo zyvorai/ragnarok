@@ -53,6 +53,13 @@ export default {
           DEFAULT: '#3b82f6',
           ai: '#a855f7',
         },
+        secure: {
+          bg: '#0A0C11',
+          surface: '#11151C',
+          elevated: '#161B24',
+          border: '#1F2937',
+          'border-strong': '#374151',
+        },
         surface: {
           50: 'var(--color-surface-50)',
           100: 'var(--color-surface-100)',

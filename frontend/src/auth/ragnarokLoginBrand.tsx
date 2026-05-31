@@ -42,14 +42,11 @@ export function resolveLoginAccent(): LoginAccent {
 }
 
 export function RagnarokLogo({ accent = resolveLoginAccent() }: { accent?: LoginAccent }) {
-  const gradient =
-    accent === "steel"
-      ? "from-zinc-300 via-slate-500 to-slate-800 shadow-zinc-500/30"
-      : "from-violet-400 via-purple-600 to-indigo-800 shadow-violet-500/40";
-
   return (
     <div
-      className={`w-14 h-14 rounded-2xl flex items-center justify-center bg-gradient-to-br ${gradient} shadow-xl border border-white/20`}
+      className={`w-14 h-14 rounded-xl flex items-center justify-center bg-[#161B24] border border-[#1F2937] ${
+        accent === "steel" ? "text-slate-300" : "text-blue-400"
+      }`}
     >
       <Server className="h-7 w-7 text-white drop-shadow" />
     </div>

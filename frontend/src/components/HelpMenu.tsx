@@ -47,7 +47,7 @@ export default function HelpMenu({ onOpenShortcuts, onOpenAbout }: HelpMenuProps
     ? "nav-steel-dropdown border border-[rgba(140,160,190,0.18)] shadow-2xl"
     : aurora
       ? "nav-aurora-dropdown shadow-2xl"
-      : "bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 shadow-2xl";
+      : "bg-[#11151C] border border-[#1F2937] shadow-lg";
 
   const itemClass = steel
     ? "text-[#cfd8e3] hover:bg-white/5"

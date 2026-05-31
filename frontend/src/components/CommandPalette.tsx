@@ -167,7 +167,7 @@ export default function CommandPalette() {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-start justify-center pt-[12vh] px-4 bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-start justify-center pt-[12vh] px-4 bg-black/70"
       role="dialog"
       aria-modal="true"
       onClick={() => setOpen(false)}

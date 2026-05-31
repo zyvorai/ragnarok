@@ -19,24 +19,28 @@
 
 .animate-pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
 
-/* Glass card */
+/* Glass card — solid surface */
 .glass-card {
-  background: rgba(30, 41, 59, 0.5);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(51, 65, 85, 0.5);
+  background: var(--secure-surface, #11151c);
+  border: 1px solid var(--secure-border, #1f2937);
+  border-radius: 0.75rem;
 }
 
 .glass-card:hover {
-  border-color: rgba(100, 116, 139, 0.45);
+  border-color: var(--secure-border-strong, #374151);
 }
 
-/* Gradient stat cards */
-.stat-card-blue { background: linear-gradient(135deg, #1e3a5f 0%, #1e293b 100%); }
-.stat-card-green { background: linear-gradient(135deg, #1a3c34 0%, #1e293b 100%); }
-.stat-card-purple { background: linear-gradient(135deg, #2d1b4e 0%, #1e293b 100%); }
-.stat-card-orange { background: linear-gradient(135deg, #3d2b1a 0%, #1e293b 100%); }
-.stat-card-cyan { background: linear-gradient(135deg, #1a3344 0%, #1e293b 100%); }
-.stat-card-red { background: linear-gradient(135deg, #3d1a1a 0%, #1e293b 100%); }
+/* Flat stat card bases (tone via secure-design.css left border) */
+.stat-card-blue,
+.stat-card-green,
+.stat-card-purple,
+.stat-card-orange,
+.stat-card-cyan,
+.stat-card-red {
+  background: var(--secure-surface, #11151c);
+  border: 1px solid var(--secure-border, #1f2937);
+  border-radius: 0.75rem;
+}
 
 /* Skeleton loading */
 .skeleton {
@@ -88,39 +92,41 @@
 .input-field {
   width: 100%;
   padding: 0.5rem 0.75rem;
-  background-color: #0f172a;
-  border: 1px solid #334155;
+  background-color: #0a0c11;
+  border: 1px solid #1f2937;
   border-radius: 0.5rem;
   font-size: 0.875rem;
-  color: #e2e8f0;
-  transition: border-color 0.15s ease;
+  color: #f1f5f9;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .input-field:focus {
   outline: none;
   border-color: #3b82f6;
+  box-shadow: 0 0 0 1px rgb(59 130 246 / 0.3);
 }
 .input-field:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-/* Machina card — base styling in aether-design.css .card-surface */
+/* Machina card — base styling in secure-design.css .card-surface */
 
 .btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
-  padding: 0.375rem 0.75rem;
+  padding: 0.5rem 1rem;
   font-size: 0.875rem;
   font-weight: 500;
   color: #fff;
-  border-radius: 0.375rem;
-  background: linear-gradient(to right, #2563eb, #1d4ed8);
-  transition: all 0.15s ease;
+  border-radius: 0.5rem;
+  background: #2563eb;
+  border: none;
+  transition: background-color 0.15s ease;
 }
 .btn-primary:hover {
-  background: linear-gradient(to right, #3b82f6, #2563eb);
+  background: #1d4ed8;
 }
 
 .btn-secondary {
@@ -128,17 +134,35 @@
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
-  padding: 0.375rem 0.75rem;
+  padding: 0.5rem 1rem;
   font-size: 0.875rem;
   font-weight: 500;
-  color: #e2e8f0;
-  border-radius: 0.375rem;
-  border: 1px solid #475569;
-  background: transparent;
-  transition: background-color 0.15s ease;
+  color: #f1f5f9;
+  border-radius: 0.5rem;
+  border: 1px solid #374151;
+  background: #1f2937;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .btn-secondary:hover {
-  background-color: rgba(51, 65, 85, 0.5);
+  background: #374151;
+}
+
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #fff;
+  border-radius: 0.5rem;
+  background: #ef4444;
+  border: none;
+  transition: background-color 0.15s ease;
+}
+.btn-danger:hover {
+  background: #dc2626;
 }
 
 /* Table conventions */
@@ -168,11 +192,7 @@
 
 .dashboard-aurora {
   position: relative;
-  background:
-    radial-gradient(ellipse 80% 50% at 50% -15%, rgba(34, 211, 238, 0.14), transparent 55%),
-    radial-gradient(ellipse 60% 45% at 90% 60%, rgba(168, 85, 247, 0.12), transparent 50%),
-    radial-gradient(ellipse 50% 40% at 8% 75%, rgba(236, 72, 153, 0.08), transparent 45%),
-    linear-gradient(180deg, #020408 0%, #050816 35%, #0a0618 65%, #030712 100%);
+  background: var(--secure-bg, #0a0c11);
 }
 .dashboard-aurora::before {
   content: "";
@@ -180,10 +200,7 @@
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  background:
-    radial-gradient(ellipse 55% 40% at 20% 10%, rgba(34, 211, 238, 0.06), transparent 60%),
-    radial-gradient(ellipse 45% 35% at 75% 85%, rgba(168, 85, 247, 0.07), transparent 55%);
-  animation: aurora-drift 18s ease-in-out infinite;
+  background: linear-gradient(180deg, rgb(167 139 250 / 0.02) 0%, transparent 12%);
 }
 
 .aurora-content {
@@ -213,24 +230,20 @@
 }
 
 .nav-aurora-dropdown {
-  background: linear-gradient(155deg, rgba(12, 8, 28, 0.97) 0%, rgba(20, 12, 40, 0.96) 50%, rgba(8, 6, 20, 0.98) 100%);
-  border: 1px solid rgba(167, 139, 250, 0.22);
-  box-shadow:
-    0 0 0 1px rgba(34, 211, 238, 0.06),
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  background: var(--secure-surface, #11151c);
+  border: 1px solid rgb(167 139 250 / 0.22);
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
 }
 
 .nav-aurora-select {
-  background: linear-gradient(180deg, rgba(18, 10, 36, 0.95) 0%, rgba(8, 6, 20, 0.98) 100%);
-  border-color: rgba(167, 139, 250, 0.28);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 20px rgba(34, 211, 238, 0.06);
+  background: var(--secure-surface-elevated, #161b24);
+  border-color: rgb(167 139 250 / 0.28);
 }
 
 .aurora-theme .input-field {
-  background: linear-gradient(180deg, rgba(15, 10, 32, 0.9) 0%, rgba(8, 6, 20, 0.95) 100%);
-  border-color: rgba(167, 139, 250, 0.25);
-  color: #e8e4f8;
+  background: #0a0c11;
+  border-color: rgb(167 139 250 / 0.25);
+  color: #f1f5f9;
 }
 .aurora-theme .input-field:focus {
   border-color: #22d3ee;
@@ -255,79 +268,46 @@
 }
 
 .aurora-theme .glass-card {
-  background: rgba(12, 8, 28, 0.65);
-  border-color: rgba(167, 139, 250, 0.2);
-  box-shadow: 0 0 32px rgba(34, 211, 238, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-
-/* aurora card-surface overrides in aether-design.css */
-
-.aurora-theme .stat-card-blue {
-  background: linear-gradient(135deg, rgba(34, 211, 238, 0.18) 0%, rgba(15, 10, 32, 0.9) 100%);
-  border: 1px solid rgba(34, 211, 238, 0.2);
-}
-.aurora-theme .stat-card-green {
-  background: linear-gradient(135deg, rgba(52, 211, 153, 0.16) 0%, rgba(15, 10, 32, 0.9) 100%);
-  border: 1px solid rgba(52, 211, 153, 0.18);
-}
-.aurora-theme .stat-card-purple {
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.2) 0%, rgba(15, 10, 32, 0.9) 100%);
-  border: 1px solid rgba(168, 85, 247, 0.22);
-}
-.aurora-theme .stat-card-orange {
-  background: linear-gradient(135deg, rgba(251, 146, 60, 0.16) 0%, rgba(15, 10, 32, 0.9) 100%);
-  border: 1px solid rgba(251, 146, 60, 0.18);
-}
-.aurora-theme .stat-card-cyan {
-  background: linear-gradient(135deg, rgba(34, 211, 238, 0.2) 0%, rgba(236, 72, 153, 0.08) 50%, rgba(15, 10, 32, 0.9) 100%);
-  border: 1px solid rgba(34, 211, 238, 0.22);
-}
-.aurora-theme .stat-card-red {
-  background: linear-gradient(135deg, rgba(236, 72, 153, 0.18) 0%, rgba(15, 10, 32, 0.9) 100%);
-  border: 1px solid rgba(236, 72, 153, 0.2);
+  background: var(--secure-surface, #11151c);
+  border-color: rgb(167 139 250 / 0.2);
 }
 
 .aurora-theme .text-gradient {
-  background: linear-gradient(135deg, #67e8f9 0%, #e9d5ff 45%, #f9a8d4 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
+  color: #e9d5ff;
+  background: none;
+  -webkit-background-clip: unset;
+  background-clip: unset;
 }
 
-/* Aurora slate utility bridge (Tailwind classes used across intelligence/confidential UI) */
-.aurora-theme .bg-slate-950 { background-color: rgba(8, 6, 20, 0.92); }
-.aurora-theme .bg-slate-900\/80 { background-color: rgba(12, 8, 28, 0.88); }
+.aurora-theme .bg-slate-950 { background-color: #0a0c11; }
+.aurora-theme .bg-slate-900\/80 { background-color: #11151c; }
 .aurora-theme .bg-slate-800\/50,
 .aurora-theme .bg-slate-800\/40,
 .aurora-theme .bg-slate-800\/20,
 .aurora-theme .bg-slate-800 {
-  background-color: rgba(18, 12, 36, 0.75);
+  background-color: #161b24;
 }
 .aurora-theme .border-slate-700\/50,
 .aurora-theme .border-slate-700\/40,
 .aurora-theme .border-slate-700\/30,
 .aurora-theme .border-slate-700 {
-  border-color: rgba(167, 139, 250, 0.15);
+  border-color: rgb(167 139 250 / 0.15);
 }
 
 .steel-theme .text-gradient {
-  background: linear-gradient(135deg, #eef3f8 0%, #8ea0b5 50%, #5d90f7 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
+  color: #eef3f8;
+  background: none;
+  -webkit-background-clip: unset;
+  background-clip: unset;
 }
 
-/* ── Steel theme ── */
-.steel-theme {
-  color-scheme: dark;
-}
 .steel-theme body {
-  background-color: #0b1017;
-  color: #d7dde5;
+  background-color: #0a0c11;
+  color: #f1f5f9;
 }
 
 .dashboard-steel {
-  background:
-    radial-gradient(circle at top center, rgba(120, 140, 160, 0.15), transparent 30%),
-    linear-gradient(180deg, #06080d 0%, #0b1017 40%, #101722 70%, #0b1018 100%);
+  background: var(--secure-bg, #0a0c11);
 }
 
 .steel-content {
@@ -354,20 +334,19 @@
 }
 
 .nav-steel-dropdown {
-  background: linear-gradient(145deg, #1a1f27 0%, #222a35 50%, #141920 100%);
-  border: 1px solid rgba(140, 160, 190, 0.18);
+  background: var(--secure-surface, #11151c);
+  border: 1px solid rgb(140 160 190 / 0.22);
 }
 
 .nav-steel-select {
-  background: linear-gradient(180deg, #141a22 0%, #0e141c 100%);
-  border-color: rgba(140, 160, 190, 0.22);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  background: var(--secure-surface-elevated, #161b24);
+  border-color: rgb(140 160 190 / 0.22);
 }
 
 .steel-theme .input-field {
-  background: linear-gradient(180deg, #141a22 0%, #0e141c 100%);
-  border-color: rgba(140, 160, 190, 0.22);
-  color: #d7dde5;
+  background: #0a0c11;
+  border-color: rgb(140 160 190 / 0.22);
+  color: #f1f5f9;
 }
 .steel-theme .input-field:focus {
   border-color: #5d90f7;
@@ -389,66 +368,47 @@
 }
 
 .steel-theme .glass-card {
-  background: rgba(26, 34, 48, 0.65);
-  border-color: rgba(140, 160, 190, 0.18);
+  background: var(--secure-surface, #11151c);
+  border-color: rgb(140 160 190 / 0.22);
 }
-
-/* steel card-surface overrides in aether-design.css */
 
 .aurora-theme .btn-primary {
-  background: linear-gradient(to right, #0891b2, #7c3aed, #db2777);
+  background: #7c3aed;
 }
 .aurora-theme .btn-primary:hover {
-  filter: brightness(1.1);
+  background: #6d28d9;
 }
 
 .steel-theme .btn-primary {
-  background: linear-gradient(to right, #5d90f7, #3d6fd0);
+  background: #5d90f7;
+}
+.steel-theme .btn-primary:hover {
+  background: #4a7ae8;
 }
 
-/* Login aurora theme page class */
 .login-page-aurora .login-text-gradient {
-  background: linear-gradient(135deg, #67e8f9 0%, #e9d5ff 45%, #f9a8d4 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #e9d5ff;
+  background: none;
 }
-.login-page-aurora .login-hero {
-  background: linear-gradient(145deg, #020408 0%, #0a0618 35%, #1a0a2e 65%, #050816 100%);
-}
+.login-page-aurora .login-hero,
 .login-page-aurora .login-panel {
-  background-color: #050816;
-  background-image:
-    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(34, 211, 238, 0.14), transparent),
-    radial-gradient(ellipse 60% 40% at 100% 80%, rgba(168, 85, 247, 0.12), transparent),
-    linear-gradient(180deg, #030712 0%, #0a0618 100%);
+  background: #0a0c11;
 }
 .login-page-aurora .login-glass {
-  background: rgba(12, 8, 28, 0.82);
-  border-color: rgba(167, 139, 250, 0.28);
-  box-shadow: 0 0 40px rgba(34, 211, 238, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: #11151c;
+  border-color: rgb(167 139 250 / 0.28);
 }
 .login-page-aurora .login-input {
-  background: rgba(8, 6, 20, 0.9);
-  border-color: rgba(167, 139, 250, 0.3);
-  color: #f5f3ff;
-}
-.login-page-aurora .login-input:focus {
-  border-color: rgba(34, 211, 238, 0.6);
-  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.15);
+  background: #0a0c11;
+  border-color: rgb(167 139 250 / 0.3);
+  color: #f1f5f9;
 }
 .login-page-aurora .login-btn-primary {
-  border-color: rgba(34, 211, 238, 0.45);
-  background: linear-gradient(135deg, #0891b2 0%, #7c3aed 50%, #db2777 100%);
-  background-size: 200% 200%;
-  animation: aurora-shimmer 6s ease infinite;
+  background: #7c3aed;
+  border-color: rgb(167 139 250 / 0.35);
 }
 .login-page-aurora .login-aurora {
-  opacity: 1;
-  background:
-    radial-gradient(ellipse 55% 45% at 15% 20%, rgba(34, 211, 238, 0.28), transparent 55%),
-    radial-gradient(ellipse 50% 40% at 85% 75%, rgba(236, 72, 153, 0.18), transparent 50%),
-    radial-gradient(ellipse 45% 50% at 70% 15%, rgba(168, 85, 247, 0.22), transparent 55%);
+  display: none;
 }
 
 /* ── Mobile responsive (Machina main.css) ── */

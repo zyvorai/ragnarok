@@ -16,7 +16,7 @@ type Props = {
   actions?: ReactNode;
 };
 
-/** Standard page title row — Aether overview-section-shell header. */
+/** Standard page title row — Secure Dark Professional header. */
 export default function PageHeader({
   title,
   subtitle,
@@ -37,9 +37,7 @@ export default function PageHeader({
           )}
           <h1 className="section-title flex items-center gap-3 !text-2xl">
             {icon && <span className="text-aether">{icon}</span>}
-            <span className="bg-gradient-to-r from-white via-sky-100 to-violet-200 bg-clip-text text-transparent">
-              {title}
-            </span>
+            <span className="text-slate-100">{title}</span>
           </h1>
           {subtitle && <p className="section-subtitle max-w-2xl">{subtitle}</p>}
         </div>
@@ -49,7 +47,7 @@ export default function PageHeader({
               type="button"
               onClick={onRefresh}
               disabled={refreshing}
-              className="interactive-lift inline-flex items-center gap-2 rounded-xl border border-aether/20 bg-aether/10 px-3 py-2 text-sm font-medium text-aether transition hover:bg-aether/15 disabled:opacity-50"
+              className="interactive-lift inline-flex items-center gap-2 rounded-lg border border-[#1F2937] bg-[#161B24] px-3 py-2 text-sm font-medium text-blue-400 transition hover:border-[#374151] disabled:opacity-50"
               aria-label="Refresh"
             >
               <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />

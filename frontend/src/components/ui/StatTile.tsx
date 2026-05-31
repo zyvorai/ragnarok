@@ -28,7 +28,7 @@ const accentMap = {
   info: "glass-metric-accent-blue",
 };
 
-/** Aether glass-metric-card stat tile. */
+/** Secure Dark Professional stat tile. */
 export default function StatTile({
   label,
   value,
@@ -38,8 +38,7 @@ export default function StatTile({
 }: Props) {
   return (
     <div className={`glass-metric-card p-4 ${accentMap[tone]}`}>
-      <div className="glass-metric-shine" aria-hidden />
-      <div className="relative flex items-start justify-between gap-2">
+      <div className="flex items-start justify-between gap-2">
         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
           {label}
         </p>
@@ -49,11 +48,11 @@ export default function StatTile({
           </div>
         )}
       </div>
-      <p className={`relative mt-2 text-2xl font-semibold tracking-tight ${toneClasses[tone]}`}>
+      <p className={`mt-2 text-2xl font-semibold tracking-tight ${toneClasses[tone]}`}>
         {value}
       </p>
-      {hint && <p className="relative mt-1 text-xs text-slate-400">{hint}</p>}
-      <div className="premium-divider relative mt-3 opacity-70" />
+      {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
+      <div className="premium-divider mt-3 opacity-70" />
     </div>
   );
 }

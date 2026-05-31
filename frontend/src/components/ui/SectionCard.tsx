@@ -16,7 +16,7 @@ type Props = {
   className?: string;
 };
 
-/** Aether overview-section-shell wrapper for page sections. */
+/** Secure overview-section-shell wrapper for page sections. */
 export default function SectionCard({
   title,
   description,
