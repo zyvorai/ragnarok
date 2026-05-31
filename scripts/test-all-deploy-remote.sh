@@ -91,6 +91,7 @@ fi
 
 if ! $SKIP_DEPLOY; then
     log "Phase 4/5: remote deploy"
+    export ENABLE_GRPC="${ENABLE_GRPC:-1}"
     DEPLOY_CMD=("$SCRIPT_DIR/deploy-all-remote.sh" "$HOST" "$USER")
     [ -n "$PASS" ] && DEPLOY_CMD+=("$PASS")
     DEPLOY_CMD+=("${DEPLOY_ARGS[@]}")
