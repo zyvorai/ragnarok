@@ -49,6 +49,10 @@ export default {
         memory: '#60a5fa',
         disk: '#a78bfa',
         network: '#22d3ee',
+        aether: {
+          DEFAULT: '#3b82f6',
+          ai: '#a855f7',
+        },
         surface: {
           50: 'var(--color-surface-50)',
           100: 'var(--color-surface-100)',
