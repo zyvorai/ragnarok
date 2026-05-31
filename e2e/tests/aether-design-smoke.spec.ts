@@ -1,0 +1,43 @@
+// Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
+// Proprietary software — see LICENSE in the repository root.
+// https://zyvor.dev · info@zyvor.dev
+
+import { test, expect } from "@playwright/test";
+import { installAuthApiMocks, seedAuthenticatedSession } from "../fixtures/mockApi";
+
+const designRoutes = [
+  { path: "/", expectTabs: false },
+  { path: "/metrics", expectTabs: true },
+  { path: "/vms", expectTabs: true },
+  { path: "/confidential", expectTabs: true },
+  { path: "/platform/templates", expectTabs: true },
+] as const;
+
+test.describe("Aether design smoke", () => {
+  test.beforeEach(async ({ page }) => {
+    await installAuthApiMocks(page);
+    await seedAuthenticatedSession(page);
+  });
+
+  for (const { path, expectTabs } of designRoutes) {
+    test(`${path} renders Aether shell tokens`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator(".overview-section-shell").first()).toBeVisible({
+        timeout: 15_000,
+      });
+
+      if (path !== "/") {
+        await expect(page.locator("nav.dash-breadcrumb")).toBeVisible();
+      }
+
+      if (expectTabs) {
+        await expect(page.locator("nav .tab-chip").first()).toBeVisible();
+      }
+    });
+  }
+
+  test("navbar uses glass shell class", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("#app-topnav")).toHaveClass(/navbar-blur/);
+  });
+});

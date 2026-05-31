@@ -3,8 +3,13 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { test, expect } from "@playwright/test";
+import { installAuthApiMocks } from "../fixtures/mockApi";
 
 test.describe("Auth UX", () => {
+  test.beforeEach(async ({ page }) => {
+    await installAuthApiMocks(page);
+  });
+
   test("login form has core controls and a11y", async ({ page }) => {
     await page.goto("/login");
 
@@ -14,14 +19,14 @@ test.describe("Auth UX", () => {
     );
     await expect(page.getByRole("link", { name: /skip to sign in form/i })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Username" })).toBeVisible();
-    await expect(page.getByRole("textbox", { name: "Password" })).toBeVisible();
+    await expect(page.locator("#password")).toBeVisible();
     await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
     await expect(page.getByRole("checkbox", { name: /remember username/i })).toBeVisible();
   });
 
   test("password visibility toggle works", async ({ page }) => {
     await page.goto("/login");
-    const password = page.getByRole("textbox", { name: "Password" });
+    const password = page.locator("#password");
     await password.fill("secret");
     await expect(password).toHaveAttribute("type", "password");
 

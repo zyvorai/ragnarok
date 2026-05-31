@@ -82,6 +82,10 @@ async function handleApiV1(route: Route): Promise<void> {
       used_cpu_cores: 0,
       total_memory_gb: 0,
       used_memory_gb: 0,
+      cpu_usage_percent: 0,
+      memory_usage_percent: 0,
+      timestamp: new Date().toISOString(),
+      is_estimated: false,
     });
   }
 
@@ -160,6 +164,20 @@ async function handleApiV1(route: Route): Promise<void> {
 
   if (url.includes("/incidents")) {
     return json(route, { severity: "normal", active_incidents: [], affected_vm_count: 0 });
+  }
+
+  if (url.includes("/templates")) {
+    return json(route, []);
+  }
+
+  if (url.includes("/observability/overview")) {
+    return json(route, {
+      prometheus_url: "http://localhost:9090",
+      grafana_url: null,
+      alert_count: 0,
+      scrape_targets_up: 0,
+      scrape_targets_total: 0,
+    });
   }
 
   if (url.includes("/observability/dashboards")) {
