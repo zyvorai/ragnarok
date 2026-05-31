@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import ErrorAlert from "@/components/ui/ErrorAlert";
+import DataTableShell from "@/components/ui/DataTableShell";
 import { getVmNetworkDebug } from "@/services/api";
 import type { NetworkDiagnostics } from "@/types";
 
@@ -68,12 +69,15 @@ export default function NetworkDebugPanel({ vmId }: NetworkDebugPanelProps) {
     <div className="space-y-4 animate-fade-in">
       <div className="flex items-center gap-2 mb-2">
         <Network className="h-4 w-4 text-primary-400" />
-        <h3 className="text-white font-medium text-sm">Network Diagnostics</h3>
+        <div className="overview-section-header mb-0">
+          <p className="section-label">Network</p>
+          <h3 className="section-title !mt-0 !text-sm">Network Diagnostics</h3>
+        </div>
       </div>
 
       {/* Interfaces Table */}
       {data.interfaces.length > 0 && (
-        <div className="card-surface overflow-hidden">
+        <DataTableShell>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -102,7 +106,7 @@ export default function NetworkDebugPanel({ vmId }: NetworkDebugPanelProps) {
               </tbody>
             </table>
           </div>
-        </div>
+        </DataTableShell>
       )}
 
       {/* DNS Configuration */}

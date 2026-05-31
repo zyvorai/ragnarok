@@ -5,39 +5,15 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import {
-  Server,
-  Network,
-  HardDrive,
-  BarChart3,
-  Plus,
-  Brain,
-  LogOut,
-  User,
-  LayoutDashboard,
-  Shield,
-  ShieldCheck,
-  AlertTriangle,
-  Puzzle,
-  ChevronDown,
-  X,
-  Menu,
-  Boxes,
-  Settings as SettingsIcon,
-  Activity,
-  Camera,
-  GitBranch,
-  Cloud,
-  Radar,
-  Lock,
-  Sparkles,
-} from "lucide-react";
+import { Server, Plus, LogOut, User, ChevronDown, X, Menu, Sparkles, Shield } from "lucide-react";
 import CommandPalette from "@/components/CommandPalette";
 import ConnectionStatus from "@/components/ConnectionStatus";
 import HelpMenu from "@/components/HelpMenu";
 import AboutDialog from "@/components/AboutDialog";
 import KeyboardShortcuts from "@/components/KeyboardShortcuts";
 import Breadcrumb from "@/components/Breadcrumb";
+import SubnavTabs from "@/components/SubnavTabs";
+import { navGroups, isNavItemActive } from "@/utils/navGroups";
 import NavLink, {
   createVmButtonClass,
   navDropdownPanelClass,
@@ -60,53 +36,8 @@ import { useSSE } from "@/hooks/useSSE";
 import IncidentBanner from "@/components/IncidentBanner";
 import SessionExpiryBanner from "@/components/auth/SessionExpiryBanner";
 import SessionFocusRefresh from "@/components/auth/SessionFocusRefresh";
+import { navbarShellClass, themeSelectClass } from "@/utils/themeSurface";
 import type { VmStatus, SseEvent } from "@/types";
-
-const navGroups = [
-  {
-    label: "Overview",
-    items: [
-      { name: "Dashboard", href: "/", icon: LayoutDashboard, i18nKey: "nav.dashboard" },
-      { name: "Metrics", href: "/metrics", icon: BarChart3, i18nKey: "nav.metrics" },
-      { name: "Observability", href: "/observability", icon: Radar, i18nKey: "nav.observability" },
-      { name: "Incidents", href: "/incidents", icon: AlertTriangle, i18nKey: "nav.incidents" },
-    ],
-  },
-  {
-    label: "Infrastructure",
-    items: [
-      { name: "Virtual Machines", href: "/vms", icon: Server, i18nKey: "nav.vms" },
-      { name: "Templates", href: "/platform/templates", icon: Boxes, i18nKey: "nav.templates" },
-      { name: "Clusters", href: "/platform/clusters", icon: Cloud, i18nKey: "nav.clusters" },
-      { name: "Backups", href: "/platform/backups", icon: Camera, i18nKey: "nav.backups" },
-      { name: "DR Wizard", href: "/disaster-recovery", icon: Camera, i18nKey: "nav.dr" },
-      { name: "GitOps", href: "/platform/gitops", icon: GitBranch, i18nKey: "nav.gitops" },
-      { name: "Networks", href: "/networks", icon: Network, i18nKey: "nav.networks" },
-      { name: "Net policies", href: "/network-policies", icon: ShieldCheck, i18nKey: "nav.netpol" },
-      { name: "IPAM", href: "/ipam", icon: Network, i18nKey: "nav.ipam" },
-      { name: "Storage", href: "/storage", icon: HardDrive, i18nKey: "nav.storage" },
-    ],
-  },
-  {
-    label: "Intelligence",
-    items: [
-      { name: "Intelligence", href: "/intelligence", icon: Brain, i18nKey: "nav.ai" },
-      { name: "Confidential", href: "/confidential", icon: Lock, i18nKey: "nav.confidential" },
-      { name: "Security", href: "/security", icon: ShieldCheck, i18nKey: "nav.security" },
-      { name: "Extensions", href: "/plugins", icon: Puzzle, i18nKey: "nav.plugins" },
-    ],
-  },
-  {
-    label: "Tools",
-    items: [
-      { name: "Activity", href: "/activity", icon: Activity, i18nKey: "nav.activity" },
-      { name: "API Playground", href: "/api-playground", icon: Shield },
-      { name: "Settings", href: "/settings", icon: SettingsIcon, i18nKey: "nav.settings" },
-      { name: "Users", href: "/users", icon: User, i18nKey: "nav.users" },
-      { name: "Roles", href: "/roles", icon: Shield, i18nKey: "nav.roles" },
-    ],
-  },
-] as const;
 
 export default function Layout() {
   const { t } = useTranslation();
@@ -201,11 +132,7 @@ export default function Layout() {
   );
   useSSE(handleSseEvent);
 
-  const isActive = (href: string) => {
-    if (href === "/") return location.pathname === "/";
-    if (href.startsWith("/platform/")) return location.pathname === href;
-    return location.pathname.startsWith(href);
-  };
+  const isActive = (href: string) => isNavItemActive(href, location.pathname);
 
   const isGroupActive = (group: (typeof navGroups)[number]) =>
     group.items.some((item) => isActive(item.href));
@@ -216,21 +143,18 @@ export default function Layout() {
   };
 
   const shellClass =
-    steel ? "dashboard-steel" : aurora ? "dashboard-aurora" : "";
+    steel
+      ? "dashboard-steel"
+      : aurora
+        ? "dashboard-aurora"
+        : "steel-grid";
   const contentClass = steel ? "steel-content" : aurora ? "aurora-content" : "";
-  const headerBorder = steel
-    ? "border-[rgba(140,160,190,0.18)]"
-    : aurora
-      ? "border-[rgba(167,139,250,0.15)]"
-      : "border-primary-700/30";
+  const headerClass = `sticky top-0 z-50 flex-shrink-0 border-b ${navbarShellClass(theme)}`;
 
   return (
     <div className={`h-screen flex flex-col shell-canvas ${shellClass}`}>
       {/* Top Navbar */}
-      <header
-        id="app-topnav"
-        className={`sticky top-0 z-50 shell-header border-b ${headerBorder} flex-shrink-0`}
-      >
+      <header id="app-topnav" className={headerClass}>
         <div className="app-shell flex items-center h-14">
           {/* Left: Logo */}
           <Link to="/" className="flex items-center gap-2 mr-8 shrink-0 group">
@@ -308,13 +232,7 @@ export default function Layout() {
               <select
                 value={selectedClusterId ?? ""}
                 onChange={(e) => setSelectedClusterId(e.target.value || null)}
-                className={`hidden sm:block text-xs border rounded-md px-2 py-1.5 text-slate-200 max-w-[140px] ${
-                  steel
-                    ? "nav-steel-select"
-                    : aurora
-                      ? "nav-aurora-select"
-                      : "shell-panel border-primary-700/20"
-                }`}
+                className={`hidden sm:block text-xs border rounded-md px-2 py-1.5 text-slate-200 max-w-[140px] ${themeSelectClass(theme)}`}
                 title="Target cluster"
               >
                 <option value="">Default cluster</option>
@@ -477,6 +395,7 @@ export default function Layout() {
       >
         <NamespaceScopeBanner />
         <Breadcrumb />
+        <SubnavTabs />
         <Outlet />
       </main>
       <ZyvorFooter />

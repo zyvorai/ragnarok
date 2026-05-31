@@ -5,5 +5,9 @@
 import VmCreateWizard from "@/components/VmCreateWizard";
 
 export default function CreateVm() {
-  return <VmCreateWizard />;
+  return (
+    <div className="page-frame animate-fade-in">
+      <VmCreateWizard />
+    </div>
+  );
 }

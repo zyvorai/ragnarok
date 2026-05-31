@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Cpu } from "lucide-react";
 import { getFirmwareInventory } from "@/services/api";
 import type { FirmwareInventory } from "@/types";
+import DataTableShell from "@/components/ui/DataTableShell";
+import { CARD_SURFACE_CLASS } from "@/utils/formClasses";
 
 export default function FirmwareInventoryCard() {
   const [inv, setInv] = useState<FirmwareInventory | null>(null);
@@ -23,11 +25,14 @@ export default function FirmwareInventoryCard() {
   }, []);
 
   return (
-    <div className="card-surface p-4">
-      <h2 className="text-lg font-semibold text-white mb-1 flex items-center gap-2">
-        <Cpu className="h-5 w-5 text-slate-400" />
-        Firmware / TEE inventory
-      </h2>
+    <div className={CARD_SURFACE_CLASS}>
+      <div className="overview-section-header mb-3">
+        <p className="section-label">Inventory</p>
+        <h2 className="section-title flex items-center gap-2 !mt-0 !text-lg">
+          <Cpu className="h-5 w-5 text-slate-400" />
+          Firmware / TEE inventory
+        </h2>
+      </div>
       {loading ? (
         <p className="text-sm text-slate-500 animate-pulse">Loading…</p>
       ) : !inv ? (
@@ -37,7 +42,7 @@ export default function FirmwareInventoryCard() {
           <p className="text-sm text-slate-500 mb-3">
             {inv.snpNodes} SNP · {inv.tdxNodes} TDX · {inv.totalNodes} nodes
           </p>
-          <div className="overflow-auto max-h-48">
+          <DataTableShell className="max-h-48 overflow-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="text-slate-500 text-left border-b border-primary-700/20">
@@ -56,7 +61,7 @@ export default function FirmwareInventoryCard() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </DataTableShell>
         </>
       )}
     </div>

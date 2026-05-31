@@ -3,7 +3,7 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { useEffect, useState } from "react";
-import { Network, Plus, Trash2 } from "lucide-react";
+import { Network, Plus, Trash2, Shield, FileCode } from "lucide-react";
 import {
   getNetworkPolicies,
   createNetworkPolicy,
@@ -14,8 +14,11 @@ import {
 } from "@/services/api";
 import { useToastStore } from "@/stores/toast";
 import PageHeader from "@/components/PageHeader";
+import SectionCard from "@/components/ui/SectionCard";
+import StatTile from "@/components/ui/StatTile";
+import DataTableShell from "@/components/ui/DataTableShell";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
-import { INPUT_FIELD_CLASS } from "@/utils/formClasses";
+import { INPUT_FIELD_CLASS, SURFACE_PANEL_CLASS, TABLE_TH_CLASS } from "@/utils/formClasses";
 import type { NetworkPolicySummary } from "@/types";
 
 export default function NetworkPolicies() {
@@ -75,14 +78,17 @@ export default function NetworkPolicies() {
     }
   };
 
+  const ingressPolicies = policies.filter((p) => p.policy_types.includes("Ingress")).length;
+  const egressPolicies = policies.filter((p) => p.policy_types.includes("Egress")).length;
+
   if (loading) return <LoadingSpinner message="Loading network policies…" />;
 
   return (
-    <div className="space-y-6">
+    <div className="animate-fade-in space-y-6">
       <PageHeader
         title="Network policy editor"
         subtitle="Create and edit Kubernetes NetworkPolicies"
-        icon={<Network className="h-7 w-7 text-primary-400" />}
+        icon={<Network className="h-7 w-7" />}
         onRefresh={load}
         refreshing={loading}
         actions={
@@ -96,82 +102,119 @@ export default function NetworkPolicies() {
         }
       />
 
-      <div className="glass-card p-4 rounded-lg border border-primary-700/20 flex flex-wrap gap-2 items-end">
-        <div>
-          <label className="text-xs text-slate-500">New deny-ingress policy</label>
-          <input
-            className="input-field text-sm mt-1 block"
-            placeholder="policy-name"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-          />
-        </div>
-        <button
-          type="button"
-          onClick={() => void createDenyIngress()}
-          className="flex items-center gap-1 px-3 py-1.5 text-sm bg-primary-500 text-white rounded"
-        >
-          <Plus className="h-4 w-4" />
-          Create
-        </button>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+        <StatTile
+          label="Policies"
+          value={policies.length}
+          hint={`Namespace: ${ns || "all"}`}
+          icon={Shield}
+          tone="info"
+        />
+        <StatTile
+          label="Ingress rules"
+          value={ingressPolicies}
+          hint="Policies with ingress type"
+          icon={Network}
+        />
+        <StatTile
+          label="Egress rules"
+          value={egressPolicies}
+          hint="Policies with egress type"
+          icon={Network}
+        />
       </div>
 
-      <div className="grid md:grid-cols-2 gap-4">
-        <div className="glass-card rounded-lg border border-primary-700/20 overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr>
-                <th className="px-3 py-2">Name</th>
-                <th className="px-3 py-2">Types</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {policies.map((p) => (
-                <tr key={p.name} className="border-t border-primary-700/10">
-                  <td className="px-3 py-2">
-                    <button
-                      type="button"
-                      className="text-primary-400 hover:underline font-mono"
-                      onClick={() => void openEditor(p.name)}
-                    >
-                      {p.name}
-                    </button>
-                  </td>
-                  <td className="px-3 py-2 text-slate-400">{p.policy_types.join(", ")}</td>
-                  <td className="px-3 py-2 text-right">
-                    <button
-                      type="button"
-                      className="text-red-400"
-                      onClick={async () => {
-                        if (!confirm(`Delete ${p.name}?`)) return;
-                        await deleteNetworkPolicy(p.name, ns);
-                        addToast("Deleted", "success");
-                        await load();
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {policies.length === 0 && (
-            <p className="p-4 text-slate-500 text-sm">No policies in this namespace.</p>
-          )}
+      <SectionCard
+        title="Quick create"
+        description="Create a deny-all ingress policy with a single click."
+        icon={<Plus className="h-4 w-4" />}
+      >
+        <div className={`${SURFACE_PANEL_CLASS} flex flex-wrap items-end gap-2 !p-4`}>
+          <div>
+            <label className="text-xs text-slate-500">New deny-ingress policy</label>
+            <input
+              className="input-field mt-1 block text-sm"
+              placeholder="policy-name"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => void createDenyIngress()}
+            className="flex items-center gap-1 rounded bg-primary-500 px-3 py-1.5 text-sm text-white"
+          >
+            <Plus className="h-4 w-4" />
+            Create
+          </button>
         </div>
-        <div className="glass-card p-4 rounded-lg border border-primary-700/20">
-          <h3 className="text-white text-sm font-semibold mb-2">
-            {selected ? `Policy: ${selected}` : "Select a policy"}
-          </h3>
+      </SectionCard>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <SectionCard
+          title="Policy inventory"
+          description="Select a policy to edit its manifest."
+          icon={<Shield className="h-4 w-4" />}
+        >
+          {policies.length === 0 ? (
+            <p className="py-8 text-center text-sm text-slate-500">No policies in this namespace.</p>
+          ) : (
+            <DataTableShell>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr>
+                    <th className={TABLE_TH_CLASS}>Name</th>
+                    <th className={TABLE_TH_CLASS}>Types</th>
+                    <th className={TABLE_TH_CLASS} />
+                  </tr>
+                </thead>
+                <tbody>
+                  {policies.map((p) => (
+                    <tr key={p.name} className="table-row-hover border-t border-primary-700/10">
+                      <td className="px-6 py-2">
+                        <button
+                          type="button"
+                          className="font-mono text-primary-400 hover:underline"
+                          onClick={() => void openEditor(p.name)}
+                        >
+                          {p.name}
+                        </button>
+                      </td>
+                      <td className="px-6 py-2 text-slate-400">{p.policy_types.join(", ")}</td>
+                      <td className="px-6 py-2 text-right">
+                        <button
+                          type="button"
+                          className="text-red-400"
+                          onClick={async () => {
+                            if (!confirm(`Delete ${p.name}?`)) return;
+                            await deleteNetworkPolicy(p.name, ns);
+                            addToast("Deleted", "success");
+                            await load();
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </DataTableShell>
+          )}
+        </SectionCard>
+
+        <SectionCard
+          title={selected ? `Policy: ${selected}` : "Policy editor"}
+          description="Edit JSON manifest, dry-run, then save."
+          icon={<FileCode className="h-4 w-4" />}
+        >
           <textarea
-            className="input-field font-mono text-xs h-64 min-h-[16rem] p-2"
+            className="input-field h-64 min-h-[16rem] p-2 font-mono text-xs"
             value={editorYaml}
             onChange={(e) => setEditorYaml(e.target.value)}
           />
           {selected && (
-            <div className="flex gap-2 mt-2">
+            <div className="mt-2 flex gap-2">
               <button
                 type="button"
                 className="text-xs text-primary-400"
@@ -205,7 +248,7 @@ export default function NetworkPolicies() {
               </button>
             </div>
           )}
-        </div>
+        </SectionCard>
       </div>
     </div>
   );

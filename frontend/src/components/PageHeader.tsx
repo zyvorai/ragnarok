@@ -4,6 +4,8 @@
 
 import type { ReactNode } from "react";
 import { RefreshCw } from "lucide-react";
+import { useLocation } from "react-router-dom";
+import { findNavGroup } from "@/utils/navGroups";
 
 type Props = {
   title: string;
@@ -14,7 +16,7 @@ type Props = {
   actions?: ReactNode;
 };
 
-/** Standard page title row (non-Hero pages). */
+/** Standard page title row — Aether overview-section-shell header. */
 export default function PageHeader({
   title,
   subtitle,
@@ -23,29 +25,40 @@ export default function PageHeader({
   refreshing,
   actions,
 }: Props) {
+  const { pathname } = useLocation();
+  const group = findNavGroup(pathname);
+
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
-      <div className="min-w-0">
-        <h1 className="text-2xl font-bold flex items-center gap-2 text-slate-100">
-          {icon}
-          {title}
-        </h1>
-        {subtitle && <p className="text-sm text-slate-400 mt-0.5 max-w-2xl">{subtitle}</p>}
+    <section className="overview-section-shell mb-6 p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="overview-section-header mb-0 min-w-0">
+          {group && pathname !== "/" && (
+            <p className="section-label">{group.label}</p>
+          )}
+          <h1 className="section-title flex items-center gap-3 !text-2xl">
+            {icon && <span className="text-aether">{icon}</span>}
+            <span className="bg-gradient-to-r from-white via-sky-100 to-violet-200 bg-clip-text text-transparent">
+              {title}
+            </span>
+          </h1>
+          {subtitle && <p className="section-subtitle max-w-2xl">{subtitle}</p>}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={refreshing}
+              className="interactive-lift inline-flex items-center gap-2 rounded-xl border border-aether/20 bg-aether/10 px-3 py-2 text-sm font-medium text-aether transition hover:bg-aether/15 disabled:opacity-50"
+              aria-label="Refresh"
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+          )}
+          {actions}
+        </div>
       </div>
-      <div className="flex items-center gap-2 shrink-0">
-        {onRefresh && (
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={refreshing}
-            className="p-2 hover:bg-slate-700 rounded-lg transition disabled:opacity-50"
-            aria-label="Refresh"
-          >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
-          </button>
-        )}
-        {actions}
-      </div>
-    </div>
+    </section>
   );
 }

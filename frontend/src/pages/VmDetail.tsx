@@ -33,6 +33,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
 import { getStatusDotColor } from "@/utils/vm";
+import { CARD_SURFACE_CLASS } from "@/utils/formClasses";
 import {
   getVm,
   getVmMetrics,
@@ -261,7 +262,7 @@ export default function VmDetail() {
   }
 
   return (
-    <div>
+    <div className="animate-fade-in space-y-6">
       <PageHeader
         title={vm.name}
         subtitle={
@@ -327,7 +328,7 @@ export default function VmDetail() {
       />
 
       {showTemplateDialog && id && (
-        <div className="mb-4 p-4 card-surface">
+        <div className={`mb-4 ${CARD_SURFACE_CLASS}`}>
           <h3 className="text-white font-medium mb-2">Save as template</h3>
           <div className="flex gap-2">
             <input
@@ -385,7 +386,7 @@ export default function VmDetail() {
 
       {/* Snapshot/Clone inline dialog */}
       {(showSnapshot || showClone) && (
-        <div className="mb-4 p-4 card-surface">
+        <div className={`mb-4 ${CARD_SURFACE_CLASS}`}>
           <h3 className="text-white font-medium mb-3">
             {showSnapshot ? "Create Snapshot" : "Clone VM"}
           </h3>
@@ -416,7 +417,7 @@ export default function VmDetail() {
       )}
 
       {/* Tab groups */}
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2">
         {TAB_GROUPS.map((g) => (
           <button
             key={g.id}
@@ -425,18 +426,14 @@ export default function VmDetail() {
               setActiveGroup(g.id);
               setActiveTab(g.tabs[0].id);
             }}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-              activeGroup === g.id
-                ? "bg-primary-500/20 text-primary-300 border border-primary-500/40"
-                : "text-slate-400 hover:text-white bg-slate-800/60 border border-transparent"
-            }`}
+            className={`tab-chip ${activeGroup === g.id ? "tab-chip-active" : ""}`}
           >
             {g.label}
           </button>
         ))}
       </div>
-      <div className="mb-6">
-        <div className="flex gap-2 overflow-x-auto border-b border-primary-700/20 pb-px" role="tablist">
+      <div>
+        <div className="flex gap-2 overflow-x-auto pb-2" role="tablist">
           {TAB_GROUPS.find((g) => g.id === activeGroup)?.tabs.map((tab) => (
             <button
               key={tab.id}
@@ -448,11 +445,7 @@ export default function VmDetail() {
                 setActiveTab(tab.id);
                 setActiveGroup(groupForTab(tab.id));
               }}
-              className={`px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
-                activeTab === tab.id
-                  ? "text-primary-400 border-b-2 border-primary-400"
-                  : "text-slate-400 hover:text-white"
-              }`}
+              className={`tab-chip whitespace-nowrap ${activeTab === tab.id ? "tab-chip-active" : ""}`}
             >
               {tab.name}
             </button>

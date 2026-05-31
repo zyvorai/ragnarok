@@ -2,14 +2,17 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useState, useEffect, useCallback } from "react";
-import { HardDrive, Plus } from "lucide-react";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { HardDrive, Plus, Database, Link2 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import SectionCard from "@/components/ui/SectionCard";
+import StatTile from "@/components/ui/StatTile";
+import DataTableShell from "@/components/ui/DataTableShell";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import {
   CARD_SURFACE_CLASS,
   INPUT_FIELD_CLASS,
-  TABLE_CONTAINER_CLASS,
+  SURFACE_PANEL_CLASS,
   TABLE_TH_CLASS,
 } from "@/utils/formClasses";
 import { getVolumes, createVolume, getStorageClassRecommendations } from "@/services/api";
@@ -52,6 +55,16 @@ export default function Storage() {
 
   usePolling(fetchVolumes, 15000);
 
+  const attachedCount = useMemo(
+    () => volumes.filter((v) => v.attached_to).length,
+    [volumes],
+  );
+  const availableCount = volumes.length - attachedCount;
+  const storageClasses = useMemo(
+    () => new Set(volumes.map((v) => v.storage_class)).size,
+    [volumes],
+  );
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newVolume.name.trim()) return;
@@ -71,11 +84,11 @@ export default function Storage() {
   }
 
   return (
-    <div>
+    <div className="animate-fade-in space-y-6">
       <PageHeader
         title="Storage"
         subtitle="Persistent volumes and storage class recommendations"
-        icon={<HardDrive className="h-7 w-7 text-primary-400" />}
+        icon={<HardDrive className="h-7 w-7" />}
         onRefresh={fetchVolumes}
         refreshing={loading}
         actions={
@@ -92,9 +105,36 @@ export default function Storage() {
 
       {error && <ErrorAlert message={error} />}
 
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatTile label="Volumes" value={volumes.length} hint="Total persistent volumes" icon={HardDrive} />
+        <StatTile
+          label="Available"
+          value={availableCount}
+          hint="Not attached to a VM"
+          icon={Database}
+          tone="info"
+        />
+        <StatTile
+          label="Attached"
+          value={attachedCount}
+          hint="In use by workloads"
+          icon={Link2}
+          tone="success"
+        />
+        <StatTile
+          label="Storage classes"
+          value={storageClasses || classRecs.length}
+          hint={`${classRecs.length} recommended`}
+          icon={HardDrive}
+        />
+      </div>
+
       {classRecs.length > 0 && (
-        <div className={`mb-6 p-4 ${CARD_SURFACE_CLASS}`}>
-          <h3 className="text-sm font-semibold text-white mb-2">Storage class recommendations</h3>
+        <SectionCard
+          title="Storage class recommendations"
+          description="Suggested storage classes for your cluster."
+          icon={<HardDrive className="h-4 w-4" />}
+        >
           <ul className="text-xs text-slate-400 space-y-1">
             {classRecs.map((c) => (
               <li key={c.name}>
@@ -103,11 +143,11 @@ export default function Storage() {
               </li>
             ))}
           </ul>
-        </div>
+        </SectionCard>
       )}
 
       {showCreate && (
-        <div className={`${CARD_SURFACE_CLASS} p-6 mb-6`}>
+        <div className={SURFACE_PANEL_CLASS}>
           <h3 className="text-lg font-semibold text-white mb-4">
             Create Volume
           </h3>
@@ -189,63 +229,69 @@ export default function Storage() {
         </div>
       )}
 
-      {volumes.length === 0 ? (
-        <div className={`${CARD_SURFACE_CLASS} p-12 text-center`}>
-          <p className="text-slate-400 text-lg mb-4">
-            No storage volumes found
-          </p>
-          <button
-            onClick={() => setShowCreate(true)}
-            className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
-          >
-            Create your first volume
-          </button>
-        </div>
-      ) : (
-        <div className={TABLE_CONTAINER_CLASS}>
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-slate-700/50">
-                <th scope="col" className={TABLE_TH_CLASS}>
-                  Name
-                </th>
-                <th scope="col" className={TABLE_TH_CLASS}>
-                  Size
-                </th>
-                <th scope="col" className={TABLE_TH_CLASS}>
-                  Storage Class
-                </th>
-                <th scope="col" className={TABLE_TH_CLASS}>
-                  Namespace
-                </th>
-                <th scope="col" className={TABLE_TH_CLASS}>
-                  Status
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-primary-700/20">
-              {volumes.map((vol) => (
-                <tr
-                  key={`${vol.namespace}/${vol.name}`}
-                  className="table-row-hover transition-colors"
-                >
-                  <td className="px-6 py-4 text-white font-medium">
-                    {vol.name}
-                  </td>
-                  <td className="px-6 py-4 text-slate-300">{vol.size}</td>
-                  <td className="px-6 py-4 text-slate-300">
-                    {vol.storage_class}
-                  </td>
-                  <td className="px-6 py-4 text-slate-300">{vol.namespace}</td>
-                  <td className="px-6 py-4 text-slate-300">
-                    {vol.attached_to || "Available"}
-                  </td>
+      <SectionCard
+        title="Volume inventory"
+        description="Persistent volumes across all namespaces."
+        icon={<HardDrive className="h-4 w-4" />}
+      >
+        {volumes.length === 0 ? (
+          <div className={`${CARD_SURFACE_CLASS} p-12 text-center`}>
+            <p className="text-slate-400 text-lg mb-4">
+              No storage volumes found
+            </p>
+            <button
+              onClick={() => setShowCreate(true)}
+              className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors"
+            >
+              Create your first volume
+            </button>
+          </div>
+        ) : (
+          <DataTableShell>
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-slate-700/50">
+                  <th scope="col" className={TABLE_TH_CLASS}>
+                    Name
+                  </th>
+                  <th scope="col" className={TABLE_TH_CLASS}>
+                    Size
+                  </th>
+                  <th scope="col" className={TABLE_TH_CLASS}>
+                    Storage Class
+                  </th>
+                  <th scope="col" className={TABLE_TH_CLASS}>
+                    Namespace
+                  </th>
+                  <th scope="col" className={TABLE_TH_CLASS}>
+                    Status
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody className="divide-y divide-primary-700/20">
+                {volumes.map((vol) => (
+                  <tr
+                    key={`${vol.namespace}/${vol.name}`}
+                    className="table-row-hover transition-colors"
+                  >
+                    <td className="px-6 py-4 text-white font-medium">
+                      {vol.name}
+                    </td>
+                    <td className="px-6 py-4 text-slate-300">{vol.size}</td>
+                    <td className="px-6 py-4 text-slate-300">
+                      {vol.storage_class}
+                    </td>
+                    <td className="px-6 py-4 text-slate-300">{vol.namespace}</td>
+                    <td className="px-6 py-4 text-slate-300">
+                      {vol.attached_to || "Available"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </DataTableShell>
+        )}
+      </SectionCard>
     </div>
   );
 }

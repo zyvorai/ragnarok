@@ -8,6 +8,7 @@ import { ExternalLink, MessageSquare, Send, Loader2 } from "lucide-react";
 import { askCopilot } from "@/services/api";
 import type { CopilotResponse } from "@/types";
 import ExplainableCard from "./ExplainableCard";
+import { CARD_SURFACE_CLASS } from "@/utils/formClasses";
 
 interface CopilotPanelProps {
   vmId?: string;
@@ -99,7 +100,7 @@ export default function CopilotPanel({
       </div>
       {error && <p className="text-danger text-sm">{error}</p>}
       {response?.narrative && (
-        <div className="card-surface p-3 text-sm text-slate-300">
+        <div className={`${CARD_SURFACE_CLASS} p-3 text-sm text-slate-300`}>
           {response.narrative}
         </div>
       )}
@@ -109,7 +110,7 @@ export default function CopilotPanel({
             <Link
               key={link.to}
               to={link.to}
-              className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded border border-primary-600/40 text-primary-300 hover:bg-primary-900/30"
+              className="quick-link-chip inline-flex items-center gap-1 text-xs"
             >
               <ExternalLink className="h-3 w-3" />
               {link.label}
@@ -119,7 +120,10 @@ export default function CopilotPanel({
       )}
       {response && response.hypotheses.length > 0 && (
         <div>
-          <h4 className="text-xs font-semibold text-slate-400 uppercase mb-2">Ranked hypotheses</h4>
+          <div className="overview-section-header mb-2">
+            <p className="section-label">Analysis</p>
+            <h4 className="section-title !mt-0 !text-sm">Ranked hypotheses</h4>
+          </div>
           <ol className="space-y-2 list-decimal list-inside text-sm text-slate-300">
             {response.hypotheses.map((h) => (
               <li key={h.rank}>
@@ -132,7 +136,10 @@ export default function CopilotPanel({
       )}
       {response && response.recommendations.length > 0 && (
         <div className="space-y-2">
-          <h4 className="text-xs font-semibold text-slate-400 uppercase">Suggested actions</h4>
+          <div className="overview-section-header">
+            <p className="section-label">Recommendations</p>
+            <h4 className="section-title !mt-0 !text-sm">Suggested actions</h4>
+          </div>
           {response.recommendations.map((rec, i) => (
             <ExplainableCard key={i} rec={rec} compact />
           ))}

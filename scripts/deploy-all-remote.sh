@@ -205,8 +205,8 @@ _rsync() {
         "$@"
 }
 
-REMOTE_HOME="$(_ssh "echo \$HOME" 2>/dev/null)" || error "Cannot SSH to ${REMOTE}"
-CHECKOUT_DIR="$(_ssh "echo \$HOME/${REMOTE_RELDIR}" 2>/dev/null)" || error "Cannot resolve remote checkout path"
+REMOTE_HOME="$(remote_ssh_verify "${REMOTE}")" || exit 1
+CHECKOUT_DIR="${REMOTE_HOME}/${REMOTE_RELDIR}"
 
 SUDO=""
 [ "$USER" != "root" ] && SUDO="sudo"

@@ -8,14 +8,18 @@ import CopilotPanel from "@/components/intelligence/CopilotPanel";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
-  Server,
+  CheckCircle,
+  Clock,
   HardDrive,
   Network,
-  CheckCircle,
+  Server,
+  ShieldAlert,
 } from "lucide-react";
 import { getIncidents } from "@/services/api";
 import { usePolling } from "@/hooks/usePolling";
 import PageHeader from "@/components/PageHeader";
+import SectionCard from "@/components/ui/SectionCard";
+import StatTile from "@/components/ui/StatTile";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import type { IncidentReport, Incident } from "@/types";
 
@@ -47,26 +51,14 @@ function getSeverityClasses(severity: string): string {
   }
 }
 
-function getSeverityBadge(severity: "normal" | "degraded" | "outage") {
+function severityTone(severity: "normal" | "degraded" | "outage"): "success" | "warning" | "danger" {
   switch (severity) {
-    case "normal":
-      return (
-        <span className="text-xs px-2.5 py-1 rounded-full bg-success/20 text-success font-medium uppercase">
-          Normal
-        </span>
-      );
-    case "degraded":
-      return (
-        <span className="text-xs px-2.5 py-1 rounded-full bg-warning/20 text-warning font-medium uppercase">
-          Degraded
-        </span>
-      );
     case "outage":
-      return (
-        <span className="text-xs px-2.5 py-1 rounded-full bg-danger/20 text-danger font-medium uppercase">
-          Outage
-        </span>
-      );
+      return "danger";
+    case "degraded":
+      return "warning";
+    default:
+      return "success";
   }
 }
 
@@ -75,8 +67,8 @@ function IncidentCard({ incident }: { incident: Incident }) {
   const [showCopilot, setShowCopilot] = useState(false);
 
   return (
-    <div
-      className={`card-surface border-l-4 p-4 ${
+    <article
+      className={`glass-card rounded-xl border-l-4 p-5 ${
         incident.severity === "critical"
           ? "border-l-danger"
           : incident.severity === "warning"
@@ -84,30 +76,27 @@ function IncidentCard({ incident }: { incident: Incident }) {
             : "border-l-info"
       }`}
     >
-      <div className="flex items-center gap-2 mb-2">
+      <div className="mb-2 flex items-center gap-2">
         {getIncidentIcon(incident.incident_type)}
-        <span className="text-sm text-white font-medium">
-          {incident.title}
-        </span>
+        <span className="text-sm font-medium text-white">{incident.title}</span>
         <span
-          className={`text-[10px] px-2 py-0.5 rounded-full uppercase font-medium ${getSeverityClasses(incident.severity)}`}
+          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${getSeverityClasses(incident.severity)}`}
         >
           {incident.severity}
         </span>
       </div>
-      <p className="text-xs text-slate-400 mb-3">{incident.description}</p>
+      <p className="mb-4 text-sm text-slate-400">{incident.description}</p>
 
-      {/* Affected Resources */}
-      <div className="flex gap-4 mb-3">
+      <div className="mb-4 flex flex-wrap gap-4">
         {incident.affected_vms.length > 0 && (
           <div>
-            <span className="text-[10px] text-slate-600 uppercase">VMs</span>
-            <div className="flex flex-wrap gap-1 mt-1">
+            <span className="text-[10px] uppercase tracking-wide text-slate-600">VMs</span>
+            <div className="mt-1 flex flex-wrap gap-1">
               {incident.affected_vms.map((vm) => (
                 <Link
                   key={vm}
                   to={`/vms/${vm}`}
-                  className="text-xs px-2 py-0.5 bg-slate-700/50 rounded text-slate-300 hover:text-primary-400"
+                  className="rounded-md bg-slate-800/80 px-2 py-0.5 text-xs text-slate-300 hover:text-primary-400"
                 >
                   {vm}
                 </Link>
@@ -117,12 +106,12 @@ function IncidentCard({ incident }: { incident: Incident }) {
         )}
         {incident.affected_nodes.length > 0 && (
           <div>
-            <span className="text-[10px] text-slate-600 uppercase">Nodes</span>
-            <div className="flex flex-wrap gap-1 mt-1">
+            <span className="text-[10px] uppercase tracking-wide text-slate-600">Nodes</span>
+            <div className="mt-1 flex flex-wrap gap-1">
               {incident.affected_nodes.map((node) => (
                 <span
                   key={node}
-                  className="text-xs px-2 py-0.5 bg-slate-700/50 rounded text-slate-300"
+                  className="rounded-md bg-slate-800/80 px-2 py-0.5 text-xs text-slate-300"
                 >
                   {node}
                 </span>
@@ -132,22 +121,23 @@ function IncidentCard({ incident }: { incident: Incident }) {
         )}
       </div>
 
-      <div className="flex gap-2 mb-3">
+      <div className="mb-3 flex gap-2">
         <button
           type="button"
           onClick={() => setShowGraph(!showGraph)}
-          className="text-xs px-2 py-1 rounded bg-slate-700/50 text-slate-300 hover:text-white"
+          className="rounded-lg bg-slate-800/80 px-3 py-1.5 text-xs text-slate-300 hover:text-white"
         >
           {showGraph ? "Hide" : "Show"} correlation graph
         </button>
         <button
           type="button"
           onClick={() => setShowCopilot(!showCopilot)}
-          className="text-xs px-2 py-1 rounded bg-primary-500/20 text-primary-300 hover:text-white"
+          className="rounded-lg bg-primary-500/20 px-3 py-1.5 text-xs text-primary-300 hover:text-white"
         >
           {showCopilot ? "Hide" : "Ask"} Copilot
         </button>
       </div>
+
       {showGraph && (
         <div className="mb-3">
           <IncidentGraphView incidentId={incident.id} />
@@ -162,16 +152,15 @@ function IncidentCard({ incident }: { incident: Incident }) {
         </div>
       )}
 
-      {/* Event timeline */}
       {incident.events.length > 0 && (
-        <div className="border-t border-primary-700/20 pt-3 mt-3">
-          <span className="text-[10px] text-slate-600 uppercase mb-2 block">
+        <div className="mt-4 border-t border-primary-700/20 pt-3">
+          <span className="mb-2 block text-[10px] uppercase tracking-wide text-slate-600">
             Timeline
           </span>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             {incident.events.map((evt, i) => (
-              <div key={i} className="flex items-start gap-2 text-xs">
-                <span className="text-slate-600 font-mono whitespace-nowrap">
+              <div key={i} className="flex items-start gap-3 text-xs">
+                <span className="whitespace-nowrap font-mono text-slate-600">
                   {new Date(evt.timestamp).toLocaleTimeString()}
                 </span>
                 <span className="text-slate-400">{evt.message}</span>
@@ -180,7 +169,7 @@ function IncidentCard({ incident }: { incident: Incident }) {
           </div>
         </div>
       )}
-    </div>
+    </article>
   );
 }
 
@@ -207,67 +196,134 @@ export default function Incidents() {
 
   usePolling(fetchData, 15000);
 
+  const activeCount = report?.active_incidents.length ?? 0;
+  const affectedPct =
+    report && report.total_vm_count > 0
+      ? Math.round((report.affected_vm_count / report.total_vm_count) * 100)
+      : 0;
+
   return (
-    <div className="animate-fade-in">
+    <div className="animate-fade-in space-y-6">
       <PageHeader
         title="Incidents"
         subtitle="Active incidents and system status"
-        icon={<AlertTriangle className="h-7 w-7 text-primary-400" />}
+        icon={<AlertTriangle className="h-7 w-7" />}
         onRefresh={fetchData}
+        refreshing={loading}
       />
 
       {error && <ErrorAlert message={error} />}
 
-      {/* Status Header */}
       {report && (
-        <div className="glass-card rounded-lg p-4 mb-6 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            {getSeverityBadge(report.severity)}
-            <div className="text-sm text-slate-400">
-              <span className="text-white font-medium">
-                {report.active_incidents.length}
-              </span>{" "}
-              active incident{report.active_incidents.length !== 1 ? "s" : ""}
-              <span className="mx-2 text-slate-600">|</span>
-              <span className="text-white font-medium">
-                {report.affected_vm_count}
-              </span>{" "}
-              / {report.total_vm_count} VMs affected
+        <>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <StatTile
+              label="System status"
+              value={report.severity.toUpperCase()}
+              hint={
+                report.severity === "normal"
+                  ? "All systems operational"
+                  : "Attention required"
+              }
+              icon={ShieldAlert}
+              tone={severityTone(report.severity)}
+            />
+            <StatTile
+              label="Active incidents"
+              value={activeCount}
+              hint={activeCount === 1 ? "1 open incident" : `${activeCount} open incidents`}
+              icon={AlertTriangle}
+              tone={activeCount > 0 ? "danger" : "success"}
+            />
+            <StatTile
+              label="VMs affected"
+              value={`${report.affected_vm_count} / ${report.total_vm_count}`}
+              hint={report.total_vm_count > 0 ? `${affectedPct}% of fleet` : "No VMs"}
+              icon={Server}
+              tone={report.affected_vm_count > 0 ? "warning" : "default"}
+            />
+            <StatTile
+              label="Last checked"
+              value={new Date(report.checked_at).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+              hint={new Date(report.checked_at).toLocaleDateString()}
+              icon={Clock}
+              tone="default"
+            />
+          </div>
+
+          <SectionCard
+            title="Fleet health summary"
+            description="Live incident scan across VMs and cluster resources."
+            icon={<ShieldAlert className="h-4 w-4" />}
+            badge={
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
+                  report.severity === "normal"
+                    ? "bg-success/20 text-success"
+                    : report.severity === "degraded"
+                      ? "bg-warning/20 text-warning"
+                      : "bg-danger/20 text-danger"
+                }`}
+              >
+                {report.severity}
+              </span>
+            }
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-400">
+              <p>
+                <span className="font-semibold text-white">{activeCount}</span> active incident
+                {activeCount !== 1 ? "s" : ""}
+                <span className="mx-2 text-slate-600">·</span>
+                <span className="font-semibold text-white">{report.affected_vm_count}</span> of{" "}
+                <span className="font-semibold text-white">{report.total_vm_count}</span> VMs
+                affected
+              </p>
+              <span className="font-mono text-xs text-slate-500">
+                Checked {new Date(report.checked_at).toLocaleString()}
+              </span>
             </div>
-          </div>
-          <span className="text-[10px] text-slate-600 font-mono">
-            Checked {new Date(report.checked_at).toLocaleTimeString()}
-          </span>
-        </div>
+          </SectionCard>
+        </>
       )}
 
-      {/* Incidents List */}
       {loading && !report && (
-        <div className="text-center py-12 text-slate-500 text-sm">
-          Loading incidents...
-        </div>
+        <SectionCard title="Loading incidents" icon={<Clock className="h-4 w-4" />}>
+          <p className="text-sm text-slate-500">Scanning cluster for active incidents…</p>
+        </SectionCard>
       )}
 
-      {report && report.active_incidents.length === 0 && (
-        <div className="glass-card rounded-lg p-12 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-success/10 flex items-center justify-center mx-auto mb-4">
-            <CheckCircle className="h-8 w-8 text-success" />
+      {report && activeCount === 0 && (
+        <SectionCard
+          title="All systems operational"
+          description="No active incidents detected. All VMs are healthy."
+          icon={<CheckCircle className="h-4 w-4 text-success" />}
+        >
+          <div className="flex flex-col items-center py-8 text-center">
+            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-success/10">
+              <CheckCircle className="h-8 w-8 text-success" />
+            </div>
+            <p className="text-sm text-slate-500">
+              Incident polling runs every 15 seconds. You will be notified when something changes.
+            </p>
           </div>
-          <h3 className="text-lg font-semibold text-success mb-1">
-            All Systems Operational
-          </h3>
-          <p className="text-sm text-slate-500">
-            No active incidents detected. All VMs are healthy.
-          </p>
-        </div>
+        </SectionCard>
       )}
 
-      {report && report.active_incidents.length > 0 && (
-        <div className="space-y-4">
-          {report.active_incidents.map((incident) => (
-            <IncidentCard key={incident.id} incident={incident} />
-          ))}
-        </div>
+      {report && activeCount > 0 && (
+        <SectionCard
+          title="Active incidents"
+          description={`${activeCount} incident${activeCount !== 1 ? "s" : ""} require attention.`}
+          icon={<AlertTriangle className="h-4 w-4 text-danger" />}
+        >
+          <div className="space-y-4">
+            {report.active_incidents.map((incident) => (
+              <IncidentCard key={incident.id} incident={incident} />
+            ))}
+          </div>
+        </SectionCard>
       )}
     </div>
   );

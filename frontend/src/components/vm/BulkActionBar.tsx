@@ -35,7 +35,7 @@ export default function BulkActionBar({
           <button
             onClick={() => onAction("start")}
             disabled={loading}
-            className="flex items-center gap-1.5 px-2.5 py-1 text-xs text-success hover:bg-success/10 rounded-md transition-colors disabled:opacity-50"
+            className="quick-link-chip inline-flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none text-success"
           >
             <Play className="h-3.5 w-3.5" />
             Start
@@ -43,7 +43,7 @@ export default function BulkActionBar({
           <button
             onClick={() => onAction("stop")}
             disabled={loading}
-            className="flex items-center gap-1.5 px-2.5 py-1 text-xs text-warning hover:bg-warning/10 rounded-md transition-colors disabled:opacity-50"
+            className="quick-link-chip inline-flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none text-warning"
           >
             <Square className="h-3.5 w-3.5" />
             Stop
@@ -51,7 +51,7 @@ export default function BulkActionBar({
           <button
             onClick={() => onAction("restart")}
             disabled={loading}
-            className="flex items-center gap-1.5 px-2.5 py-1 text-xs text-info hover:bg-info/10 rounded-md transition-colors disabled:opacity-50"
+            className="quick-link-chip inline-flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none text-info"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Restart
@@ -62,7 +62,7 @@ export default function BulkActionBar({
         <button
           onClick={() => onAction("delete")}
           disabled={loading}
-          className="flex items-center gap-1.5 px-2.5 py-1 text-xs text-danger hover:bg-danger/10 rounded-md transition-colors disabled:opacity-50"
+          className="quick-link-chip inline-flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none text-danger"
         >
           <Trash2 className="h-3.5 w-3.5" />
           Delete
@@ -71,7 +71,7 @@ export default function BulkActionBar({
       <div className="h-5 w-px bg-primary-700/30" />
       <button
         onClick={onClear}
-        className="text-xs text-slate-500 hover:text-slate-300 transition-colors"
+        className="quick-link-chip text-xs text-slate-500 hover:text-slate-300"
       >
         Clear
       </button>

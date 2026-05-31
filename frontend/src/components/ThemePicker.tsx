@@ -34,7 +34,7 @@ export default function ThemePicker() {
         <Palette className="w-4 h-4" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-56 card-surface rounded-xl shadow-2xl p-2 z-[60]">
+        <div className="absolute right-0 top-full mt-2 w-56 nav-dropdown-surface rounded-xl shadow-2xl p-2 z-[60]">
           <p className="px-2 py-1 text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
             Appearance
           </p>

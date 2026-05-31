@@ -27,7 +27,6 @@ jobs:
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_SSH_KEY: ~/.ssh/deploy_key
           ENABLE_GRPC: "1"
         run: |
           ./scripts/deploy-remote.sh "$DEPLOY_HOST" "${DEPLOY_USER:-sus}" --quick

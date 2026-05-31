@@ -14,6 +14,7 @@ import { useToastStore } from "@/stores/toast";
 import type { NotificationChannel } from "@/types";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import EmptyState from "@/components/ui/EmptyState";
+import { CARD_SURFACE_CLASS } from "@/utils/formClasses";
 
 export default function NotificationsPanel() {
   const addToast = useToastStore((s) => s.addToast);
@@ -71,11 +72,14 @@ export default function NotificationsPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="card-surface p-4 space-y-3">
-        <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-          <Plus className="h-4 w-4 text-primary-400" />
-          Add notification channel
-        </h3>
+      <div className={`${CARD_SURFACE_CLASS} space-y-3`}>
+        <div className="overview-section-header">
+          <p className="section-label">Alerts</p>
+          <h3 className="section-title flex items-center gap-2 !mt-0 !text-sm">
+            <Plus className="h-4 w-4 text-primary-400" />
+            Add notification channel
+          </h3>
+        </div>
         <div className="grid sm:grid-cols-3 gap-3">
           <input
             placeholder="Name"
@@ -127,7 +131,7 @@ export default function NotificationsPanel() {
           description="Add Slack or webhook endpoints for incidents, failed migrations, and security alerts."
         />
       ) : (
-        <ul className="divide-y divide-primary-700/10 card-surface">
+        <ul className={`divide-y divide-primary-700/10 ${CARD_SURFACE_CLASS} overflow-hidden`}>
           {channels.map((ch) => (
             <li key={ch.id} className="p-4 flex items-center justify-between gap-2">
               <div>

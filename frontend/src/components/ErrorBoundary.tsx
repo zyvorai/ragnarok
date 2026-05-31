@@ -31,7 +31,7 @@ export default class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div className="min-h-screen shell-canvas flex items-center justify-center p-8">
-          <div className="card-surface p-8 border-danger max-w-lg w-full text-center">
+          <div className="glass-alert-warn dash-card p-8 max-w-lg w-full text-center">
             <h2 className="text-2xl font-bold text-white mb-4">
               Something went wrong
             </h2>

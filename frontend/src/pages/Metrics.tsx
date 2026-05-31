@@ -3,8 +3,10 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { BarChart3 } from "lucide-react";
+import { BarChart3, Cpu, MemoryStick, Server } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import SectionCard from "@/components/ui/SectionCard";
+import StatTile from "@/components/ui/StatTile";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { getClusterMetrics, getVmMetrics } from "@/services/api";
 import MetricsChart from "@/components/MetricsChart";
@@ -49,29 +51,24 @@ export default function Metrics() {
     fetchData();
   }, [fetchData]);
 
-  // Auto-select first VM when VMs load
   useEffect(() => {
     if (!selectedVm && vms.length > 0) {
       setSelectedVm(vms[0].id);
     }
   }, [vms, selectedVm]);
 
-  // Auto-refresh cluster metrics every 30 seconds (VM metrics have their own 15s poll)
   usePolling(fetchData, 30000);
 
-  // Reset chart data when VM selection changes
   useEffect(() => {
     setChartData([]);
     setVmMetrics(null);
   }, [selectedVm]);
 
-  // Load per-VM metrics with tab-aware polling
   const loadVmMetrics = useCallback(async () => {
     if (!selectedVm) return;
     const currentVm = selectedVm;
     try {
       const m = await getVmMetrics(currentVm);
-      // Guard: only update if still viewing the same VM
       if (currentVm !== selectedVmRef.current) return;
       setVmMetrics(m);
       const now = new Date();
@@ -94,17 +91,18 @@ export default function Metrics() {
 
   usePolling(loadVmMetrics, 15000, !!selectedVm);
 
-
   if (loading) {
     return <LoadingSpinner message="Loading metrics..." />;
   }
 
+  const selectedVmName = vms.find((v) => v.id === selectedVm)?.name || selectedVm;
+
   return (
-    <div>
+    <div className="animate-fade-in space-y-6">
       <PageHeader
         title="Cluster Metrics"
         subtitle="Cluster-wide CPU, memory, and per-VM utilization"
-        icon={<BarChart3 className="h-7 w-7 text-primary-400" />}
+        icon={<BarChart3 className="h-7 w-7" />}
         onRefresh={fetchData}
         refreshing={loading}
       />
@@ -112,66 +110,68 @@ export default function Metrics() {
       {error && (
         <>
           <ErrorAlert message={error} />
-          <div className="mb-4">
-            <PrometheusHint />
-          </div>
+          <PrometheusHint />
         </>
       )}
 
       {(metrics?.is_estimated || vmMetrics?.is_estimated) && <EstimatedWarning />}
 
       {metrics && (
-        <div className="space-y-6">
-          {/* Cluster stats */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className="card-surface p-6">
-              <p className="text-slate-400 text-sm mb-1">Total VMs</p>
-              <p className="text-3xl font-bold text-white">{metrics.total_vms}</p>
-              <p className="text-slate-500 text-sm mt-1">
-                {metrics.running_vms} running
-              </p>
-            </div>
-            <div className="card-surface p-6">
-              <p className="text-slate-400 text-sm mb-1">CPU Cores</p>
-              <p className="text-3xl font-bold text-white">
-                {metrics.total_cpu_cores}
-              </p>
-              <p className="text-slate-500 text-sm mt-1">
-                {metrics.cpu_usage_percent.toFixed(1)}% utilized
-              </p>
-            </div>
-            <div className="card-surface p-6">
-              <p className="text-slate-400 text-sm mb-1">Memory</p>
-              <p className="text-3xl font-bold text-white">
-                {metrics.total_memory_gb} GB
-              </p>
-              <p className="text-slate-500 text-sm mt-1">
-                {metrics.memory_usage_percent.toFixed(1)}% utilized
-              </p>
-            </div>
+        <>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <StatTile
+              label="Total VMs"
+              value={metrics.total_vms}
+              hint={`${metrics.running_vms} running`}
+              icon={Server}
+              tone="info"
+            />
+            <StatTile
+              label="CPU cores"
+              value={metrics.total_cpu_cores}
+              hint={`${metrics.cpu_usage_percent.toFixed(1)}% utilized`}
+              icon={Cpu}
+              tone={metrics.cpu_usage_percent > 80 ? "warning" : "default"}
+            />
+            <StatTile
+              label="Memory"
+              value={`${metrics.total_memory_gb} GB`}
+              hint={`${metrics.memory_usage_percent.toFixed(1)}% utilized`}
+              icon={MemoryStick}
+              tone={metrics.memory_usage_percent > 80 ? "warning" : "default"}
+            />
+            <StatTile
+              label="Data source"
+              value={metrics.is_estimated ? "Estimated" : "Live"}
+              hint={metrics.is_estimated ? "Prometheus may be unavailable" : "Prometheus-backed"}
+              icon={BarChart3}
+              tone={metrics.is_estimated ? "warning" : "success"}
+            />
           </div>
 
-          {/* Cluster utilization bars */}
-          <div className="card-surface p-6">
-            <h3 className="text-lg font-semibold text-white mb-4">
-              Cluster Utilization
-            </h3>
+          <SectionCard
+            title="Cluster utilization"
+            description="Aggregate CPU and memory pressure across the fleet."
+            icon={<BarChart3 className="h-4 w-4" />}
+          >
             <div className="space-y-4">
               <UtilBar label="CPU" value={metrics.cpu_usage_percent} />
               <UtilBar label="Memory" value={metrics.memory_usage_percent} />
             </div>
-          </div>
+          </SectionCard>
 
-          {/* Per-VM Metrics */}
           {vms.length > 0 && (
-            <div className="card-surface p-6">
-              <div className="flex items-center justify-between mb-4">
-                <label htmlFor="vm-metrics-select" className="text-lg font-semibold text-white">VM Metrics</label>
+            <SectionCard
+              title="Per-VM metrics"
+              description="Live utilization for a selected virtual machine."
+              icon={<Server className="h-4 w-4" />}
+              actions={
                 <select
                   id="vm-metrics-select"
                   value={selectedVm}
                   onChange={(e) => setSelectedVm(e.target.value)}
                   className="input-field text-sm"
+                  aria-label="Select VM"
                 >
                   {vms.map((vm) => (
                     <option key={vm.id} value={vm.id}>
@@ -179,40 +179,39 @@ export default function Metrics() {
                     </option>
                   ))}
                 </select>
-              </div>
-
-              {vmMetrics && (
+              }
+            >
+              {vmMetrics ? (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <MiniStat
-                      label="CPU"
-                      value={`${vmMetrics.cpu_usage_percent.toFixed(1)}%`}
-                    />
+                  <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                    <MiniStat label="CPU" value={`${vmMetrics.cpu_usage_percent.toFixed(1)}%`} />
                     <MiniStat
                       label="Memory"
                       value={`${formatBytes(vmMetrics.memory_usage_bytes)} / ${formatBytes(vmMetrics.memory_total_bytes)}`}
                     />
                     <MiniStat
                       label="Disk I/O"
-                      value={`R: ${formatBytes(vmMetrics.disk_read_bytes)} W: ${formatBytes(vmMetrics.disk_write_bytes)}`}
+                      value={`R ${formatBytes(vmMetrics.disk_read_bytes)} · W ${formatBytes(vmMetrics.disk_write_bytes)}`}
                     />
                     <MiniStat
                       label="Network"
-                      value={`RX: ${formatBytes(vmMetrics.network_rx_bytes)} TX: ${formatBytes(vmMetrics.network_tx_bytes)}`}
+                      value={`RX ${formatBytes(vmMetrics.network_rx_bytes)} · TX ${formatBytes(vmMetrics.network_tx_bytes)}`}
                     />
                   </div>
 
                   {chartData.length > 0 && (
                     <MetricsChart
                       data={chartData}
-                      title={`${vms.find((v) => v.id === selectedVm)?.name || selectedVm} - CPU & Memory`}
+                      title={`${selectedVmName} — CPU & memory`}
                     />
                   )}
                 </div>
+              ) : (
+                <p className="text-sm text-slate-500">Loading VM metrics…</p>
               )}
-            </div>
+            </SectionCard>
           )}
-        </div>
+        </>
       )}
     </div>
   );
@@ -221,11 +220,11 @@ export default function Metrics() {
 function UtilBar({ label, value }: { label: string; value: number }) {
   return (
     <div>
-      <div className="flex justify-between text-sm mb-1">
-        <span className="text-slate-400">{label} Usage</span>
+      <div className="mb-1 flex justify-between text-sm">
+        <span className="text-slate-400">{label} usage</span>
         <span className="text-white">{value.toFixed(1)}%</span>
       </div>
-      <div className="w-full bg-slate-700/50 rounded-full h-3">
+      <div className="h-3 w-full rounded-full bg-slate-700/50">
         <div
           className={`h-3 rounded-full ${value > 80 ? "bg-danger" : value > 60 ? "bg-warning" : "bg-success"}`}
           style={{ width: `${Math.min(value, 100)}%` }}
@@ -237,9 +236,9 @@ function UtilBar({ label, value }: { label: string; value: number }) {
 
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="card-surface p-3">
-      <p className="text-slate-400 text-xs mb-1">{label}</p>
-      <p className="text-white text-sm font-medium">{value}</p>
+    <div className="rounded-lg border border-primary-700/20 bg-slate-900/40 p-3">
+      <p className="mb-1 text-xs text-slate-400">{label}</p>
+      <p className="text-sm font-medium text-white">{value}</p>
     </div>
   );
 }

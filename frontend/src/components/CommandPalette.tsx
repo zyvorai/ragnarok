@@ -155,7 +155,7 @@ export default function CommandPalette() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden md:flex items-center gap-2 px-3 py-1.5 text-xs text-slate-500 card-surface hover:border-primary-500/40 transition-colors"
+        className="hidden md:flex items-center gap-2 px-3 py-1.5 text-xs text-slate-500 surface-panel rounded-xl interactive-lift hover:border-aether/30 transition-colors"
         title="Command palette (⌘K)"
       >
         <Search className="h-3.5 w-3.5" />
@@ -173,7 +173,7 @@ export default function CommandPalette() {
       onClick={() => setOpen(false)}
     >
       <div
-        className="w-full max-w-lg glass-card rounded-xl border border-primary-700/30 shadow-2xl overflow-hidden"
+        className="w-full max-w-lg nav-dropdown-surface rounded-xl shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 px-4 py-3 border-b border-primary-700/20">

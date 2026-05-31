@@ -14,6 +14,7 @@ import {
 } from "@/services/api";
 import type { ConfidentialAuditEvent, RuntimePoolEntry, TrustDomain } from "@/types";
 import { useToastStore } from "@/stores/toast";
+import DataTableShell from "@/components/ui/DataTableShell";
 
 export default function GovernancePanel() {
   const addToast = useToastStore((s) => s.addToast);
@@ -107,13 +108,16 @@ export default function GovernancePanel() {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-sm font-semibold text-white flex items-center gap-2 mb-2">
-          <Shield className="h-4 w-4 text-amber-400" />
-          Trust domains
-        </h3>
-        <p className="text-xs text-slate-500 mb-3">
-          Bind namespaces to allowed runtime pools for confidential workloads.
-        </p>
+        <div className="overview-section-header mb-2">
+          <p className="section-label">Governance</p>
+          <h3 className="section-title flex items-center gap-2 !mt-0 !text-sm">
+            <Shield className="h-4 w-4 text-amber-400" />
+            Trust domains
+          </h3>
+          <p className="section-subtitle">
+            Bind namespaces to allowed runtime pools for confidential workloads.
+          </p>
+        </div>
         {domains.length === 0 ? (
           <p className="text-sm text-slate-500 mb-3">No trust domains configured.</p>
         ) : (
@@ -200,10 +204,13 @@ export default function GovernancePanel() {
 
       <div>
         <div className="flex items-center justify-between gap-2 mb-2">
-          <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-            <ScrollText className="h-4 w-4 text-slate-400" />
-            Confidential audit log
-          </h3>
+          <div className="overview-section-header mb-0">
+            <p className="section-label">Audit</p>
+            <h3 className="section-title flex items-center gap-2 !mt-0 !text-sm">
+              <ScrollText className="h-4 w-4 text-slate-400" />
+              Confidential audit log
+            </h3>
+          </div>
           <button
             type="button"
             onClick={() =>
@@ -230,7 +237,7 @@ export default function GovernancePanel() {
         {audit.length === 0 ? (
           <p className="text-sm text-slate-500">No audit events yet.</p>
         ) : (
-          <div className="max-h-64 overflow-auto rounded-lg border border-primary-700/15">
+          <DataTableShell className="max-h-64 overflow-auto">
             <table className="w-full text-xs">
               <thead className="sticky top-0 shell-header">
                 <tr className="text-left text-slate-500 border-b border-primary-700/15">
@@ -254,7 +261,7 @@ export default function GovernancePanel() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </DataTableShell>
         )}
       </div>
     </div>

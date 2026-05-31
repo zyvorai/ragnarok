@@ -25,6 +25,8 @@ import {
 } from "lucide-react";
 import { getAuthConfig, getClusterIntelligenceForecast, getFederationSummary } from "@/services/api";
 import PageHeader from "@/components/PageHeader";
+import SectionCard from "@/components/ui/SectionCard";
+import StatTile from "@/components/ui/StatTile";
 import AiDashboard from "./AiDashboard";
 import CopilotPanel from "@/components/intelligence/CopilotPanel";
 import ExplainableCard from "@/components/intelligence/ExplainableCard";
@@ -90,38 +92,89 @@ export default function Intelligence() {
     }
   }, [tab]);
 
+  const activeTab = TABS.find((t) => t.id === tab) ?? TABS[0];
+  const federationVmTotal =
+    federation?.clusters.reduce((sum, c) => sum + c.total_vms, 0) ?? null;
+
   return (
-    <div>
+    <div className="animate-fade-in space-y-6">
       <PageHeader
         title="Intelligence"
         subtitle="Operational intelligence — correlated, learned, and heuristic signals with explainability."
-        icon={<Sparkles className="h-7 w-7 text-primary-400" />}
+        icon={<Sparkles className="h-7 w-7" />}
       />
 
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatTile
+          label="Copilot"
+          value={
+            openaiConfigured === true
+              ? "LLM"
+              : openaiConfigured === false
+                ? "Heuristic"
+                : "…"
+          }
+          hint={
+            openaiConfigured
+              ? "OPENAI_API_KEY configured"
+              : "Set OPENAI_API_KEY for narrative synthesis"
+          }
+          icon={MessageSquare}
+          tone={openaiConfigured ? "success" : "warning"}
+        />
+        <StatTile
+          label="Modules"
+          value={TABS.length}
+          hint={`Active: ${activeTab.name}`}
+          icon={Brain}
+          tone="info"
+        />
+        <StatTile
+          label="CPU runway"
+          value={
+            forecast?.cpu_exhaustion_hours != null
+              ? `${forecast.cpu_exhaustion_hours.toFixed(0)}h`
+              : "—"
+          }
+          hint="Until exhaustion (forecast tab)"
+          icon={TrendingUp}
+          tone={
+            forecast?.cpu_exhaustion_hours != null && forecast.cpu_exhaustion_hours < 48
+              ? "warning"
+              : "default"
+          }
+        />
+        <StatTile
+          label="Federation"
+          value={federation?.clusters.length ?? "—"}
+          hint={
+            federationVmTotal != null ? `${federationVmTotal} VMs across clusters` : "Open federation tab"
+          }
+          icon={Globe}
+          tone={(federation?.clusters.length ?? 0) > 0 ? "info" : "default"}
+        />
+      </div>
+
       {openaiConfigured === false && (
-        <p className="mb-2 text-xs text-amber-200/90 bg-amber-500/10 border border-amber-500/20 rounded px-3 py-2">
+        <p className="text-xs text-amber-200/90 bg-amber-500/10 border border-amber-500/20 rounded px-3 py-2">
           <strong>Heuristic mode.</strong> Copilot works without an LLM; set OPENAI_API_KEY for narrative synthesis.
         </p>
       )}
-      <p className="mb-6 text-xs text-violet-200/90 bg-violet-500/10 border border-violet-500/20 rounded px-3 py-2 flex flex-wrap items-center gap-2">
-          <Lock className="h-3.5 w-3.5 shrink-0" />
-          Trust-aware placement and migration risk include confidential TEE signals. Fleet attestation and composite mode:{" "}
-          <Link to="/confidential" className="text-primary-400 hover:underline">
-            Confidential hub
-          </Link>
-        </p>
+      <p className="text-xs text-violet-200/90 bg-violet-500/10 border border-violet-500/20 rounded px-3 py-2 flex flex-wrap items-center gap-2">
+        <Lock className="h-3.5 w-3.5 shrink-0" />
+        Trust-aware placement and migration risk include confidential TEE signals. Fleet attestation and composite mode:{" "}
+        <Link to="/confidential" className="text-primary-400 hover:underline">
+          Confidential hub
+        </Link>
+      </p>
 
-      <div className="flex gap-2 mb-6 border-b border-slate-700/50 pb-2 overflow-x-auto">
+      <div className="flex gap-2 overflow-x-auto pb-1">
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors ${
-              tab === t.id
-                ? "bg-blue-600/90 text-white shadow-lg shadow-blue-600/20"
-                : "text-slate-400 hover:bg-slate-800/50 hover:text-slate-200"
-            }`}
+            className={`tab-chip inline-flex shrink-0 items-center gap-2 ${tab === t.id ? "tab-chip-active" : ""}`}
           >
             <t.icon className="h-4 w-4" />
             {t.name}
@@ -129,91 +182,169 @@ export default function Intelligence() {
         ))}
       </div>
 
-      {tab === "hub" && <AiDashboard embedded />}
+      {tab === "hub" && (
+        <SectionCard
+          title="Operations Hub"
+          description="Fleet intelligence dashboard and correlated operational signals."
+          icon={<Brain className="h-4 w-4" />}
+        >
+          <AiDashboard embedded />
+        </SectionCard>
+      )}
       {tab === "copilot" && (
-        <div className="max-w-2xl">
-          <CopilotPanel placeholder="Why is the cluster degraded? Which VM should I investigate?" />
-        </div>
+        <SectionCard
+          title="Ops Copilot"
+          description="Ask natural-language questions about cluster health and incidents."
+          icon={<MessageSquare className="h-4 w-4" />}
+        >
+          <div className="max-w-2xl">
+            <CopilotPanel placeholder="Why is the cluster degraded? Which VM should I investigate?" />
+          </div>
+        </SectionCard>
       )}
       {tab === "forecast" && forecast && (
-        <div className="space-y-4 max-w-2xl">
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div className="card-surface p-4">
-              <div className="text-slate-500">CPU exhaustion</div>
-              <div className="text-xl text-white font-semibold">
-                {forecast.cpu_exhaustion_hours != null
-                  ? `${forecast.cpu_exhaustion_hours.toFixed(0)}h`
-                  : "—"}
-              </div>
+        <SectionCard
+          title="Cluster Forecast"
+          description="Predicted resource exhaustion and explainable recommendations."
+          icon={<TrendingUp className="h-4 w-4" />}
+        >
+          <div className="space-y-4 max-w-2xl">
+            <div className="grid grid-cols-2 gap-4">
+              <StatTile
+                label="CPU exhaustion"
+                value={
+                  forecast.cpu_exhaustion_hours != null
+                    ? `${forecast.cpu_exhaustion_hours.toFixed(0)}h`
+                    : "—"
+                }
+                icon={TrendingUp}
+              />
+              <StatTile
+                label="Memory exhaustion"
+                value={
+                  forecast.memory_exhaustion_hours != null
+                    ? `${forecast.memory_exhaustion_hours.toFixed(0)}h`
+                    : "—"
+                }
+                icon={TrendingUp}
+                tone="info"
+              />
             </div>
-            <div className="card-surface p-4">
-              <div className="text-slate-500">Memory exhaustion</div>
-              <div className="text-xl text-white font-semibold">
-                {forecast.memory_exhaustion_hours != null
-                  ? `${forecast.memory_exhaustion_hours.toFixed(0)}h`
-                  : "—"}
-              </div>
-            </div>
-          </div>
-          <ul className="text-sm text-slate-400 space-y-1">
-            {forecast.drivers.map((d, i) => (
-              <li key={i} className="flex items-start gap-2">
-                <AlertTriangle className="h-4 w-4 text-warning shrink-0 mt-0.5" />
-                {d}
-              </li>
+            <ul className="text-sm text-slate-400 space-y-1">
+              {forecast.drivers.map((d, i) => (
+                <li key={i} className="flex items-start gap-2">
+                  <AlertTriangle className="h-4 w-4 text-warning shrink-0 mt-0.5" />
+                  {d}
+                </li>
+              ))}
+            </ul>
+            {forecast.recommendations.map((rec, i) => (
+              <ExplainableCard key={i} rec={rec} />
             ))}
-          </ul>
-          {forecast.recommendations.map((rec, i) => (
-            <ExplainableCard key={i} rec={rec} />
-          ))}
-        </div>
+          </div>
+        </SectionCard>
       )}
-      {tab === "capacity" && <CapacityMarketplaceCard />}
-      {tab === "marketplace" && <MarketplacePhase31Card />}
-      {tab === "advanced" && <AdvancedPhasesCard />}
-      {tab === "fleet" && <FleetPhases91Card />}
-      {tab === "horizon" && <HorizonPhases141Card />}
-      {tab === "v3" && <PlatformV3Card />}
-      {tab === "v4" && <PlatformV4Card />}
-      {tab === "v5" && <PlatformV5Card />}
-      {tab === "v6" && <PlatformV6Card />}
-      {tab === "v7" && <PlatformV7Card />}
+      {tab === "capacity" && (
+        <SectionCard title="Capacity" icon={<Store className="h-4 w-4" />}>
+          <CapacityMarketplaceCard />
+        </SectionCard>
+      )}
+      {tab === "marketplace" && (
+        <SectionCard title="Marketplace" icon={<Cloud className="h-4 w-4" />}>
+          <MarketplacePhase31Card />
+        </SectionCard>
+      )}
+      {tab === "advanced" && (
+        <SectionCard title="Advanced" icon={<Rocket className="h-4 w-4" />}>
+          <AdvancedPhasesCard />
+        </SectionCard>
+      )}
+      {tab === "fleet" && (
+        <SectionCard title="Fleet" icon={<Layers className="h-4 w-4" />}>
+          <FleetPhases91Card />
+        </SectionCard>
+      )}
+      {tab === "horizon" && (
+        <SectionCard title="Horizon" icon={<Compass className="h-4 w-4" />}>
+          <HorizonPhases141Card />
+        </SectionCard>
+      )}
+      {tab === "v3" && (
+        <SectionCard title="Platform v3" icon={<Boxes className="h-4 w-4" />}>
+          <PlatformV3Card />
+        </SectionCard>
+      )}
+      {tab === "v4" && (
+        <SectionCard title="Platform v4" icon={<Orbit className="h-4 w-4" />}>
+          <PlatformV4Card />
+        </SectionCard>
+      )}
+      {tab === "v5" && (
+        <SectionCard title="Platform v5" icon={<Sparkles className="h-4 w-4" />}>
+          <PlatformV5Card />
+        </SectionCard>
+      )}
+      {tab === "v6" && (
+        <SectionCard title="Platform v6" icon={<Orbit className="h-4 w-4" />}>
+          <PlatformV6Card />
+        </SectionCard>
+      )}
+      {tab === "v7" && (
+        <SectionCard title="Platform v7" icon={<Rocket className="h-4 w-4" />}>
+          <PlatformV7Card />
+        </SectionCard>
+      )}
       {tab === "v8" && (
-        <div className="space-y-6">
-          <EdgeAiV8Card />
-          <PlatformV8Card />
-        </div>
+        <SectionCard title="Platform v8" icon={<Sparkles className="h-4 w-4" />}>
+          <div className="space-y-6">
+            <EdgeAiV8Card />
+            <PlatformV8Card />
+          </div>
+        </SectionCard>
       )}
-      {tab === "tuning" && <SelfTuningCard />}
-      {tab === "monitoring" && <MonitoringDashboardsCard />}
+      {tab === "tuning" && (
+        <SectionCard title="Self-tuning" icon={<SlidersHorizontal className="h-4 w-4" />}>
+          <SelfTuningCard />
+        </SectionCard>
+      )}
+      {tab === "monitoring" && (
+        <SectionCard title="Monitoring" icon={<BarChart3 className="h-4 w-4" />}>
+          <MonitoringDashboardsCard />
+        </SectionCard>
+      )}
       {tab === "federation" && federation && (
-        <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {federation.clusters.map((c) => (
-              <div
-                key={c.cluster_id}
-                className="card-surface p-4"
-              >
-                <div className="font-medium text-white">{c.cluster_name}</div>
-                <div className="text-xs text-slate-500 mt-2 grid grid-cols-2 gap-2">
-                  <span>VMs: {c.total_vms}</span>
-                  <span>Incidents: {c.active_incidents}</span>
-                  <span>CPU: {c.cpu_usage_percent.toFixed(0)}%</span>
-                  <span>Mem: {c.memory_usage_percent.toFixed(0)}%</span>
+        <SectionCard
+          title="Federation"
+          description="Multi-cluster posture and cross-fleet recommendations."
+          icon={<Globe className="h-4 w-4" />}
+        >
+          <div className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {federation.clusters.map((c) => (
+                <div key={c.cluster_id} className="hub-link-card">
+                  <div className="font-medium text-white">{c.cluster_name}</div>
+                  <div className="text-xs text-slate-500 mt-2 grid grid-cols-2 gap-2">
+                    <span>VMs: {c.total_vms}</span>
+                    <span>Incidents: {c.active_incidents}</span>
+                    <span>CPU: {c.cpu_usage_percent.toFixed(0)}%</span>
+                    <span>Mem: {c.memory_usage_percent.toFixed(0)}%</span>
+                  </div>
                 </div>
-              </div>
+              ))}
+            </div>
+            {federation.recommendations.map((rec, i) => (
+              <ExplainableCard key={i} rec={rec} />
             ))}
           </div>
-          {federation.recommendations.map((rec, i) => (
-            <ExplainableCard key={i} rec={rec} />
-          ))}
-        </div>
+        </SectionCard>
       )}
       {tab === "roadmap" && (
-        <div className="space-y-6">
-          <EcosystemQuickCards />
-          <PhaseRoadmapCard />
-        </div>
+        <SectionCard title="Roadmap" icon={<Map className="h-4 w-4" />}>
+          <div className="space-y-6">
+            <EcosystemQuickCards />
+            <PhaseRoadmapCard />
+          </div>
+        </SectionCard>
       )}
     </div>
   );

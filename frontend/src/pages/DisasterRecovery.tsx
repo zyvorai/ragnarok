@@ -3,7 +3,7 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { useEffect, useState } from "react";
-import { Camera, RotateCcw } from "lucide-react";
+import { Camera, RotateCcw, Shield, Archive } from "lucide-react";
 import {
   listVeleroBackups,
   listVeleroRestores,
@@ -15,6 +15,8 @@ import {
 import type { BackupPolicy } from "@/types";
 import { useToastStore } from "@/stores/toast";
 import PageHeader from "@/components/PageHeader";
+import SectionCard from "@/components/ui/SectionCard";
+import StatTile from "@/components/ui/StatTile";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { INPUT_FIELD_CLASS } from "@/utils/formClasses";
 
@@ -73,111 +75,157 @@ export default function DisasterRecovery() {
     }
   };
 
+  const enabledPolicies = policies.filter((p) => p.enabled).length;
+  const completedBackups = velero.filter((v) => v.phase === "Completed").length;
+
   if (loading) return <LoadingSpinner message="Loading DR data…" />;
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="animate-fade-in mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Disaster recovery wizard"
         subtitle="Restore cluster state from Velero backups or tune S3 backup policies"
-        icon={<Camera className="h-7 w-7 text-primary-400" />}
+        icon={<Camera className="h-7 w-7" />}
         onRefresh={load}
         refreshing={loading}
       />
 
-      <div className="flex gap-2 text-xs">
-        {[1, 2, 3].map((n) => (
-          <span
-            key={n}
-            className={`px-2 py-1 rounded ${step === n ? "bg-primary-500/30 text-primary-300" : "bg-slate-800/60 text-slate-500"}`}
-          >
-            Step {n}
-          </span>
-        ))}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatTile
+          label="Velero backups"
+          value={velero.length}
+          hint={`${completedBackups} completed`}
+          icon={Archive}
+          tone="info"
+        />
+        <StatTile
+          label="Restore jobs"
+          value={restores.length}
+          hint="Historical restores"
+          icon={RotateCcw}
+        />
+        <StatTile
+          label="Backup policies"
+          value={policies.length}
+          hint={`${enabledPolicies} enabled`}
+          icon={Shield}
+          tone={enabledPolicies > 0 ? "success" : "default"}
+        />
+        <StatTile
+          label="Wizard step"
+          value={`${step} / 3`}
+          hint={step === 1 ? "Select backup" : step === 2 ? "Confirm target" : "Monitor restore"}
+          icon={Camera}
+        />
       </div>
 
-      {step === 1 && (
-        <div className="glass-card p-4 rounded-lg border border-primary-700/20">
-          <h3 className="text-white text-sm font-semibold mb-3">Select Velero backup</h3>
-          {velero.length === 0 ? (
-            <p className="text-slate-500 text-sm">No Velero backups found in the cluster.</p>
-          ) : (
-            <ul className="space-y-2 max-h-64 overflow-y-auto">
-              {velero.map((v) => (
-                <li key={v.name}>
-                  <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="backup"
-                      checked={selectedBackup === v.name}
-                      onChange={() => setSelectedBackup(v.name)}
-                    />
-                    <span className="font-mono">{v.name}</span>
-                    <span className="text-slate-500">{v.phase}</span>
-                  </label>
+      <SectionCard
+        title="Restore wizard"
+        description="Step through backup selection, target confirmation, and restore monitoring."
+        icon={<RotateCcw className="h-4 w-4" />}
+        actions={
+          <div className="flex gap-2">
+            {([1, 2, 3] as Step[]).map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setStep(n)}
+                className={`tab-chip text-xs ${step === n ? "tab-chip-active" : ""}`}
+              >
+                Step {n}
+              </button>
+            ))}
+          </div>
+        }
+      >
+        {step === 1 && (
+          <div>
+            <h3 className="mb-3 text-sm font-semibold text-white">Select Velero backup</h3>
+            {velero.length === 0 ? (
+              <p className="text-sm text-slate-500">No Velero backups found in the cluster.</p>
+            ) : (
+              <ul className="max-h-64 space-y-2 overflow-y-auto">
+                {velero.map((v) => (
+                  <li key={v.name}>
+                    <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-300">
+                      <input
+                        type="radio"
+                        name="backup"
+                        checked={selectedBackup === v.name}
+                        onChange={() => setSelectedBackup(v.name)}
+                      />
+                      <span className="font-mono">{v.name}</span>
+                      <span className="text-slate-500">{v.phase}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button
+              type="button"
+              disabled={!selectedBackup}
+              onClick={() => setStep(2)}
+              className="mt-4 rounded bg-primary-500 px-3 py-1.5 text-sm text-white disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div>
+            <h3 className="mb-3 text-sm font-semibold text-white">Confirm restore target</h3>
+            <label className="mb-1 block text-sm text-slate-400">Target namespace</label>
+            <input
+              className={`${INPUT_FIELD_CLASS} mb-4`}
+              value={targetNs}
+              onChange={(e) => setTargetNs(e.target.value)}
+            />
+            <p className="mb-4 text-xs text-slate-500">
+              Restoring backup <span className="font-mono text-slate-300">{selectedBackup}</span>
+            </p>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setStep(1)} className="px-3 py-1.5 text-sm text-slate-400">
+                Back
+              </button>
+              <button
+                type="button"
+                disabled={restoring}
+                onClick={() => void runRestore()}
+                className="flex items-center gap-1 rounded bg-amber-600 px-3 py-1.5 text-sm text-white"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                {restoring ? "Starting…" : "Start restore"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div>
+            <h3 className="mb-3 text-sm font-semibold text-white">Restore jobs</h3>
+            <ul className="space-y-1 text-sm text-slate-300">
+              {restores.map((r) => (
+                <li key={r.name} className="font-mono">
+                  {r.name} — {r.phase || "pending"}
                 </li>
               ))}
             </ul>
-          )}
-          <button
-            type="button"
-            disabled={!selectedBackup}
-            onClick={() => setStep(2)}
-            className="mt-4 px-3 py-1.5 text-sm bg-primary-500 text-white rounded disabled:opacity-40"
-          >
-            Next
-          </button>
-        </div>
-      )}
-
-      {step === 2 && (
-        <div className="glass-card p-4 rounded-lg border border-primary-700/20">
-          <h3 className="text-white text-sm font-semibold mb-3">Confirm restore target</h3>
-          <label className="block text-sm text-slate-400 mb-1">Target namespace</label>
-          <input
-            className={`${INPUT_FIELD_CLASS} mb-4`}
-            value={targetNs}
-            onChange={(e) => setTargetNs(e.target.value)}
-          />
-          <p className="text-xs text-slate-500 mb-4">
-            Restoring backup <span className="font-mono text-slate-300">{selectedBackup}</span>
-          </p>
-          <div className="flex gap-2">
-            <button type="button" onClick={() => setStep(1)} className="px-3 py-1.5 text-sm text-slate-400">
-              Back
-            </button>
-            <button
-              type="button"
-              disabled={restoring}
-              onClick={() => void runRestore()}
-              className="px-3 py-1.5 text-sm bg-amber-600 text-white rounded flex items-center gap-1"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              {restoring ? "Starting…" : "Start restore"}
+            <button type="button" onClick={() => setStep(1)} className="mt-4 text-sm text-primary-400">
+              Run another restore
             </button>
           </div>
-        </div>
-      )}
+        )}
+      </SectionCard>
 
-      {step === 3 && (
-        <div className="glass-card p-4 rounded-lg border border-primary-700/20">
-          <h3 className="text-white text-sm font-semibold mb-3">Restore jobs</h3>
-          <ul className="text-sm text-slate-300 space-y-1">
-            {restores.map((r) => (
-              <li key={r.name} className="font-mono">
-                {r.name} — {r.phase || "pending"}
-              </li>
-            ))}
-          </ul>
-          <button type="button" onClick={() => setStep(1)} className="mt-4 text-sm text-primary-400">
-            Run another restore
-          </button>
-        </div>
-      )}
-
-      <div className="glass-card p-4 rounded-lg border border-primary-700/20 text-sm text-slate-400">
-        <h3 className="text-white text-sm font-semibold mb-2">Velero prerequisites</h3>
-        <p>Install Velero in the cluster and configure a BackupStorageLocation. Enabled backup policies sync to Velero Schedule CRs every 5 minutes.</p>
+      <SectionCard
+        title="Velero prerequisites"
+        description="Install Velero and configure a BackupStorageLocation before restoring."
+        icon={<Shield className="h-4 w-4" />}
+      >
+        <p className="text-sm text-slate-400">
+          Enabled backup policies sync to Velero Schedule CRs every 5 minutes.
+        </p>
         <button
           type="button"
           className="mt-2 text-xs text-primary-400"
@@ -192,15 +240,18 @@ export default function DisasterRecovery() {
         >
           Sync schedules now
         </button>
-      </div>
+      </SectionCard>
 
-      <div className="glass-card p-4 rounded-lg border border-primary-700/20">
-        <h3 className="text-white text-sm font-semibold mb-3">Backup policies (quick edit)</h3>
+      <SectionCard
+        title="Backup policies"
+        description="Quick enable/disable for S3 backup policies."
+        icon={<Archive className="h-4 w-4" />}
+      >
         {policies.length === 0 ? (
-          <p className="text-slate-500 text-sm">No policies — create one on Platform → Backups.</p>
+          <p className="text-sm text-slate-500">No policies — create one on Platform → Backups.</p>
         ) : (
           policies.map((p) => (
-            <div key={p.id} className="flex items-center justify-between py-2 border-b border-primary-700/10">
+            <div key={p.id} className="flex items-center justify-between border-b border-primary-700/10 py-2">
               <span className="text-sm text-white">{p.name}</span>
               <button
                 type="button"
@@ -220,7 +271,7 @@ export default function DisasterRecovery() {
             </div>
           ))
         )}
-      </div>
+      </SectionCard>
     </div>
   );
 }

@@ -60,7 +60,7 @@ export default function VmMetricsSummary() {
   }
 
   return (
-    <div className="card-surface p-4 space-y-4">
+    <div className="glass-card space-y-4 rounded-xl p-5">
       <h3 className="text-white text-sm font-semibold flex items-center gap-2">
         <Activity className="h-4 w-4 text-primary-400" />
         Per-VM metrics
@@ -80,24 +80,24 @@ export default function VmMetricsSummary() {
       {metricsLoading && !metrics ? (
         <LoadingSpinner message="Loading metrics…" />
       ) : metrics ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
-          <div className="rounded border border-primary-700/20 p-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
+          <div className="rounded-lg border border-primary-700/20 bg-slate-900/40 p-3">
             <p className="text-slate-400">CPU</p>
             <p className="text-white font-medium">{metrics.cpu_usage_percent.toFixed(1)}%</p>
           </div>
-          <div className="rounded border border-primary-700/20 p-3">
+          <div className="rounded-lg border border-primary-700/20 bg-slate-900/40 p-3">
             <p className="text-slate-400">Memory</p>
             <p className="text-white font-medium">
               {formatBytes(metrics.memory_usage_bytes)} / {formatBytes(metrics.memory_total_bytes)}
             </p>
           </div>
-          <div className="rounded border border-primary-700/20 p-3">
+          <div className="rounded-lg border border-primary-700/20 bg-slate-900/40 p-3">
             <p className="text-slate-400">Disk I/O</p>
             <p className="text-white font-medium">
               R {formatBytes(metrics.disk_read_bytes)} · W {formatBytes(metrics.disk_write_bytes)}
             </p>
           </div>
-          <div className="rounded border border-primary-700/20 p-3">
+          <div className="rounded-lg border border-primary-700/20 bg-slate-900/40 p-3">
             <p className="text-slate-400">Network</p>
             <p className="text-white font-medium">
               RX {formatBytes(metrics.network_rx_bytes)} · TX {formatBytes(metrics.network_tx_bytes)}

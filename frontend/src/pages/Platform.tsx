@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { isAxiosError } from "axios";
 import {
@@ -21,7 +21,10 @@ import {
   Sparkles,
 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import SectionCard from "@/components/ui/SectionCard";
+import StatTile from "@/components/ui/StatTile";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { SURFACE_PANEL_CLASS } from "@/utils/formClasses";
 import {
   CONFIDENTIAL_TEMPLATE_PRESETS,
   presetToTemplatePayload,
@@ -392,8 +395,189 @@ export default function Platform() {
 
   const activeTab = tabs.find((t) => t.id === tab);
 
+  const healthyClusters = useMemo(
+    () => Object.values(clusterHealth).filter((h) => h.reachable).length,
+    [clusterHealth],
+  );
+
+  const enabledBackupPolicies = useMemo(
+    () => backups.filter((b) => b.enabled).length,
+    [backups],
+  );
+
+  const platformStatTiles = useMemo(() => {
+    switch (tab) {
+      case "templates":
+        return [
+          { label: "Templates", value: templates.length, hint: "Saved catalog entries", icon: Layers },
+          {
+            label: "Presets",
+            value: CONFIDENTIAL_TEMPLATE_PRESETS.length,
+            hint: "Confidential starters",
+            icon: Lock,
+          },
+          {
+            label: "Access",
+            value: canWrite ? "Write" : "Read-only",
+            hint: canWrite ? "Can create templates" : "View only",
+            icon: Sparkles,
+            tone: canWrite ? ("success" as const) : ("warning" as const),
+          },
+        ];
+      case "clusters":
+        return [
+          { label: "Clusters", value: clusters.length, hint: "Registered targets", icon: Cloud },
+          {
+            label: "Reachable",
+            value: healthyClusters,
+            hint: "Health probe OK",
+            icon: Cloud,
+            tone: healthyClusters > 0 ? ("success" as const) : ("warning" as const),
+          },
+          {
+            label: "Default",
+            value: clusters.filter((c) => c.is_default).length,
+            hint: "Default cluster registrations",
+            icon: Boxes,
+          },
+        ];
+      case "policies":
+        return [
+          { label: "Policies", value: policies.length, hint: polNs ? `NS: ${polNs}` : "Server default NS", icon: Network },
+          {
+            label: "Ingress",
+            value: policies.filter((p) => p.policy_types.includes("Ingress")).length,
+            hint: "With ingress type",
+            icon: Shield,
+          },
+          {
+            label: "Egress",
+            value: policies.filter((p) => p.policy_types.includes("Egress")).length,
+            hint: "With egress type",
+            icon: Network,
+          },
+        ];
+      case "mesh":
+        return [
+          {
+            label: "Istio NS",
+            value: overview?.service_mesh.istio.length ?? 0,
+            hint: "Injection label matches",
+            icon: Radar,
+          },
+          {
+            label: "Linkerd NS",
+            value: overview?.service_mesh.linkerd.length ?? 0,
+            hint: "Linkerd detected",
+            icon: Radar,
+            tone: "info" as const,
+          },
+          {
+            label: "Prometheus",
+            value: netAggregates ? "Live" : "N/A",
+            hint: meshAggNs ? `Filtered: ${meshAggNs}` : "Cluster-wide aggregates",
+            icon: Gauge,
+          },
+        ];
+      case "backups":
+        return [
+          { label: "S3 policies", value: backups.length, hint: `${enabledBackupPolicies} enabled`, icon: Shield, tone: "info" as const },
+          { label: "Velero backups", value: veleroBackups.length, hint: "Cluster backup objects", icon: Camera },
+          {
+            label: "Completed",
+            value: veleroBackups.filter((b) => b.phase === "Completed").length,
+            hint: "Successful backups",
+            icon: Shield,
+            tone: "success" as const,
+          },
+        ];
+      case "snapshots":
+        return [
+          { label: "Schedules", value: schedules.length, hint: "VM snapshot cron jobs", icon: Camera },
+          {
+            label: "Namespaces",
+            value: new Set(schedules.map((s) => s.namespace)).size,
+            hint: "With schedules",
+            icon: Cloud,
+          },
+          { label: "Writable", value: canWrite ? "Yes" : "No", hint: "Can create schedules", icon: Sparkles },
+        ];
+      case "quotas":
+        return [
+          { label: "Quotas", value: quotas.length, hint: "Resource limits defined", icon: Gauge, tone: "info" as const },
+          {
+            label: "GPU pool",
+            value: gpuPoolUsage ?? "—",
+            hint: "Confidential GPU workloads",
+            icon: Gauge,
+          },
+          {
+            label: "Namespace",
+            value: quotas.filter((q) => q.scope_type === "namespace").length,
+            hint: "Namespace-scoped quotas",
+            icon: Cloud,
+          },
+        ];
+      case "gitops":
+        return [
+          { label: "Repositories", value: gitops.length, hint: "Flux / Argo CD repos", icon: GitBranch, tone: "info" as const },
+          {
+            label: "Flux",
+            value: gitops.filter((g) => g.tool === "flux").length,
+            hint: "Flux registrations",
+            icon: GitBranch,
+          },
+          {
+            label: "Argo CD",
+            value: gitops.filter((g) => g.tool === "argocd").length,
+            hint: "Argo CD registrations",
+            icon: GitBranch,
+          },
+        ];
+      case "grafana":
+        return [
+          {
+            label: "Grafana",
+            value: authCfg?.grafana_url ? "Configured" : "Missing",
+            hint: authCfg?.grafana_url ? "Embed available" : "Set GRAFANA_URL",
+            icon: Boxes,
+            tone: authCfg?.grafana_url ? ("success" as const) : ("warning" as const),
+          },
+          {
+            label: "Prometheus",
+            value: authCfg?.prometheus_url ? "Configured" : "Missing",
+            hint: "Metrics backend URL",
+            icon: Gauge,
+            tone: authCfg?.prometheus_url ? ("success" as const) : ("default" as const),
+          },
+          { label: "Embed", value: authCfg?.grafana_url ? "Ready" : "Off", hint: "Dashboard iframe", icon: Radar },
+        ];
+      default:
+        return [];
+    }
+  }, [
+    tab,
+    templates.length,
+    clusters,
+    healthyClusters,
+    policies,
+    polNs,
+    overview,
+    netAggregates,
+    meshAggNs,
+    backups.length,
+    enabledBackupPolicies,
+    veleroBackups,
+    schedules,
+    quotas,
+    gpuPoolUsage,
+    gitops,
+    authCfg,
+    canWrite,
+  ]);
+
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
+    <div className="animate-fade-in mx-auto max-w-6xl space-y-6">
       <PageHeader
         title="Platform"
         subtitle={
@@ -401,7 +585,9 @@ export default function Platform() {
             ? `${activeTab.label} — templates, clusters, backups, quotas, and GitOps`
             : "Templates, multi-cluster registry, Velero backups, snapshot schedules, quotas, network policies, and GitOps sync."
         }
-        icon={<Boxes className="h-7 w-7 text-primary-400" />}
+        icon={<Boxes className="h-7 w-7" />}
+        onRefresh={() => void loadTab()}
+        refreshing={loading}
       />
       {!canWrite && (
         <p className="text-amber-500/90 text-sm -mt-4">
@@ -410,7 +596,22 @@ export default function Platform() {
         </p>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-primary-700/20 pb-3">
+      {platformStatTiles.length > 0 && (
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+          {platformStatTiles.map((tile) => (
+            <StatTile
+              key={tile.label}
+              label={tile.label}
+              value={tile.value}
+              hint={tile.hint}
+              icon={tile.icon}
+              tone={tile.tone}
+            />
+          ))}
+        </div>
+      )}
+
+      <div className={`${SURFACE_PANEL_CLASS} flex flex-wrap items-center justify-between gap-2`}>
         <div className="flex flex-wrap gap-2">
           {tabs.map((t) => {
             const Icon = t.icon;
@@ -420,11 +621,7 @@ export default function Platform() {
                 key={t.id}
                 type="button"
                 onClick={() => selectTab(t.id)}
-                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition-colors ${
-                  active
-                    ? "bg-primary-500/20 text-primary-300 border border-primary-500/40"
-                    : "text-slate-400 hover:text-white border border-transparent"
-                }`}
+                className={`tab-chip inline-flex items-center gap-2 ${active ? "tab-chip-active" : ""}`}
               >
                 <Icon className="h-4 w-4" />
                 {t.label}
@@ -432,14 +629,6 @@ export default function Platform() {
             );
           })}
         </div>
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => void loadTab()}
-          className="btn-secondary text-sm disabled:opacity-50"
-        >
-          Refresh
-        </button>
       </div>
 
       {err && <ErrorAlert message={err} onDismiss={() => setErr(null)} />}
@@ -447,15 +636,12 @@ export default function Platform() {
 
       {!loading && tab === "templates" && (
         <div className="space-y-4">
-          <div className="card-surface p-4 space-y-3">
-            <div className="flex items-center gap-2">
-              <Lock className="h-4 w-4 text-primary-400" />
-              <h2 className="text-white text-sm font-semibold">Confidential computing presets</h2>
-            </div>
-            <p className="text-slate-400 text-xs">
-              Starter templates for hypervisor, TEE, and workload profile. Use in the VM wizard or save to
-              your catalog.
-            </p>
+          <SectionCard
+            title="Confidential computing presets"
+            description="Starter templates for hypervisor, TEE, and workload profile."
+            icon={<Lock className="h-4 w-4" />}
+          >
+          <div className="space-y-3">
             <div className="grid sm:grid-cols-2 gap-3">
               {CONFIDENTIAL_TEMPLATE_PRESETS.map((preset) => (
                 <div
@@ -508,13 +694,15 @@ export default function Platform() {
               ))}
             </div>
           </div>
+          </SectionCard>
 
           {canWrite && (
-            <div className="card-surface p-4 space-y-3">
-              <h2 className="text-white text-sm font-semibold flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-primary-400" />
-                New template
-              </h2>
+            <SectionCard
+              title="New template"
+              description="Create a custom VM template for the catalog."
+              icon={<Sparkles className="h-4 w-4" />}
+            >
+            <div className="space-y-3">
               <div className="grid sm:grid-cols-2 gap-3">
                 <input
                   placeholder="Name"
@@ -649,8 +837,14 @@ export default function Platform() {
                 Save template
               </button>
             </div>
+            </SectionCard>
           )}
-          <div className="card-surface divide-y divide-slate-700/40">
+          <SectionCard
+            title="Template catalog"
+            description="Saved templates available in the VM creation wizard."
+            icon={<Layers className="h-4 w-4" />}
+          >
+          <div className="divide-y divide-slate-700/40">
             {templates.length === 0 ? (
               <p className="p-6 text-slate-400 text-sm">No templates yet. Create one above or use the VM wizard.</p>
             ) : (
@@ -704,14 +898,19 @@ export default function Platform() {
               ))
             )}
           </div>
+          </SectionCard>
         </div>
       )}
 
       {!loading && tab === "clusters" && (
         <div className="space-y-6">
           {canManageCluster && (
-            <div className="card-surface p-4 space-y-3">
-              <h2 className="text-white text-sm font-semibold">Register cluster</h2>
+            <SectionCard
+              title="Register cluster"
+              description="Add a remote cluster for multi-cluster VM operations."
+              icon={<Cloud className="h-4 w-4" />}
+            >
+            <div className="space-y-3">
               <div className="grid sm:grid-cols-2 gap-3">
                 <input
                   placeholder="Name"
@@ -750,8 +949,14 @@ export default function Platform() {
                 Register
               </button>
             </div>
+            </SectionCard>
           )}
-          <div className="card-surface divide-y divide-slate-700/40">
+          <SectionCard
+            title="Registered clusters"
+            description="Health and connectivity for each registered target."
+            icon={<Cloud className="h-4 w-4" />}
+          >
+          <div className="divide-y divide-slate-700/40">
             {clusters.length === 0 ? (
               <p className="p-6 text-slate-400 text-sm">No clusters registered.</p>
             ) : (
@@ -814,12 +1019,13 @@ export default function Platform() {
               ))
             )}
           </div>
+          </SectionCard>
         </div>
       )}
 
       {!loading && tab === "policies" && (
         <div className="space-y-3">
-          <div className="flex gap-2 items-center">
+          <div className={`${SURFACE_PANEL_CLASS} flex items-center gap-2 !p-4`}>
             <input
               placeholder="Namespace (empty = default from server)"
               value={polNs}
@@ -834,7 +1040,12 @@ export default function Platform() {
               Reload
             </button>
           </div>
-          <div className="card-surface divide-y divide-slate-700/40">
+          <SectionCard
+            title="Network policies"
+            description="Kubernetes NetworkPolicy resources in the selected namespace."
+            icon={<Network className="h-4 w-4" />}
+          >
+          <div className="divide-y divide-slate-700/40">
             {policies.length === 0 ? (
               <p className="p-6 text-slate-400 text-sm">No NetworkPolicies in this namespace.</p>
             ) : (
@@ -850,13 +1061,14 @@ export default function Platform() {
               ))
             )}
           </div>
+          </SectionCard>
         </div>
       )}
 
       {!loading && tab === "mesh" && (
         overview ? (
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-2 items-end">
+          <div className={`${SURFACE_PANEL_CLASS} flex flex-wrap items-end gap-2 !p-4`}>
             <div className="flex-1 min-w-[12rem]">
               <label htmlFor="mesh-prom-ns" className="block text-xs text-slate-500 mb-1">
                 Prometheus aggregates — namespace filter (optional)
@@ -877,9 +1089,14 @@ export default function Platform() {
               Reload metrics
             </button>
           </div>
-          <div className="grid md:grid-cols-2 gap-4">
+          <SectionCard
+            title="Service mesh detection"
+            description="Heuristic namespace scans for Istio and Linkerd."
+            icon={<Radar className="h-4 w-4" />}
+          >
+          <div className="grid gap-4 md:grid-cols-2">
             <div className="card-surface p-4">
-              <h2 className="text-white text-sm font-semibold mb-2">Istio (heuristic)</h2>
+              <h2 className="mb-2 text-sm font-semibold text-white">Istio (heuristic)</h2>
               {overview.service_mesh.istio.length === 0 ? (
                 <p className="text-slate-500 text-xs">No namespaces matched Istio injection labels.</p>
               ) : (
@@ -907,8 +1124,14 @@ export default function Platform() {
               )}
             </div>
           </div>
+          </SectionCard>
+          <SectionCard
+            title="Network observability"
+            description="Prometheus queries and suggested metrics."
+            icon={<Network className="h-4 w-4" />}
+          >
           <div className="card-surface p-4">
-            <h2 className="text-white text-sm font-semibold mb-2">Network observability</h2>
+            <h2 className="mb-2 text-sm font-semibold text-white">Overview</h2>
             <p className="text-slate-400 text-xs mb-2">{overview.network.notes}</p>
             <p className="text-slate-500 text-xs mb-1">
               Prometheus:{" "}
@@ -920,14 +1143,15 @@ export default function Platform() {
               ))}
             </ul>
           </div>
+          </SectionCard>
           {netAggregates ? (
-            <div className="card-surface p-4 space-y-4">
-              <div>
-                <h2 className="text-white text-sm font-semibold mb-1">Prometheus aggregates</h2>
-                <p className="text-slate-500 text-xs">
-                  Filter: {netAggregates.namespace_filter ?? "cluster-wide"} · {netAggregates.notes}
-                </p>
-              </div>
+            <SectionCard
+              title="Prometheus aggregates"
+              description={`Filter: ${netAggregates.namespace_filter ?? "cluster-wide"}`}
+              icon={<Gauge className="h-4 w-4" />}
+            >
+            <div className="space-y-4">
+              <p className="text-xs text-slate-500">{netAggregates.notes}</p>
               {(
                 [
                   ["Pod RX (top series)", netAggregates.pod_traffic_receive],
@@ -958,6 +1182,7 @@ export default function Platform() {
                 </div>
               ))}
             </div>
+            </SectionCard>
           ) : (
             <p className="text-slate-500 text-xs">
               Live Prometheus aggregates unavailable (check server logs or Prometheus URL in config).
@@ -965,23 +1190,27 @@ export default function Platform() {
           )}
         </div>
         ) : (
-          <div className="card-surface p-6 text-slate-400 text-sm">
-            Observability overview did not return data. Try Refresh, or verify the cluster API and
-            Prometheus configuration.
-          </div>
+          <SectionCard
+            title="Service mesh"
+            description="Observability overview did not return data."
+            icon={<Radar className="h-4 w-4" />}
+          >
+          <p className="text-sm text-slate-400">
+            Try Refresh, or verify the cluster API and Prometheus configuration.
+          </p>
+          </SectionCard>
         )
       )}
 
       {!loading && tab === "backups" && (
         <div className="space-y-4">
           {canWrite && (
-            <div className="card-surface p-4 space-y-3">
-              <h2 className="text-white text-sm font-semibold">New backup policy (S3/MinIO)</h2>
-              <p className="text-xs text-slate-500">
-                Persists policy metadata in Ragnarok. A backup controller (for example Velero) must
-                still be installed and configured on the cluster to execute scheduled backups to
-                this target.
-              </p>
+            <SectionCard
+              title="New backup policy"
+              description="S3/MinIO target metadata stored in Ragnarok; Velero executes scheduled backups."
+              icon={<Shield className="h-4 w-4" />}
+            >
+            <div className="space-y-3">
               <div className="grid sm:grid-cols-2 gap-3">
                 <input
                   placeholder="Policy name"
@@ -1022,8 +1251,14 @@ export default function Platform() {
                 Save policy
               </button>
             </div>
+            </SectionCard>
           )}
-          <div className="card-surface divide-y divide-slate-700/40">
+          <SectionCard
+            title="Backup policies"
+            description="Scheduled S3 backup policies registered in Ragnarok."
+            icon={<Shield className="h-4 w-4" />}
+          >
+          <div className="divide-y divide-slate-700/40">
             {backups.length === 0 ? (
               <p className="p-6 text-slate-400 text-sm">No backup policies.</p>
             ) : (
@@ -1076,11 +1311,14 @@ export default function Platform() {
               ))
             )}
           </div>
+          </SectionCard>
           {veleroBackups.length > 0 && (
-            <div className="card-surface">
-              <h3 className="px-4 py-3 text-sm font-semibold text-white border-b border-primary-700/10">
-                Velero backups in cluster
-              </h3>
+            <SectionCard
+              title="Velero backups"
+              description="Backup objects discovered in the cluster."
+              icon={<Camera className="h-4 w-4" />}
+            >
+            <div>
               <div className="divide-y divide-primary-700/10">
                 {veleroBackups.map((v) => (
                   <div key={v.name} className="px-4 py-3 flex flex-wrap justify-between items-center gap-2 text-sm">
@@ -1109,6 +1347,7 @@ export default function Platform() {
                 ))}
               </div>
             </div>
+            </SectionCard>
           )}
         </div>
       )}
@@ -1116,12 +1355,12 @@ export default function Platform() {
       {!loading && tab === "snapshots" && (
         <div className="space-y-4">
           {canWrite && (
-            <div className="card-surface p-4 space-y-3">
-              <h2 className="text-white text-sm font-semibold">New snapshot schedule</h2>
-              <p className="text-xs text-slate-500">
-                Cron uses UTC (5 fields: minute hour day month weekday). The API worker creates
-                KubeVirt snapshots on schedule.
-              </p>
+            <SectionCard
+              title="New snapshot schedule"
+              description="Cron uses UTC; the API worker creates KubeVirt snapshots on schedule."
+              icon={<Camera className="h-4 w-4" />}
+            >
+            <div className="space-y-3">
               <div className="grid sm:grid-cols-2 gap-3">
                 <input
                   placeholder="VM name"
@@ -1166,8 +1405,14 @@ export default function Platform() {
                 Save schedule
               </button>
             </div>
+            </SectionCard>
           )}
-          <div className="card-surface divide-y divide-slate-700/40">
+          <SectionCard
+            title="Snapshot schedules"
+            description="Cron-driven KubeVirt snapshot jobs per VM."
+            icon={<Camera className="h-4 w-4" />}
+          >
+          <div className="divide-y divide-slate-700/40">
             {schedules.length === 0 ? (
               <p className="p-6 text-slate-400 text-sm">No snapshot schedules.</p>
             ) : (
@@ -1208,6 +1453,7 @@ export default function Platform() {
               ))
             )}
           </div>
+          </SectionCard>
         </div>
       )}
 
@@ -1216,15 +1462,16 @@ export default function Platform() {
           {gpuPoolUsage !== null && (
             <p className="text-sm text-slate-400">
               Current GPU confidential pool workloads (cluster):{" "}
-              <span className="text-white font-medium">{gpuPoolUsage}</span>
+              <span className="font-medium text-white">{gpuPoolUsage}</span>
             </p>
           )}
           {canManageQuotas && (
-            <div className="card-surface p-4 space-y-3">
-              <h2 className="text-white text-sm font-semibold">Resource quota</h2>
-              <p className="text-xs text-slate-500">
-                Enforced on VM create when scope matches namespace or user.
-              </p>
+            <SectionCard
+              title="Resource quota"
+              description="Enforced on VM create when scope matches namespace or user."
+              icon={<Gauge className="h-4 w-4" />}
+            >
+            <div className="space-y-3">
               <div className="grid sm:grid-cols-2 gap-3">
                 <select
                   value={quotaForm.scope_type}
@@ -1294,11 +1541,17 @@ export default function Platform() {
                 Create quota
               </button>
             </div>
+            </SectionCard>
           )}
           {!canManageQuotas && (
-            <p className="text-slate-500 text-sm">You need quota_manage permission to create or delete quotas.</p>
+            <p className="text-sm text-slate-500">You need quota_manage permission to create or delete quotas.</p>
           )}
-          <div className="card-surface divide-y divide-slate-700/40">
+          <SectionCard
+            title="Defined quotas"
+            description="Namespace and user scoped resource limits."
+            icon={<Gauge className="h-4 w-4" />}
+          >
+          <div className="divide-y divide-slate-700/40">
             {quotas.length === 0 ? (
               <p className="p-6 text-slate-400 text-sm">No quotas defined.</p>
             ) : (
@@ -1341,14 +1594,19 @@ export default function Platform() {
               ))
             )}
           </div>
+          </SectionCard>
         </div>
       )}
 
       {!loading && tab === "gitops" && (
         <div className="space-y-4">
           {canEditGitops && (
-            <div className="card-surface p-4 space-y-3">
-              <h2 className="text-white text-sm font-semibold">Register Git repository</h2>
+            <SectionCard
+              title="Register Git repository"
+              description="Connect Flux or Argo CD repositories for GitOps sync."
+              icon={<GitBranch className="h-4 w-4" />}
+            >
+            <div className="space-y-3">
               <div className="grid sm:grid-cols-2 gap-3">
                 <input
                   placeholder="Name"
@@ -1394,8 +1652,14 @@ export default function Platform() {
                 Register
               </button>
             </div>
+            </SectionCard>
           )}
-          <div className="card-surface divide-y divide-slate-700/40">
+          <SectionCard
+            title="GitOps repositories"
+            description="Flux and Argo CD sync status, manifests, and drift."
+            icon={<GitBranch className="h-4 w-4" />}
+          >
+          <div className="divide-y divide-slate-700/40">
             {gitops.length === 0 ? (
               <p className="p-6 text-slate-400 text-sm">No GitOps repositories.</p>
             ) : (
@@ -1522,29 +1786,35 @@ export default function Platform() {
               ))
             )}
           </div>
+          </SectionCard>
         </div>
       )}
 
       {!loading && tab === "grafana" && authCfg && (
+        <SectionCard
+          title="Grafana dashboard"
+          description="Embedded Grafana when GRAFANA_URL is configured on the API server."
+          icon={<Boxes className="h-4 w-4" />}
+        >
         <div className="space-y-3">
-          <p className="text-slate-400 text-sm">
-            Set <code className="text-primary-300">GRAFANA_URL</code> on the API server. Prometheus
-            URL from config:{" "}
-            <span className="text-white break-all">{authCfg.prometheus_url}</span>
+          <p className="text-sm text-slate-400">
+            Prometheus URL from config:{" "}
+            <span className="break-all text-white">{authCfg.prometheus_url}</span>
           </p>
           {authCfg.grafana_url ? (
-            <div className="rounded-lg border border-primary-700/20 overflow-hidden bg-black/40 h-[min(70vh,640px)]">
+            <div className="h-[min(70vh,640px)] overflow-hidden rounded-lg border border-primary-700/20 bg-black/40">
               <iframe
                 title="Grafana"
                 src={authCfg.grafana_url}
-                className="w-full h-full min-h-[480px] border-0"
+                className="h-full min-h-[480px] w-full border-0"
                 sandbox="allow-same-origin allow-scripts allow-forms"
               />
             </div>
           ) : (
-            <p className="text-slate-500 text-sm">Grafana URL not configured.</p>
+            <p className="text-sm text-slate-500">Grafana URL not configured.</p>
           )}
         </div>
+        </SectionCard>
       )}
     </div>
   );

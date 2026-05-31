@@ -2,19 +2,18 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { Shield } from "lucide-react";
+import { Shield, Key, Users } from "lucide-react";
 import { getPermissionMatrix, type PermissionMatrixRow } from "@/services/api";
 import { usePermissions } from "@/hooks/usePermissions";
 import PageHeader from "@/components/PageHeader";
+import SectionCard from "@/components/ui/SectionCard";
+import StatTile from "@/components/ui/StatTile";
+import DataTableShell from "@/components/ui/DataTableShell";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import CustomRolesPanel from "@/components/rbac/CustomRolesPanel";
-import {
-  CARD_SURFACE_CLASS,
-  TABLE_CONTAINER_CLASS,
-  TABLE_TH_CLASS,
-} from "@/utils/formClasses";
+import { SURFACE_PANEL_CLASS, TABLE_TH_CLASS } from "@/utils/formClasses";
 
 type Tab = "matrix" | "custom";
 
@@ -25,7 +24,8 @@ export default function Roles() {
   const [validExtras, setValidExtras] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const loadMatrix = useCallback(() => {
+    setLoading(true);
     getPermissionMatrix()
       .then((m) => {
         setRows(m.matrix);
@@ -38,16 +38,20 @@ export default function Roles() {
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    loadMatrix();
+  }, [loadMatrix]);
+
   if (!canManageUsers) {
     return (
-      <div className="p-8 text-slate-400">
+      <div className="animate-fade-in p-8 text-slate-400">
         You need the user_manage permission to view the permission matrix.
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="animate-fade-in space-y-6">
       <PageHeader
         title="Roles & permissions"
         subtitle={
@@ -59,10 +63,24 @@ export default function Roles() {
             .
           </>
         }
-        icon={<Shield className="h-7 w-7 text-primary-400" />}
+        icon={<Shield className="h-7 w-7" />}
+        onRefresh={loadMatrix}
+        refreshing={loading}
       />
 
-      <div className="flex gap-2 border-b border-primary-700/20 pb-2">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatTile label="Permissions" value={rows.length} hint="In built-in matrix" icon={Key} />
+        <StatTile label="Built-in roles" value={3} hint="Admin, developer, viewer" icon={Shield} tone="info" />
+        <StatTile
+          label="Valid extras"
+          value={validExtras.length}
+          hint="Assignable per-user"
+          icon={Key}
+        />
+        <StatTile label="View" value={tab === "matrix" ? "Matrix" : "Custom"} icon={Users} />
+      </div>
+
+      <div className={`${SURFACE_PANEL_CLASS} flex gap-2`}>
         <button
           type="button"
           onClick={() => setTab("matrix")}
@@ -88,17 +106,23 @@ export default function Roles() {
       </div>
 
       {tab === "custom" ? (
-        <CustomRolesPanel />
+        <SectionCard
+          title="Custom role templates"
+          description="Reusable permission bundles assigned to users."
+          icon={<Shield className="h-4 w-4" />}
+        >
+          <CustomRolesPanel />
+        </SectionCard>
       ) : loading ? (
         <LoadingSpinner message="Loading permission matrix…" />
       ) : (
         <>
           {validExtras.length > 0 && (
-            <div className={`${CARD_SURFACE_CLASS} p-4`}>
-              <h3 className="text-sm font-semibold text-white mb-2">Valid extra permissions</h3>
-              <p className="text-xs text-slate-400 mb-2">
-                Used in custom role templates and per-user extras on Users.
-              </p>
+            <SectionCard
+              title="Valid extra permissions"
+              description="Used in custom role templates and per-user extras on Users."
+              icon={<Key className="h-4 w-4" />}
+            >
               <div className="flex flex-wrap gap-2">
                 {validExtras.map((id) => (
                   <span
@@ -109,33 +133,39 @@ export default function Roles() {
                   </span>
                 ))}
               </div>
-            </div>
+            </SectionCard>
           )}
 
-          <div className={`overflow-x-auto ${TABLE_CONTAINER_CLASS}`}>
-            <table className="min-w-full text-sm text-left">
-              <thead>
-                <tr className="border-b border-slate-700/50">
-                  <th className={`${TABLE_TH_CLASS} px-4`}>Permission</th>
-                  <th className={`${TABLE_TH_CLASS} px-4`}>Description</th>
-                  <th className={`${TABLE_TH_CLASS} px-4 text-center`}>Admin</th>
-                  <th className={`${TABLE_TH_CLASS} px-4 text-center`}>Developer</th>
-                  <th className={`${TABLE_TH_CLASS} px-4 text-center`}>Viewer</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-700/40">
-                {rows.map((row) => (
-                  <tr key={row.permission} className="table-row-hover">
-                    <td className="px-4 py-2 font-mono text-primary-200">{row.permission}</td>
-                    <td className="px-4 py-2 text-slate-300">{row.description}</td>
-                    <td className="px-4 py-2 text-center">{row.admin ? "✓" : "—"}</td>
-                    <td className="px-4 py-2 text-center">{row.developer ? "✓" : "—"}</td>
-                    <td className="px-4 py-2 text-center">{row.viewer ? "✓" : "—"}</td>
+          <SectionCard
+            title="Built-in permission matrix"
+            description="Default grants for admin, developer, and viewer roles."
+            icon={<Shield className="h-4 w-4" />}
+          >
+            <DataTableShell className="overflow-x-auto">
+              <table className="min-w-full text-sm text-left">
+                <thead>
+                  <tr className="border-b border-slate-700/50">
+                    <th className={`${TABLE_TH_CLASS} px-4`}>Permission</th>
+                    <th className={`${TABLE_TH_CLASS} px-4`}>Description</th>
+                    <th className={`${TABLE_TH_CLASS} px-4 text-center`}>Admin</th>
+                    <th className={`${TABLE_TH_CLASS} px-4 text-center`}>Developer</th>
+                    <th className={`${TABLE_TH_CLASS} px-4 text-center`}>Viewer</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-700/40">
+                  {rows.map((row) => (
+                    <tr key={row.permission} className="table-row-hover">
+                      <td className="px-4 py-2 font-mono text-primary-200">{row.permission}</td>
+                      <td className="px-4 py-2 text-slate-300">{row.description}</td>
+                      <td className="px-4 py-2 text-center">{row.admin ? "✓" : "—"}</td>
+                      <td className="px-4 py-2 text-center">{row.developer ? "✓" : "—"}</td>
+                      <td className="px-4 py-2 text-center">{row.viewer ? "✓" : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </DataTableShell>
+          </SectionCard>
         </>
       )}
     </div>

@@ -1,0 +1,521 @@
+/* Aether liquid-glass design tokens — shared with Aether dashboard */
+
+@keyframes page-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.steel-grid {
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.dash-breadcrumb {
+  border-radius: 1rem;
+  border: 1px solid rgba(148, 163, 184, 0.1);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.55), rgba(9, 14, 24, 0.72));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.page-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  padding: 1rem;
+  background:
+    linear-gradient(180deg, rgba(2, 6, 23, 0.48), rgba(2, 6, 23, 0.18)),
+    radial-gradient(circle at top right, rgba(99, 164, 255, 0.06), transparent 40%);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  animation: page-rise 420ms ease-out both;
+}
+
+.page-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.035), transparent),
+    radial-gradient(circle at 15% 0%, rgba(99, 164, 255, 0.08), transparent 28%);
+  opacity: 0.65;
+}
+
+.page-frame > * {
+  position: relative;
+  z-index: 1;
+}
+
+.overview-section-shell {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  border: 1px solid rgba(148, 163, 184, 0.1);
+  background: linear-gradient(165deg, rgba(22, 27, 36, 0.78) 0%, rgba(17, 21, 28, 0.72) 100%);
+  box-shadow:
+    0 16px 48px rgba(2, 6, 23, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.overview-section-shell > * {
+  position: relative;
+  z-index: 1;
+}
+
+.overview-section-header {
+  margin-bottom: 1.25rem;
+}
+
+.overview-section-header .section-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: #3b82f6;
+}
+
+.overview-section-header .section-title {
+  margin-top: 0.375rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.overview-section-header .section-subtitle {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  color: #94a3b8;
+}
+
+.tab-chip {
+  border-radius: 0.75rem;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(17, 21, 28, 0.65);
+  color: #94a3b8;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  transition: all 180ms ease;
+}
+
+.tab-chip:hover {
+  border-color: rgba(59, 130, 246, 0.28);
+  color: #cbd5e1;
+}
+
+.tab-chip-active {
+  border-color: rgba(59, 130, 246, 0.38) !important;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.18), rgba(59, 130, 246, 0.08)) !important;
+  color: #fff !important;
+  box-shadow: 0 0 20px rgba(59, 130, 246, 0.12);
+}
+
+.glass-metric-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: linear-gradient(165deg, rgba(22, 27, 36, 0.88) 0%, rgba(17, 21, 28, 0.72) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 12px 32px rgba(2, 6, 23, 0.24);
+  transition: all 180ms ease;
+}
+
+.glass-metric-shine {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, transparent 42%, transparent 100%);
+  opacity: 0.7;
+}
+
+.glass-metric-icon-wrap {
+  display: flex;
+  height: 2.25rem;
+  width: 2.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(148, 163, 184, 0.8);
+  transition: color 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+
+.glass-metric-card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 20px 48px rgba(2, 6, 23, 0.32);
+}
+
+.glass-metric-card:hover .glass-metric-icon-wrap {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.glass-metric-accent-blue { border-color: rgba(59, 130, 246, 0.18); }
+.glass-metric-accent-blue:hover { border-color: rgba(59, 130, 246, 0.38); }
+.glass-metric-accent-blue .glass-metric-icon-wrap {
+  color: #60a5fa;
+  border-color: rgba(59, 130, 246, 0.22);
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.glass-metric-accent-emerald { border-color: rgba(52, 211, 153, 0.16); }
+.glass-metric-accent-emerald:hover { border-color: rgba(52, 211, 153, 0.34); }
+.glass-metric-accent-emerald .glass-metric-icon-wrap {
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.22);
+  background: rgba(52, 211, 153, 0.08);
+}
+
+.glass-metric-accent-amber { border-color: rgba(245, 158, 11, 0.16); }
+.glass-metric-accent-amber:hover { border-color: rgba(245, 158, 11, 0.34); }
+.glass-metric-accent-amber .glass-metric-icon-wrap {
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.22);
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.glass-metric-accent-purple { border-color: rgba(168, 85, 247, 0.18); }
+.glass-metric-accent-purple:hover { border-color: rgba(168, 85, 247, 0.38); }
+.glass-metric-accent-purple .glass-metric-icon-wrap {
+  color: #c084fc;
+  border-color: rgba(168, 85, 247, 0.22);
+  background: rgba(168, 85, 247, 0.08);
+}
+
+.glass-metric-accent-muted { border-color: rgba(100, 116, 139, 0.14); }
+
+.hub-link-card {
+  border-radius: 1rem;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: rgba(17, 21, 28, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  padding: 1.25rem;
+  transition: all 180ms ease;
+}
+
+.hub-link-card:hover {
+  border-color: rgba(59, 130, 246, 0.3);
+  background: rgba(59, 130, 246, 0.06);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 40px rgba(2, 6, 23, 0.28);
+}
+
+.premium-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(99, 164, 255, 0.35), rgba(45, 212, 191, 0.22), transparent);
+}
+
+.interactive-lift {
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.interactive-lift:hover {
+  transform: translateY(-1px);
+}
+
+/* Theme overrides */
+.steel-theme .dash-breadcrumb {
+  background: linear-gradient(180deg, rgba(20, 26, 34, 0.85), rgba(14, 18, 26, 0.92));
+  border-color: rgba(140, 160, 190, 0.16);
+}
+
+.steel-theme .overview-section-shell {
+  border-color: rgba(140, 160, 190, 0.16);
+  background: linear-gradient(165deg, rgba(22, 27, 36, 0.94) 0%, rgba(14, 18, 26, 0.98) 100%);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.steel-theme .tab-chip-active {
+  border-color: rgba(59, 130, 246, 0.35);
+  background: rgba(59, 130, 246, 0.12);
+  color: #93c5fd;
+}
+
+.aurora-theme .dash-breadcrumb {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.72), rgba(8, 12, 24, 0.88));
+  border-color: rgba(167, 139, 250, 0.14);
+}
+
+.aurora-theme .overview-section-shell {
+  border-color: rgba(167, 139, 250, 0.2);
+  background:
+    linear-gradient(165deg, rgba(15, 23, 42, 0.88) 0%, rgba(8, 12, 24, 0.96) 100%),
+    radial-gradient(circle at top left, rgba(167, 139, 250, 0.1), transparent 40%);
+  box-shadow: 0 18px 50px rgba(30, 10, 60, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.aurora-theme .tab-chip-active {
+  border-color: rgba(167, 139, 250, 0.35);
+  background: linear-gradient(180deg, rgba(167, 139, 250, 0.18), rgba(34, 211, 238, 0.08));
+  color: #e9d5ff;
+}
+
+.aurora-theme .tab-chip:hover {
+  border-color: rgba(34, 211, 238, 0.18);
+}
+
+.aurora-theme .overview-section-header .section-label {
+  color: #c084fc;
+}
+
+.aurora-theme .premium-divider {
+  background: linear-gradient(90deg, transparent, rgba(167, 139, 250, 0.45), rgba(34, 211, 238, 0.35), transparent);
+}
+
+/* ── Cards, panels, tables ── */
+.dash-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  background: linear-gradient(165deg, rgba(22, 27, 36, 0.9) 0%, rgba(17, 21, 28, 0.94) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  box-shadow:
+    0 18px 50px rgba(2, 6, 23, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.dash-card:hover {
+  border-color: rgba(59, 130, 246, 0.22);
+}
+
+.dash-card-flush {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  background:
+    linear-gradient(165deg, rgba(15, 23, 42, 0.9) 0%, rgba(9, 14, 24, 0.97) 100%),
+    radial-gradient(circle at top left, rgba(99, 164, 255, 0.06), transparent 34%);
+  border: 1px solid rgba(148, 163, 184, 0.13);
+  box-shadow: 0 18px 50px rgba(2, 6, 23, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.dash-card-flush table thead {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.42));
+}
+
+.dash-card-flush table tbody tr {
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.dash-card-flush table tbody tr:hover {
+  background: rgba(30, 41, 59, 0.38);
+  box-shadow: inset 3px 0 0 rgba(99, 164, 255, 0.55);
+}
+
+.surface-panel {
+  background: linear-gradient(165deg, rgba(22, 27, 36, 0.88) 0%, rgba(17, 21, 28, 0.82) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  box-shadow:
+    0 16px 48px rgba(2, 6, 23, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.glass-panel-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  padding: 1.5rem;
+  background: linear-gradient(165deg, rgba(22, 27, 36, 0.9) 0%, rgba(17, 21, 28, 0.94) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  box-shadow:
+    0 18px 50px rgba(2, 6, 23, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+/* ── Navbar ── */
+.navbar-blur {
+  background: rgba(17, 21, 28, 0.88);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow:
+    0 8px 32px rgba(2, 6, 23, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  border-color: rgba(148, 163, 184, 0.1);
+}
+
+.navbar-glass-accent {
+  position: relative;
+}
+
+.navbar-glass-accent::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.06), transparent 40%, rgba(168, 85, 247, 0.04));
+}
+
+.nav-pill {
+  color: #94a3b8;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  transition: all 180ms ease;
+}
+
+.nav-pill:hover {
+  color: #e2e8f0;
+  background: rgba(30, 41, 59, 0.68);
+  border-color: rgba(148, 163, 184, 0.12);
+}
+
+.nav-pill-active {
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.18), rgba(59, 130, 246, 0.08));
+  color: #dbeafe;
+  border: 1px solid rgba(59, 130, 246, 0.28);
+}
+
+.nav-dropdown-surface {
+  border: 1px solid rgba(51, 65, 85, 0.6);
+  background: rgba(17, 21, 28, 0.92);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+/* ── Stat cards (Dashboard) ── */
+.stat-card-orange {
+  background: radial-gradient(circle at 90% 10%, rgba(249, 115, 22, 0.26), transparent 35%), linear-gradient(135deg, #111827 0%, #172554 100%);
+}
+.stat-card-green {
+  background: radial-gradient(circle at 90% 10%, rgba(16, 185, 129, 0.25), transparent 35%), linear-gradient(135deg, #052e2b 0%, #0f172a 100%);
+}
+.stat-card-red {
+  background: radial-gradient(circle at 90% 10%, rgba(248, 113, 113, 0.26), transparent 35%), linear-gradient(135deg, #3a1020 0%, #111827 100%);
+}
+.stat-card-blue {
+  background: radial-gradient(circle at 90% 10%, rgba(96, 165, 250, 0.28), transparent 35%), linear-gradient(135deg, #0f172a 0%, #172554 100%);
+}
+.stat-card-purple {
+  background: radial-gradient(circle at 90% 10%, rgba(168, 85, 247, 0.3), transparent 35%), linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%);
+}
+.stat-card-yellow {
+  background: radial-gradient(circle at 90% 10%, rgba(245, 158, 11, 0.28), transparent 35%), linear-gradient(135deg, #3b2805 0%, #111827 100%);
+}
+
+.card-glow:hover {
+  box-shadow: 0 0 20px rgba(99, 164, 255, 0.08), 0 18px 42px rgba(2, 6, 23, 0.45);
+}
+
+.stat-card-empty { opacity: 0.78; }
+.stat-card-empty:hover { opacity: 1; }
+
+/* ── Chips & alerts ── */
+.quick-link-chip {
+  border-radius: 0.75rem;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: rgba(17, 21, 28, 0.65);
+  color: #cbd5e1;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  transition: all 180ms ease;
+}
+
+.quick-link-chip:hover {
+  border-color: rgba(59, 130, 246, 0.32);
+  background: rgba(59, 130, 246, 0.08);
+  color: #dbeafe;
+  transform: translateY(-1px);
+}
+
+.glass-alert-info {
+  border-radius: 1rem;
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  background: rgba(59, 130, 246, 0.08);
+  padding: 0.75rem 1rem;
+  backdrop-filter: blur(8px);
+}
+
+.glass-alert-warn {
+  border-radius: 1rem;
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  background: rgba(245, 158, 11, 0.08);
+  padding: 0.75rem 1rem;
+  backdrop-filter: blur(8px);
+}
+
+.glass-context-banner {
+  margin-bottom: 1.5rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  background: rgba(17, 21, 28, 0.72);
+  padding: 0.75rem 1rem;
+  backdrop-filter: blur(8px);
+}
+
+/* card-surface alias — Aether glass panel */
+.card-surface {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: linear-gradient(165deg, rgba(22, 27, 36, 0.88) 0%, rgba(17, 21, 28, 0.82) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  box-shadow:
+    0 12px 32px rgba(2, 6, 23, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.steel-theme .card-surface,
+.steel-theme .dash-card,
+.steel-theme .dash-card-flush {
+  border-color: rgba(140, 160, 190, 0.14);
+  background: linear-gradient(165deg, rgba(20, 26, 34, 0.94) 0%, rgba(12, 16, 22, 0.98) 100%);
+}
+
+.aurora-theme .card-surface,
+.aurora-theme .dash-card,
+.aurora-theme .dash-card-flush {
+  border-color: rgba(167, 139, 250, 0.18);
+  background:
+    linear-gradient(165deg, rgba(15, 23, 42, 0.88) 0%, rgba(8, 12, 24, 0.96) 100%),
+    radial-gradient(circle at top left, rgba(167, 139, 250, 0.08), transparent 38%);
+}
+
+.aurora-theme .nav-pill-active {
+  background: linear-gradient(180deg, rgba(167, 139, 250, 0.22), rgba(34, 211, 238, 0.1));
+  color: #e9d5ff;
+  border-color: rgba(167, 139, 250, 0.32);
+}
+
+.aurora-theme .nav-pill:hover {
+  border-color: rgba(34, 211, 238, 0.18);
+}
+
+.steel-theme .navbar-blur {
+  background: rgba(11, 16, 23, 0.88);
+  border-color: rgba(140, 160, 190, 0.12);
+}
+
+.aurora-theme .navbar-blur {
+  background: rgba(4, 8, 18, 0.82);
+  border-color: rgba(167, 139, 250, 0.14);
+}

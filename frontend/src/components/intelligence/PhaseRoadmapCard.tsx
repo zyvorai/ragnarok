@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Map } from "lucide-react";
 import { getPhaseCatalog } from "@/services/api";
 import type { PhaseCatalog, PhaseEntry } from "@/types";
+import { CARD_SURFACE_CLASS } from "@/utils/formClasses";
 
 function statusClass(status: PhaseEntry["status"]): string {
   switch (status) {
@@ -33,12 +34,15 @@ export default function PhaseRoadmapCard() {
     catalog?.phases.filter((p) => filter === "all" || p.status === filter) ?? [];
 
   return (
-    <div className="card-surface p-4 space-y-4">
+    <div className={`${CARD_SURFACE_CLASS} space-y-4`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-          <Map className="h-4 w-4 text-primary-400" />
-          Roadmap phases 16–65
-        </h3>
+        <div className="overview-section-header mb-0">
+          <p className="section-label">Roadmap</p>
+          <h3 className="section-title flex items-center gap-2 !mt-0 !text-sm">
+            <Map className="h-4 w-4 text-primary-400" />
+            Roadmap phases 16–65
+          </h3>
+        </div>
         {catalog && (
           <div className="flex gap-2 text-xs text-slate-400">
             <span>{catalog.shipped} shipped</span>

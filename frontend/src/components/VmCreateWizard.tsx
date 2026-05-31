@@ -14,6 +14,7 @@ import {
 } from "@/services/api";
 import { useAuthStore } from "@/stores/auth";
 import ErrorAlert from "@/components/ui/ErrorAlert";
+import { CARD_SURFACE_CLASS } from "@/utils/formClasses";
 import { Server, Settings, Network, HardDrive, Check, KeyRound } from "lucide-react";
 import ConfidentialVmOptions from "@/components/vm/ConfidentialVmOptions";
 import ConfidentialPlacementCard from "@/components/confidential/ConfidentialPlacementCard";
@@ -259,9 +260,10 @@ export default function VmCreateWizard() {
 
   return (
     <div className="max-w-4xl mx-auto">
-      <h2 className="text-2xl font-bold text-white mb-8">
-        Create Virtual Machine
-      </h2>
+      <div className="overview-section-header mb-8">
+        <p className="section-label">Provisioning</p>
+        <h2 className="section-title !text-2xl">Create Virtual Machine</h2>
+      </div>
 
       {/* Steps */}
       <div className="mb-8">
@@ -307,7 +309,7 @@ export default function VmCreateWizard() {
       </div>
 
       {/* Form */}
-      <div className="card-surface p-8">
+      <div className="overview-section-shell p-5 sm:p-8">
         {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
         {/* Step 1: Basic Info */}
@@ -581,7 +583,7 @@ export default function VmCreateWizard() {
               </select>
             </div>
 
-            <div className="card-surface p-4 space-y-3">
+            <div className={`${CARD_SURFACE_CLASS} space-y-3`}>
               <div className="flex items-start gap-3">
                 <input
                   type="checkbox"
@@ -636,7 +638,7 @@ export default function VmCreateWizard() {
               )}
             </div>
 
-            <div className="card-surface p-4 space-y-3">
+            <div className={`${CARD_SURFACE_CLASS} space-y-3`}>
               <div>
                 <label
                   htmlFor="vm-root-pw"
@@ -690,10 +692,11 @@ export default function VmCreateWizard() {
         {/* Step 5: Review */}
         {currentStep === 5 && (
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-white mb-4">
-              Review Configuration
-            </h3>
-            <div className="card-surface p-4 space-y-2">
+            <div className="overview-section-header mb-4">
+              <p className="section-label">Review</p>
+              <h3 className="section-title !mt-0">Review Configuration</h3>
+            </div>
+            <div className={`${CARD_SURFACE_CLASS} space-y-2`}>
               {[
                 [
                   "Template",

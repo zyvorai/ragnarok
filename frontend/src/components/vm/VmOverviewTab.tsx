@@ -4,6 +4,7 @@
 
 import ConfidentialAttestationCard from "@/components/vm/ConfidentialAttestationCard";
 import type { VirtualMachine } from "@/types";
+import { CARD_SURFACE_CLASS } from "@/utils/formClasses";
 
 interface VmOverviewTabProps {
   vm: VirtualMachine;
@@ -18,8 +19,10 @@ export default function VmOverviewTab({ vm }: VmOverviewTabProps) {
       <ConfidentialAttestationCard vmName={vm.name} vmId={vmId} />
     )}
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <div className="card-surface p-6">
-        <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+      <div className={`${CARD_SURFACE_CLASS} p-6`}>
+        <div className="overview-section-header mb-4">
+          <p className="section-label">Workload</p>
+          <h3 className="section-title flex items-center gap-2 !mt-0">
           Details
           {vm.attestation_state === "pending" && (
             <span className="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">
@@ -31,7 +34,8 @@ export default function VmOverviewTab({ vm }: VmOverviewTabProps) {
               Attested
             </span>
           )}
-        </h3>
+          </h3>
+        </div>
         <dl className="space-y-3">
           {[
             { label: "Status", value: vm.status, capitalize: true },
@@ -65,8 +69,11 @@ export default function VmOverviewTab({ vm }: VmOverviewTabProps) {
         </dl>
       </div>
       {(vm.state_intelligence?.contributing_factors?.length ?? 0) > 0 && (
-        <div className="card-surface p-4 mt-4">
-          <h3 className="text-white font-medium text-sm mb-3">State Analysis</h3>
+        <div className={`${CARD_SURFACE_CLASS} mt-4`}>
+          <div className="overview-section-header mb-3">
+            <p className="section-label">Intelligence</p>
+            <h3 className="section-title !mt-0 !text-base">State Analysis</h3>
+          </div>
           <div className="space-y-2">
             {vm.state_intelligence!.contributing_factors.map((factor, i) => (
               <div key={i} className="flex items-start gap-2 text-sm">

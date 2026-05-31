@@ -4,8 +4,11 @@
 
 import { useState, useMemo, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { Play, Square, Trash2, Search, Server } from "lucide-react";
+import { Play, Square, Trash2, Search, Server, Cpu, Activity } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import SectionCard from "@/components/ui/SectionCard";
+import StatTile from "@/components/ui/StatTile";
+import DataTableShell from "@/components/ui/DataTableShell";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { startVm, stopVm, deleteVm, bulkVmAction } from "@/services/api";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -16,7 +19,7 @@ import { useVmStore } from "@/stores/vm";
 import { usePermissions } from "@/hooks/usePermissions";
 import { usePolling } from "@/hooks/usePolling";
 import { getStatusColor } from "@/utils/vm";
-import { TABLE_TH_CLASS } from "@/utils/formClasses";
+import { CARD_SURFACE_CLASS, SURFACE_PANEL_CLASS, TABLE_TH_CLASS } from "@/utils/formClasses";
 import type { VirtualMachine } from "@/types";
 
 const STATUS_FILTERS = ["all", "running", "stopped", "starting", "failed"] as const;
@@ -158,11 +161,11 @@ export default function VmList() {
   }
 
   return (
-    <div className="animate-fade-in">
+    <div className="animate-fade-in space-y-6">
       <PageHeader
         title="Virtual Machines"
-        subtitle={`${vms.length} total`}
-        icon={<Server className="h-7 w-7 text-primary-400" />}
+        subtitle={`${total || vms.length} total across the fleet`}
+        icon={<Server className="h-7 w-7" />}
         onRefresh={() => fetchVms(undefined, true)}
         refreshing={loading}
         actions={
@@ -176,34 +179,60 @@ export default function VmList() {
 
       {error && <ErrorAlert message={error} onDismiss={() => setActionError(null)} />}
 
-      {/* Search and Filter Bar */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatTile
+          label="Total VMs"
+          value={total || vms.length}
+          hint={`${filteredVms.length} shown on this page`}
+          icon={Server}
+          tone="info"
+        />
+        <StatTile
+          label="Running"
+          value={statusCounts.running || 0}
+          hint="Active workloads"
+          icon={Activity}
+          tone="success"
+        />
+        <StatTile
+          label="Stopped"
+          value={statusCounts.stopped || 0}
+          hint="Powered off"
+          icon={Server}
+        />
+        <StatTile
+          label="Failed"
+          value={statusCounts.failed || 0}
+          hint={(statusCounts.starting || 0) > 0 ? `${statusCounts.starting} starting` : "Needs attention"}
+          icon={Cpu}
+          tone={(statusCounts.failed || 0) > 0 ? "danger" : "default"}
+        />
+      </div>
+
       {vms.length > 0 && (
-        <div className="flex items-center gap-3 mb-4">
-          <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
+        <div className={`${SURFACE_PANEL_CLASS} flex flex-wrap items-center gap-3`}>
+          <div className="relative max-w-sm flex-1">
+            <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search VMs..."
               aria-label="Search virtual machines"
-              className="w-full pl-9 pr-3 py-1.5 input-field text-sm"
+              className="input-field w-full pl-9 pr-3 py-1.5 text-sm"
             />
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             {STATUS_FILTERS.map((s) => (
               <button
                 key={s}
+                type="button"
                 onClick={() => {
                   setStatusFilter(s);
                   localStorage.setItem("ragnarok-vm-status-filter", s);
                 }}
                 aria-pressed={statusFilter === s}
-                className={`px-2.5 py-1 text-xs rounded-md capitalize transition-colors ${
-                  statusFilter === s
-                    ? "bg-primary-500/20 text-primary-400 font-medium"
-                    : "text-slate-500 hover:text-slate-300 hover:bg-slate-700/50"
-                }`}
+                className={`tab-chip capitalize ${statusFilter === s ? "tab-chip-active" : ""}`}
               >
                 {s}
                 {statusCounts[s] !== undefined && (
@@ -218,15 +247,15 @@ export default function VmList() {
       )}
 
       {vms.length === 0 ? (
-        <div className="card-surface p-12 text-center">
-          <Server className="h-8 w-8 text-slate-600 mx-auto mb-3" />
-          <p className="text-slate-400 text-sm mb-4">
+        <div className={`${CARD_SURFACE_CLASS} p-12 text-center`}>
+          <Server className="mx-auto mb-3 h-8 w-8 text-slate-600" />
+          <p className="mb-4 text-sm text-slate-400">
             No virtual machines found
           </p>
           {canWriteVm ? (
             <Link
               to="/vms/create"
-              className="px-3 py-1.5 bg-primary-500 text-white text-sm rounded-md hover:bg-primary-600 transition-colors"
+              className="rounded-md bg-primary-500 px-3 py-1.5 text-sm text-white transition-colors hover:bg-primary-600"
             >
               Create your first VM
             </Link>
@@ -235,8 +264,8 @@ export default function VmList() {
           )}
         </div>
       ) : filteredVms.length === 0 ? (
-        <div className="card-surface p-12 text-center">
-          <p className="text-slate-500 text-sm">
+        <div className={`${CARD_SURFACE_CLASS} p-12 text-center`}>
+          <p className="text-sm text-slate-500">
             No VMs match your search
           </p>
           <button
@@ -244,201 +273,211 @@ export default function VmList() {
               setSearch("");
               setStatusFilter("all");
             }}
-            className="btn-secondary text-sm mt-3"
+            className="btn-secondary mt-3 text-sm"
           >
             Clear filters
           </button>
         </div>
       ) : (
-        <>
-        <div className="md:hidden space-y-3 mb-4">
-          {filteredVms.map((vm) => (
-            <div key={vm.id} className="glass-card rounded-lg p-4 border border-primary-700/20">
-              <Link to={`/vms/${vm.id}`} className="text-white font-medium">
-                {vm.name}
-              </Link>
-              <p className="text-xs text-slate-500 font-mono">{vm.namespace}</p>
-              <p className={`text-xs capitalize mt-1 ${getStatusColor(vm.status)}`}>{vm.status}</p>
-              <p className="text-xs text-slate-500 mt-1">{vm.cpu} CPU · {vm.memory}</p>
-              <div className="flex gap-2 mt-3">
-                {vm.status === "stopped" && (
-                  <button type="button" onClick={() => handleStart(vm)} className="text-xs text-green-400">
-                    Start
-                  </button>
-                )}
-                {vm.status === "running" && (
-                  <button type="button" onClick={() => handleStop(vm)} className="text-xs text-amber-400">
-                    Stop
-                  </button>
-                )}
+        <SectionCard
+          title="VM inventory"
+          description="Search, filter, and manage virtual machines in the cluster."
+          icon={<Server className="h-4 w-4" />}
+          badge={
+            selectedVms.size > 0 ? (
+              <span className="rounded-full bg-primary-500/20 px-2.5 py-0.5 text-[10px] font-semibold uppercase text-primary-300">
+                {selectedVms.size} selected
+              </span>
+            ) : undefined
+          }
+        >
+          <div className="mb-4 space-y-3 md:hidden">
+            {filteredVms.map((vm) => (
+              <div key={vm.id} className="glass-card rounded-lg border border-primary-700/20 p-4">
+                <Link to={`/vms/${vm.id}`} className="font-medium text-white">
+                  {vm.name}
+                </Link>
+                <p className="font-mono text-xs text-slate-500">{vm.namespace}</p>
+                <p className={`mt-1 text-xs capitalize ${getStatusColor(vm.status)}`}>{vm.status}</p>
+                <p className="mt-1 text-xs text-slate-500">{vm.cpu} CPU · {vm.memory}</p>
+                <div className="mt-3 flex gap-2">
+                  {vm.status === "stopped" && (
+                    <button type="button" onClick={() => handleStart(vm)} className="text-xs text-green-400">
+                      Start
+                    </button>
+                  )}
+                  {vm.status === "running" && (
+                    <button type="button" onClick={() => handleStop(vm)} className="text-xs text-amber-400">
+                      Stop
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-        <div className="glass-card rounded-lg overflow-hidden hidden md:block">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-slate-700/50">
-                <th scope="col" className="px-2 py-2.5 w-10">
-                  <input
-                    type="checkbox"
-                    aria-label="Select all VMs"
-                    checked={selectedVms.size === filteredVms.length && filteredVms.length > 0}
-                    onChange={(e) => {
-                      if (e.target.checked) {
-                        setSelectedVms(new Set(filteredVms.map(v => v.id)));
-                      } else {
-                        setSelectedVms(new Set());
-                      }
-                    }}
-                    className="rounded border-slate-600 bg-slate-900 text-primary-500 focus:ring-primary-500/50"
-                  />
-                </th>
-                <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
-                  Name
-                </th>
-                {showNamespaceColumn && (
-                  <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
-                    Namespace
-                  </th>
-                )}
-                <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
-                  Status
-                </th>
-                <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
-                  CPU
-                </th>
-                <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
-                  Memory
-                </th>
-                <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
-                  IP Address
-                </th>
-                <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-primary-700/10">
-              {filteredVms.map((vm) => (
-                <tr
-                  key={vm.id}
-                  className="table-row-hover group"
-                >
-                  <td className="px-2 py-2.5 w-10">
+            ))}
+          </div>
+          <DataTableShell className="hidden md:block">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-slate-700/50">
+                  <th scope="col" className="w-10 px-2 py-2.5">
                     <input
                       type="checkbox"
-                      aria-label={`Select VM ${vm.name}`}
-                      checked={selectedVms.has(vm.id)}
+                      aria-label="Select all VMs"
+                      checked={selectedVms.size === filteredVms.length && filteredVms.length > 0}
                       onChange={(e) => {
-                        const next = new Set(selectedVms);
-                        if (e.target.checked) next.add(vm.id);
-                        else next.delete(vm.id);
-                        setSelectedVms(next);
+                        if (e.target.checked) {
+                          setSelectedVms(new Set(filteredVms.map(v => v.id)));
+                        } else {
+                          setSelectedVms(new Set());
+                        }
                       }}
                       className="rounded border-slate-600 bg-slate-900 text-primary-500 focus:ring-primary-500/50"
                     />
-                  </td>
-                  <td className="px-4 py-2.5 whitespace-nowrap">
-                    <Link
-                      to={`/vms/${vm.id}`}
-                      className="text-sm text-slate-200 hover:text-primary-400 font-medium transition-colors"
-                    >
-                      {vm.name}
-                    </Link>
-                    {!showNamespaceColumn && (
-                      <span className="block text-[10px] text-slate-600 font-mono">{vm.namespace}</span>
-                    )}
-                  </td>
+                  </th>
+                  <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
+                    Name
+                  </th>
                   {showNamespaceColumn && (
-                    <td className="px-4 py-2.5 whitespace-nowrap text-xs text-slate-400 font-mono">
-                      {vm.namespace}
-                    </td>
+                    <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
+                      Namespace
+                    </th>
                   )}
-                  <td className="px-4 py-2.5 whitespace-nowrap">
-                    <span className="flex items-center gap-2" title={vm.state_intelligence?.reason}>
-                      <span className={`status-dot-${vm.status === 'running' ? 'running' : vm.status === 'failed' ? 'failed' : vm.status === 'starting' ? 'starting' : 'stopped'}`} />
-                      <span className={`text-xs font-medium capitalize ${getStatusColor(vm.status)}`}>
-                        {vm.status}
-                      </span>
-                    </span>
-                  </td>
-                  <td className="px-4 py-2.5 whitespace-nowrap text-xs text-cpu font-mono">
-                    {vm.cpu} cores
-                  </td>
-                  <td className="px-4 py-2.5 whitespace-nowrap text-xs text-memory font-mono">
-                    {vm.memory}
-                  </td>
-                  <td className="px-4 py-2.5 whitespace-nowrap text-xs text-network font-mono">
-                    {vm.ip_address || "—"}
-                  </td>
-                  <td className="px-4 py-2.5 whitespace-nowrap">
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                      {vm.status !== "running" ? (
-                        <button
-                          onClick={() => handleStart(vm)}
-                          disabled={actionLoading === vm.id}
-                          className="p-1.5 text-success hover:bg-success/10 rounded transition-colors disabled:opacity-50"
-                          aria-label={`Start ${vm.name}`}
-                        >
-                          <Play className="h-3.5 w-3.5" />
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => handleStop(vm)}
-                          disabled={actionLoading === vm.id}
-                          className="p-1.5 text-warning hover:bg-warning/10 rounded transition-colors disabled:opacity-50"
-                          aria-label={`Stop ${vm.name}`}
-                        >
-                          <Square className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                      {canDeleteVm ? (
-                        <button
-                          onClick={() => setDeleteTarget(vm)}
-                          disabled={actionLoading === vm.id}
-                          className="p-1.5 text-danger hover:bg-danger/10 rounded transition-colors disabled:opacity-50"
-                          aria-label={`Delete ${vm.name}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      ) : null}
-                    </div>
-                  </td>
+                  <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
+                    Status
+                  </th>
+                  <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
+                    CPU
+                  </th>
+                  <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
+                    Memory
+                  </th>
+                  <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
+                    IP Address
+                  </th>
+                  <th scope="col" className={`${TABLE_TH_CLASS} px-4 py-2.5`}>
+                    Actions
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-primary-700/10">
+                {filteredVms.map((vm) => (
+                  <tr
+                    key={vm.id}
+                    className="table-row-hover group"
+                  >
+                    <td className="w-10 px-2 py-2.5">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select VM ${vm.name}`}
+                        checked={selectedVms.has(vm.id)}
+                        onChange={(e) => {
+                          const next = new Set(selectedVms);
+                          if (e.target.checked) next.add(vm.id);
+                          else next.delete(vm.id);
+                          setSelectedVms(next);
+                        }}
+                        className="rounded border-slate-600 bg-slate-900 text-primary-500 focus:ring-primary-500/50"
+                      />
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5">
+                      <Link
+                        to={`/vms/${vm.id}`}
+                        className="text-sm font-medium text-slate-200 transition-colors hover:text-primary-400"
+                      >
+                        {vm.name}
+                      </Link>
+                      {!showNamespaceColumn && (
+                        <span className="block font-mono text-[10px] text-slate-600">{vm.namespace}</span>
+                      )}
+                    </td>
+                    {showNamespaceColumn && (
+                      <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-slate-400">
+                        {vm.namespace}
+                      </td>
+                    )}
+                    <td className="whitespace-nowrap px-4 py-2.5">
+                      <span className="flex items-center gap-2" title={vm.state_intelligence?.reason}>
+                        <span className={`status-dot-${vm.status === 'running' ? 'running' : vm.status === 'failed' ? 'failed' : vm.status === 'starting' ? 'starting' : 'stopped'}`} />
+                        <span className={`text-xs font-medium capitalize ${getStatusColor(vm.status)}`}>
+                          {vm.status}
+                        </span>
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-cpu">
+                      {vm.cpu} cores
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-memory">
+                      {vm.memory}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-network">
+                      {vm.ip_address || "—"}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5">
+                      <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                        {vm.status !== "running" ? (
+                          <button
+                            onClick={() => handleStart(vm)}
+                            disabled={actionLoading === vm.id}
+                            className="rounded p-1.5 text-success transition-colors hover:bg-success/10 disabled:opacity-50"
+                            aria-label={`Start ${vm.name}`}
+                          >
+                            <Play className="h-3.5 w-3.5" />
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => handleStop(vm)}
+                            disabled={actionLoading === vm.id}
+                            className="rounded p-1.5 text-warning transition-colors hover:bg-warning/10 disabled:opacity-50"
+                            aria-label={`Stop ${vm.name}`}
+                          >
+                            <Square className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                        {canDeleteVm ? (
+                          <button
+                            onClick={() => setDeleteTarget(vm)}
+                            disabled={actionLoading === vm.id}
+                            className="rounded p-1.5 text-danger transition-colors hover:bg-danger/10 disabled:opacity-50"
+                            aria-label={`Delete ${vm.name}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
 
-          {/* Pagination Controls */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between px-4 py-3 border-t border-primary-700/20 text-sm">
-              <span className="text-slate-500">
-                Showing {((page - 1) * perPage) + 1}&ndash;{Math.min(page * perPage, total)} of {total}
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  disabled={currentPage <= 1}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="btn-secondary text-xs disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  Previous
-                </button>
-                <span className="text-slate-400 text-xs font-mono">
-                  {page} / {totalPages}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between border-t border-primary-700/20 px-4 py-3 text-sm">
+                <span className="text-slate-500">
+                  Showing {((page - 1) * perPage) + 1}&ndash;{Math.min(page * perPage, total)} of {total}
                 </span>
-                <button
-                  disabled={currentPage >= totalPages}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="btn-secondary text-xs disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  Next
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    disabled={currentPage <= 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    className="btn-secondary text-xs disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+                  <span className="font-mono text-xs text-slate-400">
+                    {page} / {totalPages}
+                  </span>
+                  <button
+                    disabled={currentPage >= totalPages}
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    className="btn-secondary text-xs disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-        </>
+            )}
+          </DataTableShell>
+        </SectionCard>
       )}
 
       {selectedVms.size > 0 && (

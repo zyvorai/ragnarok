@@ -77,12 +77,12 @@ export default function Hero({ title, subtitle, icon, actions, children, hideBad
   const failed = vms.filter((v) => v.status === "failed").length;
 
   return (
-    <div className="mb-6 rounded-2xl border border-slate-700/40 bg-gradient-to-br from-slate-900/70 via-slate-900/40 to-slate-800/40 p-5 backdrop-blur">
+    <div className="overview-section-shell mb-6 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-3">
-            {icon && <span className="text-sky-300">{icon}</span>}
-            <h1 className="bg-gradient-to-r from-white via-sky-100 to-violet-200 bg-clip-text text-2xl font-semibold tracking-tight text-transparent">
+            {icon && <span className="text-aether">{icon}</span>}
+            <h1 className="section-title bg-gradient-to-r from-white via-sky-100 to-violet-200 bg-clip-text text-2xl font-semibold tracking-tight text-transparent">
               {title}
             </h1>
           </div>

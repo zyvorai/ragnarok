@@ -25,8 +25,10 @@ import SecuritySettingsPanel from "@/components/settings/SecuritySettingsPanel";
 import CompositeSovereignPanel from "@/components/settings/CompositeSovereignPanel";
 import GovernancePanel from "@/components/settings/GovernancePanel";
 import PageHeader from "@/components/PageHeader";
+import SectionCard from "@/components/ui/SectionCard";
+import StatTile from "@/components/ui/StatTile";
 import { ZyvorLicenseSettingsSection } from "@/components/ZyvorLicenseHelp";
-import { INPUT_FIELD_CLASS } from "@/utils/formClasses";
+import { INPUT_FIELD_CLASS, SURFACE_PANEL_CLASS } from "@/utils/formClasses";
 import { APP_VERSION } from "@/utils/appInfo";
 import { useToastStore } from "@/stores/toast";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -45,21 +47,22 @@ export default function Settings() {
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
 
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [healthRes, authRes] = await Promise.allSettled([
+        api.get("/../../ready"),
+        getAuthConfig(),
+      ]);
+      if (healthRes.status === "fulfilled") setHealth(healthRes.value.data);
+      if (authRes.status === "fulfilled") setAuthConfig(authRes.value);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const load = async () => {
-      setLoading(true);
-      try {
-        const [healthRes, authRes] = await Promise.allSettled([
-          api.get("/../../ready"),
-          getAuthConfig(),
-        ]);
-        if (healthRes.status === "fulfilled") setHealth(healthRes.value.data);
-        if (authRes.status === "fulfilled") setAuthConfig(authRes.value);
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
+    void load();
   }, []);
 
   const exportCompliance = async () => {
@@ -80,24 +83,6 @@ export default function Settings() {
       setExporting(false);
     }
   };
-
-  const Section = ({
-    title,
-    icon: Icon,
-    children,
-  }: {
-    title: string;
-    icon: React.ElementType;
-    children: React.ReactNode;
-  }) => (
-    <div className="card-surface">
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-primary-700/20">
-        <Icon className="h-4 w-4 text-primary-400" />
-        <h3 className="text-sm font-semibold text-white">{title}</h3>
-      </div>
-      <div className="p-4">{children}</div>
-    </div>
-  );
 
   const Row = ({
     label,
@@ -131,6 +116,11 @@ export default function Settings() {
 
   const checks =
     (health as Record<string, Record<string, Record<string, string>>> | null)?.checks || {};
+  const systemStatus = String((health as Record<string, string>)?.status || "unknown");
+  const authMethods = [
+    authConfig?.oidc_enabled && "OIDC",
+    authConfig?.ldap_enabled && "LDAP",
+  ].filter(Boolean).length;
 
   const tabs: { id: SettingsTab; label: string; icon: React.ElementType }[] = [
     { id: "account", label: "Account & security", icon: User },
@@ -141,14 +131,45 @@ export default function Settings() {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="animate-fade-in space-y-6 max-w-4xl">
       <PageHeader
         title="Settings"
         subtitle="Account security, system health, and platform configuration"
-        icon={<SettingsIcon className="h-7 w-7 text-primary-400" />}
+        icon={<SettingsIcon className="h-7 w-7" />}
+        onRefresh={load}
+        refreshing={loading}
       />
 
-      <div className="flex flex-wrap gap-2 border-b border-primary-700/20 pb-2">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatTile
+          label="System status"
+          value={systemStatus}
+          hint="Readiness probe"
+          icon={Server}
+          tone={systemStatus === "ready" ? "success" : "warning"}
+        />
+        <StatTile
+          label="Kubernetes"
+          value={checks.kubernetes?.status || "unknown"}
+          icon={Server}
+          tone={checks.kubernetes?.status === "ok" ? "success" : "danger"}
+        />
+        <StatTile
+          label="Database"
+          value={checks.database?.status || "unknown"}
+          icon={Database}
+          tone={checks.database?.status === "ok" ? "success" : "danger"}
+        />
+        <StatTile
+          label="API version"
+          value={`v${APP_VERSION}`}
+          hint={`${authMethods} auth method${authMethods === 1 ? "" : "s"} enabled`}
+          icon={Globe}
+          tone="info"
+        />
+      </div>
+
+      <div className={`${SURFACE_PANEL_CLASS} flex flex-wrap gap-2`}>
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -168,7 +189,7 @@ export default function Settings() {
 
       {tab === "account" && (
         <div className="space-y-4">
-          <Section title={t("settings.preferences")} icon={Globe}>
+          <SectionCard title={t("settings.preferences")} icon={<Globe className="h-4 w-4" />}>
             <label className="block text-sm text-slate-400 mb-1">{t("settings.language")}</label>
             <select
               value={language}
@@ -184,15 +205,15 @@ export default function Settings() {
               <option value="es">Español</option>
             </select>
             <p className="text-xs text-slate-500 mt-2">{t("settings.languageHint")}</p>
-          </Section>
+          </SectionCard>
 
-          <Section title="Multi-factor authentication" icon={Shield}>
+          <SectionCard title="Multi-factor authentication" icon={<Shield className="h-4 w-4" />}>
             <MfaPanel />
-          </Section>
+          </SectionCard>
 
-          <Section title="Active sessions" icon={Shield}>
+          <SectionCard title="Active sessions" icon={<Shield className="h-4 w-4" />}>
             <SessionsPanel />
-          </Section>
+          </SectionCard>
 
           <ZyvorLicenseSettingsSection />
         </div>
@@ -200,11 +221,11 @@ export default function Settings() {
 
       {tab === "system" && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Section title="System Health" icon={Server}>
+          <SectionCard title="System Health" icon={<Server className="h-4 w-4" />}>
             <Row
               label="Status"
-              value={String((health as Record<string, string>)?.status || "unknown")}
-              status={(health as Record<string, string>)?.status === "ready" ? "ok" : "warn"}
+              value={systemStatus}
+              status={systemStatus === "ready" ? "ok" : "warn"}
             />
             <Row
               label="Kubernetes"
@@ -216,56 +237,56 @@ export default function Settings() {
               value={checks.database?.status || "unknown"}
               status={checks.database?.status === "ok" ? "ok" : "error"}
             />
-          </Section>
+          </SectionCard>
 
-          <Section title="Authentication" icon={Shield}>
+          <SectionCard title="Authentication" icon={<Shield className="h-4 w-4" />}>
             <Row label="OIDC" value={String(authConfig?.oidc_enabled ?? false)} />
             <Row label="LDAP" value={String(authConfig?.ldap_enabled ?? false)} />
             <Row
               label="AI (OpenAI)"
               value={authConfig?.openai_configured ? "Configured" : "Heuristic mode"}
             />
-          </Section>
+          </SectionCard>
 
-          <Section title="Confidential fabric" icon={Lock}>
+          <SectionCard title="Confidential fabric" icon={<Lock className="h-4 w-4" />}>
             <CompositeSovereignPanel />
-          </Section>
+          </SectionCard>
 
-          <Section title="Database" icon={Database}>
+          <SectionCard title="Database" icon={<Database className="h-4 w-4" />}>
             <Row label="Engine" value="SQLite" />
             <Row
               label="Status"
               value={checks.database?.status || "unknown"}
               status={checks.database?.status === "ok" ? "ok" : "error"}
             />
-          </Section>
+          </SectionCard>
 
-          <Section title="API" icon={Globe}>
+          <SectionCard title="API" icon={<Globe className="h-4 w-4" />}>
             <Row label="Version" value={`v${APP_VERSION}`} />
             <Row label="Base URL" value="/api/v1" />
-          </Section>
+          </SectionCard>
         </div>
       )}
 
       {tab === "admin" && canManageSettings && (
         <div className="space-y-4">
-          <Section title="Confidential governance" icon={Lock}>
+          <SectionCard title="Confidential governance" icon={<Lock className="h-4 w-4" />}>
             <GovernancePanel />
-          </Section>
+          </SectionCard>
 
-          <Section title="Organization security" icon={Shield}>
+          <SectionCard title="Organization security" icon={<Shield className="h-4 w-4" />}>
             <SecuritySettingsPanel />
-          </Section>
+          </SectionCard>
 
-          <Section title="LDAP directory" icon={Shield}>
+          <SectionCard title="LDAP directory" icon={<Shield className="h-4 w-4" />}>
             <LdapSettingsPanel />
-          </Section>
+          </SectionCard>
 
-          <Section title="Notification channels" icon={Shield}>
+          <SectionCard title="Notification channels" icon={<Shield className="h-4 w-4" />}>
             <NotificationsPanel />
-          </Section>
+          </SectionCard>
 
-          <Section title="Compliance export" icon={Globe}>
+          <SectionCard title="Compliance export" icon={<Globe className="h-4 w-4" />}>
             <p className="text-xs text-slate-500 mb-3">
               Download a JSON snapshot for audit and compliance workflows.
             </p>
@@ -278,10 +299,10 @@ export default function Settings() {
               <Download className="h-4 w-4" />
               {exporting ? "Exporting…" : "Export compliance JSON"}
             </button>
-          </Section>
+          </SectionCard>
 
           {authConfig?.grafana_url ? (
-            <Section title="Grafana" icon={Globe}>
+            <SectionCard title="Grafana" icon={<Globe className="h-4 w-4" />}>
               <p className="text-xs text-slate-500 mb-2 break-all">{authConfig.grafana_url}</p>
               <a
                 href={authConfig.grafana_url}
@@ -291,7 +312,7 @@ export default function Settings() {
               >
                 Open Grafana in new tab →
               </a>
-            </Section>
+            </SectionCard>
           ) : null}
         </div>
       )}

@@ -12,6 +12,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
+import { CARD_SURFACE_CLASS } from "@/utils/formClasses";
 
 interface MetricsChartProps {
   data: Array<{
@@ -24,8 +25,11 @@ interface MetricsChartProps {
 
 export default function MetricsChart({ data, title }: MetricsChartProps) {
   return (
-    <div className="card-surface p-4">
-      <h3 className="text-sm font-semibold text-primary-400 uppercase tracking-wider mb-4">{title}</h3>
+    <div className={CARD_SURFACE_CLASS}>
+      <div className="overview-section-header mb-4">
+        <p className="section-label">Metrics</p>
+        <h3 className="section-title !mt-0 !text-sm">{title}</h3>
+      </div>
       <ResponsiveContainer width="100%" height={280}>
         <LineChart data={data}>
           <CartesianGrid strokeDasharray="3 3" stroke="#1a1f2e" />

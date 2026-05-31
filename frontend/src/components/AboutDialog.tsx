@@ -37,13 +37,16 @@ export default function AboutDialog({ open, onClose }: AboutDialogProps) {
       aria-labelledby="about-dialog-title"
     >
       <div
-        className="bg-slate-900 border border-slate-700/50 rounded-xl shadow-2xl w-full max-w-md animate-fade-in"
+        className="dash-card rounded-2xl shadow-2xl w-full max-w-md animate-fade-in overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-700/50">
-          <h3 id="about-dialog-title" className="text-sm font-semibold text-white">
-            About {APP_NAME}
-          </h3>
+        <div className="flex items-center justify-between px-4 py-3 border-b border-primary-700/20">
+          <div className="overview-section-header mb-0">
+            <p className="section-label">About</p>
+            <h3 id="about-dialog-title" className="section-title !mt-0 !text-sm">
+              {APP_NAME}
+            </h3>
+          </div>
           <button
             type="button"
             onClick={onClose}

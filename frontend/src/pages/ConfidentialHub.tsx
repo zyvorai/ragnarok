@@ -3,8 +3,10 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { useCallback, useEffect, useState } from "react";
-import { Lock, ShieldCheck } from "lucide-react";
+import { Activity, Image, Lock, Server, ShieldCheck } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import SectionCard from "@/components/ui/SectionCard";
+import StatTile from "@/components/ui/StatTile";
 import { INPUT_FIELD_CLASS } from "@/utils/formClasses";
 import {
   getConfidentialCapabilities,
@@ -80,106 +82,205 @@ export default function ConfidentialHub() {
     void load();
   }, [load]);
 
+  const poolsReady =
+    platformSummary?.poolsReady ??
+    readiness?.runtimePools.ready ??
+    pools.filter((p) => p.status.phase === "Ready").length;
+  const poolsTotal =
+    platformSummary?.poolsTotal ?? readiness?.runtimePools.total ?? pools.length;
+
   return (
-    <div>
+    <div className="animate-fade-in space-y-6">
       <PageHeader
         title="Confidential computing"
         subtitle="Fleet TEE inventory, trust scores, and sovereign status — backed by Ragnarok attestation APIs."
-        icon={<Lock className="h-7 w-7 text-amber-400" />}
+        icon={<Lock className="h-7 w-7" />}
         onRefresh={load}
         refreshing={loading}
       />
 
-      <CompositeModeBanner className="mb-6" />
+      <CompositeModeBanner />
 
-      <div className="mb-6">
-        <PlatformSummaryCard summary={platformSummary} loading={loading} />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatTile
+          label="Runtime pools"
+          value={loading && !platformSummary ? "…" : `${poolsReady}/${poolsTotal}`}
+          hint={platformSummary?.phase ?? "Ready / total pools"}
+          icon={Server}
+          tone={poolsReady === poolsTotal && poolsTotal > 0 ? "success" : "warning"}
+        />
+        <StatTile
+          label="Trust domains"
+          value={platformSummary?.trustDomains ?? "—"}
+          hint="Registered SPIFFE trust domains"
+          icon={ShieldCheck}
+          tone="info"
+        />
+        <StatTile
+          label="Fleet trust scores"
+          value={loading && !fleet.length ? "…" : fleet.length}
+          hint="Confidential VMs with attestation signals"
+          icon={Lock}
+          tone={fleet.length > 0 ? "success" : "default"}
+        />
+        <StatTile
+          label="Measured images"
+          value={loading && !images.length ? "…" : images.length}
+          hint="Signed launch digests in catalog"
+          icon={Image}
+          tone={images.length > 0 ? "info" : "default"}
+        />
       </div>
 
-      <div className="flex flex-wrap gap-3 mb-6">
+      <SectionCard
+        title="Platform summary"
+        description="Phase, fabric status, and composite linkage."
+        icon={<Activity className="h-4 w-4" />}
+      >
+        <PlatformSummaryCard summary={platformSummary} loading={loading} />
+      </SectionCard>
+
+      <SectionCard
+        title="Workload filter"
+        description="Search confidential VMs in the fleet trust table below."
+        icon={<ShieldCheck className="h-4 w-4" />}
+      >
         <input
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Filter confidential workloads…"
-          className={`${INPUT_FIELD_CLASS} flex-1 min-w-[12rem] text-sm`}
+          className={`${INPUT_FIELD_CLASS} w-full max-w-xl text-sm`}
         />
-      </div>
+      </SectionCard>
 
       {error && (
-        <div className="mb-6 text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3">
+        <div className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3">
           {error}
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
-        <div className="lg:col-span-2">
-          <SovereignStatusCard sovereign={sovereign} />
+      <SectionCard
+        title="Sovereign & TEE inventory"
+        description="Sovereign configuration and confidential runtime capabilities."
+        icon={<Lock className="h-4 w-4" />}
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="lg:col-span-2">
+            <SovereignStatusCard sovereign={sovereign} />
+          </div>
+          <TeeInventoryCard caps={caps} />
         </div>
-        <TeeInventoryCard caps={caps} />
-      </div>
+      </SectionCard>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-        <KataInventoryCard />
-        <KataWorkloadCard />
-      </div>
+      <SectionCard
+        title="Kata workloads"
+        description="Inventory and workload placement for Kata confidential containers."
+        icon={<Server className="h-4 w-4" />}
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <KataInventoryCard />
+          <KataWorkloadCard />
+        </div>
+      </SectionCard>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-        <AiGpuPoolCard pools={pools} />
-        <ConfidentialGovernanceCard />
-      </div>
+      <SectionCard
+        title="AI GPU & governance"
+        description="GPU pool allocation and confidential governance policies."
+        icon={<Activity className="h-4 w-4" />}
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <AiGpuPoolCard pools={pools} />
+          <ConfidentialGovernanceCard />
+        </div>
+      </SectionCard>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-        <FabricReadinessPanel readiness={readiness} />
-        <RuntimePoolsCard pools={pools} loading={loading} />
-      </div>
+      <SectionCard
+        title="Fabric & runtime pools"
+        description="Fabric readiness checks and runtime pool status."
+        icon={<Server className="h-4 w-4" />}
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <FabricReadinessPanel readiness={readiness} />
+          <RuntimePoolsCard pools={pools} loading={loading} />
+        </div>
+      </SectionCard>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-        <EnforcementModePanel
-          attestationMode={caps?.attestationMode}
-          schedulerWebhook={caps?.schedulerWebhook}
-        />
-        <TrustPolicyValidateCard />
-      </div>
+      <SectionCard
+        title="Enforcement & trust policy"
+        description="Attestation enforcement mode and trust policy validation."
+        icon={<ShieldCheck className="h-4 w-4" />}
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <EnforcementModePanel
+            attestationMode={caps?.attestationMode}
+            schedulerWebhook={caps?.schedulerWebhook}
+          />
+          <TrustPolicyValidateCard />
+        </div>
+      </SectionCard>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-        <KataInitDataWizardCard />
-      </div>
+      <SectionCard
+        title="Kata init-data wizard"
+        description="Generate and validate Kata confidential init data."
+        icon={<Lock className="h-4 w-4" />}
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <KataInitDataWizardCard />
+        </div>
+      </SectionCard>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-        <RuntimePoolAdminCard pools={pools} onChanged={() => void load()} />
-        <FirmwareInventoryCard />
-      </div>
+      <SectionCard
+        title="Pool administration & firmware"
+        description="Runtime pool admin controls and firmware inventory."
+        icon={<Server className="h-4 w-4" />}
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <RuntimePoolAdminCard pools={pools} onChanged={() => void load()} />
+          <FirmwareInventoryCard />
+        </div>
+      </SectionCard>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-        <SpireStatusCard />
-        <QuarantineFleetCard />
-      </div>
+      <SectionCard
+        title="SPIRE & quarantine"
+        description="SPIRE agent status and fleet quarantine controls."
+        icon={<ShieldCheck className="h-4 w-4" />}
+      >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <SpireStatusCard />
+          <QuarantineFleetCard />
+        </div>
+      </SectionCard>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-        <MonitoringDashboardsCard embedGrafana={false} />
-        <FabricCapabilitiesCard />
-      </div>
+      <SectionCard
+        title="Monitoring & fabric capabilities"
+        description="Grafana dashboards and fabric capability matrix."
+        icon={<Activity className="h-4 w-4" />}
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <MonitoringDashboardsCard embedGrafana={false} />
+          <FabricCapabilitiesCard />
+        </div>
+      </SectionCard>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <div className="card-surface p-4">
-          <h2 className="text-lg font-semibold text-white mb-1 flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-emerald-400" />
-            Fleet trust scores
-          </h2>
-          <p className="text-sm text-slate-500 mb-4">
-            Confidential VMs with attestation and policy signals
-          </p>
+        <SectionCard
+          title="Fleet trust scores"
+          description="Confidential VMs with attestation and policy signals"
+          icon={<ShieldCheck className="h-4 w-4" />}
+        >
           {loading && !fleet.length ? (
             <p className="text-sm text-slate-400 animate-pulse">Loading…</p>
           ) : (
             <FleetTrustTable scores={fleet} search={search} />
           )}
-        </div>
+        </SectionCard>
 
-        <div className="card-surface p-4">
-          <h2 className="text-lg font-semibold text-white mb-1">Measured images</h2>
-          <p className="text-sm text-slate-500 mb-4">Signed launch digests in the image catalog</p>
+        <SectionCard
+          title="Measured images"
+          description="Signed launch digests in the image catalog"
+          icon={<Image className="h-4 w-4" />}
+        >
           {images.length === 0 ? (
             <p className="text-sm text-slate-500">No measured images registered yet.</p>
           ) : (
@@ -206,7 +307,7 @@ export default function ConfidentialHub() {
               </table>
             </div>
           )}
-        </div>
+        </SectionCard>
       </div>
     </div>
   );

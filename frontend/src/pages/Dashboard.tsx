@@ -4,8 +4,22 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { Server, RefreshCw, Activity, ArrowRight, Cpu, MemoryStick, Zap, HardDrive, Plus } from "lucide-react";
-import Hero from "@/components/Hero";
+import {
+  Server,
+  Activity,
+  ArrowRight,
+  Cpu,
+  MemoryStick,
+  Zap,
+  HardDrive,
+  Plus,
+  LayoutDashboard,
+} from "lucide-react";
+import PageHeader from "@/components/PageHeader";
+import SectionCard from "@/components/ui/SectionCard";
+import StatTile from "@/components/ui/StatTile";
+import DataTableShell from "@/components/ui/DataTableShell";
+import PanelCard from "@/components/ui/PanelCard";
 import EstimatedWarning from "@/components/ui/EstimatedWarning";
 import OnboardingBanner from "@/components/OnboardingBanner";
 import { getClusterMetrics, getCapacityForecast } from "@/services/api";
@@ -14,6 +28,7 @@ import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
 import { useVmStore } from "@/stores/vm";
 import { getStatusColor } from "@/utils/vm";
+import { TABLE_TH_CLASS } from "@/utils/formClasses";
 import type { ClusterMetrics, CapacityForecast } from "@/types";
 
 function ResourceGauge({ label, value, max, unit, percentage, colorClass, icon: Icon }: {
@@ -52,44 +67,12 @@ function ResourceGauge({ label, value, max, unit, percentage, colorClass, icon: 
   );
 }
 
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  color,
-  cardClass,
-  trend,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: number;
-  color: string;
-  cardClass: string;
-  trend?: string;
-}) {
-  return (
-    <div
-      className={`${cardClass} rounded-xl border border-slate-700/50 p-4 transition-all hover:scale-[1.02] group`}
-    >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Icon className={`h-5 w-5 ${color}`} />
-          <div>
-            <p className={`text-2xl font-bold ${color}`}>{value}</p>
-            <p className="text-[10px] text-slate-500 uppercase tracking-widest font-medium">{label}</p>
-          </div>
-        </div>
-        {trend && <span className="text-[10px] text-slate-600 font-mono">{trend}</span>}
-      </div>
-    </div>
-  );
-}
-
 export default function Dashboard() {
   const { canWriteVm } = usePermissions();
   const [metrics, setMetrics] = useState<ClusterMetrics | null>(null);
   const [capacity, setCapacity] = useState<CapacityForecast | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const { vms, fetchVms } = useVmStore();
   const recentVms = vms.slice(0, 8);
 
@@ -98,6 +81,7 @@ export default function Dashboard() {
   const failedCount = vms.filter(v => v.status === "failed").length;
 
   const loadDashboard = useCallback(async () => {
+    setRefreshing(true);
     const [clusterMetrics, vmResult, capacityResult] = await Promise.allSettled([
       getClusterMetrics(),
       fetchVms(),
@@ -114,6 +98,7 @@ export default function Dashboard() {
     } else {
       setError(null);
     }
+    setRefreshing(false);
   }, [fetchVms]);
 
   useEffect(() => {
@@ -123,19 +108,13 @@ export default function Dashboard() {
   usePolling(loadDashboard, 15000);
 
   return (
-    <div className="animate-fade-in">
-      <Hero
+    <div className="animate-fade-in space-y-6">
+      <PageHeader
         title="Dashboard"
         subtitle="Cluster overview and VM status"
-        actions={
-          <button
-            onClick={loadDashboard}
-            className="p-2 text-slate-400 hover:text-primary-400 hover:bg-slate-700/50 rounded-lg transition-colors"
-            aria-label="Refresh dashboard"
-          >
-            <RefreshCw className="h-4 w-4" />
-          </button>
-        }
+        icon={<LayoutDashboard className="h-7 w-7" />}
+        onRefresh={loadDashboard}
+        refreshing={refreshing}
       />
 
       <OnboardingBanner />
@@ -143,91 +122,90 @@ export default function Dashboard() {
       {error && <ErrorAlert message={error} />}
       {metrics?.is_estimated && <EstimatedWarning />}
 
-      {/* VM Status Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-        <StatCard
-          icon={Server}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatTile
           label="Total VMs"
           value={vms.length}
-          color="text-blue-300"
-          cardClass="stat-card-blue"
+          hint="Across all namespaces"
+          icon={Server}
+          tone="info"
         />
-        <StatCard
-          icon={Activity}
+        <StatTile
           label="Running"
           value={runningCount}
-          color="text-green-400"
-          cardClass="stat-card-green"
-          trend={vms.length > 0 ? `${((runningCount / vms.length) * 100).toFixed(0)}%` : undefined}
+          hint={vms.length > 0 ? `${((runningCount / vms.length) * 100).toFixed(0)}% of fleet` : "No VMs yet"}
+          icon={Activity}
+          tone="success"
         />
-        <StatCard
-          icon={Server}
+        <StatTile
           label="Stopped"
           value={stoppedCount}
-          color="text-slate-300"
-          cardClass="stat-card-cyan"
+          icon={Server}
         />
-        <StatCard
-          icon={Zap}
+        <StatTile
           label="Failed"
           value={failedCount}
-          color="text-red-400"
-          cardClass="stat-card-red"
+          icon={Zap}
+          tone={failedCount > 0 ? "danger" : "default"}
         />
       </div>
 
-      {/* Resource Gauges */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-        <ResourceGauge
-          label="CPU Usage"
-          icon={Cpu}
-          value={metrics?.cpu_usage_percent?.toFixed(1) ?? "—"}
-          unit="%"
-          percentage={metrics?.cpu_usage_percent ?? 0}
-          colorClass="text-cpu"
-        />
-        <ResourceGauge
-          label="Memory Usage"
-          icon={MemoryStick}
-          value={metrics?.memory_usage_percent?.toFixed(1) ?? "—"}
-          unit="%"
-          percentage={metrics?.memory_usage_percent ?? 0}
-          colorClass="text-memory"
-        />
-        <ResourceGauge
-          label="CPU Cores"
-          icon={Cpu}
-          value={metrics?.total_cpu_cores?.toString() ?? "—"}
-          unit="cores"
-          percentage={metrics?.cpu_usage_percent ?? 0}
-          colorClass="text-cpu"
-        />
-        <ResourceGauge
-          label="Total Memory"
-          icon={HardDrive}
-          value={metrics?.total_memory_gb?.toString() ?? "—"}
-          unit="GB"
-          percentage={metrics?.memory_usage_percent ?? 0}
-          colorClass="text-memory"
-        />
-      </div>
+      <SectionCard
+        title="Cluster resources"
+        description="Live CPU and memory utilization across the fleet."
+        icon={<Cpu className="h-4 w-4" />}
+      >
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+          <ResourceGauge
+            label="CPU Usage"
+            icon={Cpu}
+            value={metrics?.cpu_usage_percent?.toFixed(1) ?? "—"}
+            unit="%"
+            percentage={metrics?.cpu_usage_percent ?? 0}
+            colorClass="text-cpu"
+          />
+          <ResourceGauge
+            label="Memory Usage"
+            icon={MemoryStick}
+            value={metrics?.memory_usage_percent?.toFixed(1) ?? "—"}
+            unit="%"
+            percentage={metrics?.memory_usage_percent ?? 0}
+            colorClass="text-memory"
+          />
+          <ResourceGauge
+            label="CPU Cores"
+            icon={Cpu}
+            value={metrics?.total_cpu_cores?.toString() ?? "—"}
+            unit="cores"
+            percentage={metrics?.cpu_usage_percent ?? 0}
+            colorClass="text-cpu"
+          />
+          <ResourceGauge
+            label="Total Memory"
+            icon={HardDrive}
+            value={metrics?.total_memory_gb?.toString() ?? "—"}
+            unit="GB"
+            percentage={metrics?.memory_usage_percent ?? 0}
+            colorClass="text-memory"
+          />
+        </div>
+      </SectionCard>
 
-      {/* Recent VMs */}
-      <div className="glass-card rounded-lg overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-primary-700/20">
-          <h3 className="text-sm font-semibold text-primary-400 uppercase tracking-wider flex items-center gap-2">
-            <Server className="h-3.5 w-3.5" />
-            Virtual Machines
-          </h3>
+      <SectionCard
+        title="Virtual machines"
+        description="Recently active VMs — open a row for details."
+        icon={<Server className="h-4 w-4" />}
+        actions={
           <Link
             to="/vms"
             className="flex items-center gap-1 text-xs text-slate-500 hover:text-primary-400 transition-colors group"
           >
             View all <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
           </Link>
-        </div>
+        }
+      >
         {recentVms.length === 0 ? (
-          <div className="p-8 text-center">
+          <div className="py-8 text-center">
             <div className="w-12 h-12 rounded-xl bg-slate-800/60 flex items-center justify-center mx-auto mb-3">
               <Server className="h-6 w-6 text-slate-600" />
             </div>
@@ -243,86 +221,110 @@ export default function Dashboard() {
             ) : null}
           </div>
         ) : (
-          <div className="divide-y divide-primary-700/10">
-            {recentVms.map((vm, i) => (
-              <Link
-                key={vm.id}
-                to={`/vms/${vm.id}`}
-                className="flex items-center gap-3 px-4 py-2.5 table-row-hover group animate-fade-in"
-                style={{ animationDelay: `${i * 30}ms` }}
-              >
-                <span className={`status-dot-${vm.status === 'running' ? 'running' : vm.status === 'failed' ? 'failed' : vm.status === 'starting' ? 'starting' : 'stopped'}`} />
-                <span className="text-sm text-slate-200 font-medium group-hover:text-primary-400 transition-colors min-w-[140px]">
-                  {vm.name}
-                </span>
-                <span className={`text-xs capitalize min-w-[70px] font-medium ${getStatusColor(vm.status)}`}>
-                  {vm.status}
-                </span>
-                <span className="text-[10px] text-slate-600 font-mono px-1.5 py-0.5 rounded shell-canvas/50">
-                  {vm.namespace}
-                </span>
-                <span className="text-xs text-cpu font-mono ml-auto">
-                  {vm.cpu} CPU
-                </span>
-                <span className="text-xs text-memory font-mono">
-                  {vm.memory}
-                </span>
-                {vm.ip_address && (
-                  <span className="text-xs text-network font-mono">
-                    {vm.ip_address}
-                  </span>
-                )}
-                <ArrowRight className="h-3 w-3 text-slate-600 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
-              </Link>
-            ))}
-          </div>
+          <DataTableShell>
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-slate-700/50">
+                  <th scope="col" className={TABLE_TH_CLASS}>Name</th>
+                  <th scope="col" className={TABLE_TH_CLASS}>Status</th>
+                  <th scope="col" className={TABLE_TH_CLASS}>Namespace</th>
+                  <th scope="col" className={TABLE_TH_CLASS}>CPU</th>
+                  <th scope="col" className={TABLE_TH_CLASS}>Memory</th>
+                  <th scope="col" className={TABLE_TH_CLASS}>IP</th>
+                  <th scope="col" className={`${TABLE_TH_CLASS} w-8`}><span className="sr-only">Open</span></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-primary-700/20">
+                {recentVms.map((vm, i) => (
+                  <tr
+                    key={vm.id}
+                    className="table-row-hover group animate-fade-in"
+                    style={{ animationDelay: `${i * 30}ms` }}
+                  >
+                    <td className="px-6 py-3">
+                      <Link
+                        to={`/vms/${vm.id}`}
+                        className="flex items-center gap-2 text-sm text-slate-200 font-medium group-hover:text-primary-400 transition-colors"
+                      >
+                        <span className={`status-dot-${vm.status === 'running' ? 'running' : vm.status === 'failed' ? 'failed' : vm.status === 'starting' ? 'starting' : 'stopped'}`} />
+                        {vm.name}
+                      </Link>
+                    </td>
+                    <td className={`px-6 py-3 text-xs capitalize font-medium ${getStatusColor(vm.status)}`}>
+                      {vm.status}
+                    </td>
+                    <td className="px-6 py-3">
+                      <span className="text-[10px] text-slate-600 font-mono px-1.5 py-0.5 rounded shell-canvas/50">
+                        {vm.namespace}
+                      </span>
+                    </td>
+                    <td className="px-6 py-3 text-xs text-cpu font-mono">{vm.cpu} CPU</td>
+                    <td className="px-6 py-3 text-xs text-memory font-mono">{vm.memory}</td>
+                    <td className="px-6 py-3 text-xs text-network font-mono">
+                      {vm.ip_address || "—"}
+                    </td>
+                    <td className="px-6 py-3">
+                      <Link to={`/vms/${vm.id}`} className="inline-flex text-slate-600 hover:text-primary-400">
+                        <ArrowRight className="h-3 w-3 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </DataTableShell>
         )}
-      </div>
+      </SectionCard>
 
-      {/* Capacity Forecast */}
-      {capacity && (
-        <div className="grid grid-cols-2 gap-4 mt-6">
-          {capacity.cpu_exhaustion_days != null && (
-            <div className={`card-surface p-4 ${
-              capacity.cpu_exhaustion_days < 7 ? 'border-danger/30' : capacity.cpu_exhaustion_days < 30 ? 'border-warning/30' : 'border-primary-700/20'
-            }`}>
-              <div className="text-xs text-slate-500 uppercase tracking-wider">CPU Capacity</div>
-              <div className={`text-2xl font-bold mt-1 ${
-                capacity.cpu_exhaustion_days < 7 ? 'text-danger' : capacity.cpu_exhaustion_days < 30 ? 'text-warning' : 'text-success'
+      {capacity && (capacity.cpu_exhaustion_days != null || capacity.memory_exhaustion_days != null) && (
+        <SectionCard
+          title="Capacity forecast"
+          description="Projected time until resource exhaustion at current growth rate."
+          icon={<HardDrive className="h-4 w-4" />}
+        >
+          <div className="grid grid-cols-2 gap-4">
+            {capacity.cpu_exhaustion_days != null && (
+              <PanelCard className={`${
+                capacity.cpu_exhaustion_days < 7 ? 'border-danger/30' : capacity.cpu_exhaustion_days < 30 ? 'border-warning/30' : 'border-primary-700/20'
               }`}>
-                {capacity.cpu_exhaustion_days} days
-              </div>
-              <div className="text-xs text-slate-500 mt-1">until exhaustion at current rate</div>
-            </div>
-          )}
-          {capacity.memory_exhaustion_days != null && (
-            <div className={`card-surface p-4 ${
-              capacity.memory_exhaustion_days < 7 ? 'border-danger/30' : capacity.memory_exhaustion_days < 30 ? 'border-warning/30' : 'border-primary-700/20'
-            }`}>
-              <div className="text-xs text-slate-500 uppercase tracking-wider">Memory Capacity</div>
-              <div className={`text-2xl font-bold mt-1 ${
-                capacity.memory_exhaustion_days < 7 ? 'text-danger' : capacity.memory_exhaustion_days < 30 ? 'text-warning' : 'text-success'
+                <div className="text-xs text-slate-500 uppercase tracking-wider">CPU Capacity</div>
+                <div className={`text-2xl font-bold mt-1 ${
+                  capacity.cpu_exhaustion_days < 7 ? 'text-danger' : capacity.cpu_exhaustion_days < 30 ? 'text-warning' : 'text-success'
+                }`}>
+                  {capacity.cpu_exhaustion_days} days
+                </div>
+                <div className="text-xs text-slate-500 mt-1">until exhaustion at current rate</div>
+              </PanelCard>
+            )}
+            {capacity.memory_exhaustion_days != null && (
+              <PanelCard className={`${
+                capacity.memory_exhaustion_days < 7 ? 'border-danger/30' : capacity.memory_exhaustion_days < 30 ? 'border-warning/30' : 'border-primary-700/20'
               }`}>
-                {capacity.memory_exhaustion_days} days
-              </div>
-              <div className="text-xs text-slate-500 mt-1">until exhaustion at current rate</div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {capacity && capacity.recommendations.length > 0 && (
-        <div className="mt-4 card-surface p-4">
-          <h3 className="text-xs text-slate-500 uppercase tracking-wider mb-2">Capacity Recommendations</h3>
-          <div className="space-y-1.5">
-            {capacity.recommendations.map((rec, i) => (
-              <div key={i} className="flex items-start gap-2 text-xs text-slate-400">
-                <span className="text-primary-400">&bull;</span>
-                {rec}
-              </div>
-            ))}
+                <div className="text-xs text-slate-500 uppercase tracking-wider">Memory Capacity</div>
+                <div className={`text-2xl font-bold mt-1 ${
+                  capacity.memory_exhaustion_days < 7 ? 'text-danger' : capacity.memory_exhaustion_days < 30 ? 'text-warning' : 'text-success'
+                }`}>
+                  {capacity.memory_exhaustion_days} days
+                </div>
+                <div className="text-xs text-slate-500 mt-1">until exhaustion at current rate</div>
+              </PanelCard>
+            )}
           </div>
-        </div>
+
+          {capacity.recommendations.length > 0 && (
+            <div className="mt-4">
+              <h3 className="text-xs text-slate-500 uppercase tracking-wider mb-2">Capacity Recommendations</h3>
+              <div className="space-y-1.5">
+                {capacity.recommendations.map((rec, i) => (
+                  <div key={i} className="flex items-start gap-2 text-xs text-slate-400">
+                    <span className="text-primary-400">&bull;</span>
+                    {rec}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </SectionCard>
       )}
     </div>
   );

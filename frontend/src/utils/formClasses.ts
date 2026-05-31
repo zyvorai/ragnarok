@@ -9,11 +9,17 @@ export const INPUT_FIELD_CLASS = "input-field w-full";
 export const INPUT_FIELD_READONLY_CLASS =
   "input-field w-full opacity-70 cursor-not-allowed";
 
-/** Machina card panel (see machina-themes.css .card-surface). */
-export const CARD_SURFACE_CLASS = "card-surface";
+/** Aether glass panel (see aether-design.css .dash-card). */
+export const CARD_SURFACE_CLASS = "dash-card rounded-2xl p-4";
 
-/** Table wrapper using card-surface. */
-export const TABLE_CONTAINER_CLASS = "card-surface overflow-hidden";
+/** Compact inline panel. */
+export const PANEL_CARD_CLASS = "card-surface p-4";
+
+/** Table wrapper with Aether flush card + hover rail. */
+export const TABLE_CONTAINER_CLASS = "dash-card-flush overflow-hidden";
+
+/** Filter / toolbar bar. */
+export const SURFACE_PANEL_CLASS = "surface-panel rounded-2xl p-4";
 
 /** Standard table header cell. */
 export const TABLE_TH_CLASS = "table-header px-6 py-3 text-left";

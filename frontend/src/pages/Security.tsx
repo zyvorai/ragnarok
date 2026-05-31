@@ -13,6 +13,8 @@ import {
   ChevronRight,
 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import SectionCard from "@/components/ui/SectionCard";
+import StatTile from "@/components/ui/StatTile";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
@@ -79,11 +81,11 @@ export default function Security() {
   }
 
   return (
-    <div>
+    <div className="animate-fade-in space-y-6">
       <PageHeader
         title="Security & Compliance"
         subtitle="Cluster security posture, compliance findings, and VM hardening"
-        icon={<ShieldCheck className="h-7 w-7 text-primary-400" />}
+        icon={<ShieldCheck className="h-7 w-7" />}
         onRefresh={fetchReport}
         refreshing={loading}
       />
@@ -91,51 +93,47 @@ export default function Security() {
       {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
       {report && (
-        <div className="space-y-6">
-          {/* Stats cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="card-surface p-4">
-              <div className="text-xs text-slate-500 uppercase tracking-wider">
-                Average Score
-              </div>
-              <div
-                className={`text-3xl font-bold mt-1 ${
-                  report.average_score >= 80
-                    ? "text-success"
-                    : report.average_score >= 50
-                      ? "text-warning"
-                      : "text-danger"
-                }`}
-              >
-                {Math.round(report.average_score)}
-              </div>
-            </div>
-            <div className="card-surface p-4">
-              <div className="text-xs text-slate-500 uppercase tracking-wider">Total VMs</div>
-              <div className="text-3xl font-bold mt-1 text-white">{report.total_vms}</div>
-            </div>
-            <div className="card-surface p-4">
-              <div className="text-xs text-slate-500 uppercase tracking-wider">
-                Critical Findings
-              </div>
-              <div className="text-3xl font-bold mt-1 text-danger">{report.critical_count}</div>
-            </div>
-            <div className="card-surface p-4">
-              <div className="text-xs text-slate-500 uppercase tracking-wider">Warnings</div>
-              <div className="text-3xl font-bold mt-1 text-warning">{report.warning_count}</div>
-            </div>
+        <>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <StatTile
+              label="Average score"
+              value={Math.round(report.average_score)}
+              hint="Fleet security score"
+              icon={ShieldCheck}
+              tone={
+                report.average_score >= 80
+                  ? "success"
+                  : report.average_score >= 50
+                    ? "warning"
+                    : "danger"
+              }
+            />
+            <StatTile label="Total VMs" value={report.total_vms} icon={ShieldCheck} />
+            <StatTile
+              label="Critical"
+              value={report.critical_count}
+              hint="Findings requiring action"
+              icon={AlertCircle}
+              tone={report.critical_count > 0 ? "danger" : "success"}
+            />
+            <StatTile
+              label="Warnings"
+              value={report.warning_count}
+              hint="Non-critical findings"
+              icon={AlertTriangle}
+              tone={report.warning_count > 0 ? "warning" : "default"}
+            />
           </div>
 
-          {/* VM security table */}
-          <div className="card-surface overflow-hidden">
-            <div className="px-4 py-3 border-b border-primary-700/20">
-              <h3 className="text-lg font-semibold text-white">VM Security Reports</h3>
-            </div>
-
+          <SectionCard
+            title="VM security reports"
+            description="Expand a VM to review findings and remediation guidance."
+            icon={<ShieldCheck className="h-4 w-4" />}
+          >
             {report.vm_reports.length === 0 ? (
-              <div className="p-8 text-center text-slate-500">No VM security data available</div>
+              <div className="py-8 text-center text-slate-500">No VM security data available</div>
             ) : (
-              <div className="divide-y divide-primary-700/10">
+              <div className="divide-y divide-primary-700/10 overflow-hidden rounded-xl border border-primary-700/20">
                 {report.vm_reports.map((vmReport) => {
                   const vmKey = `${vmReport.namespace}/${vmReport.vm_name}`;
                   const isExpanded = expandedVm === vmKey;
@@ -221,8 +219,8 @@ export default function Security() {
                 })}
               </div>
             )}
-          </div>
-        </div>
+          </SectionCard>
+        </>
       )}
     </div>
   );

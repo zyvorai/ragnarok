@@ -11,7 +11,7 @@ type GrafanaPanelProps = {
 /** Sandboxed Grafana embed for in-app monitoring (Track 3). */
 export default function GrafanaPanel({ url, title = "Grafana", height = 480 }: GrafanaPanelProps) {
   return (
-    <div className="card-surface overflow-hidden">
+    <div className="glass-card overflow-hidden rounded-xl">
       <div className="px-4 py-2 border-b border-primary-700/20 flex items-center justify-between gap-2">
         <span className="text-sm font-medium text-white">{title}</span>
         <a

@@ -2,14 +2,15 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useState, useEffect, useCallback } from "react";
-import { Network as NetworkIcon } from "lucide-react";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { Globe, Network as NetworkIcon } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import SectionCard from "@/components/ui/SectionCard";
+import StatTile from "@/components/ui/StatTile";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { getNetworks } from "@/services/api";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
-import { CARD_SURFACE_CLASS } from "@/utils/formClasses";
 import type { Network } from "@/types";
 
 export default function Networks() {
@@ -35,64 +36,72 @@ export default function Networks() {
 
   usePolling(fetchNetworks, 15000);
 
+  const namespaces = useMemo(
+    () => new Set(networks.map((n) => n.namespace)).size,
+    [networks],
+  );
+  const withCidr = useMemo(() => networks.filter((n) => n.cidr).length, [networks]);
+
   if (loading) {
     return <LoadingSpinner message="Loading networks..." />;
   }
 
   return (
-    <div>
+    <div className="animate-fade-in space-y-6">
       <PageHeader
         title="Networks"
         subtitle="Cluster network definitions and attachments"
-        icon={<NetworkIcon className="h-7 w-7 text-primary-400" />}
+        icon={<NetworkIcon className="h-7 w-7" />}
         onRefresh={fetchNetworks}
         refreshing={loading}
       />
 
       {error && <ErrorAlert message={error} />}
 
-      {networks.length === 0 ? (
-        <div className={`${CARD_SURFACE_CLASS} p-12 text-center`}>
-          <p className="text-slate-400 text-lg">No networks found</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {networks.map((network) => (
-            <div
-              key={`${network.namespace}/${network.name}`}
-              className={`${CARD_SURFACE_CLASS} p-6`}
-            >
-              <h3 className="text-lg font-semibold text-white mb-2">
-                {network.name}
-              </h3>
-              <dl className="space-y-2">
-                <div className="flex justify-between">
-                  <dt className="text-slate-400 text-sm">Type</dt>
-                  <dd className="text-white text-sm capitalize">
-                    {network.network_type}
-                  </dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-slate-400 text-sm">Namespace</dt>
-                  <dd className="text-white text-sm">{network.namespace}</dd>
-                </div>
-                {network.cidr && (
-                  <div className="flex justify-between">
-                    <dt className="text-slate-400 text-sm">CIDR</dt>
-                    <dd className="text-white text-sm">{network.cidr}</dd>
-                  </div>
-                )}
-                {network.vlan_id && (
-                  <div className="flex justify-between">
-                    <dt className="text-slate-400 text-sm">VLAN ID</dt>
-                    <dd className="text-white text-sm">{network.vlan_id}</dd>
-                  </div>
-                )}
-              </dl>
-            </div>
-          ))}
-        </div>
-      )}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+        <StatTile label="Networks" value={networks.length} hint="Total definitions" icon={NetworkIcon} />
+        <StatTile label="Namespaces" value={namespaces} hint="With network resources" icon={Globe} />
+        <StatTile label="With CIDR" value={withCidr} hint="Networks with CIDR set" icon={NetworkIcon} tone="info" />
+      </div>
+
+      <SectionCard
+        title="Network inventory"
+        description="KubeVirt / Multus network attachments available to VMs."
+        icon={<NetworkIcon className="h-4 w-4" />}
+      >
+        {networks.length === 0 ? (
+          <div className="py-12 text-center">
+            <NetworkIcon className="mx-auto mb-4 h-12 w-12 text-slate-600" />
+            <p className="text-slate-400">No networks found</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {networks.map((network) => (
+              <article
+                key={`${network.namespace}/${network.name}`}
+                className="hub-link-card rounded-xl p-5 transition-all"
+              >
+                <h3 className="mb-3 text-lg font-semibold text-white">{network.name}</h3>
+                <dl className="space-y-2">
+                  <Row label="Type" value={network.network_type} />
+                  <Row label="Namespace" value={network.namespace} />
+                  {network.cidr && <Row label="CIDR" value={network.cidr} />}
+                  {network.vlan_id && <Row label="VLAN ID" value={String(network.vlan_id)} />}
+                </dl>
+              </article>
+            ))}
+          </div>
+        )}
+      </SectionCard>
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-2 text-sm">
+      <dt className="text-slate-400">{label}</dt>
+      <dd className="text-right capitalize text-white">{value}</dd>
     </div>
   );
 }

@@ -5,6 +5,9 @@
 import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
 import type { ThemeId } from "@/stores/theme";
+import { dropdownItemClass } from "@/utils/themeSurface";
+
+export { navGroupButtonClass, dropdownSurfaceClass as navDropdownPanelClass } from "@/utils/themeSurface";
 
 interface NavLinkProps {
   to: string;
@@ -56,10 +59,8 @@ export default function NavLink({
     <Link
       to={to}
       onClick={onClick}
-      className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 text-sm font-medium no-underline ${
-        isActive
-          ? "bg-blue-600/90 text-white shadow-lg shadow-blue-600/20"
-          : "text-slate-300 hover:bg-slate-700/60 hover:text-white"
+      className={`nav-pill flex items-center gap-2 px-3 py-2 text-sm font-medium no-underline rounded-xl transition-all ${
+        isActive ? "nav-pill-active" : ""
       } ${className}`}
     >
       {children}
@@ -67,30 +68,8 @@ export default function NavLink({
   );
 }
 
-export function navGroupButtonClass(isActive: boolean, theme: ThemeId): string {
-  if (theme === "steel") {
-    return `flex items-center gap-1.5 px-2 py-2 text-sm font-medium border-0 bg-transparent cursor-pointer rounded-lg transition-colors ${
-      isActive ? "text-[#eef3f8]" : "text-[#9aa8b8] hover:text-white"
-    }`;
-  }
-  if (theme === "aurora") {
-    return `flex items-center gap-1.5 px-2 py-2 text-sm font-medium border-0 bg-transparent cursor-pointer rounded-lg transition-colors ${
-      isActive ? "text-[#f5f3ff]" : "text-[#a89ec8] hover:text-[#f5f3ff]"
-    }`;
-  }
-  return `flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-    isActive ? "text-blue-400" : "text-slate-400 hover:text-slate-200 hover:bg-slate-700/50"
-  }`;
-}
-
-export function navDropdownPanelClass(theme: ThemeId): string {
-  if (theme === "steel") {
-    return "nav-steel-dropdown border border-[rgba(140,160,190,0.18)] rounded-xl shadow-2xl p-2";
-  }
-  if (theme === "aurora") {
-    return "nav-aurora-dropdown rounded-xl shadow-2xl p-2";
-  }
-  return "card-surface rounded-xl shadow-2xl p-2";
+export function navDropdownItemClass(active: boolean, theme: ThemeId): string {
+  return `flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm no-underline transition-colors ${dropdownItemClass(active, theme)}`;
 }
 
 export function createVmButtonClass(theme: ThemeId): string {

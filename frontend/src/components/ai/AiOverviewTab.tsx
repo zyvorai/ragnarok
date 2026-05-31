@@ -83,9 +83,10 @@ const features = [
 export default function AiOverviewTab() {
   return (
     <div>
-      <h2 className="text-xl font-bold text-white mb-4">
-        AI Features Overview
-      </h2>
+      <div className="overview-section-header mb-4">
+        <p className="section-label">AI Platform</p>
+        <h2 className="section-title !text-xl">AI Features Overview</h2>
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {features.map((f) => {
           const Icon = f.icon;

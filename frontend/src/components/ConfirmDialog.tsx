@@ -84,7 +84,7 @@ export default function ConfirmDialog({
     >
       <div
         ref={dialogRef}
-        className="bg-slate-900 border border-slate-700/50 rounded-xl p-6 max-w-md w-full shadow-2xl animate-fade-in"
+        className="dash-card rounded-2xl p-6 max-w-md w-full shadow-2xl animate-fade-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-3 mb-4">
@@ -93,7 +93,7 @@ export default function ConfirmDialog({
             aria-hidden="true"
           />
           <div>
-            <h3 id={titleId} className="text-lg font-semibold text-white">
+            <h3 id={titleId} className="section-title !mt-0 !text-lg">
               {title}
             </h3>
             <p id={messageId} className="text-slate-400 text-sm mt-1">

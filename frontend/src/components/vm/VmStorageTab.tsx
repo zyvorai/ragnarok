@@ -3,6 +3,7 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import type { Volume } from "@/types";
+import { CARD_SURFACE_CLASS } from "@/utils/formClasses";
 
 interface VmStorageTabProps {
   volumes: Volume[];
@@ -10,8 +11,11 @@ interface VmStorageTabProps {
 
 export default function VmStorageTab({ volumes }: VmStorageTabProps) {
   return (
-    <div className="card-surface p-6">
-      <h3 className="text-lg font-semibold text-white mb-4">Storage Volumes</h3>
+    <div className={`${CARD_SURFACE_CLASS} p-6`}>
+      <div className="overview-section-header mb-4">
+        <p className="section-label">Storage</p>
+        <h3 className="section-title !mt-0">Storage Volumes</h3>
+      </div>
       {volumes.length === 0 ? (
         <p className="text-slate-400">No volumes available</p>
       ) : (

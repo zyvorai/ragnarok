@@ -18,7 +18,11 @@ import api, { getAuthConfig } from "@/services/api";
 import { usePermissions } from "@/hooks/usePermissions";
 import { usePolling } from "@/hooks/usePolling";
 import { useVmStore } from "@/stores/vm";
+import PageHeader from "@/components/PageHeader";
+import SectionCard from "@/components/ui/SectionCard";
+import StatTile from "@/components/ui/StatTile";
 import ErrorAlert from "@/components/ui/ErrorAlert";
+import { SURFACE_PANEL_CLASS } from "@/utils/formClasses";
 import type { CostReport, Anomaly, Recommendation, NlpResponse } from "@/types";
 import AiOverviewTab from "@/components/ai/AiOverviewTab";
 import NlpTab from "@/components/ai/NlpTab";
@@ -60,7 +64,6 @@ export default function AiDashboard({ embedded }: { embedded?: boolean } = {}) {
   const loadAiInsights = useCallback(async (isBackground = false) => {
     if (!isBackground) setInsightsLoading(true);
     try {
-      // Fetch cost report, recommendations, and VM list in parallel
       const [costRes, recRes, vmList] = await Promise.allSettled([
         api.get("/ai/cost/cluster-report"),
         api.get("/ai/recommendations/cluster"),
@@ -71,7 +74,6 @@ export default function AiDashboard({ embedded }: { embedded?: boolean } = {}) {
       if (recRes.status === "fulfilled")
         setRecommendations(recRes.value.data.recommendations || []);
 
-      // Fetch anomalies for VMs in a single batch request
       if (vmList.status === "fulfilled" && Array.isArray(vmList.value)) {
         const names = vmList.value.slice(0, 50).map((vm: { name: string }) => vm.name).join(",");
         if (names) {
@@ -119,26 +121,20 @@ export default function AiDashboard({ embedded }: { embedded?: boolean } = {}) {
   };
 
   return (
-    <div>
-      {/* Header */}
+    <div className={embedded ? "space-y-6" : "animate-fade-in space-y-6"}>
       {!embedded && (
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-2">
-            <Brain className="h-10 w-10 text-primary-400" />
-            <h1 className="text-3xl font-bold text-white">
-              AI Intelligence Center
-            </h1>
-          </div>
-          <p className="text-slate-400">
-            AI-powered VM management with natural language, predictive scaling,
-            and auto-healing
-          </p>
-        </div>
+        <PageHeader
+          title="AI Intelligence Center"
+          subtitle="AI-powered VM management with natural language, predictive scaling, and auto-healing"
+          icon={<Brain className="h-7 w-7" />}
+          onRefresh={() => loadAiInsights()}
+          refreshing={insightsLoading}
+        />
       )}
 
       {success && (
         <div
-          className="mb-6 p-4 bg-success/10 border border-success rounded-lg text-success"
+          className="p-4 bg-success/10 border border-success rounded-lg text-success"
           role="status"
         >
           {success}
@@ -152,7 +148,7 @@ export default function AiDashboard({ embedded }: { embedded?: boolean } = {}) {
       )}
 
       {openaiConfigured === false && (
-        <div className="mb-6 p-4 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-200/90 text-sm">
+        <div className="p-4 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-200/90 text-sm">
           <strong>Heuristic mode.</strong> Set <code className="text-amber-100">OPENAI_API_KEY</code> on
           the API server for GPT-powered natural language provisioning.
         </div>
@@ -160,39 +156,43 @@ export default function AiDashboard({ embedded }: { embedded?: boolean } = {}) {
 
       {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <StatCard
-          label="Monthly Cost"
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatTile
+          label="Monthly cost"
           value={`$${costReport?.total_monthly_cost.toFixed(2) || "0.00"}`}
-          sub="Current infrastructure cost"
-          icon={<DollarSign className="h-5 w-5 text-success" />}
+          hint="Current infrastructure cost"
+          icon={DollarSign}
         />
-        <StatCard
-          label="AI Savings"
+        <StatTile
+          label="AI savings"
           value={`$${costReport?.total_potential_savings.toFixed(2) || "0.00"}`}
-          sub="Identified by cost optimizer"
-          icon={<TrendingUp className="h-5 w-5 text-info" />}
-          valueColor="text-success"
+          hint="Identified by cost optimizer"
+          icon={TrendingUp}
+          tone="success"
         />
-        <StatCard
+        <StatTile
           label="Anomalies"
-          value={String(anomalies.length)}
-          sub="Detected issues"
-          icon={<AlertTriangle className="h-5 w-5 text-warning" />}
+          value={anomalies.length}
+          hint="Detected issues"
+          icon={AlertTriangle}
+          tone={anomalies.length > 0 ? "warning" : "default"}
         />
-        <StatCard
+        <StatTile
           label="Recommendations"
-          value={String(recommendations.length)}
-          sub="Optimization opportunities"
-          icon={<Sparkles className="h-5 w-5 text-primary-400" />}
+          value={recommendations.length}
+          hint="Optimization opportunities"
+          icon={Sparkles}
+          tone="info"
         />
       </div>
 
-      {/* Tabs */}
-      <div className="card-surface mb-6">
-        <div className="border-b border-primary-700/20">
-          <nav className="flex -mb-px" role="tablist">
+      <SectionCard
+        title="AI modules"
+        description="Switch between intelligence features."
+        icon={<Brain className="h-4 w-4" />}
+      >
+        <div className={`${SURFACE_PANEL_CLASS} border-b border-primary-700/20 -mx-1 px-1`}>
+          <nav className="flex flex-wrap -mb-px" role="tablist">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
@@ -201,7 +201,7 @@ export default function AiDashboard({ embedded }: { embedded?: boolean } = {}) {
                 aria-selected={activeTab === tab.id}
                 aria-controls={`ai-panel-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-6 py-4 text-sm font-medium border-b-2 ${
+                className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 ${
                   activeTab === tab.id
                     ? "border-primary-400 text-primary-400"
                     : "border-transparent text-slate-400 hover:text-white hover:border-primary-700/20"
@@ -213,76 +213,50 @@ export default function AiDashboard({ embedded }: { embedded?: boolean } = {}) {
             ))}
           </nav>
         </div>
-      </div>
 
-      {/* Tab Content */}
-      <div className="card-surface p-6" role="tabpanel" id={`ai-panel-${activeTab}`} aria-labelledby={`ai-tab-${activeTab}`}>
-        {insightsLoading && activeTab !== "nlp" ? (
-          <p className="text-slate-400 text-center py-8">Loading AI insights...</p>
-        ) : (
-          <>
-            {activeTab === "overview" && <AiOverviewTab />}
-            {activeTab === "nlp" && (
-              <NlpTab
-                nlpPrompt={nlpPrompt}
-                setNlpPrompt={setNlpPrompt}
-                nlpResponse={nlpResponse}
-                setNlpResponse={setNlpResponse}
-                nlpLoading={nlpLoading}
-                setNlpLoading={setNlpLoading}
-                setError={setError}
-                onSuccess={setSuccess}
-              />
-            )}
-            {activeTab === "cost" && costReport ? (
-              <CostTab costReport={costReport} />
-            ) : activeTab === "cost" ? (
-              <p className="text-slate-400 text-center py-8">
-                Cost report unavailable. Check backend connectivity.
-              </p>
-            ) : null}
-            {activeTab === "anomalies" && (
-              <AnomaliesTab
-                anomalies={anomalies}
-                onAutoHeal={handleAutoHeal}
-                canRunAi={canRunAi}
-              />
-            )}
-            {activeTab === "recommendations" && (
-              <RecommendationsTab
-                recommendations={recommendations}
-                onApply={handleApplyRecommendation}
-              />
-            )}
-            {activeTab === "healing" && <HealingTab />}
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-  sub,
-  icon,
-  valueColor = "text-white",
-}: {
-  label: string;
-  value: string;
-  sub: string;
-  icon: React.ReactNode;
-  valueColor?: string;
-}) {
-  return (
-    <div className="card-surface p-6">
-      <div className="flex items-center justify-between mb-2">
-        <h3 className="text-sm font-medium text-slate-400">{label}</h3>
-        {icon}
-      </div>
-      <p className={`text-2xl font-bold ${valueColor}`}>{value}</p>
-      <p className="text-xs text-slate-500 mt-1">{sub}</p>
+        <div className="pt-6" role="tabpanel" id={`ai-panel-${activeTab}`} aria-labelledby={`ai-tab-${activeTab}`}>
+          {insightsLoading && activeTab !== "nlp" ? (
+            <p className="text-slate-400 text-center py-8">Loading AI insights...</p>
+          ) : (
+            <>
+              {activeTab === "overview" && <AiOverviewTab />}
+              {activeTab === "nlp" && (
+                <NlpTab
+                  nlpPrompt={nlpPrompt}
+                  setNlpPrompt={setNlpPrompt}
+                  nlpResponse={nlpResponse}
+                  setNlpResponse={setNlpResponse}
+                  nlpLoading={nlpLoading}
+                  setNlpLoading={setNlpLoading}
+                  setError={setError}
+                  onSuccess={setSuccess}
+                />
+              )}
+              {activeTab === "cost" && costReport ? (
+                <CostTab costReport={costReport} />
+              ) : activeTab === "cost" ? (
+                <p className="text-slate-400 text-center py-8">
+                  Cost report unavailable. Check backend connectivity.
+                </p>
+              ) : null}
+              {activeTab === "anomalies" && (
+                <AnomaliesTab
+                  anomalies={anomalies}
+                  onAutoHeal={handleAutoHeal}
+                  canRunAi={canRunAi}
+                />
+              )}
+              {activeTab === "recommendations" && (
+                <RecommendationsTab
+                  recommendations={recommendations}
+                  onApply={handleApplyRecommendation}
+                />
+              )}
+              {activeTab === "healing" && <HealingTab />}
+            </>
+          )}
+        </div>
+      </SectionCard>
     </div>
   );
 }

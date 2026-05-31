@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Users as UsersIcon, Plus, Trash2, Shield, Pencil, LogOut } from "lucide-react";
 import {
   createUser,
@@ -19,7 +19,9 @@ import ExtraPermissionsPicker from "@/components/rbac/ExtraPermissionsPicker";
 import CustomRoleSelect from "@/components/rbac/CustomRoleSelect";
 import NamespaceMultiSelect from "@/components/rbac/NamespaceMultiSelect";
 import PageHeader from "@/components/PageHeader";
-import { CARD_SURFACE_CLASS, INPUT_FIELD_CLASS } from "@/utils/formClasses";
+import SectionCard from "@/components/ui/SectionCard";
+import StatTile from "@/components/ui/StatTile";
+import { INPUT_FIELD_CLASS, SURFACE_PANEL_CLASS } from "@/utils/formClasses";
 import { usePermissions } from "@/hooks/usePermissions";
 
 export default function Users() {
@@ -61,9 +63,13 @@ export default function Users() {
     void load();
   }, []);
 
+  const adminCount = useMemo(() => users.filter((u) => u.role === "admin").length, [users]);
+  const developerCount = useMemo(() => users.filter((u) => u.role === "developer").length, [users]);
+  const viewerCount = useMemo(() => users.filter((u) => u.role === "viewer").length, [users]);
+
   if (!canManageUsers) {
     return (
-      <div className="p-8 text-slate-400">
+      <div className="animate-fade-in p-8 text-slate-400">
         You need the user_manage permission to manage users.
       </div>
     );
@@ -121,163 +127,182 @@ export default function Users() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="animate-fade-in space-y-6">
       <PageHeader
         title="Users"
         subtitle="Admin user management, roles, and per-user extra permissions"
-        icon={<UsersIcon className="h-7 w-7 text-primary-400" />}
+        icon={<UsersIcon className="h-7 w-7" />}
         onRefresh={load}
         refreshing={loading}
       />
 
-      <div className={`${CARD_SURFACE_CLASS} p-4 grid md:grid-cols-2 gap-3`}>
-        <input
-          placeholder="Username"
-          value={form.username}
-          onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))}
-          className={`${INPUT_FIELD_CLASS} text-sm`}
-        />
-        <input
-          placeholder="Email"
-          value={form.email}
-          onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-          className={`${INPUT_FIELD_CLASS} text-sm`}
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          value={form.password}
-          onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-          className={`${INPUT_FIELD_CLASS} text-sm`}
-        />
-        <select
-          value={form.role}
-          onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))}
-          className={`${INPUT_FIELD_CLASS} text-sm`}
-        >
-          <option value="admin">Admin</option>
-          <option value="developer">Developer</option>
-          <option value="viewer">Viewer</option>
-        </select>
-        <div className="md:col-span-2">
-          <p className="text-xs text-slate-500 mb-1">Allowed namespaces</p>
-          <NamespaceMultiSelect
-            value={form.allowed_namespaces}
-            onChange={(v) => setForm((f) => ({ ...f, allowed_namespaces: v }))}
-          />
-        </div>
-        <div>
-          <p className="text-xs text-slate-500 mb-1">Custom role template</p>
-          <CustomRoleSelect
-            value={form.custom_role_id}
-            onChange={(v) => setForm((f) => ({ ...f, custom_role_id: v }))}
-          />
-        </div>
-        <div className="md:col-span-2">
-          <p className="text-xs text-slate-500 mb-1">Extra permissions (per-user)</p>
-          <ExtraPermissionsPicker
-            value={form.extra_permissions}
-            onChange={(v) => setForm((f) => ({ ...f, extra_permissions: v }))}
-          />
-        </div>
-        <button
-          type="button"
-          onClick={() => void onCreate()}
-          className="md:col-span-2 flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-500 text-white rounded px-4 py-2 text-sm"
-        >
-          <Plus className="h-4 w-4" /> Create user
-        </button>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatTile label="Total users" value={users.length} icon={UsersIcon} />
+        <StatTile label="Admins" value={adminCount} icon={Shield} tone="info" />
+        <StatTile label="Developers" value={developerCount} icon={UsersIcon} />
+        <StatTile label="Viewers" value={viewerCount} icon={UsersIcon} tone="default" />
       </div>
 
-      <div className={`${CARD_SURFACE_CLASS} divide-y divide-slate-700/40 overflow-hidden`}>
-        {loading ? (
-          <p className="p-6 text-slate-400 text-sm">Loading…</p>
-        ) : users.length === 0 ? (
-          <p className="p-6 text-slate-400 text-sm">No users.</p>
-        ) : (
-          users.map((u) => (
-            <div key={u.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-white font-medium flex items-center gap-2">
-                  <Shield className="h-3.5 w-3.5 text-primary-400" />
-                  {u.username}
-                  <span className="text-xs text-slate-500 font-normal">{u.role}</span>
-                </p>
-                <p className="text-xs text-slate-400">{u.email}</p>
-                {editingId === u.id ? (
-                  <div className="mt-2 flex flex-wrap gap-2 w-full">
-                    <div className="w-full sm:w-48">
-                      <CustomRoleSelect
-                        value={editCustomRoleId}
-                        onChange={setEditCustomRoleId}
-                      />
-                    </div>
-                    <div className="flex-1 min-w-[200px]">
-                      <ExtraPermissionsPicker
-                        value={editExtra}
-                        onChange={setEditExtra}
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => void saveExtras(u)}
-                      className="text-xs text-primary-300 hover:text-primary-200"
-                    >
-                      Save
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingId(null)}
-                      className="text-xs text-slate-400"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-500 mt-1">
-                    Custom role: {roleNameById(u.custom_role_id) ?? "—"}
-                    {" · "}
-                    Extras: {u.extra_permissions || "—"}
+      <SectionCard
+        title="Create user"
+        description="Add a new account with role, namespace scope, and optional extras."
+        icon={<Plus className="h-4 w-4" />}
+      >
+        <div className={`${SURFACE_PANEL_CLASS} grid md:grid-cols-2 gap-3`}>
+          <input
+            placeholder="Username"
+            value={form.username}
+            onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))}
+            className={`${INPUT_FIELD_CLASS} text-sm`}
+          />
+          <input
+            placeholder="Email"
+            value={form.email}
+            onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+            className={`${INPUT_FIELD_CLASS} text-sm`}
+          />
+          <input
+            type="password"
+            placeholder="Password"
+            value={form.password}
+            onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
+            className={`${INPUT_FIELD_CLASS} text-sm`}
+          />
+          <select
+            value={form.role}
+            onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))}
+            className={`${INPUT_FIELD_CLASS} text-sm`}
+          >
+            <option value="admin">Admin</option>
+            <option value="developer">Developer</option>
+            <option value="viewer">Viewer</option>
+          </select>
+          <div className="md:col-span-2">
+            <p className="text-xs text-slate-500 mb-1">Allowed namespaces</p>
+            <NamespaceMultiSelect
+              value={form.allowed_namespaces}
+              onChange={(v) => setForm((f) => ({ ...f, allowed_namespaces: v }))}
+            />
+          </div>
+          <div>
+            <p className="text-xs text-slate-500 mb-1">Custom role template</p>
+            <CustomRoleSelect
+              value={form.custom_role_id}
+              onChange={(v) => setForm((f) => ({ ...f, custom_role_id: v }))}
+            />
+          </div>
+          <div className="md:col-span-2">
+            <p className="text-xs text-slate-500 mb-1">Extra permissions (per-user)</p>
+            <ExtraPermissionsPicker
+              value={form.extra_permissions}
+              onChange={(v) => setForm((f) => ({ ...f, extra_permissions: v }))}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => void onCreate()}
+            className="md:col-span-2 flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-500 text-white rounded px-4 py-2 text-sm"
+          >
+            <Plus className="h-4 w-4" /> Create user
+          </button>
+        </div>
+      </SectionCard>
+
+      <SectionCard
+        title="User directory"
+        description="Manage accounts, sessions, and per-user permission overrides."
+        icon={<UsersIcon className="h-4 w-4" />}
+      >
+        <div className="divide-y divide-slate-700/40 overflow-hidden rounded-xl border border-primary-700/20">
+          {loading ? (
+            <p className="p-6 text-slate-400 text-sm">Loading…</p>
+          ) : users.length === 0 ? (
+            <p className="p-6 text-slate-400 text-sm">No users.</p>
+          ) : (
+            users.map((u) => (
+              <div key={u.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-white font-medium flex items-center gap-2">
+                    <Shield className="h-3.5 w-3.5 text-primary-400" />
+                    {u.username}
+                    <span className="text-xs text-slate-500 font-normal">{u.role}</span>
                   </p>
-                )}
+                  <p className="text-xs text-slate-400">{u.email}</p>
+                  {editingId === u.id ? (
+                    <div className="mt-2 flex flex-wrap gap-2 w-full">
+                      <div className="w-full sm:w-48">
+                        <CustomRoleSelect
+                          value={editCustomRoleId}
+                          onChange={setEditCustomRoleId}
+                        />
+                      </div>
+                      <div className="flex-1 min-w-[200px]">
+                        <ExtraPermissionsPicker
+                          value={editExtra}
+                          onChange={setEditExtra}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void saveExtras(u)}
+                        className="text-xs text-primary-300 hover:text-primary-200"
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingId(null)}
+                        className="text-xs text-slate-400"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500 mt-1">
+                      Custom role: {roleNameById(u.custom_role_id) ?? "—"}
+                      {" · "}
+                      Extras: {u.extra_permissions || "—"}
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    title="Revoke all sessions"
+                    onClick={() => void revokeAllSessions(u)}
+                    className="text-slate-400 hover:text-amber-300 p-2"
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    title="Edit extra permissions"
+                    onClick={() => {
+                      setEditingId(u.id);
+                      setEditExtra(u.extra_permissions || "");
+                      setEditCustomRoleId(u.custom_role_id ?? "");
+                    }}
+                    className="text-slate-400 hover:text-primary-300 p-2"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!confirm(`Delete user ${u.username}?`)) return;
+                      await deleteUser(u.id);
+                      await load();
+                    }}
+                    className="text-red-400 hover:text-red-300 p-2"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  title="Revoke all sessions"
-                  onClick={() => void revokeAllSessions(u)}
-                  className="text-slate-400 hover:text-amber-300 p-2"
-                >
-                  <LogOut className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  title="Edit extra permissions"
-                  onClick={() => {
-                    setEditingId(u.id);
-                    setEditExtra(u.extra_permissions || "");
-                    setEditCustomRoleId(u.custom_role_id ?? "");
-                  }}
-                  className="text-slate-400 hover:text-primary-300 p-2"
-                >
-                  <Pencil className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (!confirm(`Delete user ${u.username}?`)) return;
-                    await deleteUser(u.id);
-                    await load();
-                  }}
-                  className="text-red-400 hover:text-red-300 p-2"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+            ))
+          )}
+        </div>
+      </SectionCard>
     </div>
   );
 }

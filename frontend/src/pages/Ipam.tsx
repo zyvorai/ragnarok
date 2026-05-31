@@ -3,10 +3,13 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { useCallback, useEffect, useState } from "react";
-import { Network } from "lucide-react";
+import { Globe, Network, Server } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import SectionCard from "@/components/ui/SectionCard";
+import StatTile from "@/components/ui/StatTile";
+import DataTableShell from "@/components/ui/DataTableShell";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
-import { INPUT_FIELD_CLASS } from "@/utils/formClasses";
+import { INPUT_FIELD_CLASS, SURFACE_PANEL_CLASS, TABLE_TH_CLASS } from "@/utils/formClasses";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import EmptyState from "@/components/ui/EmptyState";
 import { getServiceIps, getVmiIps } from "@/services/api";
@@ -43,29 +46,60 @@ export default function Ipam() {
     load();
   }, [load]);
 
+  const vmiNamespaces = new Set(vmi.map((r) => r.namespace)).size;
+  const svcNamespaces = new Set(svc.map((r) => r.namespace)).size;
+
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="animate-fade-in space-y-6">
       <PageHeader
         title="IP Address Management"
         subtitle="KubeVirt VMI interface IPs and Kubernetes Service ClusterIPs"
-        icon={<Network className="h-7 w-7 text-primary-400" />}
+        icon={<Network className="h-7 w-7" />}
         onRefresh={load}
         refreshing={loading}
       />
 
-      <div className="flex flex-wrap gap-2 items-center">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatTile
+          label="VM interface IPs"
+          value={vmi.length}
+          hint={ns.trim() ? `Filtered: ${ns}` : "All namespaces"}
+          icon={Server}
+          tone="info"
+        />
+        <StatTile
+          label="Service ClusterIPs"
+          value={svc.length}
+          hint="Kubernetes services"
+          icon={Network}
+        />
+        <StatTile
+          label="VM namespaces"
+          value={vmiNamespaces}
+          hint="With assigned IPs"
+          icon={Globe}
+        />
+        <StatTile
+          label="Service namespaces"
+          value={svcNamespaces}
+          hint="With ClusterIPs"
+          icon={Globe}
+        />
+      </div>
+
+      <div className={`${SURFACE_PANEL_CLASS} flex flex-wrap items-center gap-2`}>
         <input
           placeholder="Filter namespace (optional)"
           value={ns}
           onChange={(e) => setNs(e.target.value)}
-          className={`${INPUT_FIELD_CLASS} text-sm max-w-xs`}
+          className={`${INPUT_FIELD_CLASS} max-w-xs text-sm`}
         />
         <button
           type="button"
           onClick={() => void load()}
-          className="px-4 py-2 rounded-lg bg-primary-600 text-white text-sm hover:bg-primary-500"
+          className="rounded-lg bg-primary-600 px-4 py-2 text-sm text-white hover:bg-primary-500"
         >
-          Refresh
+          Apply filter
         </button>
       </div>
 
@@ -74,10 +108,16 @@ export default function Ipam() {
 
       {!loading && (
         <>
-          <section className="card-surface overflow-hidden">
-            <h2 className="px-4 py-3 text-sm font-semibold text-white border-b border-primary-700/20">
-              VM interface IPs ({vmi.length})
-            </h2>
+          <SectionCard
+            title="VM interface IPs"
+            description="Running VMIs with assigned interface addresses."
+            icon={<Server className="h-4 w-4" />}
+            badge={
+              <span className="rounded-full bg-primary-500/20 px-2.5 py-0.5 text-[10px] font-semibold uppercase text-primary-300">
+                {vmi.length}
+              </span>
+            }
+          >
             {vmi.length === 0 ? (
               <EmptyState
                 icon={Network}
@@ -85,62 +125,72 @@ export default function Ipam() {
                 description="No running VMIs with assigned IPs in this namespace."
               />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="text-slate-500 text-left">
-                    <tr>
-                      <th className="px-4 py-2">VM</th>
-                      <th className="px-4 py-2">NS</th>
-                      <th className="px-4 py-2">Interface</th>
-                      <th className="px-4 py-2">IP</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-primary-700/10">
-                    {vmi.map((r, i) => (
-                      <tr key={`${r.namespace}/${r.vm_name}/${r.interface_name}-${i}`}>
-                        <td className="px-4 py-2 text-white font-mono">{r.vm_name}</td>
-                        <td className="px-4 py-2 text-slate-400">{r.namespace}</td>
-                        <td className="px-4 py-2 text-slate-400">{r.interface_name}</td>
-                        <td className="px-4 py-2 text-primary-300 font-mono">{r.ip_address}</td>
+              <DataTableShell>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead className="text-left text-slate-500">
+                      <tr>
+                        <th className={TABLE_TH_CLASS}>VM</th>
+                        <th className={TABLE_TH_CLASS}>NS</th>
+                        <th className={TABLE_TH_CLASS}>Interface</th>
+                        <th className={TABLE_TH_CLASS}>IP</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-primary-700/10">
+                      {vmi.map((r, i) => (
+                        <tr key={`${r.namespace}/${r.vm_name}/${r.interface_name}-${i}`} className="table-row-hover">
+                          <td className="px-6 py-2 font-mono text-white">{r.vm_name}</td>
+                          <td className="px-6 py-2 text-slate-400">{r.namespace}</td>
+                          <td className="px-6 py-2 text-slate-400">{r.interface_name}</td>
+                          <td className="px-6 py-2 font-mono text-primary-300">{r.ip_address}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </DataTableShell>
             )}
-          </section>
+          </SectionCard>
 
-          <section className="card-surface overflow-hidden">
-            <h2 className="px-4 py-3 text-sm font-semibold text-white border-b border-primary-700/20">
-              Service ClusterIPs ({svc.length})
-            </h2>
+          <SectionCard
+            title="Service ClusterIPs"
+            description="Kubernetes service virtual IPs in the cluster."
+            icon={<Network className="h-4 w-4" />}
+            badge={
+              <span className="rounded-full bg-primary-500/20 px-2.5 py-0.5 text-[10px] font-semibold uppercase text-primary-300">
+                {svc.length}
+              </span>
+            }
+          >
             {svc.length === 0 ? (
-              <p className="p-6 text-slate-400 text-sm">No services found.</p>
+              <p className="py-6 text-sm text-slate-400">No services found.</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="text-slate-500 text-left">
-                    <tr>
-                      <th className="px-4 py-2">Service</th>
-                      <th className="px-4 py-2">NS</th>
-                      <th className="px-4 py-2">Type</th>
-                      <th className="px-4 py-2">Cluster IP</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-primary-700/10">
-                    {svc.map((r) => (
-                      <tr key={`${r.namespace}/${r.name}`}>
-                        <td className="px-4 py-2 text-white font-mono">{r.name}</td>
-                        <td className="px-4 py-2 text-slate-400">{r.namespace}</td>
-                        <td className="px-4 py-2 text-slate-400">{r.service_type}</td>
-                        <td className="px-4 py-2 text-primary-300 font-mono">{r.cluster_ip}</td>
+              <DataTableShell>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead className="text-left text-slate-500">
+                      <tr>
+                        <th className={TABLE_TH_CLASS}>Service</th>
+                        <th className={TABLE_TH_CLASS}>NS</th>
+                        <th className={TABLE_TH_CLASS}>Type</th>
+                        <th className={TABLE_TH_CLASS}>Cluster IP</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-primary-700/10">
+                      {svc.map((r) => (
+                        <tr key={`${r.namespace}/${r.name}`} className="table-row-hover">
+                          <td className="px-6 py-2 font-mono text-white">{r.name}</td>
+                          <td className="px-6 py-2 text-slate-400">{r.namespace}</td>
+                          <td className="px-6 py-2 text-slate-400">{r.service_type}</td>
+                          <td className="px-6 py-2 font-mono text-primary-300">{r.cluster_ip}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </DataTableShell>
             )}
-          </section>
+          </SectionCard>
         </>
       )}
     </div>

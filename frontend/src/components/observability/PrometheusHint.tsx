@@ -5,10 +5,7 @@
 /** Shown when Prometheus metrics are unavailable or not configured. */
 export default function PrometheusHint({ reason }: { reason?: string }) {
   return (
-    <div
-      className="card-surface p-4 text-sm text-slate-400"
-      role="status"
-    >
+    <div className="glass-alert-info text-sm text-slate-400" role="status">
       <p className="font-medium text-slate-300 mb-1">Prometheus not available</p>
       <p>
         {reason ??

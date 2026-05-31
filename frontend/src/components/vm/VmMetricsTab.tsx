@@ -4,6 +4,7 @@
 
 import MetricsChart from "@/components/MetricsChart";
 import EstimatedWarning from "@/components/ui/EstimatedWarning";
+import { CARD_SURFACE_CLASS } from "@/utils/formClasses";
 
 interface VmMetricsTabProps {
   data: Array<{ timestamp: string; cpu: number; memory: number }>;
@@ -17,7 +18,7 @@ export default function VmMetricsTab({ data, isEstimated }: VmMetricsTabProps) {
       {data.length > 0 ? (
         <MetricsChart data={data} title="Resource Usage" />
       ) : (
-        <div className="card-surface p-6 text-center">
+        <div className={`${CARD_SURFACE_CLASS} p-6 text-center`}>
           <p className="text-slate-400">Loading metrics...</p>
         </div>
       )}

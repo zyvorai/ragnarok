@@ -22,8 +22,10 @@ import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
 import PageHeader from "@/components/PageHeader";
+import SectionCard from "@/components/ui/SectionCard";
+import StatTile from "@/components/ui/StatTile";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import { CARD_SURFACE_CLASS, INPUT_FIELD_CLASS } from "@/utils/formClasses";
+import { INPUT_FIELD_CLASS } from "@/utils/formClasses";
 import { useToastStore } from "@/stores/toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
@@ -184,13 +186,13 @@ export default function Plugins() {
   const inputClass = `${INPUT_FIELD_CLASS} text-sm`;
 
   return (
-    <div>
+    <div className="animate-fade-in space-y-6">
       {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
       <PageHeader
         title="Extensions"
         subtitle="Manage plugins and integrations"
-        icon={<Puzzle className="h-7 w-7 text-primary-400" />}
+        icon={<Puzzle className="h-7 w-7" />}
         onRefresh={fetchPlugins}
         refreshing={loading}
         actions={
@@ -208,42 +210,35 @@ export default function Plugins() {
         }
       />
 
-      {/* Stats Row */}
-      <div className="grid grid-cols-4 gap-4 mb-6">
-        <div className={`${CARD_SURFACE_CLASS} p-4`}>
-          <p className="table-header mb-1">
-            Total Plugins
-          </p>
-          <p className="text-2xl font-bold text-white">{plugins.length}</p>
-        </div>
-        <div className={`${CARD_SURFACE_CLASS} p-4`}>
-          <p className="table-header mb-1">
-            Enabled
-          </p>
-          <p className="text-2xl font-bold text-success">{enabledCount}</p>
-        </div>
-        <div className={`${CARD_SURFACE_CLASS} p-4`}>
-          <p className="table-header mb-1">
-            Disabled
-          </p>
-          <p className="text-2xl font-bold text-slate-400">{disabledCount}</p>
-        </div>
-        <div className={`${CARD_SURFACE_CLASS} p-4`}>
-          <p className="table-header mb-1">
-            Types Available
-          </p>
-          <p className="text-2xl font-bold text-primary-400">
-            {data?.total ?? 0}
-          </p>
-        </div>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatTile label="Total plugins" value={plugins.length} icon={Puzzle} />
+        <StatTile
+          label="Enabled"
+          value={enabledCount}
+          icon={Power}
+          tone="success"
+        />
+        <StatTile
+          label="Disabled"
+          value={disabledCount}
+          icon={PowerOff}
+          tone="default"
+        />
+        <StatTile
+          label="Types available"
+          value={data?.total ?? 0}
+          hint={`${PLUGIN_TYPES.length} plugin types supported`}
+          icon={Wrench}
+          tone="info"
+        />
       </div>
 
-      {/* Register Form */}
       {canWrite && showRegisterForm && (
-        <div className={`mb-6 ${CARD_SURFACE_CLASS} border-primary-500/30 p-4`}>
-          <h3 className="text-white font-medium text-sm mb-4">
-            Register New Plugin
-          </h3>
+        <SectionCard
+          title="Register new plugin"
+          description="Add a plugin to extend Ragnarok capabilities."
+          icon={<Plus className="h-4 w-4" />}
+        >
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs text-slate-400 mb-1">
@@ -355,28 +350,32 @@ export default function Plugins() {
               Cancel
             </button>
           </div>
-        </div>
+        </SectionCard>
       )}
 
-      {/* Plugin Cards */}
-      {plugins.length === 0 ? (
-        <div className="text-center py-16">
-          <Puzzle className="h-12 w-12 text-slate-600 mx-auto mb-4" />
-          <p className="text-slate-400 text-sm">
-            No plugins registered. Register your first plugin to extend Ragnarok.
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 gap-4">
-          {plugins.map((plugin) => (
-            <div
-              key={plugin.id}
-              className={`card-surface p-4 ${
-                plugin.status === "enabled"
-                  ? "border-primary-700/20"
-                  : "border-surface-50/50 opacity-60"
-              }`}
-            >
+      <SectionCard
+        title="Registered plugins"
+        description="Enable, disable, or unregister extensions."
+        icon={<Puzzle className="h-4 w-4" />}
+      >
+        {plugins.length === 0 ? (
+          <div className="text-center py-16">
+            <Puzzle className="h-12 w-12 text-slate-600 mx-auto mb-4" />
+            <p className="text-slate-400 text-sm">
+              No plugins registered. Register your first plugin to extend Ragnarok.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-4">
+            {plugins.map((plugin) => (
+              <div
+                key={plugin.id}
+                className={`hub-link-card ${
+                  plugin.status === "enabled"
+                    ? "border-primary-700/20"
+                    : "border-surface-50/50 opacity-60"
+                }`}
+              >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
                   {getPluginTypeIcon(plugin.plugin_type)}
@@ -476,10 +475,10 @@ export default function Plugins() {
               </div>
             </div>
           ))}
-        </div>
-      )}
+          </div>
+        )}
+      </SectionCard>
 
-      {/* Confirm Delete Dialog */}
       <ConfirmDialog
         open={deleteTarget !== null}
         title="Unregister Plugin"

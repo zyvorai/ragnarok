@@ -4,6 +4,7 @@
 
 import { Activity } from "lucide-react";
 import type { PlatformSummary } from "@/types";
+import { CARD_SURFACE_CLASS } from "@/utils/formClasses";
 
 interface Props {
   summary: PlatformSummary | null;
@@ -24,7 +25,7 @@ function phaseColor(phase: string): string {
 export default function PlatformSummaryCard({ summary, loading }: Props) {
   if (loading && !summary) {
     return (
-      <div className="card-surface p-4">
+      <div className={CARD_SURFACE_CLASS}>
         <p className="text-sm text-slate-400 animate-pulse">Loading platform summary…</p>
       </div>
     );
@@ -32,12 +33,15 @@ export default function PlatformSummaryCard({ summary, loading }: Props) {
   if (!summary) return null;
 
   return (
-    <div className="card-surface p-4 space-y-3">
+    <div className={`${CARD_SURFACE_CLASS} space-y-3`}>
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-          <Activity className="h-4 w-4 text-sky-400" />
-          Platform summary
-        </h3>
+        <div className="overview-section-header mb-0 min-w-0">
+          <p className="section-label">Confidential</p>
+          <h3 className="section-title flex items-center gap-2 !mt-0 !text-sm">
+            <Activity className="h-4 w-4 text-sky-400" />
+            Platform summary
+          </h3>
+        </div>
         <span
           className={`text-xs px-2 py-0.5 rounded border ${phaseColor(summary.phase)}`}
         >
