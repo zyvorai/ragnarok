@@ -260,11 +260,6 @@ export default function VmCreateWizard() {
 
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="overview-section-header mb-8">
-        <p className="section-label">Provisioning</p>
-        <h2 className="section-title !text-2xl">Create Virtual Machine</h2>
-      </div>
-
       {/* Steps */}
       <div className="mb-8">
         <div className="flex items-center justify-between">

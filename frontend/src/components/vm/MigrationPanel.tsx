@@ -229,7 +229,7 @@ export default function MigrationPanel({
           </div>
           <div className="h-2 rounded-full bg-slate-700/50 overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-primary-500 to-primary-400 transition-all duration-500"
+              className="h-full rounded-full bg-primary-500 transition-all duration-500"
               style={{ width: `${migration.progress_percent}%` }}
             />
           </div>

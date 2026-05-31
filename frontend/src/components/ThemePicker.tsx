@@ -73,10 +73,10 @@ export default function ThemePicker() {
 export function themeSwatchClass(id: ThemeId): string {
   switch (id) {
     case "aurora":
-      return "bg-gradient-to-br from-emerald-400 via-cyan-400 to-violet-400";
+      return "bg-violet-500";
     case "steel":
-      return "bg-gradient-to-br from-slate-500 to-blue-600";
+      return "bg-[#5d90f7]";
     default:
-      return "bg-slate-800";
+      return "bg-blue-600";
   }
 }

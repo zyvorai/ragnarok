@@ -12,6 +12,18 @@ import { Monitor, TerminalSquare } from "lucide-react";
 
 const VNCModal = lazy(() => import("./vm/VNCModal"));
 
+function stripControlChars(value: string): string {
+  return Array.from(value)
+    .filter((ch) => {
+      const code = ch.charCodeAt(0);
+      if (code < 0x20) return false;
+      if (code === 0x7f) return false;
+      if (code >= 0x80 && code <= 0x9f) return false;
+      return true;
+    })
+    .join("");
+}
+
 interface VmConsoleProps {
   vmId: string;
   vmName?: string;
@@ -94,7 +106,7 @@ export default function VmConsole({ vmId, vmName }: VmConsoleProps) {
           if (msg.status === "connected") {
             setConnected(true);
             setError(null);
-            const safeVmName = typeof msg.vm === "string" ? msg.vm.replace(/[\x00-\x1f\x7f-\x9f]/g, "") : "";
+            const safeVmName = typeof msg.vm === "string" ? stripControlChars(msg.vm) : "";
             term.writeln(`\x1b[32mConsole ready: ${safeVmName}\x1b[0m`);
             term.writeln("");
           } else if (msg.status === "error") {

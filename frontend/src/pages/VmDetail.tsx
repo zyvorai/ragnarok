@@ -454,7 +454,12 @@ export default function VmDetail() {
       </div>
 
       {/* Tab panels */}
-      <div role="tabpanel" id={`panel-${activeTab}`} aria-labelledby={`tab-${activeTab}`}>
+      <div
+        role="tabpanel"
+        id={`panel-${activeTab}`}
+        aria-labelledby={`tab-${activeTab}`}
+        className="overview-section-shell p-5 sm:p-6"
+      >
         {activeTab === "overview" && (
           <>
             <VmOverviewTab vm={vm} />

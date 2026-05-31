@@ -33,7 +33,7 @@ export default function OnboardingBanner() {
   };
 
   return (
-    <div className="mb-6 rounded-xl border border-primary-500/30 bg-gradient-to-r from-primary-900/40 to-surface-100 p-5 relative">
+    <div className="mb-6 glass-context-banner p-5 relative">
       <button
         type="button"
         onClick={dismiss}

@@ -13,7 +13,7 @@ export default function NotFound() {
 
   return (
     <div className="flex flex-col items-center justify-center py-16 px-4 max-w-md mx-auto text-center">
-      <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-violet-500/20 to-indigo-600/10 border border-violet-500/25 flex items-center justify-center mb-6">
+      <div className="w-20 h-20 rounded-2xl bg-[#161B24] border border-violet-500/25 flex items-center justify-center mb-6">
         <SearchX className="h-9 w-9 text-violet-400/90" aria-hidden />
       </div>
       <p className="text-5xl font-extrabold tracking-tight text-gradient mb-2">{t("notFound.code")}</p>

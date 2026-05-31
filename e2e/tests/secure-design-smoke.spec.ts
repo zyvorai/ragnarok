@@ -11,6 +11,11 @@ const designRoutes = [
   { path: "/vms", expectTabs: true },
   { path: "/confidential", expectTabs: true },
   { path: "/platform/templates", expectTabs: true },
+  { path: "/observability", expectTabs: true },
+  { path: "/incidents", expectTabs: true },
+  { path: "/intelligence", expectTabs: true },
+  { path: "/activity", expectTabs: true },
+  { path: "/settings", expectTabs: true },
 ] as const;
 
 test.describe("Secure design smoke", () => {

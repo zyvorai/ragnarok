@@ -158,7 +158,7 @@ export default function Layout() {
         <div className="app-shell flex items-center h-14">
           {/* Left: Logo */}
           <Link to="/" className="flex items-center gap-2 mr-8 shrink-0 group">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-400 to-primary-700 flex items-center justify-center shadow-lg shadow-primary-500/20 group-hover:shadow-primary-500/40 transition-shadow">
+            <div className="w-8 h-8 rounded-lg bg-primary-600 border border-primary-500/30 flex items-center justify-center shadow-sm">
               <Server className="h-4 w-4 text-white" />
             </div>
             <h1 className="text-xl font-bold text-gradient">Ragnarok</h1>

@@ -72,14 +72,6 @@ export function navDropdownItemClass(active: boolean, theme: ThemeId): string {
   return `flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm no-underline transition-colors ${dropdownItemClass(active, theme)}`;
 }
 
-export function createVmButtonClass(theme: ThemeId): string {
-  const base =
-    "hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-white text-sm rounded-xl transition-all font-medium shrink-0";
-  if (theme === "steel") {
-    return `${base} bg-gradient-to-r from-[#5d90f7] to-[#3d6fd0] shadow-lg shadow-black/30 hover:brightness-110`;
-  }
-  if (theme === "aurora") {
-    return `${base} bg-gradient-to-r from-cyan-500 via-violet-600 to-fuchsia-600 shadow-lg shadow-violet-500/25 hover:brightness-110`;
-  }
-  return `${base} bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 shadow-lg shadow-blue-600/20`;
+export function createVmButtonClass(_theme: ThemeId): string {
+  return "hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-xl transition-all font-medium shrink-0 btn-primary";
 }

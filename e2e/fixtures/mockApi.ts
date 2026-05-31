@@ -166,17 +166,61 @@ async function handleApiV1(route: Route): Promise<void> {
     return json(route, { severity: "normal", active_incidents: [], affected_vm_count: 0 });
   }
 
+  if (url.includes("/audit")) {
+    return json(route, { entries: [], total: 0 });
+  }
+
+  if (url.includes("/ai/cost/cluster-report")) {
+    return json(route, {
+      total_monthly_cost: 0,
+      total_potential_savings: 0,
+      cost_per_vm: [],
+      cost_trends: [],
+      waste_analysis: {
+        idle_vms: [],
+        over_provisioned_vms: [],
+        unused_resources_cost: 0,
+        optimization_opportunities: [],
+      },
+    });
+  }
+
+  if (url.includes("/ai/recommendations/cluster")) {
+    return json(route, { recommendations: [] });
+  }
+
+  if (url.includes("/ai/anomalies")) {
+    return json(route, { anomalies: [] });
+  }
+
+  if (url.includes("/network-observability/aggregates")) {
+    const emptySeries = { query: "", samples: [] };
+    return json(route, {
+      namespace_filter: null,
+      pod_traffic_receive: emptySeries,
+      pod_traffic_transmit: emptySeries,
+      cilium_forward: emptySeries,
+      hubble_flows: emptySeries,
+      notes: "",
+    });
+  }
+
   if (url.includes("/templates")) {
     return json(route, []);
   }
 
   if (url.includes("/observability/overview")) {
     return json(route, {
-      prometheus_url: "http://localhost:9090",
-      grafana_url: null,
-      alert_count: 0,
-      scrape_targets_up: 0,
-      scrape_targets_total: 0,
+      service_mesh: {
+        istio: [],
+        linkerd: [],
+        scanned_namespaces: 0,
+      },
+      network: {
+        prometheus_url: "http://localhost:9090",
+        suggested_queries: [],
+        notes: "",
+      },
     });
   }
 
