@@ -173,11 +173,6 @@ export default function Platform() {
     }
   }, [section]);
 
-  const selectTab = (id: TabId) => {
-    setTab(id);
-    navigate(`/platform/${id}`);
-  };
-
   const [gitForm, setGitForm] = useState({
     name: "",
     repo_url: "",
@@ -577,7 +572,7 @@ export default function Platform() {
   ]);
 
   return (
-    <div className="animate-fade-in mx-auto max-w-6xl space-y-6">
+    <div className="animate-fade-in space-y-6">
       <PageHeader
         title="Platform"
         subtitle={
@@ -610,26 +605,6 @@ export default function Platform() {
           ))}
         </div>
       )}
-
-      <div className={`${SURFACE_PANEL_CLASS} flex flex-wrap items-center justify-between gap-2`}>
-        <div className="flex flex-wrap gap-2">
-          {tabs.map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => selectTab(t.id)}
-                className={`tab-chip inline-flex items-center gap-2 ${active ? "tab-chip-active" : ""}`}
-              >
-                <Icon className="h-4 w-4" />
-                {t.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
 
       {err && <ErrorAlert message={err} onDismiss={() => setErr(null)} />}
       {loading && <LoadingSpinner className="text-slate-400 justify-center py-8" />}

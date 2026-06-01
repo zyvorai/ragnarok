@@ -96,7 +96,7 @@ function IncidentCard({ incident }: { incident: Incident }) {
                 <Link
                   key={vm}
                   to={`/vms/${vm}`}
-                  className="rounded-md bg-slate-800/80 px-2 py-0.5 text-xs text-slate-300 hover:text-primary-400"
+                  className="context-chip hover:text-primary-400 no-underline"
                 >
                   {vm}
                 </Link>
@@ -111,7 +111,7 @@ function IncidentCard({ incident }: { incident: Incident }) {
               {incident.affected_nodes.map((node) => (
                 <span
                   key={node}
-                  className="rounded-md bg-slate-800/80 px-2 py-0.5 text-xs text-slate-300"
+                  className="context-chip"
                 >
                   {node}
                 </span>
@@ -125,7 +125,7 @@ function IncidentCard({ incident }: { incident: Incident }) {
         <button
           type="button"
           onClick={() => setShowGraph(!showGraph)}
-          className="rounded-lg bg-slate-800/80 px-3 py-1.5 text-xs text-slate-300 hover:text-white"
+          className="tab-chip text-xs"
         >
           {showGraph ? "Hide" : "Show"} correlation graph
         </button>

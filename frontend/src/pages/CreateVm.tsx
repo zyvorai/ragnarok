@@ -8,7 +8,7 @@ import VmCreateWizard from "@/components/VmCreateWizard";
 
 export default function CreateVm() {
   return (
-    <div className="page-frame animate-fade-in space-y-6">
+    <div className="animate-fade-in space-y-6">
       <PageHeader
         title="Create Virtual Machine"
         subtitle="Provision a new VM from templates or custom configuration."

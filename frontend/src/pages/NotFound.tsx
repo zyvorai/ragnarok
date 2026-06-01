@@ -12,36 +12,32 @@ export default function NotFound() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   return (
-    <div className="flex flex-col items-center justify-center py-16 px-4 max-w-md mx-auto text-center">
-      <div className="w-20 h-20 rounded-2xl bg-[#161B24] border border-violet-500/25 flex items-center justify-center mb-6">
-        <SearchX className="h-9 w-9 text-violet-400/90" aria-hidden />
+    <div
+      className="dash-card mx-auto max-w-md rounded-xl p-8 text-center"
+      data-testid="not-found"
+    >
+      <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-xl border border-[#1F2937] bg-[#161B24]">
+        <SearchX className="h-9 w-9 text-slate-400" aria-hidden />
       </div>
-      <p className="text-5xl font-extrabold tracking-tight text-gradient mb-2">{t("notFound.code")}</p>
-      <h1 className="text-xl font-bold text-white mb-2">{t("notFound.title")}</h1>
-      <p className="text-sm text-slate-400 leading-relaxed mb-8">{t("notFound.description")}</p>
+      <p className="mb-2 text-5xl font-extrabold tracking-tight text-slate-100">
+        {t("notFound.code")}
+      </p>
+      <h1 className="mb-2 text-xl font-bold text-white">{t("notFound.title")}</h1>
+      <p className="mb-8 text-sm leading-relaxed text-slate-400">{t("notFound.description")}</p>
       <div className="flex flex-wrap items-center justify-center gap-3">
         {isAuthenticated ? (
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium bg-primary-600 text-white hover:bg-primary-500 transition-colors"
-          >
+          <Link to="/" className="btn-primary inline-flex items-center gap-2">
             <Home className="h-4 w-4" aria-hidden />
             {t("notFound.backHome")}
           </Link>
         ) : (
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium bg-primary-600 text-white hover:bg-primary-500 transition-colors"
-          >
+          <Link to="/login" className="btn-primary inline-flex items-center gap-2">
             <LogIn className="h-4 w-4" aria-hidden />
             {t("notFound.signIn")}
           </Link>
         )}
         {isAuthenticated ? (
-          <Link
-            to="/vms"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border border-primary-700/30 text-slate-300 hover:bg-slate-700/50 transition-colors"
-          >
+          <Link to="/vms" className="btn-secondary inline-flex items-center gap-2">
             {t("nav.vms")}
           </Link>
         ) : null}

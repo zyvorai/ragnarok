@@ -33,9 +33,6 @@ export default function PageHeader({
     <section className={`overview-section-shell mb-6 p-5 sm:p-6 ${sectionClass}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="overview-section-header mb-0 min-w-0">
-          {group && pathname !== "/" && (
-            <p className="section-label">{group.label}</p>
-          )}
           <h1 className="section-title flex items-center gap-3 !text-2xl">
             {icon && <span className="text-aether">{icon}</span>}
             <span className="text-slate-100">{title}</span>

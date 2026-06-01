@@ -53,6 +53,17 @@ Interaction patterns ported from VMRogue; all surfaces remain **solid Secure Dar
 
 Nav metadata lives in `src/utils/navGroups.ts` (`sectionId`, `allNavItems()`). Section accent colors use `.section-{overview|infrastructure|intelligence|tools}` on headers and context bars.
 
+### Page rhythm (no duplicate kickers)
+
+| Layer | Component | Shows |
+|-------|-----------|--------|
+| Wayfinding | `PageContextBar` | Section kicker (`.context-kicker`), breadcrumb, cluster/scope chips |
+| Section nav | `SubnavTabs` | Sibling routes in the active nav group |
+| Title row | `PageHeader` | Page title, subtitle, refresh/actions only — **no** section kicker |
+| Content | `SectionCard` / `StatTile` | KPI tiles and section blocks |
+
+Do not repeat the nav group name in both the context bar and `PageHeader`.
+
 ## Rules
 
 - No `backdrop-filter` on dashboard surfaces

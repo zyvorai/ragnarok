@@ -245,6 +245,72 @@ async function handleApiV1(route: Route): Promise<void> {
     });
   }
 
+  if (url.includes("/networks") && !url.includes("network-policies") && !url.includes("network-observability")) {
+    return json(route, { items: [], total: 0, page: 1, per_page: 20, total_pages: 0 });
+  }
+
+  if (url.includes("/volumes")) {
+    return json(route, { items: [], total: 0, page: 1, per_page: 20, total_pages: 0 });
+  }
+
+  if (url.includes("/storage/class-recommendations")) {
+    return json(route, []);
+  }
+
+  if (url.includes("/security/report")) {
+    return json(route, {
+      total_vms: 0,
+      average_score: 100,
+      critical_count: 0,
+      warning_count: 0,
+      vm_reports: [],
+    });
+  }
+
+  if (url.includes("/plugins")) {
+    return json(route, { items: [], total: 0, page: 1, per_page: 20, total_pages: 0 });
+  }
+
+  if (url.includes("/ipam/")) {
+    return json(route, []);
+  }
+
+  if (url.includes("/network-policies")) {
+    return json(route, []);
+  }
+
+  if (url.includes("/backups/velero")) {
+    return json(route, []);
+  }
+
+  if (url.includes("/backups/restores")) {
+    return json(route, []);
+  }
+
+  if (url.includes("/backups/policies")) {
+    return json(route, []);
+  }
+
+  if (url.match(/\/users(?:\?|$|\/)/) && !url.includes("/users/")) {
+    return json(route, []);
+  }
+
+  if (url.includes("/gitops")) {
+    return json(route, []);
+  }
+
+  if (url.includes("/snapshot-schedules")) {
+    return json(route, []);
+  }
+
+  if (url.includes("/quotas")) {
+    return json(route, []);
+  }
+
+  if (url.includes("/health")) {
+    return json(route, { status: "healthy", components: [] });
+  }
+
   return json(route, {});
 }
 

@@ -106,9 +106,7 @@ export default function APIPlayground() {
             <button
               key={ep.path + ep.method}
               onClick={() => { setMethod(ep.method); setPath(ep.path); setBody(ep.method === "POST" ? '{"prompt":"test"}' : ""); }}
-              className={`px-3 py-1.5 text-xs rounded-lg border transition-colors ${
-                path === ep.path ? "bg-primary-600/20 text-primary-400 border-primary-600/30" : "bg-slate-800/60 text-slate-400 border-slate-600/40 hover:text-white"
-              }`}
+              className={`tab-chip text-xs ${path === ep.path ? "tab-chip-active" : ""}`}
             >
               <span className={`font-mono mr-1 ${ep.method === "GET" ? "text-green-400" : "text-yellow-400"}`}>{ep.method}</span>
               {ep.label}

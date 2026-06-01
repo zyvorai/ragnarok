@@ -351,7 +351,7 @@ export default function VmDetail() {
                   setActionLoading(false);
                 }
               }}
-              className="px-4 py-1.5 bg-primary-500 text-white rounded text-sm disabled:opacity-50"
+              className="btn-primary text-sm disabled:opacity-50"
             >
               Save
             </button>
@@ -402,7 +402,7 @@ export default function VmDetail() {
             <button
               onClick={() => handleSnapshotOrClone(showSnapshot)}
               disabled={actionLoading || !inputName.trim()}
-              className="px-4 py-1.5 bg-primary-500 text-white rounded hover:bg-primary-600 disabled:opacity-50 text-sm"
+              className="btn-primary text-sm disabled:opacity-50"
             >
               {actionLoading ? "Working..." : showSnapshot ? "Create Snapshot" : "Clone"}
             </button>

@@ -35,6 +35,8 @@ test.describe("Secure design smoke", () => {
           timeout: 15_000,
         });
         await expect(page.locator(".page-context-bar")).toBeVisible();
+        await expect(page.locator(".context-kicker").first()).toBeVisible();
+        await expect(page.locator(".overview-section-shell.mb-6 .section-label")).toHaveCount(0);
       }
 
       if (expectTabs) {

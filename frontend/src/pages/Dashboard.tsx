@@ -294,7 +294,7 @@ export default function Dashboard() {
       >
         {recentVms.length === 0 ? (
           <div className="py-8 text-center">
-            <div className="w-12 h-12 rounded-xl bg-slate-800/60 flex items-center justify-center mx-auto mb-3">
+            <div className="dash-card mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl">
               <Server className="h-6 w-6 text-slate-600" />
             </div>
             <p className="text-slate-500 text-sm">No virtual machines found</p>

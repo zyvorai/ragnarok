@@ -81,7 +81,7 @@ export default function DisasterRecovery() {
   if (loading) return <LoadingSpinner message="Loading DR data…" />;
 
   return (
-    <div className="animate-fade-in mx-auto max-w-3xl space-y-6">
+    <div className="animate-fade-in space-y-6">
       <PageHeader
         title="Disaster recovery wizard"
         subtitle="Restore cluster state from Velero backups or tune S3 backup policies"

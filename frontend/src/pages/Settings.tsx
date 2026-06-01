@@ -131,7 +131,7 @@ export default function Settings() {
   }
 
   return (
-    <div className="animate-fade-in space-y-6 max-w-4xl">
+    <div className="animate-fade-in space-y-6">
       <PageHeader
         title="Settings"
         subtitle="Account security, system health, and platform configuration"
