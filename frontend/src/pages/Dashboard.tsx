@@ -82,7 +82,10 @@ export default function Dashboard() {
   const runningCount = vms.filter(v => v.status === "running").length;
   const stoppedCount = vms.filter(v => v.status === "stopped").length;
   const failedCount = vms.filter(v => v.status === "failed").length;
-  const openIncidents = incidents?.active_incidents ?? [];
+  const openIncidents = useMemo(
+    () => incidents?.active_incidents ?? [],
+    [incidents?.active_incidents],
+  );
 
   const loadDashboard = useCallback(async () => {
     setRefreshing(true);

@@ -12,6 +12,8 @@ interface KeyboardShortcutsProps {
 
 const shortcuts = [
   { keys: "?", description: "Show keyboard shortcuts" },
+  { keys: "⌘K", description: "Open command palette (spotlight)" },
+  { keys: "⌘\\", description: "Toggle finder sidebar" },
   { keys: "g d", description: "Go to Dashboard" },
   { keys: "g v", description: "Go to Virtual Machines" },
   { keys: "g a", description: "Go to AI Intelligence" },
@@ -58,12 +60,6 @@ export default function KeyboardShortcuts({ open, onClose }: KeyboardShortcutsPr
           </button>
         </div>
         <div className="p-4 space-y-2">
-          <div className="flex items-center justify-between py-1.5 border-b border-slate-700/30 pb-3 mb-1">
-            <span className="text-sm text-slate-300">Command palette</span>
-            <kbd className="px-2 py-0.5 bg-slate-800 border border-slate-600 rounded text-xs text-slate-400 font-mono">
-              ⌘K
-            </kbd>
-          </div>
           {shortcuts.map((s) => (
             <div key={s.keys} className="flex items-center justify-between py-1.5">
               <span className="text-sm text-slate-300">{s.description}</span>
