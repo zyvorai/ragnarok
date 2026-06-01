@@ -65,3 +65,17 @@ export function resolveRouteLabel(
 
   return decodeURIComponent(seg).replace(/-/g, " ");
 }
+
+/** Navbar page title for the current pathname. */
+export function resolvePageTitle(pathname: string): string {
+  if (pathname === "/") return "Dashboard";
+  const segments = pathname.split("/").filter(Boolean);
+  if (segments.length === 0) return "Dashboard";
+  let cumulative = "";
+  let lastLabel = "Ragnarok";
+  for (let i = 0; i < segments.length; i++) {
+    cumulative += `/${segments[i]}`;
+    lastLabel = resolveRouteLabel(cumulative, segments, i);
+  }
+  return lastLabel;
+}

@@ -40,7 +40,7 @@ export default function VmEventsTab({ vmId }: Props) {
   if (error) return <ErrorAlert message={error} onDismiss={() => setError(null)} />;
 
   return (
-    <div className="glass-card rounded-lg overflow-hidden">
+    <div className="dash-card rounded-lg overflow-hidden">
       <div className="px-4 py-3 border-b border-primary-700/20 flex items-center justify-between">
         <h3 className="text-sm font-medium text-white">
           Events Timeline

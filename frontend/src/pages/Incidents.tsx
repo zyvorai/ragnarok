@@ -68,7 +68,7 @@ function IncidentCard({ incident }: { incident: Incident }) {
 
   return (
     <article
-      className={`glass-card rounded-xl border-l-4 p-5 ${
+      className={`dash-card rounded-xl border-l-4 p-5 ${
         incident.severity === "critical"
           ? "border-l-danger"
           : incident.severity === "warning"

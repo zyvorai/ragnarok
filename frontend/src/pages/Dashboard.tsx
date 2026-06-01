@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
   Server,
@@ -13,23 +13,24 @@ import {
   Zap,
   HardDrive,
   Plus,
-  LayoutDashboard,
 } from "lucide-react";
-import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import DataTableShell from "@/components/ui/DataTableShell";
 import PanelCard from "@/components/ui/PanelCard";
 import EstimatedWarning from "@/components/ui/EstimatedWarning";
 import OnboardingBanner from "@/components/OnboardingBanner";
-import { getClusterMetrics, getCapacityForecast } from "@/services/api";
+import CommandHero from "@/components/shell/CommandHero";
+import PriorityPanel, { type PriorityItem } from "@/components/shell/PriorityPanel";
+import { getClusterMetrics, getCapacityForecast, getIncidents } from "@/services/api";
 import { usePermissions } from "@/hooks/usePermissions";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
 import { useVmStore } from "@/stores/vm";
+import { useAuthStore } from "@/stores/auth";
 import { getStatusColor } from "@/utils/vm";
 import { TABLE_TH_CLASS } from "@/utils/formClasses";
-import type { ClusterMetrics, CapacityForecast } from "@/types";
+import type { ClusterMetrics, CapacityForecast, IncidentReport } from "@/types";
 
 function ResourceGauge({ label, value, max, unit, percentage, colorClass, icon: Icon }: {
   label: string;
@@ -42,7 +43,7 @@ function ResourceGauge({ label, value, max, unit, percentage, colorClass, icon: 
 }) {
   const gaugeClass = percentage >= 90 ? "gauge-fill-danger" : percentage >= 70 ? "gauge-fill-warning" : "gauge-fill-green";
   return (
-    <div className="glass-card rounded-lg p-4 transition-all hover:scale-[1.01]">
+    <div className="dash-card rounded-lg p-4 transition-all hover:scale-[1.01]">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           {Icon && <Icon className={`h-3.5 w-3.5 ${colorClass}`} />}
@@ -69,8 +70,10 @@ function ResourceGauge({ label, value, max, unit, percentage, colorClass, icon: 
 
 export default function Dashboard() {
   const { canWriteVm } = usePermissions();
+  const user = useAuthStore((s) => s.user);
   const [metrics, setMetrics] = useState<ClusterMetrics | null>(null);
   const [capacity, setCapacity] = useState<CapacityForecast | null>(null);
+  const [incidents, setIncidents] = useState<IncidentReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const { vms, fetchVms } = useVmStore();
@@ -79,19 +82,24 @@ export default function Dashboard() {
   const runningCount = vms.filter(v => v.status === "running").length;
   const stoppedCount = vms.filter(v => v.status === "stopped").length;
   const failedCount = vms.filter(v => v.status === "failed").length;
+  const openIncidents = incidents?.active_incidents ?? [];
 
   const loadDashboard = useCallback(async () => {
     setRefreshing(true);
-    const [clusterMetrics, vmResult, capacityResult] = await Promise.allSettled([
+    const [clusterMetrics, vmResult, capacityResult, incidentsResult] = await Promise.allSettled([
       getClusterMetrics(),
       fetchVms(),
       getCapacityForecast(),
+      getIncidents(),
     ]);
     if (clusterMetrics.status === "fulfilled") {
       setMetrics(clusterMetrics.value);
     }
     if (capacityResult.status === "fulfilled") {
       setCapacity(capacityResult.value);
+    }
+    if (incidentsResult.status === "fulfilled") {
+      setIncidents(incidentsResult.value);
     }
     if (clusterMetrics.status === "rejected" && vmResult.status === "rejected") {
       setError("Failed to load dashboard data");
@@ -107,15 +115,92 @@ export default function Dashboard() {
 
   usePolling(loadDashboard, 15000);
 
+  const healthScore = useMemo(() => {
+    let score = 100;
+    score -= failedCount * 12;
+    score -= openIncidents.filter((i) => i.severity === "critical").length * 15;
+    score -= openIncidents.filter((i) => i.severity === "warning").length * 5;
+    if ((metrics?.cpu_usage_percent ?? 0) > 90) score -= 10;
+    if ((metrics?.memory_usage_percent ?? 0) > 90) score -= 10;
+    if (capacity?.cpu_exhaustion_days != null && capacity.cpu_exhaustion_days < 7) score -= 8;
+    if (capacity?.memory_exhaustion_days != null && capacity.memory_exhaustion_days < 7) score -= 8;
+    return Math.max(0, Math.min(100, score));
+  }, [failedCount, openIncidents, metrics, capacity]);
+
+  const healthSummary = useMemo(() => {
+    const parts: string[] = [];
+    if (failedCount > 0) parts.push(`${failedCount} failed VM${failedCount === 1 ? "" : "s"}`);
+    if (openIncidents.length > 0) {
+      parts.push(`${openIncidents.length} open incident${openIncidents.length === 1 ? "" : "s"}`);
+    }
+    if (runningCount > 0) parts.push(`${runningCount} running`);
+    if (parts.length === 0) return "Fleet is healthy — no urgent issues detected.";
+    return parts.join(" · ");
+  }, [failedCount, openIncidents.length, runningCount]);
+
+  const priorityItems = useMemo((): PriorityItem[] => {
+    const items: PriorityItem[] = [];
+    vms
+      .filter((v) => v.status === "failed")
+      .slice(0, 3)
+      .forEach((v) => {
+        items.push({
+          id: `vm-failed-${v.id}`,
+          title: `Failed VM: ${v.name}`,
+          detail: `${v.namespace} — investigate and restart or recreate`,
+          state: "hot",
+          href: `/vms/${encodeURIComponent(v.id)}`,
+          icon: "vm",
+        });
+      });
+    openIncidents.slice(0, 3).forEach((inc) => {
+      items.push({
+        id: `inc-${inc.id}`,
+        title: inc.title,
+        detail: `${inc.severity} · ${inc.incident_type.replace(/_/g, " ")}`,
+        state: inc.severity === "critical" ? "hot" : "warn",
+        href: "/incidents",
+        icon: "incident",
+      });
+    });
+    if (capacity?.cpu_exhaustion_days != null && capacity.cpu_exhaustion_days < 14) {
+      items.push({
+        id: "cap-cpu",
+        title: "CPU capacity runway low",
+        detail: `${capacity.cpu_exhaustion_days} days until exhaustion at current rate`,
+        state: capacity.cpu_exhaustion_days < 7 ? "hot" : "warn",
+        href: "/metrics",
+        icon: "capacity",
+      });
+    }
+    if (capacity?.memory_exhaustion_days != null && capacity.memory_exhaustion_days < 14) {
+      items.push({
+        id: "cap-mem",
+        title: "Memory capacity runway low",
+        detail: `${capacity.memory_exhaustion_days} days until exhaustion at current rate`,
+        state: capacity.memory_exhaustion_days < 7 ? "hot" : "warn",
+        href: "/metrics",
+        icon: "capacity",
+      });
+    }
+    return items.slice(0, 5);
+  }, [vms, openIncidents, capacity]);
+
   return (
     <div className="animate-fade-in space-y-6">
-      <PageHeader
-        title="Dashboard"
-        subtitle="Cluster overview and VM status"
-        icon={<LayoutDashboard className="h-7 w-7" />}
-        onRefresh={loadDashboard}
-        refreshing={refreshing}
-      />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <CommandHero
+            username={user?.username}
+            healthSummary={healthSummary}
+            healthScore={healthScore}
+            onRefresh={loadDashboard}
+            refreshing={refreshing}
+            canWriteVm={canWriteVm}
+          />
+        </div>
+        <PriorityPanel items={priorityItems} />
+      </div>
 
       <OnboardingBanner />
 

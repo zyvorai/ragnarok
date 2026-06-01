@@ -32,8 +32,11 @@ export type NavItem = {
   i18nKey?: string;
 };
 
+export type NavSectionId = "overview" | "infrastructure" | "intelligence" | "tools";
+
 export type NavGroup = {
   label: string;
+  sectionId: NavSectionId;
   /** First item used as section landing link in breadcrumbs. */
   href: string;
   items: readonly NavItem[];
@@ -42,6 +45,7 @@ export type NavGroup = {
 export const navGroups: readonly NavGroup[] = [
   {
     label: "Overview",
+    sectionId: "overview",
     href: "/",
     items: [
       { name: "Dashboard", href: "/", icon: LayoutDashboard, i18nKey: "nav.dashboard" },
@@ -52,6 +56,7 @@ export const navGroups: readonly NavGroup[] = [
   },
   {
     label: "Infrastructure",
+    sectionId: "infrastructure",
     href: "/vms",
     items: [
       { name: "Virtual Machines", href: "/vms", icon: Server, i18nKey: "nav.vms" },
@@ -68,6 +73,7 @@ export const navGroups: readonly NavGroup[] = [
   },
   {
     label: "Intelligence",
+    sectionId: "intelligence",
     href: "/intelligence",
     items: [
       { name: "Intelligence", href: "/intelligence", icon: Brain, i18nKey: "nav.ai" },
@@ -78,6 +84,7 @@ export const navGroups: readonly NavGroup[] = [
   },
   {
     label: "Tools",
+    sectionId: "tools",
     href: "/activity",
     items: [
       { name: "Activity", href: "/activity", icon: Activity, i18nKey: "nav.activity" },
@@ -104,4 +111,15 @@ export function findNavGroup(pathname: string): NavGroup | null {
     }
   }
   return null;
+}
+
+/** Flat list of all nav items with group metadata (Browse / Spotlight). */
+export function allNavItems(): Array<NavItem & { groupLabel: string; sectionId: NavSectionId }> {
+  return navGroups.flatMap((group) =>
+    group.items.map((item) => ({
+      ...item,
+      groupLabel: group.label,
+      sectionId: group.sectionId,
+    })),
+  );
 }

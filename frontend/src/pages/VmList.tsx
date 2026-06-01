@@ -293,7 +293,7 @@ export default function VmList() {
         >
           <div className="mb-4 space-y-3 md:hidden">
             {filteredVms.map((vm) => (
-              <div key={vm.id} className="glass-card rounded-lg border border-primary-700/20 p-4">
+              <div key={vm.id} className="dash-card rounded-lg border border-primary-700/20 p-4">
                 <Link to={`/vms/${vm.id}`} className="font-medium text-white">
                   {vm.name}
                 </Link>

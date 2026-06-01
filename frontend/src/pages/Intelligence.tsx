@@ -3,7 +3,7 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   Brain,
   MessageSquare,
@@ -72,10 +72,19 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 export default function Intelligence() {
+  const [searchParams] = useSearchParams();
   const [tab, setTab] = useState<TabId>("hub");
   const [forecast, setForecast] = useState<ClusterIntelligenceForecast | null>(null);
   const [federation, setFederation] = useState<FederationSummary | null>(null);
   const [openaiConfigured, setOpenaiConfigured] = useState<boolean | null>(null);
+  const copilotQuestion = searchParams.get("q") ?? undefined;
+
+  useEffect(() => {
+    const tabParam = searchParams.get("tab");
+    if (tabParam && TABS.some((t) => t.id === tabParam)) {
+      setTab(tabParam as TabId);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     getAuthConfig()
@@ -198,7 +207,10 @@ export default function Intelligence() {
           icon={<MessageSquare className="h-4 w-4" />}
         >
           <div className="max-w-2xl">
-            <CopilotPanel placeholder="Why is the cluster degraded? Which VM should I investigate?" />
+            <CopilotPanel
+              placeholder="Why is the cluster degraded? Which VM should I investigate?"
+              initialQuestion={copilotQuestion}
+            />
           </div>
         </SectionCard>
       )}

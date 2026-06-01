@@ -9,7 +9,10 @@
 
 :root {
   --layout-max-width: 87.5rem;
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  --font-sans: "Space Grotesk", Inter, system-ui, sans-serif;
+  --font-display: "Sora", "Space Grotesk", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-family: var(--font-sans);
   line-height: 1.5;
   font-weight: 400;
 

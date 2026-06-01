@@ -27,12 +27,14 @@ test.describe("Secure design smoke", () => {
   for (const { path, expectTabs } of designRoutes) {
     test(`${path} renders secure shell tokens`, async ({ page }) => {
       await page.goto(path);
-      await expect(page.locator(".overview-section-shell").first()).toBeVisible({
-        timeout: 15_000,
-      });
 
-      if (path !== "/") {
-        await expect(page.locator("nav.dash-breadcrumb")).toBeVisible();
+      if (path === "/") {
+        await expect(page.getByTestId("command-hero")).toBeVisible({ timeout: 15_000 });
+      } else {
+        await expect(page.locator(".overview-section-shell").first()).toBeVisible({
+          timeout: 15_000,
+        });
+        await expect(page.locator(".page-context-bar")).toBeVisible();
       }
 
       if (expectTabs) {
@@ -47,7 +49,7 @@ test.describe("Secure design smoke", () => {
   });
 
   test("main section shell has no backdrop blur", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/vms");
     const blur = await page.locator(".overview-section-shell").first().evaluate((el) => {
       return window.getComputedStyle(el).backdropFilter;
     });

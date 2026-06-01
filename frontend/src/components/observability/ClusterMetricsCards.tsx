@@ -28,23 +28,23 @@ export default function ClusterMetricsCards({ metrics }: { metrics: ClusterMetri
     <section className="space-y-4" data-testid="cluster-metrics-cards">
       <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500">Cluster capacity</h3>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="glass-card rounded-xl p-4">
+        <div className="dash-card rounded-xl p-4">
           <p className="text-xs text-slate-500">Virtual machines</p>
           <p className="text-2xl font-bold text-white">{metrics.total_vms}</p>
           <p className="mt-1 text-xs text-slate-400">{metrics.running_vms} running</p>
         </div>
-        <div className="glass-card rounded-xl p-4">
+        <div className="dash-card rounded-xl p-4">
           <p className="text-xs text-slate-500">CPU cores</p>
           <p className="text-2xl font-bold text-white">{metrics.total_cpu_cores}</p>
           <p className="mt-1 text-xs text-slate-400">{metrics.cpu_usage_percent.toFixed(1)}% used</p>
         </div>
-        <div className="glass-card rounded-xl p-4">
+        <div className="dash-card rounded-xl p-4">
           <p className="text-xs text-slate-500">Memory</p>
           <p className="text-2xl font-bold text-white">{metrics.total_memory_gb} GB</p>
           <p className="mt-1 text-xs text-slate-400">{metrics.memory_usage_percent.toFixed(1)}% used</p>
         </div>
       </div>
-      <div className="glass-card space-y-3 rounded-xl p-4">
+      <div className="dash-card space-y-3 rounded-xl p-4">
         <UtilBar label="CPU utilization" value={metrics.cpu_usage_percent} />
         <UtilBar label="Memory utilization" value={metrics.memory_usage_percent} />
       </div>

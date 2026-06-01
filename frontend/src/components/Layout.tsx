@@ -5,15 +5,20 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { Server, Plus, LogOut, User, ChevronDown, X, Menu, Sparkles, Shield } from "lucide-react";
+import { Server, Plus, LogOut, User, ChevronDown, X, Menu, Sparkles, Shield, PanelLeft, MessageSquare } from "lucide-react";
 import CommandPalette from "@/components/CommandPalette";
 import ConnectionStatus from "@/components/ConnectionStatus";
 import HelpMenu from "@/components/HelpMenu";
 import AboutDialog from "@/components/AboutDialog";
 import KeyboardShortcuts from "@/components/KeyboardShortcuts";
-import Breadcrumb from "@/components/Breadcrumb";
 import SubnavTabs from "@/components/SubnavTabs";
-import { navGroups, isNavItemActive } from "@/utils/navGroups";
+import FinderSidebar from "@/components/shell/FinderSidebar";
+import BrowseMegaMenu from "@/components/shell/BrowseMegaMenu";
+import PageContextBar from "@/components/shell/PageContextBar";
+import CopilotDrawer from "@/components/shell/CopilotDrawer";
+import { ShellUiProvider, useShellUi } from "@/contexts/ShellUiContext";
+import { navGroups, isNavItemActive, findNavGroup } from "@/utils/navGroups";
+import { resolvePageTitle } from "@/utils/routeLabels";
 import NavLink, {
   createVmButtonClass,
   navDropdownPanelClass,
@@ -37,9 +42,10 @@ import IncidentBanner from "@/components/IncidentBanner";
 import SessionExpiryBanner from "@/components/auth/SessionExpiryBanner";
 import SessionFocusRefresh from "@/components/auth/SessionFocusRefresh";
 import { navbarShellClass, themeSelectClass } from "@/utils/themeSurface";
+import { useFinderStore } from "@/stores/finder";
 import type { VmStatus, SseEvent } from "@/types";
 
-export default function Layout() {
+function LayoutShell() {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
@@ -74,6 +80,21 @@ export default function Layout() {
 
   useEffect(() => () => cancelDropdownClose(), [cancelDropdownClose]);
 
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [finderMobileOpen, setFinderMobileOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [clusters, setClusters] = useState<ClusterInfo[]>([]);
+  const { browseOpen, setBrowseOpen, setCopilotOpen, openBrowse, openCopilot } = useShellUi();
+  const toggleFinderCollapsed = useFinderStore((s) => s.toggleCollapsed);
+  const pageTitle = resolvePageTitle(location.pathname);
+  const theme = useThemeStore((s) => s.theme);
+  const cycleTheme = useThemeStore((s) => s.cycleTheme);
+  const steel = theme === "steel";
+  const aurora = theme === "aurora";
+  const selectedClusterId = useClusterStore((s) => s.selectedClusterId);
+  const setSelectedClusterId = useClusterStore((s) => s.setSelectedClusterId);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "?" || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -85,16 +106,36 @@ export default function Layout() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [aboutOpen, setAboutOpen] = useState(false);
-  const [clusters, setClusters] = useState<ClusterInfo[]>([]);
-  const theme = useThemeStore((s) => s.theme);
-  const cycleTheme = useThemeStore((s) => s.cycleTheme);
-  const steel = theme === "steel";
-  const aurora = theme === "aurora";
-  const selectedClusterId = useClusterStore((s) => s.selectedClusterId);
-  const setSelectedClusterId = useClusterStore((s) => s.setSelectedClusterId);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
+        e.preventDefault();
+        if (window.innerWidth < 960) {
+          setFinderMobileOpen((o) => !o);
+        } else {
+          toggleFinderCollapsed();
+        }
+      }
+      if (e.key === "Escape") {
+        setBrowseOpen(false);
+        setCopilotOpen(false);
+        setFinderMobileOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggleFinderCollapsed, setBrowseOpen, setCopilotOpen]);
+
+  useEffect(() => {
+    const group = findNavGroup(location.pathname);
+    if (group) {
+      document.body.setAttribute("data-section", group.sectionId);
+    } else {
+      document.body.removeAttribute("data-section");
+    }
+    return () => document.body.removeAttribute("data-section");
+  }, [location.pathname]);
 
   useEffect(() => {
     getClusters()
@@ -155,14 +196,31 @@ export default function Layout() {
     <div className={`h-screen flex flex-col shell-canvas ${shellClass}`}>
       {/* Top Navbar */}
       <header id="app-topnav" className={headerClass}>
-        <div className="app-shell flex items-center h-14">
-          {/* Left: Logo */}
-          <Link to="/" className="flex items-center gap-2 mr-8 shrink-0 group">
+        <div className="app-shell flex items-center h-14 gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (window.innerWidth < 960) {
+                setFinderMobileOpen((o) => !o);
+              } else {
+                toggleFinderCollapsed();
+              }
+            }}
+            className="h-8 w-8 rounded-lg flex items-center justify-center transition-colors shrink-0 hover:bg-slate-700/50 text-slate-400 hover:text-slate-200"
+            title="Toggle finder (⌘\)"
+            aria-label="Toggle finder sidebar"
+          >
+            <PanelLeft className="h-4 w-4" />
+          </button>
+          <Link to="/" className="flex items-center gap-2 mr-4 shrink-0 group">
             <div className="w-8 h-8 rounded-lg bg-primary-600 border border-primary-500/30 flex items-center justify-center shadow-sm">
               <Server className="h-4 w-4 text-white" />
             </div>
-            <h1 className="text-xl font-bold text-gradient">Ragnarok</h1>
+            <h1 className="text-xl font-bold text-gradient hidden sm:block">Ragnarok</h1>
           </Link>
+          <span className="navbar-page-title hidden lg:inline" title={pageTitle}>
+            {pageTitle}
+          </span>
 
           {/* Desktop Navigation Groups */}
           <nav className="hidden md:flex items-center gap-1 flex-1">
@@ -219,7 +277,23 @@ export default function Layout() {
           </nav>
 
           {/* Right side controls */}
-          <div className="flex items-center gap-3 ml-auto">
+          <div className="flex items-center gap-2 ml-auto">
+            <button
+              type="button"
+              onClick={openBrowse}
+              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-400 rounded-lg border border-[#1F2937] hover:border-primary-500/30 hover:text-slate-200 transition-colors"
+              aria-expanded={browseOpen}
+            >
+              Browse
+            </button>
+            <button
+              type="button"
+              onClick={openCopilot}
+              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-400 rounded-lg border border-[#1F2937] hover:border-primary-500/30 hover:text-slate-200 transition-colors"
+            >
+              <MessageSquare className="h-3.5 w-3.5" />
+              Copilot
+            </button>
             <CommandPalette />
             <div className="hidden sm:block">
               <ConnectionStatus />
@@ -385,22 +459,42 @@ export default function Layout() {
         </div>
       )}
 
+      <BrowseMegaMenu />
+      <CopilotDrawer />
+
       <SessionFocusRefresh />
       <SessionExpiryBanner />
       <IncidentBanner />
 
-      {/* Main content */}
-      <main
-        className={`flex-1 overflow-auto animate-fade-in app-shell py-6 lg:py-8 ${contentClass}`}
-      >
-        <NamespaceScopeBanner />
-        <Breadcrumb />
-        <SubnavTabs />
-        <Outlet />
-      </main>
-      <ZyvorFooter />
+      <div className="cloudos-body-row">
+        {finderMobileOpen && (
+          <div
+            className="fixed inset-0 z-30 bg-black/50 md:hidden"
+            onClick={() => setFinderMobileOpen(false)}
+            aria-hidden
+          />
+        )}
+        <FinderSidebar clusters={clusters} mobileOpen={finderMobileOpen} />
+        <div className={`cloudos-main flex flex-col ${contentClass}`}>
+          <main className="flex-1 overflow-auto animate-fade-in app-shell py-6 lg:py-8">
+            <NamespaceScopeBanner />
+            <PageContextBar clusters={clusters} />
+            <SubnavTabs />
+            <Outlet />
+          </main>
+          <ZyvorFooter />
+        </div>
+      </div>
       <KeyboardShortcuts open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
     </div>
+  );
+}
+
+export default function Layout() {
+  return (
+    <ShellUiProvider>
+      <LayoutShell />
+    </ShellUiProvider>
   );
 }

@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ExternalLink, MessageSquare, Send, Loader2 } from "lucide-react";
 import { askCopilot } from "@/services/api";
@@ -14,17 +14,25 @@ interface CopilotPanelProps {
   vmId?: string;
   incidentId?: string;
   placeholder?: string;
+  initialQuestion?: string;
 }
 
 export default function CopilotPanel({
   vmId,
   incidentId,
   placeholder = "Why is this workload slow?",
+  initialQuestion,
 }: CopilotPanelProps) {
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useState(initialQuestion ?? "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [response, setResponse] = useState<CopilotResponse | null>(null);
+
+  useEffect(() => {
+    if (initialQuestion) {
+      setQuestion(initialQuestion);
+    }
+  }, [initialQuestion]);
 
   const handleAsk = async () => {
     if (!question.trim()) return;

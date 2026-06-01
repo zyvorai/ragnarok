@@ -33,10 +33,25 @@ Three variants share the **same solid surfaces**; only accent hues differ:
 | `.dash-card` / `.card-surface` | Content panels |
 | `.glass-metric-card` | Stat tiles (solid; legacy name kept) |
 | `.tab-chip` | Subnav tabs |
-| `.dash-breadcrumb` | Breadcrumb bar |
+| `.page-context-bar` | Section kicker, breadcrumb, context chips |
 | `.navbar-solid` | Top navigation |
 | `.input-field` | Form inputs |
 | `.btn-primary` / `.btn-secondary` / `.btn-danger` | Buttons |
+
+## CloudOS shell (VMRogue IA, Secure Dark visuals)
+
+Interaction patterns ported from VMRogue; all surfaces remain **solid Secure Dark** (no aurora, no `backdrop-filter`).
+
+| Component | CSS / location | Role |
+|-----------|----------------|------|
+| Finder sidebar | `.finder-sidebar`, `.finder-item` | Collapsible left rail; favorites, ops, AI shortcuts |
+| Browse mega menu | `.browse-mega-panel`, `.browse-filter-input` | Filterable grid of all `navGroups` routes |
+| Page context bar | `.page-context-bar`, `.context-chip` | Section kicker, breadcrumb, cluster/scope chips |
+| Command hero | `.command-hero` | Dashboard briefing + CTAs |
+| Priority panel | `.priority-panel`, `.priority-item` | Top actionable items on home |
+| Copilot drawer | `.copilot-drawer-panel` | Top-bar Copilot quick prompts |
+
+Nav metadata lives in `src/utils/navGroups.ts` (`sectionId`, `allNavItems()`). Section accent colors use `.section-{overview|infrastructure|intelligence|tools}` on headers and context bars.
 
 ## Rules
 

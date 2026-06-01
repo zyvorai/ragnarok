@@ -27,9 +27,10 @@ export default function PageHeader({
 }: Props) {
   const { pathname } = useLocation();
   const group = findNavGroup(pathname);
+  const sectionClass = group ? `section-${group.sectionId}` : "";
 
   return (
-    <section className="overview-section-shell mb-6 p-5 sm:p-6">
+    <section className={`overview-section-shell mb-6 p-5 sm:p-6 ${sectionClass}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="overview-section-header mb-0 min-w-0">
           {group && pathname !== "/" && (
