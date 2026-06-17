@@ -37,7 +37,7 @@ Managing VMs on Kubernetes is complex and time-consuming:
 - 🚨 **Reactive Management**: Issues detected only after they occur
 - 🔀 **Tool Sprawl**: Multiple tools for VM, monitoring, and management
 
-## ✨ The Solution
+**Docs:** [Index](docs/README.md) · [User stories](docs/USER_STORIES.md) · ## ✨ The Solution
 
 **Ragnarok** is an **AI-powered VM management platform** for Kubernetes that combines:
 
