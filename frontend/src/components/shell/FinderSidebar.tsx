@@ -29,7 +29,7 @@ const OPERATIONS_LINKS = [
 
 const AI_LINKS = [
   { href: "/intelligence", label: "Intelligence", icon: Brain, prompt: null },
-  { href: "/intelligence", label: "Ops Copilot", icon: MessageSquare, prompt: "Why is the cluster degraded?" },
+  { href: "/intelligence", label: "Zeus", icon: MessageSquare, prompt: "Why is the cluster degraded?" },
   { href: "/confidential", label: "Confidential Hub", icon: Lock, prompt: null },
 ];
 
@@ -121,7 +121,7 @@ export default function FinderSidebar({ clusters, mobileOpen }: Props) {
               navItemAllowed(l.href, can) ? (
                 <Link
                   key={l.label}
-                  to={l.prompt ? `${l.href}?tab=copilot&q=${encodeURIComponent(l.prompt)}` : l.href}
+                  to={l.prompt ? `${l.href}?tab=zeus&q=${encodeURIComponent(l.prompt)}` : l.href}
                   className={`finder-item ${isNavItemActive(l.href, pathname) ? "active" : ""}`}
                 >
                   <l.icon className="h-4 w-4 shrink-0" />

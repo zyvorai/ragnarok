@@ -7,12 +7,20 @@ import { createContext, useCallback, useContext, useMemo, useState, type Dispatc
 type ShellUiContextValue = {
   browseOpen: boolean;
   setBrowseOpen: Dispatch<SetStateAction<boolean>>;
+  /** @deprecated use zeusRailOpen */
   copilotOpen: boolean;
+  /** @deprecated use setZeusRailOpen */
   setCopilotOpen: Dispatch<SetStateAction<boolean>>;
+  zeusRailOpen: boolean;
+  setZeusRailOpen: Dispatch<SetStateAction<boolean>>;
+  pendingActionsCount: number;
+  setPendingActionsCount: Dispatch<SetStateAction<number>>;
   spotlightOpen: boolean;
   setSpotlightOpen: Dispatch<SetStateAction<boolean>>;
   openBrowse: () => void;
+  /** @deprecated use openZeus */
   openCopilot: () => void;
+  openZeus: () => void;
   openSpotlight: () => void;
 };
 
@@ -20,18 +28,21 @@ const ShellUiContext = createContext<ShellUiContextValue | null>(null);
 
 export function ShellUiProvider({ children }: { children: ReactNode }) {
   const [browseOpen, setBrowseOpen] = useState(false);
-  const [copilotOpen, setCopilotOpen] = useState(false);
+  const [zeusRailOpen, setZeusRailOpen] = useState(true);
+  const [pendingActionsCount, setPendingActionsCount] = useState(0);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
 
   const openBrowse = useCallback(() => {
     setBrowseOpen(true);
-    setCopilotOpen(false);
+    setZeusRailOpen(false);
   }, []);
 
-  const openCopilot = useCallback(() => {
-    setCopilotOpen(true);
+  const openZeus = useCallback(() => {
+    setZeusRailOpen(true);
     setBrowseOpen(false);
   }, []);
+
+  const openCopilot = openZeus;
 
   const openSpotlight = useCallback(() => {
     setSpotlightOpen(true);
@@ -42,15 +53,20 @@ export function ShellUiProvider({ children }: { children: ReactNode }) {
     () => ({
       browseOpen,
       setBrowseOpen,
-      copilotOpen,
-      setCopilotOpen,
+      copilotOpen: zeusRailOpen,
+      setCopilotOpen: setZeusRailOpen,
+      zeusRailOpen,
+      setZeusRailOpen,
+      pendingActionsCount,
+      setPendingActionsCount,
       spotlightOpen,
       setSpotlightOpen,
       openBrowse,
       openCopilot,
+      openZeus,
       openSpotlight,
     }),
-    [browseOpen, copilotOpen, spotlightOpen, openBrowse, openCopilot, openSpotlight],
+    [browseOpen, zeusRailOpen, pendingActionsCount, spotlightOpen, openBrowse, openCopilot, openZeus, openSpotlight],
   );
 
   return <ShellUiContext.Provider value={value}>{children}</ShellUiContext.Provider>;

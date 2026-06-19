@@ -31,6 +31,8 @@ Operational intelligence layer: **collectors gather facts**, **engines rank hypo
 
 Legacy `/api/v1/ai/*` remains for backward compatibility.
 
+Zeus AI assistant: see [ZEUS.md](./ZEUS.md). `/intelligence/copilot/ask` remains; prefer `/zeus/ask`.
+
 ## gRPC gateway (platform v5)
 
 Native gRPC complements the REST API for automation clients. Proto definition: [`backend/proto/platform.proto`](../backend/proto/platform.proto).

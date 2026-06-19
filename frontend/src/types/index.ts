@@ -1477,3 +1477,122 @@ export interface TwinSimulationResult {
   recommendations: ExplainableRecommendation[];
   feature_status: string;
 }
+
+// Zeus AI assistant
+export type ZeusAgentId =
+  | "auto"
+  | "architect"
+  | "devops"
+  | "kubernetes"
+  | "security"
+  | "sre"
+  | "cost"
+  | "ai_engineer";
+
+export interface ZeusContext {
+  clusterId?: string;
+  namespace?: string;
+  vmId?: string;
+  vmName?: string;
+  incidentId?: string;
+  pagePath?: string;
+}
+
+export interface ZeusProvider {
+  id: string;
+  name: string;
+  kind: string;
+  endpoint?: string;
+  orgId?: string;
+  deploymentName?: string;
+  enabled: boolean;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  apiKeyMasked?: string;
+  health?: string;
+}
+
+export interface ZeusModel {
+  id: string;
+  providerId: string;
+  modelName: string;
+  displayName: string;
+  capabilities: string[];
+  enabled: boolean;
+  isDefault: boolean;
+  createdAt: string;
+}
+
+export interface ZeusSession {
+  id: string;
+  userId: string;
+  agentId: string;
+  context: ZeusContext;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ZeusMessage {
+  id: string;
+  sessionId: string;
+  role: string;
+  content: string;
+  response?: CopilotResponse;
+  agentId?: string;
+  createdAt: string;
+}
+
+export interface ZeusAction {
+  id: string;
+  sessionId?: string;
+  userId: string;
+  actionType: string;
+  title: string;
+  description: string;
+  payload: Record<string, unknown>;
+  rollbackSafety: string;
+  status: string;
+  approvedBy?: string;
+  executedAt?: string;
+  audit?: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface ZeusAskResponse {
+  sessionId: string;
+  agentId: string;
+  providerId?: string;
+  modelId?: string;
+  copilot: CopilotResponse;
+  proposedActions: ZeusAction[];
+}
+
+export interface ZeusProviderHealth {
+  status: string;
+  message: string;
+  latencyMs?: number;
+}
+
+export interface CreateZeusProviderRequest {
+  name: string;
+  kind: string;
+  endpoint?: string;
+  apiKey?: string;
+  orgId?: string;
+  deploymentName?: string;
+  enabled?: boolean;
+  models?: {
+    modelName: string;
+    displayName?: string;
+    capabilities?: string[];
+    enabled?: boolean;
+    isDefault?: boolean;
+  }[];
+}
+
+export interface RoutingRulePreview {
+  task: string;
+  agent: string;
+  preferredModels: string[];
+}

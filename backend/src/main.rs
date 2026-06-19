@@ -66,6 +66,9 @@ async fn main() -> Result<()> {
     tracing::debug!("Config: {:?}", config);
 
     let db = db::connect_and_migrate(&config.database_url).await?;
+    if let Err(e) = ragnarok::zeus::ZeusOrchestrator::bootstrap(&db, &config).await {
+        tracing::warn!("Zeus provider bootstrap skipped: {}", e);
+    }
 
     // Initialize services
     tracing::info!("Initializing cluster manager and core services...");
@@ -695,6 +698,7 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route("/rbac/matrix", get(routes::rbac::permission_matrix))
         .nest("/ai", ai_read_routes)
         .nest("/intelligence", routes::intelligence::intelligence_routes())
+        .nest("/zeus", ragnarok::zeus::zeus_routes())
         .nest("/platform", routes::ecosystem::ecosystem_routes())
         .route(
             "/confidential/capabilities",

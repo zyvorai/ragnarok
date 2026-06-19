@@ -24,6 +24,7 @@ import MfaPanel from "@/components/settings/MfaPanel";
 import SecuritySettingsPanel from "@/components/settings/SecuritySettingsPanel";
 import CompositeSovereignPanel from "@/components/settings/CompositeSovereignPanel";
 import GovernancePanel from "@/components/settings/GovernancePanel";
+import AiProvidersPanel from "@/components/settings/AiProvidersPanel";
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
@@ -243,8 +244,8 @@ export default function Settings() {
             <Row label="OIDC" value={String(authConfig?.oidc_enabled ?? false)} />
             <Row label="LDAP" value={String(authConfig?.ldap_enabled ?? false)} />
             <Row
-              label="AI (OpenAI)"
-              value={authConfig?.openai_configured ? "Configured" : "Heuristic mode"}
+              label="Zeus AI"
+              value={authConfig?.openai_configured ? "LLM configured" : "Heuristic mode"}
             />
           </SectionCard>
 
@@ -270,6 +271,10 @@ export default function Settings() {
 
       {tab === "admin" && canManageSettings && (
         <div className="space-y-4">
+          <SectionCard title="AI Providers" icon={<Shield className="h-4 w-4" />}>
+            <AiProvidersPanel />
+          </SectionCard>
+
           <SectionCard title="Confidential governance" icon={<Lock className="h-4 w-4" />}>
             <GovernancePanel />
           </SectionCard>

@@ -4,7 +4,9 @@
 
 import { useState, useEffect, useCallback } from "react";
 import IncidentGraphView from "@/components/intelligence/IncidentGraphView";
-import CopilotPanel from "@/components/intelligence/CopilotPanel";
+import ZeusProactiveCard from "@/components/zeus/ZeusProactiveCard";
+import { useShellUi } from "@/contexts/ShellUiContext";
+import { useZeusContext } from "@/contexts/ZeusContext";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
@@ -64,7 +66,8 @@ function severityTone(severity: "normal" | "degraded" | "outage"): "success" | "
 
 function IncidentCard({ incident }: { incident: Incident }) {
   const [showGraph, setShowGraph] = useState(false);
-  const [showCopilot, setShowCopilot] = useState(false);
+  const { openZeus } = useShellUi();
+  const { setPendingQuestion } = useZeusContext();
 
   return (
     <article
@@ -131,24 +134,24 @@ function IncidentCard({ incident }: { incident: Incident }) {
         </button>
         <button
           type="button"
-          onClick={() => setShowCopilot(!showCopilot)}
+          onClick={() => {
+            setPendingQuestion(`What caused: ${incident.title}?`);
+            openZeus();
+          }}
           className="rounded-lg bg-primary-500/20 px-3 py-1.5 text-xs text-primary-300 hover:text-white"
         >
-          {showCopilot ? "Hide" : "Ask"} Copilot
+          Ask Zeus
         </button>
       </div>
+
+      <ZeusProactiveCard
+        insight={`${incident.severity} incident: ${incident.title}`}
+        question={`What caused: ${incident.title}?`}
+      />
 
       {showGraph && (
         <div className="mb-3">
           <IncidentGraphView incidentId={incident.id} />
-        </div>
-      )}
-      {showCopilot && (
-        <div className="mb-3 border-t border-primary-700/20 pt-3">
-          <CopilotPanel
-            incidentId={incident.id}
-            placeholder={`What caused: ${incident.title}?`}
-          />
         </div>
       )}
 

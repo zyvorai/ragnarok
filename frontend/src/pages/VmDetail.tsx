@@ -21,7 +21,8 @@ import ChangeHistoryPanel from "@/components/vm/ChangeHistoryPanel";
 import DriftIndicator from "@/components/vm/DriftIndicator";
 import MigrationPanel from "@/components/vm/MigrationPanel";
 import MigrationRiskCard from "@/components/intelligence/MigrationRiskCard";
-import CopilotPanel from "@/components/intelligence/CopilotPanel";
+import ZeusPanel from "@/components/zeus/ZeusPanel";
+import ZeusProactiveCard from "@/components/zeus/ZeusProactiveCard";
 import DevModePanel from "@/components/vm/DevModePanel";
 import GuestInfoPanel from "@/components/vm/GuestInfoPanel";
 import NetworkDebugPanel from "@/components/vm/NetworkDebugPanel";
@@ -72,7 +73,7 @@ const TAB_GROUPS = [
     id: "debug",
     label: "Debug",
     tabs: [
-      { id: "copilot", name: "Copilot" },
+      { id: "zeus", name: "Zeus" },
       { id: "diagnosis", name: "Diagnosis" },
       { id: "topology", name: "Topology" },
       { id: "changes", name: "Changes" },
@@ -462,6 +463,17 @@ export default function VmDetail() {
       >
         {activeTab === "overview" && (
           <>
+            <ZeusProactiveCard
+              insight={
+                vm.status === "failed"
+                  ? `${vm.name} is in a failed state — Zeus can investigate root cause.`
+                  : vm.status !== "running"
+                    ? `${vm.name} is ${vm.status}.`
+                    : undefined
+              }
+              question={`Why is ${vm.name} slow or unhealthy?`}
+            />
+            <div className="mb-4" />
             <VmOverviewTab vm={vm} />
             {id && <div className="mt-6"><GuestInfoPanel vmId={id} /></div>}
           </>
@@ -500,9 +512,9 @@ export default function VmDetail() {
           )
         )}
         {activeTab === "events" && id && <VmEventsTab vmId={id} />}
-        {activeTab === "copilot" && id && (
-          <div className="max-w-2xl">
-            <CopilotPanel vmId={id} placeholder={`Why is ${vm.name} slow or unhealthy?`} />
+        {(activeTab === "zeus" || activeTab === "copilot") && id && (
+          <div className="max-w-2xl min-h-[320px]">
+            <ZeusPanel placeholder={`Why is ${vm.name} slow or unhealthy?`} />
           </div>
         )}
         {activeTab === "diagnosis" && id && <RootCausePanel vmId={id} />}

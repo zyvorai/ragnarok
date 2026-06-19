@@ -16,6 +16,7 @@ pub mod middleware;
 pub mod models;
 pub mod routes;
 pub mod services;
+pub mod zeus;
 
 use std::sync::Arc;
 

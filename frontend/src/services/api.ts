@@ -1207,6 +1207,106 @@ export const askCopilot = async (body: {
   return response.data;
 };
 
+// Zeus AI assistant
+export const askZeus = async (body: {
+  question: string;
+  sessionId?: string;
+  agentId?: string;
+  vmId?: string;
+  incidentId?: string;
+  context?: import("@/types").ZeusContext;
+}): Promise<import("@/types").ZeusAskResponse> => {
+  const response = await api.post("/zeus/ask", {
+    question: body.question,
+    session_id: body.sessionId,
+    agent_id: body.agentId,
+    vm_id: body.vmId,
+    incident_id: body.incidentId,
+    context: body.context
+      ? {
+          cluster_id: body.context.clusterId,
+          namespace: body.context.namespace,
+          vm_id: body.context.vmId,
+          vm_name: body.context.vmName,
+          incident_id: body.context.incidentId,
+          page_path: body.context.pagePath,
+        }
+      : undefined,
+  });
+  return response.data;
+};
+
+export const getZeusSessions = async (): Promise<import("@/types").ZeusSession[]> => {
+  const response = await api.get("/zeus/sessions");
+  return response.data;
+};
+
+export const getZeusMessages = async (sessionId: string): Promise<import("@/types").ZeusMessage[]> => {
+  const response = await api.get(`/zeus/sessions/${encodeURIComponent(sessionId)}/messages`);
+  return response.data;
+};
+
+export const getZeusActions = async (): Promise<import("@/types").ZeusAction[]> => {
+  const response = await api.get("/zeus/actions");
+  return response.data;
+};
+
+export const approveZeusAction = async (id: string): Promise<import("@/types").ZeusAction> => {
+  const response = await api.post(`/zeus/actions/${encodeURIComponent(id)}/approve`);
+  return response.data;
+};
+
+export const rejectZeusAction = async (id: string): Promise<import("@/types").ZeusAction> => {
+  const response = await api.post(`/zeus/actions/${encodeURIComponent(id)}/reject`);
+  return response.data;
+};
+
+export const listZeusProviders = async (): Promise<import("@/types").ZeusProvider[]> => {
+  const response = await api.get("/zeus/providers");
+  return response.data;
+};
+
+export const createZeusProvider = async (
+  body: import("@/types").CreateZeusProviderRequest,
+): Promise<import("@/types").ZeusProvider> => {
+  const response = await api.post("/zeus/providers", body);
+  return response.data;
+};
+
+export const updateZeusProvider = async (
+  id: string,
+  body: Partial<import("@/types").CreateZeusProviderRequest>,
+): Promise<import("@/types").ZeusProvider> => {
+  const response = await api.put(`/zeus/providers/${encodeURIComponent(id)}`, body);
+  return response.data;
+};
+
+export const deleteZeusProvider = async (id: string): Promise<void> => {
+  await api.delete(`/zeus/providers/${encodeURIComponent(id)}`);
+};
+
+export const testZeusProvider = async (id: string): Promise<import("@/types").ZeusProviderHealth> => {
+  const response = await api.post(`/zeus/providers/${encodeURIComponent(id)}/test`);
+  return response.data;
+};
+
+export const listZeusModels = async (providerId?: string): Promise<import("@/types").ZeusModel[]> => {
+  const response = await api.get("/zeus/models", {
+    params: providerId ? { provider_id: providerId } : undefined,
+  });
+  return response.data;
+};
+
+export const getZeusRoutingRules = async (): Promise<import("@/types").RoutingRulePreview[]> => {
+  const response = await api.get("/zeus/routing");
+  return response.data.rules;
+};
+
+export const getZeusAgents = async (): Promise<{ id: string; label: string }[]> => {
+  const response = await api.get("/zeus/agents");
+  return (response.data.agents as [string, string][]).map(([id, label]) => ({ id, label }));
+};
+
 export const getClusterIntelligenceForecast =
   async (): Promise<ClusterIntelligenceForecast> => {
     const response = await api.get("/intelligence/forecast/cluster");

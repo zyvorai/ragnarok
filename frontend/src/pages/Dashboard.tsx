@@ -19,6 +19,7 @@ import StatTile from "@/components/ui/StatTile";
 import DataTableShell from "@/components/ui/DataTableShell";
 import PanelCard from "@/components/ui/PanelCard";
 import EstimatedWarning from "@/components/ui/EstimatedWarning";
+import ZeusProactiveCard from "@/components/zeus/ZeusProactiveCard";
 import OnboardingBanner from "@/components/OnboardingBanner";
 import CommandHero from "@/components/shell/CommandHero";
 import PriorityPanel, { type PriorityItem } from "@/components/shell/PriorityPanel";
@@ -204,6 +205,17 @@ export default function Dashboard() {
         </div>
         <PriorityPanel items={priorityItems} />
       </div>
+
+      <ZeusProactiveCard
+        insight={`Fleet health score ${healthScore}/100 — ${healthSummary}`}
+        question={
+          failedCount > 0
+            ? "Which VMs are unhealthy and what should I do?"
+            : openIncidents.length > 0
+              ? "Summarize open incidents and recommended actions"
+              : "Give me a fleet health summary"
+        }
+      />
 
       <OnboardingBanner />
 

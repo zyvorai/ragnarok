@@ -5,7 +5,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { Server, Plus, LogOut, User, ChevronDown, X, Menu, Sparkles, Shield, PanelLeft, MessageSquare } from "lucide-react";
+import { Server, Plus, LogOut, User, ChevronDown, X, Menu, Sparkles, Shield, PanelLeft } from "lucide-react";
 import CommandPalette from "@/components/CommandPalette";
 import ConnectionStatus from "@/components/ConnectionStatus";
 import HelpMenu from "@/components/HelpMenu";
@@ -15,7 +15,8 @@ import SubnavTabs from "@/components/SubnavTabs";
 import FinderSidebar from "@/components/shell/FinderSidebar";
 import BrowseMegaMenu from "@/components/shell/BrowseMegaMenu";
 import PageContextBar from "@/components/shell/PageContextBar";
-import CopilotDrawer from "@/components/shell/CopilotDrawer";
+import ZeusRail from "@/components/zeus/ZeusRail";
+import { ZeusContextProvider } from "@/contexts/ZeusContext";
 import { ShellUiProvider, useShellUi } from "@/contexts/ShellUiContext";
 import { navGroups, isNavItemActive, findNavGroup } from "@/utils/navGroups";
 import { resolvePageTitle } from "@/utils/routeLabels";
@@ -85,7 +86,7 @@ function LayoutShell() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [clusters, setClusters] = useState<ClusterInfo[]>([]);
-  const { browseOpen, setBrowseOpen, setCopilotOpen, openBrowse, openCopilot } = useShellUi();
+  const { browseOpen, setBrowseOpen, setZeusRailOpen, openBrowse, openZeus, pendingActionsCount } = useShellUi();
   const toggleFinderCollapsed = useFinderStore((s) => s.toggleCollapsed);
   const pageTitle = resolvePageTitle(location.pathname);
   const theme = useThemeStore((s) => s.theme);
@@ -119,13 +120,13 @@ function LayoutShell() {
       }
       if (e.key === "Escape") {
         setBrowseOpen(false);
-        setCopilotOpen(false);
+        setZeusRailOpen(false);
         setFinderMobileOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggleFinderCollapsed, setBrowseOpen, setCopilotOpen]);
+  }, [toggleFinderCollapsed, setBrowseOpen, setZeusRailOpen]);
 
   useEffect(() => {
     const group = findNavGroup(location.pathname);
@@ -288,11 +289,16 @@ function LayoutShell() {
             </button>
             <button
               type="button"
-              onClick={openCopilot}
+              onClick={openZeus}
               className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-400 rounded-lg border border-[#1F2937] hover:border-primary-500/30 hover:text-slate-200 transition-colors"
             >
-              <MessageSquare className="h-3.5 w-3.5" />
-              Copilot
+              <Sparkles className="h-3.5 w-3.5" />
+              Zeus
+              {pendingActionsCount > 0 && (
+                <span className="bg-warning/30 text-warning text-[10px] px-1 rounded-full">
+                  {pendingActionsCount}
+                </span>
+              )}
             </button>
             <CommandPalette />
             <div className="hidden sm:block">
@@ -420,12 +426,12 @@ function LayoutShell() {
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  openCopilot();
+                  openZeus();
                 }}
                 className="flex-1 px-3 py-2 rounded-lg text-sm text-slate-300 border border-[#1F2937] hover:border-primary-500/30 inline-flex items-center justify-center gap-1.5"
               >
-                <MessageSquare className="h-3.5 w-3.5" />
-                Copilot
+                <Sparkles className="h-3.5 w-3.5" />
+                Zeus
               </button>
             </div>
             {navGroups.map((group) => (
@@ -491,7 +497,6 @@ function LayoutShell() {
       )}
 
       <BrowseMegaMenu />
-      <CopilotDrawer />
 
       <SessionFocusRefresh />
       <SessionExpiryBanner />
@@ -515,6 +520,7 @@ function LayoutShell() {
           </main>
           <ZyvorFooter />
         </div>
+        <ZeusRail />
       </div>
       <KeyboardShortcuts open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
@@ -525,7 +531,9 @@ function LayoutShell() {
 export default function Layout() {
   return (
     <ShellUiProvider>
-      <LayoutShell />
+      <ZeusContextProvider>
+        <LayoutShell />
+      </ZeusContextProvider>
     </ShellUiProvider>
   );
 }
