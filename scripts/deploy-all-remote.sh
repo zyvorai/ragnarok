@@ -151,7 +151,7 @@ for arg in "$@"; do
         --help|-h)
             echo "Usage: $0 [host] [user] [password] [--quick|--fast|--with-deps|--deps-only|--build-only|--uninstall]"
             echo ""
-            echo "  Defaults (like VMRogue): host=\${DEPLOY_HOST:-185.165.240.5} user=\${DEPLOY_USER:-sus}"
+            echo "  Set host via DEPLOY_HOST=<ip> or first positional arg; DEPLOY_USER=<user> for user."
             echo "  --quick       Skip compile, image build, and import (redeploy manifests only; same idea as VMRogue)"
             echo "  --fast        Skip bootstrap preflight only; still compile + images (old ragnarok --quick)"
             echo "  --with-deps   Install OS build deps, Node, kubectl (sudo if not root)"
@@ -166,7 +166,7 @@ for arg in "$@"; do
     esac
 done
 
-HOST="${POSITIONAL[0]:-${DEPLOY_HOST:-185.165.240.5}}"
+HOST="${POSITIONAL[0]:-${DEPLOY_HOST:-}}"
 USER="${POSITIONAL[1]:-${DEPLOY_USER:-sus}}"
 PASS="${POSITIONAL[2]:-${DEPLOY_PASS:-}}"
 # DEPLOY_DIR env is relative to remote $HOME (same convention as VMRogue .deployment/vmrogue)
@@ -355,9 +355,11 @@ if $WITH_DEPS; then
     run_bootstrap || error "Bootstrap failed"
     end_phase
 elif ! $QUICK && ! $BUILD_ONLY && ! $FAST; then
-    start_phase "🔎 [2/7] Toolchain preflight (use --with-deps on first run)"
-    if ! _ssh "source \"\$HOME/.cargo/env\" 2>/dev/null || true; command -v cargo >/dev/null && command -v node >/dev/null && command -v npm >/dev/null && command -v kubectl >/dev/null"; then
-        error "Remote missing cargo/node/npm/kubectl. Re-run with --with-deps (matches VMRogue: tools are not auto-installed by default)."
+    start_phase "🔎 [2/7] Toolchain preflight / auto-install"
+    if ! _ssh "source \"\$HOME/.cargo/env\" 2>/dev/null || true; command -v cargo >/dev/null && command -v node >/dev/null && command -v npm >/dev/null"; then
+        run_bootstrap || warn "Auto-bootstrap had errors — run with --with-deps if the build fails"
+    else
+        _ssh "source \"\$HOME/.cargo/env\" 2>/dev/null || true; echo \"  cargo: \$(cargo --version)\"; echo \"  node: \$(node --version)\""
     fi
     end_phase
 fi
