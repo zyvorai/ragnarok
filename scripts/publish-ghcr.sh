@@ -1,20 +1,74 @@
 #!/usr/bin/env bash
-# Build and push Ragnarok images to GHCR (requires: podman or docker, gh auth login)
+# Publish Ragnarok Docker images + Helm chart to ghcr.io/hypersdk from the remote build server.
+#
+# Usage:
+#   HYPERSDK_GHCR_TOKEN=<pat> ./scripts/publish-ghcr.sh [host] [user] [version]
+#
+# Example:
+#   HYPERSDK_GHCR_TOKEN=ghp_xxx ./scripts/publish-ghcr.sh 212.8.248.187 sus 0.4.0
+
 set -euo pipefail
 
-REGISTRY="${REGISTRY:-ghcr.io/ssahani}"
-TAG="${TAG:-0.2.0}"
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-BUILDER="${BUILDER:-docker}"
+HOST="${1:-212.8.248.187}"
+RUSER="${2:-sus}"
+VERSION="${3:-0.4.0}"
+REMOTE="${RUSER}@${HOST}"
+ORG="hypersdk"
 
-echo "Publishing ${REGISTRY}/ragnarok-backend:${TAG} and ragnarok-frontend:${TAG}"
+if [[ -z "${HYPERSDK_GHCR_TOKEN:-}" ]]; then
+  echo "Error: set HYPERSDK_GHCR_TOKEN before running" >&2
+  echo "  export HYPERSDK_GHCR_TOKEN='ghp_...'" >&2
+  exit 1
+fi
 
-${BUILDER} build -t "${REGISTRY}/ragnarok-backend:${TAG}" "${ROOT}/backend"
-${BUILDER} build -t "${REGISTRY}/ragnarok-frontend:${TAG}" "${ROOT}/frontend"
+echo "==> Publishing ragnarok v${VERSION} to ghcr.io/${ORG}"
 
-${BUILDER} push "${REGISTRY}/ragnarok-backend:${TAG}"
-${BUILDER} push "${REGISTRY}/ragnarok-frontend:${TAG}"
+# ── 1. Push Docker images ───────────────────────────────────────────────────
+echo "==> [1/2] Pushing Docker images to ghcr.io/${ORG}"
+ssh "$REMOTE" bash -s <<ENDSSH
+set -euo pipefail
+echo "${HYPERSDK_GHCR_TOKEN}" | podman login ghcr.io -u ${ORG} --password-stdin
 
-echo "Done. Deploy with:"
-echo "  kubectl apply -k k8s/overlays/prod"
-echo "  # or: helm upgrade --install ragnarok ./charts/ragnarok --set global.imageRegistry=ghcr.io/ssahani --set backend.image.tag=${TAG}"
+podman tag docker.io/library/ragnarok-backend:latest ghcr.io/${ORG}/ragnarok:${VERSION}
+podman tag docker.io/library/ragnarok-backend:latest ghcr.io/${ORG}/ragnarok:latest
+podman push ghcr.io/${ORG}/ragnarok:${VERSION}
+podman push ghcr.io/${ORG}/ragnarok:latest
+
+echo "Images pushed: ghcr.io/${ORG}/ragnarok:${VERSION}"
+ENDSSH
+
+# ── 2. Push Helm chart ──────────────────────────────────────────────────────
+echo "==> [2/2] Packaging and pushing Helm chart to oci://ghcr.io/${ORG}/charts"
+
+CHARTS_DIR="/tmp/ragnarok-charts-${VERSION}"
+ssh "$REMOTE" "mkdir -p ${CHARTS_DIR}"
+rsync -az --delete charts/ "${REMOTE}:${CHARTS_DIR}/"
+
+ssh "$REMOTE" bash -s <<ENDSSH
+set -euo pipefail
+
+if ! command -v helm &>/dev/null; then
+  curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+fi
+
+echo "${HYPERSDK_GHCR_TOKEN}" | helm registry login ghcr.io -u ${ORG} --password-stdin
+
+# Update chart dependencies
+cd ${CHARTS_DIR}/ragnarok && helm dependency update && cd -
+
+mkdir -p /tmp/helm-packages
+helm package "${CHARTS_DIR}/ragnarok" -d /tmp/helm-packages
+
+for tgz in /tmp/helm-packages/*.tgz; do
+  echo "Pushing \$tgz"
+  helm push "\$tgz" oci://ghcr.io/${ORG}/charts
+done
+
+rm -rf /tmp/helm-packages ${CHARTS_DIR}
+echo "Chart pushed to oci://ghcr.io/${ORG}/charts"
+ENDSSH
+
+echo ""
+echo "✓ Done. Customer install:"
+echo "  helm install ragnarok oci://ghcr.io/${ORG}/charts/ragnarok --version ${VERSION} \\"
+echo "    --namespace ragnarok-system --create-namespace"

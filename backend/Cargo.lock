@@ -2748,6 +2748,7 @@ dependencies = [
  "futures-util",
  "git2",
  "graphql-parser",
+ "hmac",
  "http",
  "hyper",
  "jsonwebtoken",

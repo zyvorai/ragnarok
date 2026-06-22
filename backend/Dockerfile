@@ -9,12 +9,14 @@ RUN apt-get update && apt-get install -y \
     libssl-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy manifests
-COPY Cargo.toml Cargo.lock ./
+# Copy manifests + build script (build.rs compiles proto + bakes RAGNAROK_BUILD_DATE)
+COPY Cargo.toml Cargo.lock build.rs ./
+COPY proto ./proto
 
-# Build dependencies (cached layer)
-RUN mkdir src && \
+# Build dependencies (cached layer) — stub all declared bin targets
+RUN mkdir -p src/bin && \
     echo "fn main() {}" > src/main.rs && \
+    echo "fn main() {}" > src/bin/rgn.rs && \
     cargo build --release && \
     rm -rf src
 
