@@ -71,7 +71,7 @@ Ragnarok doubles as a **confidential attestation hub** for SEV-SNP and TDX workl
 
 ```bash
 helm install ragnarok oci://ghcr.io/hypersdk/charts/ragnarok \
-  --version 0.4.0 \
+  --version 0.4.1 \
   --namespace ragnarok-system \
   --create-namespace \
   --set security.jwtSecret="$(openssl rand -base64 32)"
@@ -97,7 +97,7 @@ kubectl create secret generic ragnarok-license \
 
 # 2. Upgrade to apply
 helm upgrade ragnarok oci://ghcr.io/hypersdk/charts/ragnarok \
-  --version 0.4.0 --reuse-values \
+  --version 0.4.1 --reuse-values \
   --set license.existingSecret="ragnarok-license" \
   -n ragnarok-system
 ```
@@ -124,7 +124,7 @@ veyron:
 
 ```bash
 helm install ragnarok oci://ghcr.io/hypersdk/charts/ragnarok \
-  --version 0.4.0 \
+  --version 0.4.1 \
   --namespace ragnarok-system \
   --create-namespace \
   -f values-override.yaml
