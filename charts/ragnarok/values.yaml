@@ -1,7 +1,7 @@
 ## Global settings
 global:
-  # Set to ghcr.io/ssahani for published release images; leave empty for local tags (k3s import).
-  imageRegistry: "ghcr.io/ssahani"
+  # Set to ghcr.io/hypersdk for published release images; leave empty for local tags (k3s import).
+  imageRegistry: "ghcr.io/hypersdk"
   imagePullSecrets: []
 
 ## Backend configuration
@@ -10,7 +10,7 @@ backend:
   replicaCount: 2
 
   image:
-    repository: ragnarok-backend
+    repository: ghcr.io/hypersdk/ragnarok-backend
     pullPolicy: IfNotPresent
     tag: "0.4.0"
 
@@ -54,7 +54,7 @@ frontend:
   replicaCount: 2
 
   image:
-    repository: ragnarok-frontend
+    repository: ghcr.io/hypersdk/ragnarok-frontend
     pullPolicy: IfNotPresent
     tag: "0.4.0"
 
@@ -77,14 +77,14 @@ frontend:
     targetCPUUtilizationPercentage: 80
 
 ## PostgreSQL configuration
+## Default: disabled — uses embedded SQLite at /app/data/ragnarok.db
+## To enable PostgreSQL: --set postgresql.enabled=true --set postgresql.auth.password=<pw>
 postgresql:
-  enabled: true
+  enabled: false
   auth:
     username: postgres
-    ## IMPORTANT: Override in your deployment. Never commit real passwords.
-    ## Example: helm install --set postgresql.auth.password="$(openssl rand -base64 16)"
-    existingSecret: ""  # Set to a pre-created secret name, or override password via --set
-    password: ""  # Required: set via --set or existingSecret
+    existingSecret: ""
+    password: ""
     database: ragnarok
   primary:
     persistence:
@@ -145,6 +145,11 @@ monitoring:
     enabled: false
   prometheusRule:
     enabled: false
+
+## Licence key (30-day keyless trial runs automatically; set this after trial expires)
+license:
+  key: ""           # licence key received from sales@zyvor.dev
+  existingSecret: "" # alternative: name of a pre-created Secret with a "license.key" data key
 
 ## Additional configuration
 nodeSelector: {}

@@ -57,6 +57,13 @@ spec:
             secretKeyRef:
               name: {{ include "ragnarok.fullname" . }}
               key: jwt-secret
+        {{- if or .Values.license.key .Values.license.existingSecret }}
+        - name: RAGNAROK_LICENSE_KEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.license.existingSecret | default (printf "%s-license" (include "ragnarok.fullname" .)) }}
+              key: license.key
+        {{- end }}
         livenessProbe:
           httpGet:
             path: /health
