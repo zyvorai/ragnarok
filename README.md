@@ -2,6 +2,11 @@
 
 **The AI-powered VM management platform for Kubernetes.**
 
+
+## 📖 Feature Guide
+
+**[Ragnarok — Customer Feature Guide](docs/ragnarok-customer-feature-guide.md)** — a complete, customer-facing reference covering all **78 features** across **13 areas**, grounded in the product's actual capabilities. Also available as a print-ready **[PDF](docs/ragnarok-customer-feature-guide.pdf)**.
+
 Manage KubeVirt VMs with the simplicity of **VMware vCenter** and the intelligence of **embedded AI ops** — natural language provisioning, autonomous healing, cost optimization, and a unified beautiful interface.
 
 ```text
