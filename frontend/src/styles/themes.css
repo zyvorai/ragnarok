@@ -76,3 +76,30 @@ html.aurora-theme body {
   color: var(--color-text-body);
   background-color: var(--color-surface-300);
 }
+
+html.classic-theme {
+  --secure-bg: #09090b;
+  --secure-surface: #18181b;
+  --secure-surface-elevated: #27272a;
+  --secure-border: #3f3f46;
+  --secure-border-strong: #52525b;
+  --color-surface-50: #27272a;
+  --color-surface-100: #18181b;
+  --color-surface-200: #1c1c1f;
+  --color-surface-300: #09090b;
+  --color-surface-400: #0c0c0d;
+  --color-primary-400: #60a5fa;
+  --color-primary-500: #3b82f6;
+  --color-primary-600: #3b82f6;
+  --color-primary-700: #2563eb;
+  --color-text-muted: #a1a1aa;
+  --color-text-body: #e4e4e7;
+  --color-accent-glow: rgba(59, 130, 246, 0.15);
+  --gradient-brand: linear-gradient(135deg, #93c5fd 0%, #e2e8f0 50%, #60a5fa 100%);
+  --gradient-page: #09090b;
+  color-scheme: dark;
+}
+html.classic-theme body {
+  color: var(--color-text-body);
+  background-color: var(--color-surface-300);
+}

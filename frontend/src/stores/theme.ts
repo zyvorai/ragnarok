@@ -5,30 +5,32 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
-export type ThemeId = "dark" | "steel" | "aurora";
+export type ThemeId = "dark" | "steel" | "aurora" | "classic";
 
-export const THEME_CYCLE: ThemeId[] = ["dark", "steel", "aurora"];
+export const THEME_CYCLE: ThemeId[] = ["dark", "steel", "aurora", "classic"];
 
 export const THEME_OPTIONS: { id: ThemeId; label: string; description: string }[] = [
   { id: "dark", label: "Dark", description: "Default slate shell" },
   { id: "steel", label: "Steel", description: "Machina steel dashboard" },
   { id: "aurora", label: "Aurora", description: "Prismatic northern lights" },
+  { id: "classic", label: "Classic", description: "Zinc & iron, hyper2kvm style" },
 ];
 
-/** Map legacy persisted themes to the 3-theme set. */
+/** Map legacy persisted themes to the 4-theme set. */
 export function migrateTheme(raw: unknown): ThemeId {
   if (raw === "light") return "dark";
   if (raw === "midnight" || raw === "obsidian") return "steel";
-  if (raw === "steel" || raw === "aurora" || raw === "dark") return raw;
+  if (raw === "steel" || raw === "aurora" || raw === "dark" || raw === "classic") return raw;
   return "dark";
 }
 
 export function applyThemeToDocument(theme: ThemeId) {
   const root = document.documentElement;
-  root.classList.remove("steel-theme", "aurora-theme", "light");
+  root.classList.remove("steel-theme", "aurora-theme", "classic-theme", "light");
   root.classList.add("dark");
   if (theme === "steel") root.classList.add("steel-theme");
   else if (theme === "aurora") root.classList.add("aurora-theme");
+  else if (theme === "classic") root.classList.add("classic-theme");
   root.setAttribute("data-theme", theme);
 }
 

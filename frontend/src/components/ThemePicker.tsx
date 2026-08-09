@@ -76,6 +76,8 @@ export function themeSwatchClass(id: ThemeId): string {
       return "bg-violet-500";
     case "steel":
       return "bg-[#5d90f7]";
+    case "classic":
+      return "bg-zinc-400";
     default:
       return "bg-blue-600";
   }
