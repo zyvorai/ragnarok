@@ -67,10 +67,10 @@ export function usePolling(
       }
     };
 
-    // Start polling if tab is visible — fire first poll immediately
-    if (!document.hidden) {
-      start(true);
-    }
+    // Always fetch once on mount so data loads even if the tab starts hidden
+    // (background tab, deep link, restored session); the interval loop still
+    // pauses while hidden and resumes via visibilitychange below.
+    start(true);
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
