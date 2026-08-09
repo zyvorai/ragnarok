@@ -1,7 +1,7 @@
 /* Theme tokens — Secure Dark Professional palette */
 
-html.dark,
-html:not(.steel-theme):not(.aurora-theme) {
+html.dark:not(.classic-theme),
+html:not(.steel-theme):not(.aurora-theme):not(.classic-theme) {
   --secure-bg: #0a0c11;
   --secure-surface: #11151c;
   --secure-surface-elevated: #161b24;

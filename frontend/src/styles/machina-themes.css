@@ -495,6 +495,7 @@
   background: none;
   -webkit-background-clip: unset;
   background-clip: unset;
+  -webkit-text-fill-color: #e4e4e7;
   color: #e4e4e7;
 }
 .classic-theme .skeleton {
