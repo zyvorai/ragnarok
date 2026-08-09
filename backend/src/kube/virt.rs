@@ -256,10 +256,19 @@ pub async fn list_vms_all(client: Client) -> Result<Vec<VirtualMachine>> {
 }
 
 /// Get a specific VirtualMachine
-pub async fn get_vm(client: Client, namespace: &str, name: &str) -> Result<VirtualMachine> {
+pub async fn get_vm(
+    client: Client,
+    namespace: &str,
+    name: &str,
+) -> crate::error::Result<VirtualMachine> {
     let api: Api<VirtualMachine> = Api::namespaced(client, namespace);
-    let vm = api.get(name).await?;
-    Ok(vm)
+    match api.get(name).await {
+        Ok(vm) => Ok(vm),
+        Err(kube::Error::Api(ae)) if ae.code == 404 => Err(crate::error::AppError::NotFound(
+            format!("VM '{}' not found in namespace '{}'", name, namespace),
+        )),
+        Err(e) => Err(e.into()),
+    }
 }
 
 /// Create a VirtualMachine

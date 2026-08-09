@@ -63,6 +63,9 @@ impl IntoResponse for AppError {
         tracing::error!("Request error: {}", self);
 
         let (status, error_message, error_code) = match &self {
+            AppError::KubeError(kube::Error::Api(ae)) if ae.code == 404 => {
+                (StatusCode::NOT_FOUND, ae.message.clone(), "NOT_FOUND")
+            }
             AppError::KubeError(_) => (
                 StatusCode::BAD_GATEWAY,
                 "Kubernetes operation failed".to_string(),

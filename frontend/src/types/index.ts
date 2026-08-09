@@ -1239,6 +1239,7 @@ export interface ServiceMeshStatus {
 
 export interface NetworkObservabilitySummary {
   prometheus_url: string;
+  prometheus_connected: boolean;
   suggested_queries: string[];
   notes: string;
 }

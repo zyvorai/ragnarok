@@ -28,6 +28,7 @@ pub struct ServiceMeshStatus {
 #[derive(Debug, Serialize)]
 pub struct NetworkObservabilitySummary {
     pub prometheus_url: String,
+    pub prometheus_connected: bool,
     pub suggested_queries: Vec<&'static str>,
     pub notes: &'static str,
 }
@@ -97,6 +98,7 @@ pub async fn observability_overview(
         },
         network: NetworkObservabilitySummary {
             prometheus_url: state.config.prometheus_url.clone(),
+            prometheus_connected: state.metrics_service.prometheus_available().await,
             suggested_queries: vec![
                 "sum(rate(container_network_receive_bytes_total[5m])) by (namespace)",
                 "sum(rate(container_network_transmit_bytes_total[5m])) by (pod)",

@@ -120,7 +120,7 @@ impl MetricsService {
     }
 
     /// Check if Prometheus is reachable (cached per request via quick connect test)
-    async fn prometheus_available(&self) -> bool {
+    pub async fn prometheus_available(&self) -> bool {
         self.client
             .get(format!("{}/api/v1/status/buildinfo", self.prometheus_url))
             .timeout(std::time::Duration::from_secs(2))

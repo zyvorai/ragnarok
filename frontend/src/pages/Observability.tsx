@@ -94,6 +94,7 @@ export default function Observability() {
   const istioCount = overview?.service_mesh.istio.length ?? 0;
   const linkerdCount = overview?.service_mesh.linkerd.length ?? 0;
   const promConfigured = !!overview?.network.prometheus_url?.trim();
+  const promConnected = !!overview?.network.prometheus_connected;
   const rxSeries = net?.pod_traffic_receive.samples.length ?? 0;
   const txSeries = net?.pod_traffic_transmit.samples.length ?? 0;
 
@@ -122,10 +123,12 @@ export default function Observability() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatTile
           label="Prometheus"
-          value={promConfigured ? "Connected" : "Not configured"}
+          value={
+            !promConfigured ? "Not configured" : promConnected ? "Connected" : "Unreachable"
+          }
           hint={overview?.network.prometheus_url || "Set RAGNAROK_PROMETHEUS_URL on API"}
           icon={Gauge}
-          tone={promConfigured ? "success" : "warning"}
+          tone={promConnected ? "success" : "warning"}
         />
         <StatTile
           label="Grafana"
