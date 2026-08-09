@@ -5,14 +5,13 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { Server, Plus, LogOut, User, ChevronDown, X, Menu, Sparkles, Shield, PanelLeft } from "lucide-react";
+import { Server, Plus, LogOut, User, ChevronDown, X, Menu, Sparkles, Shield } from "lucide-react";
 import CommandPalette from "@/components/CommandPalette";
 import ConnectionStatus from "@/components/ConnectionStatus";
 import HelpMenu from "@/components/HelpMenu";
 import AboutDialog from "@/components/AboutDialog";
 import KeyboardShortcuts from "@/components/KeyboardShortcuts";
 import SubnavTabs from "@/components/SubnavTabs";
-import FinderSidebar from "@/components/shell/FinderSidebar";
 import BrowseMegaMenu from "@/components/shell/BrowseMegaMenu";
 import PageContextBar from "@/components/shell/PageContextBar";
 import ZeusRail from "@/components/zeus/ZeusRail";
@@ -43,7 +42,6 @@ import IncidentBanner from "@/components/IncidentBanner";
 import SessionExpiryBanner from "@/components/auth/SessionExpiryBanner";
 import SessionFocusRefresh from "@/components/auth/SessionFocusRefresh";
 import { navbarShellClass, themeSelectClass } from "@/utils/themeSurface";
-import { useFinderStore } from "@/stores/finder";
 import type { VmStatus, SseEvent } from "@/types";
 
 function LayoutShell() {
@@ -82,12 +80,10 @@ function LayoutShell() {
   useEffect(() => () => cancelDropdownClose(), [cancelDropdownClose]);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [finderMobileOpen, setFinderMobileOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [clusters, setClusters] = useState<ClusterInfo[]>([]);
   const { browseOpen, setBrowseOpen, setZeusRailOpen, openBrowse, openZeus, pendingActionsCount } = useShellUi();
-  const toggleFinderCollapsed = useFinderStore((s) => s.toggleCollapsed);
   const pageTitle = resolvePageTitle(location.pathname);
   const theme = useThemeStore((s) => s.theme);
   const cycleTheme = useThemeStore((s) => s.cycleTheme);
@@ -110,23 +106,14 @@ function LayoutShell() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
-        e.preventDefault();
-        if (window.innerWidth < 960) {
-          setFinderMobileOpen((o) => !o);
-        } else {
-          toggleFinderCollapsed();
-        }
-      }
       if (e.key === "Escape") {
         setBrowseOpen(false);
         setZeusRailOpen(false);
-        setFinderMobileOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggleFinderCollapsed, setBrowseOpen, setZeusRailOpen]);
+  }, [setBrowseOpen, setZeusRailOpen]);
 
   useEffect(() => {
     const group = findNavGroup(location.pathname);
@@ -198,21 +185,6 @@ function LayoutShell() {
       {/* Top Navbar */}
       <header id="app-topnav" className={headerClass}>
         <div className="app-shell flex items-center h-14 gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              if (window.innerWidth < 960) {
-                setFinderMobileOpen((o) => !o);
-              } else {
-                toggleFinderCollapsed();
-              }
-            }}
-            className="h-8 w-8 rounded-lg flex items-center justify-center transition-colors shrink-0 hover:bg-slate-700/50 text-slate-400 hover:text-slate-200"
-            title="Toggle finder (⌘\)"
-            aria-label="Toggle finder sidebar"
-          >
-            <PanelLeft className="h-4 w-4" />
-          </button>
           <Link to="/" className="flex items-center gap-2 mr-4 shrink-0 group">
             <div className="w-8 h-8 rounded-lg bg-primary-600 border border-primary-500/30 flex items-center justify-center shadow-sm">
               <Server className="h-4 w-4 text-white" />
@@ -225,13 +197,23 @@ function LayoutShell() {
 
           {/* Desktop Navigation Groups */}
           <nav className="hidden md:flex items-center gap-1 flex-1">
-            {navGroups.map((group) => (
+            {navGroups.map((group, idx) => {
+              const GroupIcon = group.items[0]?.icon;
+              return (
               <div
                 key={group.label}
-                className="relative"
-                onMouseEnter={() => openNavDropdown(group.label)}
-                onMouseLeave={scheduleDropdownClose}
+                className="relative flex items-center"
               >
+                {idx > 0 && (
+                  <span
+                    aria-hidden
+                    className="h-5 w-px bg-slate-700/60 mx-1 shrink-0"
+                  />
+                )}
+                <div
+                  onMouseEnter={() => openNavDropdown(group.label)}
+                  onMouseLeave={scheduleDropdownClose}
+                >
                 <button
                   type="button"
                   onClick={() =>
@@ -239,6 +221,7 @@ function LayoutShell() {
                   }
                   className={navGroupButtonClass(isGroupActive(group), theme)}
                 >
+                  {GroupIcon && <GroupIcon className="h-3.5 w-3.5" />}
                   {group.label}
                   <ChevronDown className="h-3.5 w-3.5" />
                 </button>
@@ -273,8 +256,10 @@ function LayoutShell() {
                     </div>
                   </div>
                 )}
+                </div>
               </div>
-            ))}
+              );
+            })}
           </nav>
 
           {/* Right side controls */}
@@ -503,14 +488,6 @@ function LayoutShell() {
       <IncidentBanner />
 
       <div className="cloudos-body-row">
-        {finderMobileOpen && (
-          <div
-            className="fixed inset-0 z-30 bg-black/50 md:hidden"
-            onClick={() => setFinderMobileOpen(false)}
-            aria-hidden
-          />
-        )}
-        <FinderSidebar clusters={clusters} mobileOpen={finderMobileOpen} />
         <div className={`cloudos-main flex flex-col ${contentClass}`}>
           <main className="flex-1 overflow-auto animate-fade-in app-shell py-6 lg:py-8">
             <NamespaceScopeBanner />
