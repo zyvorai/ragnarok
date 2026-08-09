@@ -45,7 +45,7 @@ export default function VmList() {
   const error = actionError || storeError;
 
   const pollVms = useCallback(() => {
-    fetchVms({ page: currentPage, per_page: perPage }).then(() => {
+    return fetchVms({ page: currentPage, per_page: perPage }).then(() => {
       setSelectedVms(prev => {
         const currentIds = new Set(useVmStore.getState().vms.map((vm) => vm.id));
         const filtered = new Set([...prev].filter(id => currentIds.has(id)));
