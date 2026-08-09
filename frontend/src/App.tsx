@@ -86,6 +86,14 @@ function App() {
           }
         />
         <Route
+          path="vms/:namespace/:name"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <VmDetail />
+            </Suspense>
+          }
+        />
+        <Route
           path="ipam"
           element={
             <Suspense fallback={<PageLoader />}>

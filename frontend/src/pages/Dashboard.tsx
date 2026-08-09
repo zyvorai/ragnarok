@@ -153,7 +153,7 @@ export default function Dashboard() {
           title: `Failed VM: ${v.name}`,
           detail: `${v.namespace} — investigate and restart or recreate`,
           state: "hot",
-          href: `/vms/${encodeURIComponent(v.id)}`,
+          href: `/vms/${encodeURIComponent(v.namespace)}/${encodeURIComponent(v.id)}`,
           icon: "vm",
         });
       });
@@ -343,7 +343,7 @@ export default function Dashboard() {
                   >
                     <td className="px-6 py-3">
                       <Link
-                        to={`/vms/${vm.id}`}
+                        to={`/vms/${encodeURIComponent(vm.namespace)}/${encodeURIComponent(vm.id)}`}
                         className="flex items-center gap-2 text-sm text-slate-200 font-medium group-hover:text-primary-400 transition-colors"
                       >
                         <span className={`status-dot-${vm.status === 'running' ? 'running' : vm.status === 'failed' ? 'failed' : vm.status === 'starting' ? 'starting' : 'stopped'}`} />
@@ -364,7 +364,7 @@ export default function Dashboard() {
                       {vm.ip_address || "—"}
                     </td>
                     <td className="px-6 py-3">
-                      <Link to={`/vms/${vm.id}`} className="inline-flex text-slate-600 hover:text-primary-400">
+                      <Link to={`/vms/${encodeURIComponent(vm.namespace)}/${encodeURIComponent(vm.id)}`} className="inline-flex text-slate-600 hover:text-primary-400">
                         <ArrowRight className="h-3 w-3 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
                       </Link>
                     </td>

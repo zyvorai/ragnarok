@@ -73,15 +73,16 @@ export default function CommandPalette() {
       .filter((v) => !q || v.name.toLowerCase().includes(q) || v.namespace.includes(q))
       .slice(0, 8)
       .flatMap((v) => {
+        const compoundId = `${v.namespace}/${v.id}`;
         const base: PaletteItem[] = [
           {
             id: `vm-${v.id}`,
             label: `${v.namespace}/${v.name}`,
-            href: `/vms/${encodeURIComponent(v.id)}`,
+            href: `/vms/${encodeURIComponent(v.namespace)}/${encodeURIComponent(v.id)}`,
             icon: Server,
             meta: v.status,
             kind: "vm",
-            vmId: v.id,
+            vmId: compoundId,
           },
         ];
         if (canWriteVm && v.status === "stopped") {
@@ -90,7 +91,7 @@ export default function CommandPalette() {
             label: `Start ${v.name}`,
             icon: Play,
             kind: "action",
-            vmId: v.id,
+            vmId: compoundId,
             action: "start",
           });
         }
@@ -101,13 +102,13 @@ export default function CommandPalette() {
               label: `Stop ${v.name}`,
               icon: Square,
               kind: "action",
-              vmId: v.id,
+              vmId: compoundId,
               action: "stop",
             },
             {
               id: `console-${v.id}`,
               label: `Console: ${v.name}`,
-              href: `/vms/${encodeURIComponent(v.id)}`,
+              href: `/vms/${encodeURIComponent(v.namespace)}/${encodeURIComponent(v.id)}`,
               icon: Monitor,
               kind: "action",
               action: "console",

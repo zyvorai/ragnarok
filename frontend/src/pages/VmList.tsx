@@ -294,7 +294,7 @@ export default function VmList() {
           <div className="mb-4 space-y-3 md:hidden">
             {filteredVms.map((vm) => (
               <div key={vm.id} className="dash-card rounded-lg border border-primary-700/20 p-4">
-                <Link to={`/vms/${vm.id}`} className="font-medium text-white">
+                <Link to={`/vms/${encodeURIComponent(vm.namespace)}/${encodeURIComponent(vm.id)}`} className="font-medium text-white">
                   {vm.name}
                 </Link>
                 <p className="font-mono text-xs text-slate-500">{vm.namespace}</p>
@@ -381,7 +381,7 @@ export default function VmList() {
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5">
                       <Link
-                        to={`/vms/${vm.id}`}
+                        to={`/vms/${encodeURIComponent(vm.namespace)}/${encodeURIComponent(vm.id)}`}
                         className="text-sm font-medium text-slate-200 transition-colors hover:text-primary-400"
                       >
                         {vm.name}

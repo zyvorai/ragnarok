@@ -87,7 +87,8 @@ function groupForTab(tabId: string) {
 }
 
 export default function VmDetail() {
-  const { id } = useParams<{ id: string }>();
+  const { id: bareId, namespace, name } = useParams<{ id?: string; namespace?: string; name?: string }>();
+  const id = namespace && name ? `${namespace}/${name}` : bareId;
   const navigate = useNavigate();
   const addToast = useToastStore((s) => s.addToast);
   const { canWriteVm, canDeleteVm, canMigrateVm } = usePermissions();
@@ -301,13 +302,13 @@ export default function VmDetail() {
           canDelete={canDeleteVm}
           canMigrate={canMigrateVm}
           onAction={handleAction}
-          onStart={() => startVm(vm.id)}
-          onStop={() => stopVm(vm.id)}
-          onForceStop={() => stopVm(vm.id, true)}
-          onPause={() => pauseVm(vm.id)}
-          onResume={() => resumeVm(vm.id)}
-          onRestart={() => restartVm(vm.id)}
-          onMigrate={() => migrateVm(vm.id).then((m) => setActiveMigration(m.name))}
+          onStart={async () => { if (id) await startVm(id); }}
+          onStop={async () => { if (id) await stopVm(id); }}
+          onForceStop={async () => { if (id) await stopVm(id, true); }}
+          onPause={async () => { if (id) await pauseVm(id); }}
+          onResume={async () => { if (id) await resumeVm(id); }}
+          onRestart={async () => { if (id) await restartVm(id); }}
+          onMigrate={async () => { if (id) { const m = await migrateVm(id); setActiveMigration(m.name); } }}
           onSnapshot={() => {
             setShowSnapshot(true);
             setShowClone(false);

@@ -42,7 +42,7 @@ export default function HardwareEditor({ vmId }: HardwareEditorProps) {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.get(`/vms/${vmId}/hardware`);
+      const res = await api.get(`/vms/${encodeURIComponent(vmId)}/hardware`);
       setHw(res.data);
       setNewCpu(res.data.cpu.cores);
       setNewMemory(res.data.memory.requested);
@@ -62,7 +62,7 @@ export default function HardwareEditor({ vmId }: HardwareEditorProps) {
 
   const applyCpu = async () => {
     try {
-      await api.put(`/vms/${vmId}/hardware/cpu`, { cores: newCpu });
+      await api.put(`/vms/${encodeURIComponent(vmId)}/hardware/cpu`, { cores: newCpu });
       showStatus(`CPU updated to ${newCpu} cores`);
       loadHardware();
     } catch (e: unknown) {
@@ -72,7 +72,7 @@ export default function HardwareEditor({ vmId }: HardwareEditorProps) {
 
   const applyMemory = async () => {
     try {
-      await api.put(`/vms/${vmId}/hardware/memory`, { memory: newMemory });
+      await api.put(`/vms/${encodeURIComponent(vmId)}/hardware/memory`, { memory: newMemory });
       showStatus(`Memory updated to ${newMemory}`);
       loadHardware();
     } catch (e: unknown) {
@@ -83,7 +83,7 @@ export default function HardwareEditor({ vmId }: HardwareEditorProps) {
   const addDisk = async () => {
     if (!newDiskPvc) return;
     try {
-      await api.post(`/vms/${vmId}/disks`, { volume_name: newDiskPvc, pvc_name: newDiskPvc, bus: newDiskBus });
+      await api.post(`/vms/${encodeURIComponent(vmId)}/disks`, { volume_name: newDiskPvc, pvc_name: newDiskPvc, bus: newDiskBus });
       showStatus(`Disk ${newDiskPvc} added`);
       setNewDiskPvc("");
       loadHardware();
@@ -94,7 +94,7 @@ export default function HardwareEditor({ vmId }: HardwareEditorProps) {
 
   const removeDisk = async (diskName: string) => {
     try {
-      await api.delete(`/vms/${vmId}/disks/${diskName}`);
+      await api.delete(`/vms/${encodeURIComponent(vmId)}/disks/${diskName}`);
       showStatus(`Disk ${diskName} removed`);
       loadHardware();
     } catch (e: unknown) {
@@ -105,7 +105,7 @@ export default function HardwareEditor({ vmId }: HardwareEditorProps) {
   const addInterface = async () => {
     if (!newNicName) return;
     try {
-      await api.post(`/vms/${vmId}/hardware/interfaces`, { name: newNicName, network: newNicNetwork });
+      await api.post(`/vms/${encodeURIComponent(vmId)}/hardware/interfaces`, { name: newNicName, network: newNicNetwork });
       showStatus(`Interface ${newNicName} added`);
       setNewNicName("");
       loadHardware();
@@ -116,7 +116,7 @@ export default function HardwareEditor({ vmId }: HardwareEditorProps) {
 
   const removeInterface = async (ifaceName: string) => {
     try {
-      await api.delete(`/vms/${vmId}/hardware/interfaces/${ifaceName}`);
+      await api.delete(`/vms/${encodeURIComponent(vmId)}/hardware/interfaces/${ifaceName}`);
       showStatus(`Interface ${ifaceName} removed`);
       loadHardware();
     } catch (e: unknown) {

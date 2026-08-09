@@ -367,7 +367,7 @@ export const getVms = async (
 };
 
 export const getVm = async (id: string): Promise<VirtualMachine> => {
-  const response = await api.get(`/vms/${id}`);
+  const response = await api.get(`/vms/${encodeURIComponent(id)}`);
   return response.data;
 };
 
@@ -379,34 +379,34 @@ export const createVm = async (
 };
 
 export const startVm = async (id: string): Promise<void> => {
-  await api.post(`/vms/${id}/start`);
+  await api.post(`/vms/${encodeURIComponent(id)}/start`);
 };
 
 export const stopVm = async (id: string, force = false): Promise<void> => {
-  await api.post(`/vms/${id}/stop`, { force });
+  await api.post(`/vms/${encodeURIComponent(id)}/stop`, { force });
 };
 
 export const deleteVm = async (id: string): Promise<void> => {
-  await api.delete(`/vms/${id}`);
+  await api.delete(`/vms/${encodeURIComponent(id)}`);
 };
 
 export const restartVm = async (id: string): Promise<void> => {
-  await api.post(`/vms/${id}/restart`);
+  await api.post(`/vms/${encodeURIComponent(id)}/restart`);
 };
 
 export const pauseVm = async (id: string): Promise<void> => {
-  await api.post(`/vms/${id}/pause`);
+  await api.post(`/vms/${encodeURIComponent(id)}/pause`);
 };
 
 export const resumeVm = async (id: string): Promise<void> => {
-  await api.post(`/vms/${id}/resume`);
+  await api.post(`/vms/${encodeURIComponent(id)}/resume`);
 };
 
 export const snapshotVm = async (
   id: string,
   name: string,
 ): Promise<{ snapshot_id: string }> => {
-  const response = await api.post(`/vms/${id}/snapshot`, { name });
+  const response = await api.post(`/vms/${encodeURIComponent(id)}/snapshot`, { name });
   return response.data;
 };
 
@@ -414,7 +414,7 @@ export const cloneVm = async (
   id: string,
   name: string,
 ): Promise<VirtualMachine> => {
-  const response = await api.post(`/vms/${id}/clone`, { name });
+  const response = await api.post(`/vms/${encodeURIComponent(id)}/clone`, { name });
   return response.data;
 };
 
@@ -446,7 +446,7 @@ export const createVolume = async (data: {
 
 // Metrics
 export const getVmMetrics = async (id: string): Promise<VmMetrics> => {
-  const response = await api.get(`/vms/${id}/metrics`);
+  const response = await api.get(`/vms/${encodeURIComponent(id)}/metrics`);
   return response.data;
 };
 
@@ -457,18 +457,18 @@ export const getClusterMetrics = async (): Promise<ClusterMetrics> => {
 
 // State Intelligence & Root Cause
 export const getVmState = async (id: string): Promise<StateIntelligence> => {
-  const response = await api.get(`/vms/${id}/state`);
+  const response = await api.get(`/vms/${encodeURIComponent(id)}/state`);
   return response.data;
 };
 
 export const getRootCause = async (id: string): Promise<RootCauseAnalysis> => {
-  const response = await api.get(`/vms/${id}/root-cause`);
+  const response = await api.get(`/vms/${encodeURIComponent(id)}/root-cause`);
   return response.data;
 };
 
 // Topology
 export const getVmTopology = async (id: string): Promise<TopologyGraph> => {
-  const response = await api.get(`/vms/${id}/topology`);
+  const response = await api.get(`/vms/${encodeURIComponent(id)}/topology`);
   return response.data;
 };
 
@@ -479,7 +479,7 @@ export const getClusterTopology = async (): Promise<TopologyGraph> => {
 
 // Migrations
 export const migrateVm = async (id: string): Promise<MigrationDetail> => {
-  const response = await api.post(`/vms/${id}/migrate`);
+  const response = await api.post(`/vms/${encodeURIComponent(id)}/migrate`);
   return response.data;
 };
 
@@ -503,17 +503,17 @@ export const cancelMigration = async (id: string): Promise<void> => {
 
 // Change Tracking
 export const getVmChanges = async (id: string): Promise<ChangeHistory> => {
-  const response = await api.get(`/vms/${id}/changes`);
+  const response = await api.get(`/vms/${encodeURIComponent(id)}/changes`);
   return response.data;
 };
 
 export const getVmDrift = async (id: string): Promise<DriftReport> => {
-  const response = await api.get(`/vms/${id}/drift`);
+  const response = await api.get(`/vms/${encodeURIComponent(id)}/drift`);
   return response.data;
 };
 
 export const setVmBaseline = async (id: string): Promise<void> => {
-  await api.post(`/vms/${id}/baseline`);
+  await api.post(`/vms/${encodeURIComponent(id)}/baseline`);
 };
 
 // Bulk Operations
@@ -524,7 +524,7 @@ export const bulkVmAction = async (data: BulkActionRequest): Promise<BulkActionR
 
 // Security
 export const getVmSecurity = async (id: string): Promise<SecurityReport> => {
-  const response = await api.get(`/vms/${id}/security`);
+  const response = await api.get(`/vms/${encodeURIComponent(id)}/security`);
   return response.data;
 };
 
@@ -535,12 +535,12 @@ export const getClusterSecurity = async (): Promise<ClusterSecurityReport> => {
 
 // Dev mode
 export const getVmYaml = async (id: string): Promise<VmYamlResponse> => {
-  const response = await api.get(`/vms/${id}/yaml`);
+  const response = await api.get(`/vms/${encodeURIComponent(id)}/yaml`);
   return response.data;
 };
 
 export const getVmPod = async (id: string): Promise<VmPodDetails> => {
-  const response = await api.get(`/vms/${id}/pod`);
+  const response = await api.get(`/vms/${encodeURIComponent(id)}/pod`);
   return response.data;
 };
 
@@ -558,19 +558,19 @@ export const getIncidents = async (): Promise<IncidentReport> => {
 
 // Guest Agent
 export const getVmGuestInfo = async (id: string): Promise<GuestInfo> => {
-  const response = await api.get(`/vms/${id}/guest`);
+  const response = await api.get(`/vms/${encodeURIComponent(id)}/guest`);
   return response.data;
 };
 
 // Network Debug
 export const getVmNetworkDebug = async (id: string): Promise<NetworkDiagnostics> => {
-  const response = await api.get(`/vms/${id}/network-debug`);
+  const response = await api.get(`/vms/${encodeURIComponent(id)}/network-debug`);
   return response.data;
 };
 
 // Storage Intelligence
 export const getVmStorageIntelligence = async (id: string): Promise<StorageIntelligence> => {
-  const response = await api.get(`/vms/${id}/storage-intelligence`);
+  const response = await api.get(`/vms/${encodeURIComponent(id)}/storage-intelligence`);
   return response.data;
 };
 
@@ -603,7 +603,7 @@ export const togglePlugin = async (id: string, enabled: boolean): Promise<Plugin
 
 // VM Events
 export const getVmEvents = async (id: string): Promise<K8sEvent[]> => {
-  const response = await api.get(`/vms/${id}/events`);
+  const response = await api.get(`/vms/${encodeURIComponent(id)}/events`);
   return response.data;
 };
 
@@ -720,7 +720,7 @@ export const deleteTemplate = async (id: string): Promise<void> => {
 };
 
 export const listVmSnapshots = async (vmId: string): Promise<import("@/types").VmSnapshotInfo[]> => {
-  const response = await api.get(`/vms/${vmId}/snapshots`);
+  const response = await api.get(`/vms/${encodeURIComponent(vmId)}/snapshots`);
   return response.data;
 };
 
@@ -728,7 +728,7 @@ export const restoreVm = async (
   vmId: string,
   snapshotName: string,
 ): Promise<{ status: string; restore_name: string }> => {
-  const response = await api.post(`/vms/${vmId}/restore`, { snapshot_name: snapshotName });
+  const response = await api.post(`/vms/${encodeURIComponent(vmId)}/restore`, { snapshot_name: snapshotName });
   return response.data;
 };
 
