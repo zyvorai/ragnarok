@@ -60,11 +60,14 @@ export default function APIPlayground() {
     }
   };
 
-  const copyResponse = () => {
-    if (response) {
-      navigator.clipboard.writeText(response);
+  const copyResponse = async () => {
+    if (!response) return;
+    try {
+      await navigator.clipboard.writeText(response);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API may fail in some environments
     }
   };
 

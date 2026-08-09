@@ -17,9 +17,13 @@ export default function EnforcementModePanel({ attestationMode, schedulerWebhook
   const cmd = `kubectl label namespace <your-ns> ${label} --overwrite`;
 
   const copyCmd = async () => {
-    await navigator.clipboard.writeText(cmd);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(cmd);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API may fail in some environments
+    }
   };
 
   return (

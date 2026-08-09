@@ -253,9 +253,9 @@ if $UNINSTALL_MODE; then
     fi
     start_phase "Removing Kubernetes resources + checkout"
     _ssh "
-        kubectl delete namespace ragnarok 2>/dev/null || true
-        kubectl delete clusterrole ragnarok 2>/dev/null || true
-        kubectl delete clusterrolebinding ragnarok 2>/dev/null || true
+        ${SUDO} kubectl delete namespace ragnarok 2>/dev/null || true
+        ${SUDO} kubectl delete clusterrole ragnarok 2>/dev/null || true
+        ${SUDO} kubectl delete clusterrolebinding ragnarok 2>/dev/null || true
         rm -f /usr/local/bin/ragnarok-backend 2>/dev/null || true
         rm -rf '${CHECKOUT_DIR}'
         echo Done
@@ -293,7 +293,7 @@ fi
 # ── [0/7] Diagnostics ──
 start_phase "🩺 [0/7] Remote system and cluster diagnostics"
 stream_remote "sysinfo" "set -o pipefail; uname -a; echo ''; cat /etc/os-release 2>/dev/null | sed -n '1,6p'; echo ''; echo \"CPU: \$(nproc 2>/dev/null || echo unknown) cores\"; free -h 2>/dev/null || true; echo ''; df -h / 2>/dev/null || true"
-stream_remote "k8s-info" "set -o pipefail; echo \"Cluster flavor: ${CLUSTER_FLAVOR}\"; echo \"Runtime import: ${K8S_RUNTIME}\"; if command -v kubectl >/dev/null 2>&1; then kubectl version --client --short 2>/dev/null || true; echo ''; kubectl get nodes -o wide 2>/dev/null || true; else echo 'kubectl not found'; fi"
+stream_remote "k8s-info" "set -o pipefail; echo \"Cluster flavor: ${CLUSTER_FLAVOR}\"; echo \"Runtime import: ${K8S_RUNTIME}\"; if command -v kubectl >/dev/null 2>&1; then ${SUDO} kubectl version --client --short 2>/dev/null || true; echo ''; ${SUDO} kubectl get nodes -o wide 2>/dev/null || true; else echo 'kubectl not found'; fi"
 end_phase
 
 # ── [1/7] Rsync ──
@@ -468,19 +468,26 @@ else
 
         mkdir -p /tmp/ragnarok-build-backend
         cp '${CHECKOUT_DIR}/backend/target/release/ragnarok' /tmp/ragnarok-build-backend/ragnarok-backend
-        cp \$(which virtctl) /tmp/ragnarok-build-backend/virtctl 2>/dev/null || true
+        VIRTCTL_BIN=\$(command -v virtctl 2>/dev/null || true)
+        [ -n \"\$VIRTCTL_BIN\" ] && cp \"\$VIRTCTL_BIN\" /tmp/ragnarok-build-backend/virtctl
         cat > /tmp/ragnarok-build-backend/Dockerfile <<'IMGEOF'
 FROM docker.io/library/ubuntu:24.04
 WORKDIR /app
 RUN apt-get update && apt-get install -y ca-certificates libssl3 curl && rm -rf /var/lib/apt/lists/*
 COPY ragnarok-backend /app/ragnarok-backend
-COPY virtctl /usr/local/bin/virtctl
-RUN chmod +x /app/ragnarok-backend /usr/local/bin/virtctl 2>/dev/null || true && \\
-    chown -R ubuntu:ubuntu /app
+IMGEOF
+        if [ -f /tmp/ragnarok-build-backend/virtctl ]; then
+            echo 'COPY virtctl /usr/local/bin/virtctl' >> /tmp/ragnarok-build-backend/Dockerfile
+            echo 'RUN chmod +x /app/ragnarok-backend /usr/local/bin/virtctl && chown -R ubuntu:ubuntu /app' >> /tmp/ragnarok-build-backend/Dockerfile
+        else
+            echo '[img] virtctl not found on PATH — building backend image without it' >&2
+            echo 'RUN chmod +x /app/ragnarok-backend && chown -R ubuntu:ubuntu /app' >> /tmp/ragnarok-build-backend/Dockerfile
+        fi
+        cat >> /tmp/ragnarok-build-backend/Dockerfile <<'IMGEOF2'
 USER ubuntu
 EXPOSE 5010
 CMD [\"/app/ragnarok-backend\"]
-IMGEOF
+IMGEOF2
         \$CTR build --net=host -t ${BACKEND_IMAGE} /tmp/ragnarok-build-backend/ 2>&1 | tail -5
         rm -rf /tmp/ragnarok-build-backend
 
@@ -549,20 +556,20 @@ start_phase "🚀 [5/7] Applying manifests"
 _ssh "
     set -e
     cd '${CHECKOUT_DIR}'
-    kubectl apply -f k8s/base/namespace.yaml
-    kubectl apply -f k8s/base/rbac.yaml
+    ${SUDO} kubectl apply -f k8s/base/namespace.yaml
+    ${SUDO} kubectl apply -f k8s/base/rbac.yaml
 
     if [ \"${SKIP_NETWORK_POLICIES:-}\" = \"true\" ]; then
         echo '[k8s] SKIP_NETWORK_POLICIES=true — skipping NetworkPolicies'
     else
-        kubectl apply -f k8s/base/network-policies.yaml
+        ${SUDO} kubectl apply -f k8s/base/network-policies.yaml
     fi
 
     if [ \"${APPLY_KUBEVIRT_EXTRAS:-true}\" != \"false\" ]; then
         echo '[k8s] Applying KubeVirt VM namespace extras (k8s/extras/)...'
-        kubectl apply -f k8s/extras/kubevirt-vms-alltraffic-networkpolicy.yaml
-        if kubectl get crd ciliumnetworkpolicies.cilium.io &>/dev/null; then
-            kubectl apply -f k8s/extras/cilium-cnp-kubevirt-vms.yaml || echo '[k8s] Cilium CNP apply failed (non-fatal)'
+        ${SUDO} kubectl apply -f k8s/extras/kubevirt-vms-alltraffic-networkpolicy.yaml
+        if ${SUDO} kubectl get crd ciliumnetworkpolicies.cilium.io &>/dev/null; then
+            ${SUDO} kubectl apply -f k8s/extras/cilium-cnp-kubevirt-vms.yaml || echo '[k8s] Cilium CNP apply failed (non-fatal)'
         else
             echo '[k8s] No CiliumNetworkPolicy CRD — skipping cilium-cnp-kubevirt-vms.yaml'
         fi
@@ -570,9 +577,9 @@ _ssh "
         echo '[k8s] APPLY_KUBEVIRT_EXTRAS=false — skipping k8s/extras'
     fi
 
-    if [ \"${RAGNAROK_SKIP_CILIUM_EGRESS_BOOTSTRAP:-}\" != \"1\" ] && [ \"${RAGNAROK_SKIP_CILIUM_EGRESS_BOOTSTRAP:-}\" != \"true\" ] && kubectl get crd ciliumnetworkpolicies.cilium.io &>/dev/null && [ -f k8s/base/bootstrap/cilium-ragnarok-egress.yaml ]; then
+    if [ \"${RAGNAROK_SKIP_CILIUM_EGRESS_BOOTSTRAP:-}\" != \"1\" ] && [ \"${RAGNAROK_SKIP_CILIUM_EGRESS_BOOTSTRAP:-}\" != \"true\" ] && ${SUDO} kubectl get crd ciliumnetworkpolicies.cilium.io &>/dev/null && [ -f k8s/base/bootstrap/cilium-ragnarok-egress.yaml ]; then
         echo '[k8s] Applying Cilium egress policies (ragnarok + ragnarok-vms; complements allow-dns-only defaults)...'
-        kubectl apply -f k8s/base/bootstrap/cilium-ragnarok-egress.yaml
+        ${SUDO} kubectl apply -f k8s/base/bootstrap/cilium-ragnarok-egress.yaml
     else
         echo '[k8s] Skipping Cilium ragnarok egress bootstrap (RAGNAROK_SKIP_CILIUM_EGRESS_BOOTSTRAP=1, no Cilium CRD, or yaml missing)'
     fi
@@ -587,7 +594,7 @@ _ssh "
     echo ''
 
     export ADMIN_PASS='Admin@321'
-    kubectl delete secret ragnarok-secrets -n ragnarok 2>/dev/null || true
+    ${SUDO} kubectl delete secret ragnarok-secrets -n ragnarok 2>/dev/null || true
     JWT_SECRET=\$(openssl rand -base64 32)
     if command -v htpasswd &>/dev/null; then
         ADMIN_HASH=\$(htpasswd -nbBC 12 '' \"\$ADMIN_PASS\" | cut -d: -f2)
@@ -597,44 +604,44 @@ _ssh "
         pip3 install bcrypt --quiet --break-system-packages 2>/dev/null || pip3 install bcrypt --quiet 2>/dev/null || true
         ADMIN_HASH=\$(python3 -c \"import bcrypt; print(bcrypt.hashpw(b'\$ADMIN_PASS', bcrypt.gensalt(12)).decode())\")
     fi
-    kubectl create secret generic ragnarok-secrets \\
+    ${SUDO} kubectl create secret generic ragnarok-secrets \\
         --from-literal=jwt-secret=\"\$JWT_SECRET\" \\
         --from-literal=admin-password-hash=\"\$ADMIN_HASH\" \\
         --from-literal=database-url='sqlite:/app/data/ragnarok.db?mode=rwc' \\
         -n ragnarok
 
-    kubectl apply -f k8s/base/backend-deployment.yaml
-    kubectl apply -f k8s/base/backend-service.yaml
+    ${SUDO} kubectl apply -f k8s/base/backend-deployment.yaml
+    ${SUDO} kubectl apply -f k8s/base/backend-service.yaml
     if [ -f k8s/base/backend-grpc-service.yaml ]; then
-      kubectl apply -f k8s/base/backend-grpc-service.yaml
+      ${SUDO} kubectl apply -f k8s/base/backend-grpc-service.yaml
     fi
-    kubectl apply -f k8s/base/frontend-deployment.yaml
-    kubectl apply -f k8s/base/frontend-service.yaml
+    ${SUDO} kubectl apply -f k8s/base/frontend-deployment.yaml
+    ${SUDO} kubectl apply -f k8s/base/frontend-service.yaml
     if [ -f k8s/base/ingress.yaml ]; then
-      kubectl apply -f k8s/base/ingress.yaml 2>/dev/null || echo '  [k8s] Ingress apply skipped (edit host/TLS in k8s/base/ingress.yaml)'
+      ${SUDO} kubectl apply -f k8s/base/ingress.yaml 2>/dev/null || echo '  [k8s] Ingress apply skipped (edit host/TLS in k8s/base/ingress.yaml)'
     fi
     if [ \"${USE_GHCR_IMAGES:-}\" = \"1\" ]; then
       GHCR_TAG='${GHCR_TAG}'
       GHCR_REGISTRY='${GHCR_REGISTRY}'
-      kubectl set image deployment/ragnarok-backend backend=\${GHCR_REGISTRY}/ragnarok-backend:\${GHCR_TAG} -n ragnarok
-      kubectl set image deployment/ragnarok-frontend frontend=\${GHCR_REGISTRY}/ragnarok-frontend:\${GHCR_TAG} -n ragnarok
+      ${SUDO} kubectl set image deployment/ragnarok-backend backend=\${GHCR_REGISTRY}/ragnarok-backend:\${GHCR_TAG} -n ragnarok
+      ${SUDO} kubectl set image deployment/ragnarok-frontend frontend=\${GHCR_REGISTRY}/ragnarok-frontend:\${GHCR_TAG} -n ragnarok
       for dep in ragnarok-backend ragnarok-frontend; do
-        kubectl patch deployment \"\$dep\" -n ragnarok --type=json -p='[
+        ${SUDO} kubectl patch deployment \"\$dep\" -n ragnarok --type=json -p='[
           {\"op\":\"replace\",\"path\":\"/spec/template/spec/containers/0/imagePullPolicy\",\"value\":\"Always\"}
         ]' 2>/dev/null || true
       done
       if [ -n \"\${GHCR_IMAGE_PULL_SECRET:-}\" ]; then
-        kubectl patch serviceaccount default -n ragnarok --type=merge -p \"{\\\"imagePullSecrets\\\":[{\\\"name\\\":\\\"\${GHCR_IMAGE_PULL_SECRET}\\\"}]}\" 2>/dev/null || true
+        ${SUDO} kubectl patch serviceaccount default -n ragnarok --type=merge -p \"{\\\"imagePullSecrets\\\":[{\\\"name\\\":\\\"\${GHCR_IMAGE_PULL_SECRET}\\\"}]}\" 2>/dev/null || true
         echo \"[k8s] imagePullSecret \${GHCR_IMAGE_PULL_SECRET} patched on default SA\"
       fi
       echo \"[k8s] Images set to \${GHCR_REGISTRY}/ragnarok-*:\${GHCR_TAG} (pullPolicy=Always)\"
     fi
     if [ \"${ENABLE_GRPC:-1}\" != \"0\" ]; then
-      kubectl set env deployment/ragnarok-backend -n ragnarok \\
+      ${SUDO} kubectl set env deployment/ragnarok-backend -n ragnarok \\
         RAGNAROK_GRPC_ENABLED=1 RAGNAROK_GRPC_LISTEN=0.0.0.0:50051
       echo '[k8s] gRPC enabled (RAGNAROK_GRPC_ENABLED=1)'
     fi
-    kubectl rollout restart deploy/ragnarok-backend deploy/ragnarok-frontend -n ragnarok 2>/dev/null || true
+    ${SUDO} kubectl rollout restart deploy/ragnarok-backend deploy/ragnarok-frontend -n ragnarok 2>/dev/null || true
     echo \"Admin password: \$ADMIN_PASS\"
 " 2>&1 | sed -e 's/^/  [k8s] /'
 end_phase
@@ -648,13 +655,13 @@ end_phase
 SMOKE_LIB="${SCRIPT_DIR}/lib/remote-api-smoke.sh"
 start_phase "🔍 [7/7] Verifying"
 _ssh "
-    kubectl rollout status deployment/ragnarok-backend -n ragnarok --timeout=180s
-    kubectl rollout status deployment/ragnarok-frontend -n ragnarok --timeout=180s
+    ${SUDO} kubectl rollout status deployment/ragnarok-backend -n ragnarok --timeout=180s
+    ${SUDO} kubectl rollout status deployment/ragnarok-frontend -n ragnarok --timeout=180s
     sleep 3
     echo ''
-    kubectl get pods -n ragnarok -o wide 2>/dev/null || true
+    ${SUDO} kubectl get pods -n ragnarok -o wide 2>/dev/null || true
     echo ''
-    kubectl get svc -n ragnarok 2>/dev/null || true
+    ${SUDO} kubectl get svc -n ragnarok 2>/dev/null || true
     echo ''
 " 2>&1 | sed -e 's/^/  [verify] /'
 

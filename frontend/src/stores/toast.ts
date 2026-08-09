@@ -19,10 +19,19 @@ interface ToastState {
 const MAX_TOASTS = 5;
 const toastTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
+// crypto.randomUUID() requires a secure context (HTTPS/localhost); fall back
+// to a non-cryptographic id when serving over plain HTTP.
+function generateToastId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 export const useToastStore = create<ToastState>((set) => ({
   toasts: [],
   addToast: (message, type = "info") => {
-    const id = crypto.randomUUID();
+    const id = generateToastId();
     set((state) => {
       let toasts = [...state.toasts, { id, message, type }];
       // Remove oldest toasts if we exceed the maximum
