@@ -28,18 +28,20 @@ export default function Ipam() {
   const load = useCallback(async () => {
     setLoading(true);
     setErr(null);
-    try {
-      const [v, s] = await Promise.all([
-        getVmiIps(ns.trim() || undefined),
-        getServiceIps(ns.trim() || undefined),
-      ]);
-      setVmi(v);
-      setSvc(s);
-    } catch {
+    const [vResult, sResult] = await Promise.allSettled([
+      getVmiIps(ns.trim() || undefined),
+      getServiceIps(ns.trim() || undefined),
+    ]);
+    if (vResult.status === "fulfilled") setVmi(vResult.value);
+    if (sResult.status === "fulfilled") setSvc(sResult.value);
+    if (vResult.status === "rejected" && sResult.status === "rejected") {
       setErr("Failed to load IP allocations");
-    } finally {
-      setLoading(false);
+    } else if (vResult.status === "rejected") {
+      setErr("Failed to load VM interface IPs");
+    } else if (sResult.status === "rejected") {
+      setErr("Failed to load Service ClusterIPs");
     }
+    setLoading(false);
   }, [ns]);
 
   useEffect(() => {
