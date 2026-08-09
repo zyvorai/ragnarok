@@ -32,10 +32,6 @@ async fn main() -> Result<()> {
         .install_default()
         .expect("Failed to install rustls crypto provider");
 
-    // Check licence before anything else (30-day trial or HMAC key)
-    let lic = ragnarok::license::load_and_check()?;
-    eprintln!("Ragnarok licence: {} — valid until {}", lic.licensee, lic.expires);
-
     // Load configuration first (needed for log level)
     dotenvy::dotenv().ok();
     let config = Config::from_env()?;

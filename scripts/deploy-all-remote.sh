@@ -470,14 +470,14 @@ else
         cp '${CHECKOUT_DIR}/backend/target/release/ragnarok' /tmp/ragnarok-build-backend/ragnarok-backend
         cp \$(which virtctl) /tmp/ragnarok-build-backend/virtctl 2>/dev/null || true
         cat > /tmp/ragnarok-build-backend/Dockerfile <<'IMGEOF'
-FROM debian:bookworm-slim
+FROM docker.io/library/ubuntu:24.04
 WORKDIR /app
 RUN apt-get update && apt-get install -y ca-certificates libssl3 curl && rm -rf /var/lib/apt/lists/*
 COPY ragnarok-backend /app/ragnarok-backend
 COPY virtctl /usr/local/bin/virtctl
 RUN chmod +x /app/ragnarok-backend /usr/local/bin/virtctl 2>/dev/null || true && \\
-    useradd -m -u 1000 ragnarok && chown -R ragnarok:ragnarok /app
-USER ragnarok
+    chown -R ubuntu:ubuntu /app
+USER ubuntu
 EXPOSE 5010
 CMD [\"/app/ragnarok-backend\"]
 IMGEOF

@@ -52,7 +52,6 @@ dotenvy = "0.15"
 # Error handling
 anyhow = "1.0"
 sha2 = "0.10"
-hmac = "0.12"
 base64 = "0.22"
 
 # HTTP client

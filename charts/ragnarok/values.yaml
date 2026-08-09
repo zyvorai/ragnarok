@@ -1,7 +1,7 @@
 ## Global settings
 global:
-  # Set to ghcr.io/hypersdk for published release images; leave empty for local tags (k3s import).
-  imageRegistry: "ghcr.io/hypersdk"
+  # Leave empty — image.repository already contains the full registry path.
+  imageRegistry: ""
   imagePullSecrets: []
 
 ## Backend configuration
@@ -10,9 +10,9 @@ backend:
   replicaCount: 2
 
   image:
-    repository: ghcr.io/hypersdk/ragnarok-backend
+    repository: ghcr.io/hypersdk/ragnarok
     pullPolicy: IfNotPresent
-    tag: "0.4.0"
+    tag: "0.4.1"
 
   service:
     type: ClusterIP
@@ -50,13 +50,13 @@ backend:
 
 ## Frontend configuration
 frontend:
-  enabled: true
+  enabled: false
   replicaCount: 2
 
   image:
     repository: ghcr.io/hypersdk/ragnarok-frontend
     pullPolicy: IfNotPresent
-    tag: "0.4.0"
+    tag: "0.4.1"
 
   service:
     type: ClusterIP

@@ -1,5 +1,5 @@
 # Multi-stage build for optimal image size
-FROM rust:1.88-bookworm AS builder
+FROM docker.io/library/rust:1.88-bookworm AS builder
 
 WORKDIR /app
 
@@ -7,28 +7,21 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y \
     pkg-config \
     libssl-dev \
+    protobuf-compiler \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy manifests + build script (build.rs compiles proto + bakes RAGNAROK_BUILD_DATE)
+# Copy full source (migrations needed at compile time by sqlx)
 COPY Cargo.toml Cargo.lock build.rs ./
 COPY proto ./proto
-
-# Build dependencies (cached layer) — stub all declared bin targets
-RUN mkdir -p src/bin && \
-    echo "fn main() {}" > src/main.rs && \
-    echo "fn main() {}" > src/bin/rgn.rs && \
-    cargo build --release && \
-    rm -rf src
-
-# Copy source code
 COPY src ./src
+COPY migrations ./migrations
+COPY migrations_postgres ./migrations_postgres
 
 # Build application
-RUN touch src/main.rs && \
-    cargo build --release
+RUN cargo build --release
 
 # Runtime stage
-FROM debian:bookworm-slim
+FROM docker.io/library/debian:bookworm-slim
 
 WORKDIR /app
 
@@ -39,7 +32,7 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy binary from builder
-COPY --from=builder /app/target/release/ragnarok-backend /app/ragnarok-backend
+COPY --from=builder /app/target/release/ragnarok /app/ragnarok-backend
 
 # Create non-root user
 RUN useradd -m -u 1000 ragnarok && \
