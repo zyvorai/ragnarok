@@ -151,6 +151,7 @@ export function useZeus() {
             ]);
             void refreshActions();
             setLoading(false);
+            setStreamingText("");
             return finalData;
           }
         } catch {
