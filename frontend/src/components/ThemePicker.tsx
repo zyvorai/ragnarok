@@ -10,7 +10,9 @@ export default function ThemePicker() {
   const theme = useThemeStore((s) => s.theme);
   const setTheme = useThemeStore((s) => s.setTheme);
   const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState({ top: 0, right: 0 });
   const rootRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {
@@ -22,11 +24,20 @@ export default function ThemePicker() {
 
   const current = THEME_OPTIONS.find((t) => t.id === theme);
 
+  const toggleOpen = () => {
+    if (!open && btnRef.current) {
+      const rect = btnRef.current.getBoundingClientRect();
+      setCoords({ top: rect.bottom + 8, right: window.innerWidth - rect.right });
+    }
+    setOpen((v) => !v);
+  };
+
   return (
     <div ref={rootRef} className="relative">
       <button
+        ref={btnRef}
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggleOpen}
         className="h-8 w-8 rounded-lg hover:bg-slate-700/50 flex items-center justify-center transition-colors text-slate-400 hover:text-slate-200"
         title={`Theme: ${current?.label ?? theme}`}
         aria-label="Choose theme"
@@ -34,7 +45,10 @@ export default function ThemePicker() {
         <Palette className="w-4 h-4" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-56 nav-dropdown-surface rounded-xl shadow-2xl p-2 z-[60]">
+        <div
+          style={{ position: "fixed", top: coords.top, right: coords.right }}
+          className="w-56 nav-dropdown-surface rounded-xl shadow-2xl p-2 z-[60]"
+        >
           <p className="px-2 py-1 text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
             Appearance
           </p>

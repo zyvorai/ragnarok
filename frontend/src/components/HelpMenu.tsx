@@ -24,7 +24,9 @@ type HelpMenuProps = {
 
 export default function HelpMenu({ onOpenShortcuts, onOpenAbout }: HelpMenuProps) {
   const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState({ top: 0, right: 0 });
   const rootRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
   const theme = useThemeStore((s) => s.theme);
   const steel = theme === "steel";
   const aurora = theme === "aurora";
@@ -36,6 +38,14 @@ export default function HelpMenu({ onOpenShortcuts, onOpenAbout }: HelpMenuProps
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
   }, []);
+
+  const toggleOpen = () => {
+    if (!open && btnRef.current) {
+      const rect = btnRef.current.getBoundingClientRect();
+      setCoords({ top: rect.bottom + 8, right: window.innerWidth - rect.right });
+    }
+    setOpen((v) => !v);
+  };
 
   const btnClass = steel
     ? "text-[#9aa8b8] hover:text-white hover:bg-white/5"
@@ -58,8 +68,9 @@ export default function HelpMenu({ onOpenShortcuts, onOpenAbout }: HelpMenuProps
   return (
     <div ref={rootRef} className="relative shrink-0">
       <button
+        ref={btnRef}
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggleOpen}
         className={`h-8 w-8 rounded-lg flex items-center justify-center transition-colors ${btnClass}`}
         title="Help"
         aria-label="Help menu"
@@ -69,7 +80,8 @@ export default function HelpMenu({ onOpenShortcuts, onOpenAbout }: HelpMenuProps
       </button>
       {open && (
         <div
-          className={`absolute right-0 top-full mt-2 w-56 rounded-xl py-2 z-[60] animate-fade-in ${menuClass}`}
+          style={{ position: "fixed", top: coords.top, right: coords.right }}
+          className={`w-56 rounded-xl py-2 z-[60] animate-fade-in ${menuClass}`}
           role="menu"
         >
           <button

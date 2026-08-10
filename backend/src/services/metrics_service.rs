@@ -186,7 +186,7 @@ impl MetricsService {
             cpu_usage_percent: cpu_usage,
             memory_usage_percent: memory_usage,
             timestamp: chrono::Utc::now(),
-            is_estimated: false,
+            is_estimated: true,
         })
     }
 
@@ -305,7 +305,7 @@ impl MetricsService {
             network_rx_bytes: 0,
             network_tx_bytes: 0,
             timestamp: chrono::Utc::now(),
-            is_estimated: false,
+            is_estimated: true,
         })
     }
 

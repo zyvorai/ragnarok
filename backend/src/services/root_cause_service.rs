@@ -534,6 +534,16 @@ impl RootCauseService {
                             .to_string(),
                     );
                 }
+                "Stopped" if message.to_lowercase().contains("crash") => {
+                    signals.push((
+                        format!("VM crashed: {}", message),
+                        0.9,
+                    ));
+                    recommendations.push(
+                        "Check guest OS logs and virt-launcher pod logs for the crash cause; review recent config or resource changes"
+                            .to_string(),
+                    );
+                }
                 _ => {}
             }
         }

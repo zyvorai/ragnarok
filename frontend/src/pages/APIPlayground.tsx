@@ -126,7 +126,7 @@ export default function APIPlayground() {
         <div className="space-y-3">
           <div className="flex gap-2">
             <select value={method} onChange={(e) => setMethod(e.target.value)}
-              className={`${INPUT_FIELD_CLASS} text-sm w-24`}>
+              className="input-field text-sm w-24 shrink-0">
               <option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option>
             </select>
             <input type="text" value={path} onChange={(e) => setPath(e.target.value)}

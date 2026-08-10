@@ -55,6 +55,7 @@ function LayoutShell() {
   const setAllowedNamespaces = useAuthStore((s) => s.setAllowedNamespaces);
   const addToast = useToastStore((s) => s.addToast);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [openDropdownCoords, setOpenDropdownCoords] = useState({ top: 0, left: 0 });
   const dropdownCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const cancelDropdownClose = useCallback(() => {
@@ -70,8 +71,10 @@ function LayoutShell() {
   }, [cancelDropdownClose]);
 
   const openNavDropdown = useCallback(
-    (label: string) => {
+    (label: string, anchor: HTMLElement) => {
       cancelDropdownClose();
+      const rect = anchor.getBoundingClientRect();
+      setOpenDropdownCoords({ top: rect.bottom + 8, left: rect.left });
       setOpenDropdown(label);
     },
     [cancelDropdownClose],
@@ -212,14 +215,20 @@ function LayoutShell() {
                   />
                 )}
                 <div
-                  onMouseEnter={() => openNavDropdown(group.label)}
+                  onMouseEnter={(e) => openNavDropdown(group.label, e.currentTarget)}
                   onMouseLeave={scheduleDropdownClose}
                 >
                 <button
                   type="button"
-                  onClick={() =>
-                    setOpenDropdown(openDropdown === group.label ? null : group.label)
-                  }
+                  onClick={(e) => {
+                    if (openDropdown === group.label) {
+                      setOpenDropdown(null);
+                      return;
+                    }
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    setOpenDropdownCoords({ top: rect.bottom + 8, left: rect.left });
+                    setOpenDropdown(group.label);
+                  }}
                   className={`nav-icon-glass ${navGroupButtonClass(isGroupActive(group), theme)}`}
                   data-active={isGroupActive(group)}
                 >
@@ -230,7 +239,8 @@ function LayoutShell() {
 
                 {openDropdown === group.label && (
                   <div
-                    className="absolute top-full left-0 pt-2 z-50 min-w-[200px]"
+                    style={{ position: "fixed", top: openDropdownCoords.top, left: openDropdownCoords.left }}
+                    className="z-50 min-w-[200px]"
                     onMouseEnter={cancelDropdownClose}
                     onMouseLeave={scheduleDropdownClose}
                   >
