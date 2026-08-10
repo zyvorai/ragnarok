@@ -23,12 +23,23 @@ RUN cargo build --release
 # Runtime stage
 FROM docker.io/library/debian:bookworm-slim
 
+# Must match the KubeVirt version running in the target cluster (see
+# `kubectl get kubevirt -n kubevirt -o jsonpath='{.items[0].status.observedKubeVirtVersion}'`).
+# The console/VNC routes shell out to virtctl, so a missing or mismatched
+# binary silently breaks VM console access.
+ARG KUBEVIRT_VERSION=v1.8.4
+
 WORKDIR /app
 
-# Install runtime dependencies
+# Install runtime dependencies + virtctl (used by console.rs for serial/VNC proxying)
 RUN apt-get update && apt-get install -y \
     ca-certificates \
     libssl3 \
+    curl \
+    && curl -fsSL -o /usr/local/bin/virtctl \
+       "https://github.com/kubevirt/kubevirt/releases/download/${KUBEVIRT_VERSION}/virtctl-${KUBEVIRT_VERSION}-linux-amd64" \
+    && chmod +x /usr/local/bin/virtctl \
+    && apt-get purge -y curl && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy binary from builder
