@@ -7,11 +7,11 @@ import type { ThemeId } from "@/stores/theme";
 export function navbarShellClass(theme: ThemeId): string {
   switch (theme) {
     case "steel":
-      return "navbar-solid border-[#1F2937] bg-[#11151C]";
+      return "navbar-solid navbar-glass border-[#1F2937] bg-[#11151C]";
     case "aurora":
-      return "navbar-solid border-violet-500/25 bg-[#11151C]";
+      return "navbar-solid navbar-glass border-violet-500/25 bg-[#11151C]";
     default:
-      return "navbar-solid border-[#1F2937] bg-[#11151C]";
+      return "navbar-solid navbar-glass border-[#1F2937] bg-[#11151C]";
   }
 }
 

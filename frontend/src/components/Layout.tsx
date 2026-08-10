@@ -191,12 +191,13 @@ function LayoutShell() {
             </div>
             <h1 className="text-xl font-bold text-gradient hidden sm:block">Ragnarok</h1>
           </Link>
-          <span className="navbar-page-title hidden lg:inline" title={pageTitle}>
+          <div className="flex items-center gap-2 flex-1 min-w-0 overflow-x-auto scrollbar-none">
+          <span className="navbar-page-title hidden lg:inline shrink-0" title={pageTitle}>
             {pageTitle}
           </span>
 
           {/* Desktop Navigation Groups */}
-          <nav className="hidden md:flex items-center gap-1 flex-1">
+          <nav className="flex items-center gap-1 shrink-0">
             {navGroups.map((group, idx) => {
               const GroupIcon = group.items[0]?.icon;
               return (
@@ -219,7 +220,8 @@ function LayoutShell() {
                   onClick={() =>
                     setOpenDropdown(openDropdown === group.label ? null : group.label)
                   }
-                  className={navGroupButtonClass(isGroupActive(group), theme)}
+                  className={`nav-icon-glass ${navGroupButtonClass(isGroupActive(group), theme)}`}
+                  data-active={isGroupActive(group)}
                 >
                   {GroupIcon && <GroupIcon className="h-3.5 w-3.5" />}
                   {group.label}
@@ -263,11 +265,11 @@ function LayoutShell() {
           </nav>
 
           {/* Right side controls */}
-          <div className="flex items-center gap-2 ml-auto">
+          <div className="flex items-center gap-2 ml-auto shrink-0">
             <button
               type="button"
               onClick={openBrowse}
-              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-400 rounded-lg border border-[#1F2937] hover:border-primary-500/30 hover:text-slate-200 transition-colors"
+              className="nav-icon-glass inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-400 rounded-lg border border-[#1F2937] hover:border-primary-500/30 hover:text-slate-200 transition-colors shrink-0"
               aria-expanded={browseOpen}
             >
               Browse
@@ -275,7 +277,7 @@ function LayoutShell() {
             <button
               type="button"
               onClick={openZeus}
-              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-400 rounded-lg border border-[#1F2937] hover:border-primary-500/30 hover:text-slate-200 transition-colors"
+              className="nav-icon-glass inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-400 rounded-lg border border-[#1F2937] hover:border-primary-500/30 hover:text-slate-200 transition-colors shrink-0"
             >
               <Sparkles className="h-3.5 w-3.5" />
               Zeus
@@ -286,7 +288,7 @@ function LayoutShell() {
               )}
             </button>
             <CommandPalette />
-            <div className="hidden sm:block">
+            <div className="shrink-0">
               <ConnectionStatus />
             </div>
             <HelpMenu
@@ -297,7 +299,7 @@ function LayoutShell() {
               <select
                 value={selectedClusterId ?? ""}
                 onChange={(e) => setSelectedClusterId(e.target.value || null)}
-                className={`hidden sm:block text-xs border rounded-md px-2 py-1.5 text-slate-200 max-w-[140px] ${themeSelectClass(theme)}`}
+                className={`shrink-0 text-xs border rounded-md px-2 py-1.5 text-slate-200 max-w-[140px] ${themeSelectClass(theme)}`}
                 title="Target cluster"
               >
                 <option value="">Default cluster</option>
@@ -309,7 +311,7 @@ function LayoutShell() {
               </select>
             )}
             {canWriteVm ? (
-              <Link to="/vms/create" className={createVmButtonClass(theme)}>
+              <Link to="/vms/create" className={`${createVmButtonClass(theme)} shrink-0`}>
                 <Plus className="h-3.5 w-3.5" />
                 Create VM
               </Link>
@@ -319,7 +321,7 @@ function LayoutShell() {
             <button
               type="button"
               onClick={cycleTheme}
-              className={`h-8 w-8 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
+              className={`nav-icon-glass h-8 w-8 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
                 steel
                   ? "text-[#9aa8b8] hover:text-white hover:bg-white/5"
                   : aurora
@@ -334,7 +336,7 @@ function LayoutShell() {
             {/* User / Logout */}
             {user && (
               <div
-                className={`hidden sm:flex items-center gap-2 pl-3 border-l ${
+                className={`flex items-center gap-2 pl-3 border-l shrink-0 ${
                   steel
                     ? "border-[rgba(140,160,190,0.2)]"
                     : aurora
@@ -360,15 +362,16 @@ function LayoutShell() {
                 </button>
               </div>
             )}
-
-            {/* Mobile menu button */}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="h-8 w-8 rounded-lg hover:bg-slate-700/50 flex md:hidden items-center justify-center transition-colors text-slate-400"
-            >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
           </div>
+          </div>
+
+          {/* Mobile menu button */}
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="h-8 w-8 rounded-lg hover:bg-slate-700/50 flex md:hidden items-center justify-center transition-colors text-slate-400 shrink-0"
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
       </header>
 
