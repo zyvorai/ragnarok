@@ -31,6 +31,7 @@ import { useVmStore } from "@/stores/vm";
 import { useAuthStore } from "@/stores/auth";
 import { getStatusColor } from "@/utils/vm";
 import { TABLE_TH_CLASS } from "@/utils/formClasses";
+import { computeHealthScore, computeHealthSummary, computePriorityItems } from "@/utils/dashboardHealth";
 import type { ClusterMetrics, CapacityForecast, IncidentReport } from "@/types";
 
 function ResourceGauge({ label, value, max, unit, percentage, colorClass, icon: Icon }: {
@@ -119,76 +120,20 @@ export default function Dashboard() {
 
   const pollStatus = usePolling(loadDashboard, 15000);
 
-  const healthScore = useMemo(() => {
-    let score = 100;
-    score -= failedCount * 12;
-    score -= openIncidents.filter((i) => i.severity === "critical").length * 15;
-    score -= openIncidents.filter((i) => i.severity === "warning").length * 5;
-    if ((metrics?.cpu_usage_percent ?? 0) > 90) score -= 10;
-    if ((metrics?.memory_usage_percent ?? 0) > 90) score -= 10;
-    if (capacity?.cpu_exhaustion_days != null && capacity.cpu_exhaustion_days < 7) score -= 8;
-    if (capacity?.memory_exhaustion_days != null && capacity.memory_exhaustion_days < 7) score -= 8;
-    return Math.max(0, Math.min(100, score));
-  }, [failedCount, openIncidents, metrics, capacity]);
+  const healthScore = useMemo(
+    () => computeHealthScore(failedCount, openIncidents, metrics, capacity),
+    [failedCount, openIncidents, metrics, capacity],
+  );
 
-  const healthSummary = useMemo(() => {
-    const parts: string[] = [];
-    if (failedCount > 0) parts.push(`${failedCount} failed VM${failedCount === 1 ? "" : "s"}`);
-    if (openIncidents.length > 0) {
-      parts.push(`${openIncidents.length} open incident${openIncidents.length === 1 ? "" : "s"}`);
-    }
-    if (runningCount > 0) parts.push(`${runningCount} running`);
-    if (parts.length === 0) return "Fleet is healthy — no urgent issues detected.";
-    return parts.join(" · ");
-  }, [failedCount, openIncidents.length, runningCount]);
+  const healthSummary = useMemo(
+    () => computeHealthSummary(failedCount, openIncidents.length, runningCount),
+    [failedCount, openIncidents.length, runningCount],
+  );
 
-  const priorityItems = useMemo((): PriorityItem[] => {
-    const items: PriorityItem[] = [];
-    vms
-      .filter((v) => v.status === "failed")
-      .slice(0, 3)
-      .forEach((v) => {
-        items.push({
-          id: `vm-failed-${v.id}`,
-          title: `Failed VM: ${v.name}`,
-          detail: `${v.namespace} — investigate and restart or recreate`,
-          state: "hot",
-          href: `/vms/${encodeURIComponent(v.namespace)}/${encodeURIComponent(v.id)}`,
-          icon: "vm",
-        });
-      });
-    openIncidents.slice(0, 3).forEach((inc) => {
-      items.push({
-        id: `inc-${inc.id}`,
-        title: inc.title,
-        detail: `${inc.severity} · ${inc.incident_type.replace(/_/g, " ")}`,
-        state: inc.severity === "critical" ? "hot" : "warn",
-        href: "/incidents",
-        icon: "incident",
-      });
-    });
-    if (capacity?.cpu_exhaustion_days != null && capacity.cpu_exhaustion_days < 14) {
-      items.push({
-        id: "cap-cpu",
-        title: "CPU capacity runway low",
-        detail: `${capacity.cpu_exhaustion_days} days until exhaustion at current rate`,
-        state: capacity.cpu_exhaustion_days < 7 ? "hot" : "warn",
-        href: "/metrics",
-        icon: "capacity",
-      });
-    }
-    if (capacity?.memory_exhaustion_days != null && capacity.memory_exhaustion_days < 14) {
-      items.push({
-        id: "cap-mem",
-        title: "Memory capacity runway low",
-        detail: `${capacity.memory_exhaustion_days} days until exhaustion at current rate`,
-        state: capacity.memory_exhaustion_days < 7 ? "hot" : "warn",
-        href: "/metrics",
-        icon: "capacity",
-      });
-    }
-    return items.slice(0, 5);
-  }, [vms, openIncidents, capacity]);
+  const priorityItems = useMemo(
+    (): PriorityItem[] => computePriorityItems(vms, openIncidents, capacity),
+    [vms, openIncidents, capacity],
+  );
 
   return (
     <div className="animate-fade-in space-y-6">
