@@ -39,6 +39,136 @@ pub fn cloud_init_secret_name(vm_name: &str) -> String {
     format!("{vm_name}-ragnarok-ci")
 }
 
+fn validate_create_request(req: &CreateVmRequest) -> Result<()> {
+    if req.name.is_empty() {
+        return Err(AppError::ValidationError(
+            "VM name cannot be empty".to_string(),
+        ));
+    }
+
+    if !vm_name_regex().is_match(&req.name) {
+        return Err(AppError::ValidationError(
+            "VM name must be lowercase alphanumeric with hyphens, starting and ending with alphanumeric".to_string()
+        ));
+    }
+
+    if req.name.len() > 63 {
+        return Err(AppError::ValidationError(
+            "VM name must be 63 characters or fewer".to_string(),
+        ));
+    }
+
+    if req.cpu == 0 {
+        return Err(AppError::ValidationError(
+            "CPU must be at least 1".to_string(),
+        ));
+    }
+
+    if req.cpu > 64 {
+        return Err(AppError::ValidationError(
+            "CPU must be 64 or fewer".to_string(),
+        ));
+    }
+
+    if req.memory.is_empty() {
+        return Err(AppError::ValidationError(
+            "Memory cannot be empty".to_string(),
+        ));
+    }
+
+    if !memory_regex().is_match(&req.memory) {
+        return Err(AppError::ValidationError(
+            "Memory must be in format like '4Gi', '512Mi', etc.".to_string(),
+        ));
+    }
+
+    if req.disk.is_empty() {
+        return Err(AppError::ValidationError(
+            "Disk size cannot be empty".to_string(),
+        ));
+    }
+
+    if !memory_regex().is_match(&req.disk) {
+        return Err(AppError::ValidationError(
+            "Disk size must be in format like '20Gi', '100Gi', etc.".to_string(),
+        ));
+    }
+
+    if req.image.is_empty() {
+        return Err(AppError::ValidationError(
+            "Image cannot be empty".to_string(),
+        ));
+    }
+
+    if req.image.len() > 255 {
+        return Err(AppError::ValidationError(
+            "Image reference must be 255 characters or fewer".to_string(),
+        ));
+    }
+
+    if let Some(ref p) = req.initial_root_password {
+        let t = p.trim();
+        if !t.is_empty() {
+            validate_vm_root_password(t)
+                .map_err(|e| AppError::ValidationError(format!("initial_root_password: {e}")))?;
+        }
+    }
+
+    Ok(())
+}
+
+/// Per-VM password (trimmed, if non-empty) takes precedence over the server-wide default.
+fn effective_password(req_password: Option<&str>, server_default: Option<&str>) -> Option<String> {
+    req_password
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .or_else(|| server_default.map(str::to_string))
+}
+
+/// Builds `#cloud-config` user-data: optional root password (server, per-VM, or freshly
+/// generated) plus optional SSH keys.
+fn compose_cloud_init_user_data(
+    req: &CreateVmRequest,
+    pwd: Option<&str>,
+) -> Result<Option<String>> {
+    let keys = req.ssh_keys.as_ref().filter(|v| !v.is_empty());
+
+    if pwd.is_none() && keys.is_none() {
+        return Ok(None);
+    }
+
+    let mut lines = vec!["#cloud-config".to_string()];
+
+    if let Some(pw) = pwd {
+        lines.extend([
+            "disable_root: false".to_string(),
+            "ssh_pwauth: true".to_string(),
+            "chpasswd:".to_string(),
+            "  list: |".to_string(),
+            format!("    root:{pw}"),
+            "  expire: false".to_string(),
+        ]);
+    }
+
+    if let Some(ssh_keys) = keys {
+        for key in ssh_keys {
+            if !is_valid_ssh_public_key_line(key) {
+                return Err(AppError::ValidationError(
+                    "Each SSH public key must be a single line starting with ssh-, ecdsa-, or sk-"
+                        .to_string(),
+                ));
+            }
+        }
+        lines.push("ssh_authorized_keys:".to_string());
+        for key in ssh_keys {
+            lines.push(format!("  - {key}"));
+        }
+    }
+
+    Ok(Some(lines.join("\n")))
+}
+
 enum CloudInitAttachment {
     Inline(String),
     Secret(String),
@@ -146,7 +276,7 @@ impl VmService {
         info!("Creating VM: {}/{}", namespace, req.name);
 
         // Validate request
-        self.validate_create_request(&req)?;
+        validate_create_request(&req)?;
 
         // No per-request or server-wide password configured: generate a random one so the
         // VM never ships with a predictable credential. Returned once in the API response.
@@ -157,7 +287,7 @@ impl VmService {
             Some(p)
         });
 
-        let userdata = self.compose_cloud_init_user_data(&req, effective_password.as_deref())?;
+        let userdata = compose_cloud_init_user_data(&req, effective_password.as_deref())?;
         let confidential_vm = req
             .confidential
             .as_ref()
@@ -415,92 +545,11 @@ impl VmService {
 
     // Helper methods
 
-    fn validate_create_request(&self, req: &CreateVmRequest) -> Result<()> {
-        if req.name.is_empty() {
-            return Err(AppError::ValidationError(
-                "VM name cannot be empty".to_string(),
-            ));
-        }
-
-        if !vm_name_regex().is_match(&req.name) {
-            return Err(AppError::ValidationError(
-                "VM name must be lowercase alphanumeric with hyphens, starting and ending with alphanumeric".to_string()
-            ));
-        }
-
-        if req.name.len() > 63 {
-            return Err(AppError::ValidationError(
-                "VM name must be 63 characters or fewer".to_string(),
-            ));
-        }
-
-        if req.cpu == 0 {
-            return Err(AppError::ValidationError(
-                "CPU must be at least 1".to_string(),
-            ));
-        }
-
-        if req.cpu > 64 {
-            return Err(AppError::ValidationError(
-                "CPU must be 64 or fewer".to_string(),
-            ));
-        }
-
-        if req.memory.is_empty() {
-            return Err(AppError::ValidationError(
-                "Memory cannot be empty".to_string(),
-            ));
-        }
-
-        if !memory_regex().is_match(&req.memory) {
-            return Err(AppError::ValidationError(
-                "Memory must be in format like '4Gi', '512Mi', etc.".to_string(),
-            ));
-        }
-
-        if req.disk.is_empty() {
-            return Err(AppError::ValidationError(
-                "Disk size cannot be empty".to_string(),
-            ));
-        }
-
-        if !memory_regex().is_match(&req.disk) {
-            return Err(AppError::ValidationError(
-                "Disk size must be in format like '20Gi', '100Gi', etc.".to_string(),
-            ));
-        }
-
-        if req.image.is_empty() {
-            return Err(AppError::ValidationError(
-                "Image cannot be empty".to_string(),
-            ));
-        }
-
-        if req.image.len() > 255 {
-            return Err(AppError::ValidationError(
-                "Image reference must be 255 characters or fewer".to_string(),
-            ));
-        }
-
-        if let Some(ref p) = req.initial_root_password {
-            let t = p.trim();
-            if !t.is_empty() {
-                validate_vm_root_password(t).map_err(|e| {
-                    AppError::ValidationError(format!("initial_root_password: {e}"))
-                })?;
-            }
-        }
-
-        Ok(())
-    }
-
     fn configured_root_password(&self, req: &CreateVmRequest) -> Option<String> {
-        req.initial_root_password
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(str::to_string)
-            .or_else(|| self.vm_initial_password.clone())
+        effective_password(
+            req.initial_root_password.as_deref(),
+            self.vm_initial_password.as_deref(),
+        )
     }
 
     async fn put_cloud_init_secret(
@@ -547,50 +596,6 @@ impl VmService {
                 )),
             })?;
         Ok(())
-    }
-
-    /// Builds `#cloud-config` user-data: optional root password (server, per-VM, or freshly
-    /// generated) plus optional SSH keys.
-    fn compose_cloud_init_user_data(
-        &self,
-        req: &CreateVmRequest,
-        pwd: Option<&str>,
-    ) -> Result<Option<String>> {
-        let keys = req.ssh_keys.as_ref().filter(|v| !v.is_empty());
-
-        if pwd.is_none() && keys.is_none() {
-            return Ok(None);
-        }
-
-        let mut lines = vec!["#cloud-config".to_string()];
-
-        if let Some(pw) = pwd {
-            lines.extend([
-                "disable_root: false".to_string(),
-                "ssh_pwauth: true".to_string(),
-                "chpasswd:".to_string(),
-                "  list: |".to_string(),
-                format!("    root:{pw}"),
-                "  expire: false".to_string(),
-            ]);
-        }
-
-        if let Some(ssh_keys) = keys {
-            for key in ssh_keys {
-                if !is_valid_ssh_public_key_line(key) {
-                    return Err(AppError::ValidationError(
-                        "Each SSH public key must be a single line starting with ssh-, ecdsa-, or sk-"
-                            .to_string(),
-                    ));
-                }
-            }
-            lines.push("ssh_authorized_keys:".to_string());
-            for key in ssh_keys {
-                lines.push(format!("  - {key}"));
-            }
-        }
-
-        Ok(Some(lines.join("\n")))
     }
 
     fn build_kubevirt_vm(
@@ -1057,5 +1062,229 @@ impl VmService {
             })
             .unwrap_or_else(|| "unknown".to_string());
         image
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn base_req() -> CreateVmRequest {
+        CreateVmRequest {
+            name: "web-1".to_string(),
+            namespace: None,
+            cpu: 2,
+            memory: "4Gi".to_string(),
+            disk: "20Gi".to_string(),
+            image: "quay.io/containerdisks/ubuntu:22.04".to_string(),
+            network: None,
+            auto_start: None,
+            source_type: None,
+            pvc_name: None,
+            datavolume_name: None,
+            source_url: None,
+            ssh_keys: None,
+            initial_root_password: None,
+            cloud_init_use_secret: None,
+            template_id: None,
+            labels: None,
+            confidential: None,
+            security_profile: None,
+            runtime_pool_ref: None,
+        }
+    }
+
+    // ── validate_create_request ──────────────────────────────────────────
+
+    #[test]
+    fn validate_create_request_accepts_a_well_formed_request() {
+        assert!(validate_create_request(&base_req()).is_ok());
+    }
+
+    #[test]
+    fn validate_create_request_rejects_empty_name() {
+        let req = CreateVmRequest {
+            name: String::new(),
+            ..base_req()
+        };
+        assert!(validate_create_request(&req).is_err());
+    }
+
+    #[test]
+    fn validate_create_request_rejects_uppercase_name() {
+        let req = CreateVmRequest {
+            name: "Web-1".to_string(),
+            ..base_req()
+        };
+        assert!(validate_create_request(&req).is_err());
+    }
+
+    #[test]
+    fn validate_create_request_rejects_name_over_63_chars() {
+        let req = CreateVmRequest {
+            name: "a".repeat(64),
+            ..base_req()
+        };
+        assert!(validate_create_request(&req).is_err());
+    }
+
+    #[test]
+    fn validate_create_request_rejects_zero_cpu() {
+        let req = CreateVmRequest {
+            cpu: 0,
+            ..base_req()
+        };
+        assert!(validate_create_request(&req).is_err());
+    }
+
+    #[test]
+    fn validate_create_request_rejects_cpu_over_64() {
+        let req = CreateVmRequest {
+            cpu: 65,
+            ..base_req()
+        };
+        assert!(validate_create_request(&req).is_err());
+    }
+
+    #[test]
+    fn validate_create_request_rejects_malformed_memory() {
+        let req = CreateVmRequest {
+            memory: "4gigabytes".to_string(),
+            ..base_req()
+        };
+        assert!(validate_create_request(&req).is_err());
+    }
+
+    #[test]
+    fn validate_create_request_rejects_malformed_disk() {
+        let req = CreateVmRequest {
+            disk: "lots".to_string(),
+            ..base_req()
+        };
+        assert!(validate_create_request(&req).is_err());
+    }
+
+    #[test]
+    fn validate_create_request_rejects_empty_image() {
+        let req = CreateVmRequest {
+            image: String::new(),
+            ..base_req()
+        };
+        assert!(validate_create_request(&req).is_err());
+    }
+
+    #[test]
+    fn validate_create_request_rejects_image_over_255_chars() {
+        let req = CreateVmRequest {
+            image: "a".repeat(256),
+            ..base_req()
+        };
+        assert!(validate_create_request(&req).is_err());
+    }
+
+    #[test]
+    fn validate_create_request_rejects_root_password_with_colon() {
+        let req = CreateVmRequest {
+            initial_root_password: Some("pass:word".to_string()),
+            ..base_req()
+        };
+        assert!(validate_create_request(&req).is_err());
+    }
+
+    #[test]
+    fn validate_create_request_ignores_whitespace_only_root_password() {
+        let req = CreateVmRequest {
+            initial_root_password: Some("   ".to_string()),
+            ..base_req()
+        };
+        assert!(validate_create_request(&req).is_ok());
+    }
+
+    // ── effective_password ───────────────────────────────────────────────
+
+    #[test]
+    fn effective_password_prefers_request_over_server_default() {
+        assert_eq!(
+            effective_password(Some("req-pass"), Some("server-pass")),
+            Some("req-pass".to_string())
+        );
+    }
+
+    #[test]
+    fn effective_password_falls_back_to_server_default() {
+        assert_eq!(
+            effective_password(None, Some("server-pass")),
+            Some("server-pass".to_string())
+        );
+    }
+
+    #[test]
+    fn effective_password_trims_and_ignores_whitespace_only_request_value() {
+        assert_eq!(
+            effective_password(Some("   "), Some("server-pass")),
+            Some("server-pass".to_string())
+        );
+        assert_eq!(
+            effective_password(Some("  req-pass  "), None),
+            Some("req-pass".to_string())
+        );
+    }
+
+    #[test]
+    fn effective_password_is_none_when_nothing_configured() {
+        assert_eq!(effective_password(None, None), None);
+    }
+
+    // ── compose_cloud_init_user_data ─────────────────────────────────────
+
+    #[test]
+    fn compose_cloud_init_returns_none_without_password_or_keys() {
+        let result = compose_cloud_init_user_data(&base_req(), None).unwrap();
+        assert!(result.is_none());
+    }
+
+    #[test]
+    fn compose_cloud_init_includes_chpasswd_block_for_password() {
+        let userdata = compose_cloud_init_user_data(&base_req(), Some("s3cret"))
+            .unwrap()
+            .unwrap();
+        assert!(userdata.starts_with("#cloud-config"));
+        assert!(userdata.contains("chpasswd:"));
+        assert!(userdata.contains("root:s3cret"));
+        assert!(!userdata.contains("ssh_authorized_keys"));
+    }
+
+    #[test]
+    fn compose_cloud_init_includes_ssh_keys_without_password() {
+        let req = CreateVmRequest {
+            ssh_keys: Some(vec!["ssh-ed25519 AAAAC3abc user@host".to_string()]),
+            ..base_req()
+        };
+        let userdata = compose_cloud_init_user_data(&req, None).unwrap().unwrap();
+        assert!(!userdata.contains("chpasswd:"));
+        assert!(userdata.contains("ssh_authorized_keys:"));
+        assert!(userdata.contains("ssh-ed25519 AAAAC3abc user@host"));
+    }
+
+    #[test]
+    fn compose_cloud_init_rejects_malformed_ssh_key() {
+        let req = CreateVmRequest {
+            ssh_keys: Some(vec!["not-a-valid-key".to_string()]),
+            ..base_req()
+        };
+        assert!(compose_cloud_init_user_data(&req, None).is_err());
+    }
+
+    #[test]
+    fn compose_cloud_init_combines_password_and_keys() {
+        let req = CreateVmRequest {
+            ssh_keys: Some(vec!["ssh-rsa AAAAB3abc user@host".to_string()]),
+            ..base_req()
+        };
+        let userdata = compose_cloud_init_user_data(&req, Some("s3cret"))
+            .unwrap()
+            .unwrap();
+        assert!(userdata.contains("chpasswd:"));
+        assert!(userdata.contains("ssh_authorized_keys:"));
     }
 }
