@@ -10,6 +10,7 @@ import CompositeModeBanner from "@/components/confidential/CompositeModeBanner";
 import {
   PremiumLoginShell,
   type LoginAccent,
+  type LoginOrb,
   type PremiumLoginShellProps,
 } from "@/components/PremiumLoginShell";
 import { AuthPageControls } from "@/components/auth/AuthPageControls";
@@ -31,6 +32,17 @@ const LOGIN_ACCENTS: LoginAccent[] = [
   "cyan",
   "copper",
   "steel",
+];
+
+/** A handful of slow embers drifting through the hero pane — Ragnarok's one
+ * bit of signature motion. Sparse, small, and off entirely under
+ * prefers-reduced-motion (see .login-ember-field in the stylesheet). */
+const LOGIN_ORBS: LoginOrb[] = [
+  { size: 4, top: "18%", left: "72%", delay: "0s", duration: "14s", hue: "amber" },
+  { size: 3, top: "62%", left: "85%", delay: "3s", duration: "18s", hue: "blue" },
+  { size: 5, top: "78%", left: "12%", delay: "6s", duration: "16s", hue: "amber" },
+  { size: 3, top: "34%", left: "6%", delay: "9s", duration: "20s", hue: "violet" },
+  { size: 4, top: "8%", left: "42%", delay: "2s", duration: "17s", hue: "amber" },
 ];
 
 export function resolveLoginAccent(): LoginAccent {
@@ -133,6 +145,7 @@ export function RagnarokAuthShell({
       logo={<RagnarokLogo accent={accent} />}
       heroHeadline={heroHeadline}
       heroSubheadline={heroSubheadline}
+      orbs={LOGIN_ORBS}
       pills={pills}
       features={showFeatures ? features : []}
       panelTitle={resolvedPanelTitle}

@@ -14,8 +14,33 @@ export type LoginOrb = {
   left: string;
   delay: string;
   duration: string;
-  hue?: 'blue' | 'violet' | 'cyan' | 'red';
+  hue?: 'blue' | 'violet' | 'cyan' | 'red' | 'amber';
 };
+
+/** Slow-drifting embers in the hero pane — the one bit of signature motion this
+ * shell allows itself. Pure CSS (opacity + transform), capped small, and fully
+ * disabled under prefers-reduced-motion — see .login-ember in the stylesheet. */
+function EmberField({ orbs }: { orbs: LoginOrb[] }) {
+  if (orbs.length === 0) return null;
+  return (
+    <div className="login-ember-field" aria-hidden="true">
+      {orbs.map((orb, i) => (
+        <span
+          key={i}
+          className={`login-ember${orb.hue ? ` login-ember-${orb.hue}` : ''}`}
+          style={{
+            width: orb.size,
+            height: orb.size,
+            top: orb.top,
+            left: orb.left,
+            animationDelay: orb.delay,
+            animationDuration: orb.duration,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
 
 export type PremiumLoginFeature = {
   icon: ReactNode;
@@ -118,6 +143,7 @@ export function PremiumLoginShell({
   features = [],
   mobileFeatures,
   heroFooter,
+  orbs = [],
   mobileSubtitle,
   panelTitle = 'Welcome back',
   panelSubtitle = 'Sign in to continue',
@@ -142,6 +168,7 @@ export function PremiumLoginShell({
         <aside
           className={`login-hero hidden lg:flex ${heroClass} flex-col p-10 xl:p-12 overflow-hidden relative`}
         >
+          <EmberField orbs={orbs} />
           <div className="relative z-10 flex flex-col flex-1 min-h-0 gap-6">
             <div>
               <div className="login-fade-in flex items-center gap-4 mb-8">
