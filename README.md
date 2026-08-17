@@ -23,6 +23,21 @@ Manage KubeVirt VMs with the simplicity of **VMware vCenter** and the intelligen
 
 ---
 
+## What works in this beta
+
+Most of Ragnarok works out of the box against any KubeVirt cluster. A few surfaces need
+infrastructure this repo doesn't (and can't) bundle — called out here so they read as
+intentionally gated, not broken:
+
+| Feature | Needs | Without it |
+|---------|-------|------------|
+| **VM management, templates, snapshots, networking** | Just KubeVirt | Fully functional |
+| **AI copilot (Zeus), NL provisioning, cost/healer heuristics** | Nothing extra — built-in heuristics | Fully functional. Set `OPENAI_API_KEY` (or an OpenAI-compatible endpoint) for LLM-backed answers instead of heuristics |
+| **[Confidential computing](docs/CONFIDENTIAL.md)** (SEV-SNP/TDX VMs, attestation, trust scoring) | SEV-SNP or TDX capable nodes | The hub shows a "no confidential-capable nodes detected" banner instead of an empty/broken-looking page |
+| **[Ephemera VMs](backend/src/ephemera/mod.rs)** (disposable QEMU/Cloud Hypervisor/Firecracker VMs) | The sibling Ephemera repo's `ephemera-kube` operator + `DisposableVm` CRD, installed separately | The hub shows an "operator not detected" banner instead of a silently-stuck `Pending` VM |
+
+---
+
 ## Why Ragnarok
 
 | Problem | Ragnarok answer |

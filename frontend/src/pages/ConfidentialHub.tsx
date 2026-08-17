@@ -3,7 +3,7 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { useCallback, useEffect, useState } from "react";
-import { Activity, Image, Lock, Server, ShieldCheck } from "lucide-react";
+import { Activity, AlertTriangle, Image, Lock, Server, ShieldCheck } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
@@ -89,6 +89,10 @@ export default function ConfidentialHub() {
   const poolsTotal =
     platformSummary?.poolsTotal ?? readiness?.runtimePools.total ?? pools.length;
 
+  const capableNodes =
+    caps?.clusters.reduce((sum, c) => sum + c.nodes_with_snp + c.nodes_with_tdx, 0) ?? 0;
+  const noTeeHardware = !loading && !!caps && capableNodes === 0;
+
   return (
     <div className="animate-fade-in space-y-6">
       <PageHeader
@@ -100,6 +104,17 @@ export default function ConfidentialHub() {
       />
 
       <CompositeModeBanner />
+
+      {noTeeHardware && (
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100 flex items-start gap-2">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+          <span>
+            No SEV-SNP or TDX capable nodes detected on any connected cluster. Confidential VM
+            creation, attestation, and trust scoring need that hardware — everything below will
+            show empty or unavailable until a confidential-capable node joins the cluster.
+          </span>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatTile

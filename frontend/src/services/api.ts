@@ -2532,6 +2532,14 @@ export const getEphemeraNodes = async (): Promise<import("@/types").EphemeraNode
   return unwrapConfidential(response.data);
 };
 
+/** Whether the DisposableVm CRD (sibling Ephemera repo's operator) is installed on this cluster. */
+export const getEphemeraCapability = async (): Promise<{ available: boolean }> => {
+  const response = await api.get<ConfidentialEnvelope<{ available: boolean }>>(
+    "/ephemera/capability",
+  );
+  return unwrapConfidential(response.data);
+};
+
 export const getGpuQuotaUsage = async (
   namespace?: string,
 ): Promise<{

@@ -244,6 +244,23 @@ async fn list_disposable_vms_all(client: &Client) -> Result<Vec<DynamicObject>, 
     }
 }
 
+/// Whether the `DisposableVm` CRD is actually registered on this cluster — i.e. whether the
+/// sibling Ephemera repo's `ephemera-kube` operator has been installed. `list_disposable_vms_*`
+/// deliberately swallow a 404 into an empty list (so a genuinely-empty fleet renders cleanly),
+/// which makes "operator not installed" and "operator installed, zero VMs" indistinguishable
+/// from the list response alone. This does the one call whose 404 is meaningful: any other
+/// outcome (200, or an error we can't attribute to a missing resource type, e.g. RBAC) is
+/// treated as "available" so we never show a false "not installed" banner over a real permission
+/// or connectivity issue.
+pub async fn disposable_vm_crd_available(client: &Client) -> bool {
+    let ar = disposable_vm_api_resource();
+    let api: Api<DynamicObject> = Api::all_with(client.clone(), &ar);
+    !matches!(
+        api.list(&ListParams::default().limit(1)).await,
+        Err(kube::Error::Api(e)) if e.code == 404
+    )
+}
+
 /// Namespace-scoped listing, matching `kube::scoped_list`'s pattern for
 /// KubeVirt VMs — Ephemera VMs go through the same namespace ACL as
 /// everything else rather than being an admin-only surface. No response

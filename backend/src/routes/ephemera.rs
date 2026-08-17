@@ -37,6 +37,7 @@ pub fn ephemera_routes() -> Router<AppState> {
             get(get_disposable_vm).delete(delete_disposable_vm),
         )
         .route("/ephemera/nodes", get(list_ephemera_nodes))
+        .route("/ephemera/capability", get(ephemera_capability))
 }
 
 #[derive(Debug, Deserialize)]
@@ -141,6 +142,18 @@ async fn delete_disposable_vm(
     Ok(ok_json(
         json!({ "deleted": true, "namespace": namespace, "name": name }),
     ))
+}
+
+/// GET /ephemera/capability — whether the `DisposableVm` CRD (the sibling Ephemera repo's
+/// `ephemera-kube` operator) is installed on this cluster, so the UI can show a clear
+/// "operator not detected" state instead of what looks like an empty, broken VM list.
+async fn ephemera_capability(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<ClusterContext>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let client = state.cluster_manager.get_client(cluster_opt(&ctx)).await?;
+    let available = workload::disposable_vm_crd_available(&client).await;
+    Ok(ok_json(json!({ "available": available })))
 }
 
 /// GET /ephemera/nodes
