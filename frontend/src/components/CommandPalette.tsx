@@ -4,9 +4,28 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Cloud, Command, FolderOpen, Play, Search, Server, Square, Monitor } from "lucide-react";
+import {
+  Camera,
+  Cloud,
+  Command,
+  FolderOpen,
+  HardDrive,
+  Network,
+  Play,
+  Search,
+  Server,
+  Square,
+  Monitor,
+} from "lucide-react";
 import { useVmStore } from "@/stores/vm";
-import { startVm, stopVm, listNamespaces } from "@/services/api";
+import {
+  startVm,
+  stopVm,
+  listNamespaces,
+  getVolumes,
+  getNetworks,
+  getBackupPolicies,
+} from "@/services/api";
 import { useToastStore } from "@/stores/toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useShellUi } from "@/contexts/ShellUiContext";
@@ -20,7 +39,7 @@ type PaletteItem = {
   href?: string;
   icon: typeof Server;
   meta?: string;
-  kind: "nav" | "vm" | "action" | "cluster" | "namespace";
+  kind: "nav" | "vm" | "action" | "cluster" | "namespace" | "storage" | "network" | "backup";
   vmId?: string;
   action?: "start" | "stop" | "console";
   clusterId?: string | null;
@@ -28,6 +47,11 @@ type PaletteItem = {
 
 const NAMESPACE_CACHE_MS = 60_000;
 let namespaceCache: { at: number; names: string[] } | null = null;
+
+const RESOURCE_CACHE_MS = 60_000;
+let volumeCache: { at: number; items: import("@/types").Volume[] } | null = null;
+let networkCache: { at: number; items: import("@/types").Network[] } | null = null;
+let backupCache: { at: number; items: import("@/types").BackupPolicy[] } | null = null;
 
 export default function CommandPalette() {
   const { spotlightOpen, setSpotlightOpen, openSpotlight } = useShellUi();
@@ -42,6 +66,11 @@ export default function CommandPalette() {
   const selectedClusterId = useClusterStore((s) => s.selectedClusterId);
   const setSelectedClusterId = useClusterStore((s) => s.setSelectedClusterId);
   const [namespaces, setNamespaces] = useState<string[]>(namespaceCache?.names ?? []);
+  const [volumes, setVolumes] = useState<import("@/types").Volume[]>(volumeCache?.items ?? []);
+  const [networks, setNetworks] = useState<import("@/types").Network[]>(networkCache?.items ?? []);
+  const [backups, setBackups] = useState<import("@/types").BackupPolicy[]>(
+    backupCache?.items ?? [],
+  );
 
   useEffect(() => {
     if (!spotlightOpen) return;
@@ -53,6 +82,34 @@ export default function CommandPalette() {
         setNamespaces(names);
       })
       .catch(() => {});
+  }, [spotlightOpen]);
+
+  useEffect(() => {
+    if (!spotlightOpen) return;
+    if (!volumeCache || Date.now() - volumeCache.at >= RESOURCE_CACHE_MS) {
+      getVolumes({ per_page: 200 })
+        .then((r) => {
+          volumeCache = { at: Date.now(), items: r.items };
+          setVolumes(r.items);
+        })
+        .catch(() => {});
+    }
+    if (!networkCache || Date.now() - networkCache.at >= RESOURCE_CACHE_MS) {
+      getNetworks({ per_page: 200 })
+        .then((r) => {
+          networkCache = { at: Date.now(), items: r.items };
+          setNetworks(r.items);
+        })
+        .catch(() => {});
+    }
+    if (!backupCache || Date.now() - backupCache.at >= RESOURCE_CACHE_MS) {
+      getBackupPolicies()
+        .then((items) => {
+          backupCache = { at: Date.now(), items };
+          setBackups(items);
+        })
+        .catch(() => {});
+    }
   }, [spotlightOpen]);
 
   useEffect(() => {
@@ -186,8 +243,64 @@ export default function CommandPalette() {
         kind: "namespace" as const,
       }));
 
-    return [...pageHits, ...vmHits, ...clusterHits, ...namespaceHits];
-  }, [query, vms, canWriteVm, clusters, selectedClusterId, namespaces, navFlatItems, navLabel]);
+    const volumeHits: PaletteItem[] = volumes
+      .filter((v) => q && (v.name.toLowerCase().includes(q) || v.namespace.includes(q)))
+      .slice(0, 6)
+      .map((v) => ({
+        id: `vol-${v.namespace}-${v.name}`,
+        label: `${v.namespace}/${v.name}`,
+        href: "/storage",
+        icon: HardDrive,
+        meta: v.storage_class,
+        kind: "storage" as const,
+      }));
+
+    const networkHits: PaletteItem[] = networks
+      .filter((n) => q && (n.name.toLowerCase().includes(q) || n.namespace.includes(q)))
+      .slice(0, 6)
+      .map((n) => ({
+        id: `net-${n.namespace}-${n.name}`,
+        label: `${n.namespace}/${n.name}`,
+        href: "/networks",
+        icon: Network,
+        meta: n.network_type,
+        kind: "network" as const,
+      }));
+
+    const backupHits: PaletteItem[] = backups
+      .filter((b) => q && b.name.toLowerCase().includes(q))
+      .slice(0, 6)
+      .map((b) => ({
+        id: `backup-${b.id}`,
+        label: b.name,
+        href: "/platform/backups",
+        icon: Camera,
+        meta: "backup policy",
+        kind: "backup" as const,
+      }));
+
+    return [
+      ...pageHits,
+      ...vmHits,
+      ...clusterHits,
+      ...namespaceHits,
+      ...volumeHits,
+      ...networkHits,
+      ...backupHits,
+    ];
+  }, [
+    query,
+    vms,
+    canWriteVm,
+    clusters,
+    selectedClusterId,
+    namespaces,
+    volumes,
+    networks,
+    backups,
+    navFlatItems,
+    navLabel,
+  ]);
 
   const run = useCallback(
     async (item: PaletteItem) => {
