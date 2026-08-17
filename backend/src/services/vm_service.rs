@@ -147,7 +147,17 @@ impl VmService {
         // Validate request
         self.validate_create_request(&req)?;
 
-        let userdata = self.compose_cloud_init_user_data(&req)?;
+        // No per-request or server-wide password configured: generate a random one so the
+        // VM never ships with a predictable credential. Returned once in the API response.
+        let mut generated_root_password: Option<String> = None;
+        let effective_password = self.configured_root_password(&req).or_else(|| {
+            let p = uuid::Uuid::new_v4().simple().to_string();
+            generated_root_password = Some(p.clone());
+            Some(p)
+        });
+
+        let userdata =
+            self.compose_cloud_init_user_data(&req, effective_password.as_deref())?;
         let confidential_vm = req
             .confidential
             .as_ref()
@@ -194,7 +204,9 @@ impl VmService {
                 AppError::Internal(e.to_string())
             })?;
 
-        Ok(self.convert_vm_with_vmi(client, created, &namespace).await)
+        let mut vm = self.convert_vm_with_vmi(client, created, &namespace).await;
+        vm.generated_root_password = generated_root_password;
+        Ok(vm)
     }
 
     /// Start a VM
@@ -483,17 +495,13 @@ impl VmService {
         Ok(())
     }
 
-    fn effective_root_password<'a>(&'a self, req: &'a CreateVmRequest) -> Option<&'a str> {
-        let from_req = req
-            .initial_root_password
+    fn configured_root_password(&self, req: &CreateVmRequest) -> Option<String> {
+        req.initial_root_password
             .as_deref()
             .map(str::trim)
-            .filter(|s| !s.is_empty());
-        if from_req.is_some() {
-            from_req
-        } else {
-            self.vm_initial_password.as_deref()
-        }
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+            .or_else(|| self.vm_initial_password.clone())
     }
 
     async fn put_cloud_init_secret(
@@ -542,9 +550,13 @@ impl VmService {
         Ok(())
     }
 
-    /// Builds `#cloud-config` user-data: optional root password (server or per-VM) plus optional SSH keys.
-    fn compose_cloud_init_user_data(&self, req: &CreateVmRequest) -> Result<Option<String>> {
-        let pwd = self.effective_root_password(req);
+    /// Builds `#cloud-config` user-data: optional root password (server, per-VM, or freshly
+    /// generated) plus optional SSH keys.
+    fn compose_cloud_init_user_data(
+        &self,
+        req: &CreateVmRequest,
+        pwd: Option<&str>,
+    ) -> Result<Option<String>> {
         let keys = req.ssh_keys.as_ref().filter(|v| !v.is_empty());
 
         if pwd.is_none() && keys.is_none() {
@@ -969,6 +981,7 @@ impl VmService {
             state_intelligence,
             confidential,
             attestation_state,
+            generated_root_password: None,
         }
     }
 

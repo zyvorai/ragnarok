@@ -75,6 +75,11 @@ pub struct VirtualMachine {
     pub confidential: Option<crate::confidential::ConfidentialVmSpec>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub attestation_state: Option<AttestationState>,
+    /// Set only in the create-VM response, only when no `initial_root_password` was supplied
+    /// and no server-wide default was configured — a random password was generated for this
+    /// VM's `root` account and is shown here once. Never populated on subsequent reads.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub generated_root_password: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -165,6 +170,7 @@ impl VirtualMachine {
             state_intelligence: None,
             confidential: None,
             attestation_state: None,
+            generated_root_password: None,
         }
     }
 }

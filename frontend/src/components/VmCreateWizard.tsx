@@ -16,6 +16,7 @@ import { useAuthStore } from "@/stores/auth";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { CARD_SURFACE_CLASS } from "@/utils/formClasses";
 import { Server, Settings, Network, HardDrive, Check, KeyRound } from "lucide-react";
+import Modal from "@/components/ui/Modal";
 import ConfidentialVmOptions from "@/components/vm/ConfidentialVmOptions";
 import ConfidentialPlacementCard from "@/components/confidential/ConfidentialPlacementCard";
 import {
@@ -74,6 +75,7 @@ export default function VmCreateWizard() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errorField, setErrorField] = useState<string | null>(null);
+  const [generatedPassword, setGeneratedPassword] = useState<string | null>(null);
 
   const [config, setConfig] = useState<VmConfig>({
     name: "",
@@ -232,7 +234,7 @@ export default function VmCreateWizard() {
     setError(null);
 
     try {
-      await createVm({
+      const vm = await createVm({
         name: config.name,
         namespace: config.namespace,
         cpu: config.cpu,
@@ -252,7 +254,11 @@ export default function VmCreateWizard() {
         ...(runtimePoolRef ? { runtime_pool_ref: runtimePoolRef } : {}),
       });
 
-      navigate("/vms");
+      if (vm.generated_root_password) {
+        setGeneratedPassword(vm.generated_root_password);
+      } else {
+        navigate("/vms");
+      }
     } catch (err: unknown) {
       if (isAxiosError(err)) {
         setError(
@@ -272,6 +278,7 @@ export default function VmCreateWizard() {
   };
 
   return (
+    <>
     <div className="max-w-4xl mx-auto">
       {/* Steps */}
       <div className="mb-8">
@@ -781,5 +788,46 @@ export default function VmCreateWizard() {
         </div>
       </div>
     </div>
+    <Modal
+      open={generatedPassword !== null}
+      onClose={() => navigate("/vms")}
+      titleId="vm-generated-password-title"
+      descriptionId="vm-generated-password-desc"
+      size="sm"
+    >
+      <div className="p-6 space-y-4">
+        <h2 id="vm-generated-password-title" className="text-lg font-semibold text-white">
+          VM root password generated
+        </h2>
+        <p id="vm-generated-password-desc" className="text-sm text-slate-400">
+          No password was provided, so a random one was generated for this VM's{" "}
+          <code>root</code> account. Save it now — it will not be shown again.
+        </p>
+        <div className="flex items-center gap-2 rounded-lg bg-slate-900/60 border border-primary-700/30 px-3 py-2">
+          <code className="flex-1 text-sm text-white font-mono break-all select-all">
+            {generatedPassword}
+          </code>
+          <button
+            type="button"
+            onClick={() => {
+              if (generatedPassword) void navigator.clipboard.writeText(generatedPassword);
+            }}
+            className="btn-secondary text-xs px-2 py-1 shrink-0"
+          >
+            Copy
+          </button>
+        </div>
+        <div className="flex justify-end pt-2">
+          <button
+            type="button"
+            onClick={() => navigate("/vms")}
+            className="px-6 py-2 bg-success text-white rounded-lg hover:bg-green-700 transition-colors"
+          >
+            I've saved it
+          </button>
+        </div>
+      </div>
+    </Modal>
+    </>
   );
 }

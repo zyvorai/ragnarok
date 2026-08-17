@@ -96,7 +96,7 @@ fn test_production_rejects_default_jwt_secret() {
 }
 
 #[test]
-fn test_vm_initial_password_defaults_to_changeme() {
+fn test_vm_initial_password_unset_has_no_server_default() {
     let _lock = ENV_LOCK.lock().unwrap();
     env::remove_var("RAGNAROK_VM_INITIAL_PASSWORD");
     env::remove_var("DATABASE_URL");
@@ -104,7 +104,9 @@ fn test_vm_initial_password_defaults_to_changeme() {
     env::set_var("JWT_SECRET", "test-secret-vm-pw");
 
     let config = Config::from_env().expect("Config should load");
-    assert_eq!(config.vm_initial_password.as_deref(), Some("changeme"));
+    // No fixed default — VmService generates a random per-VM password instead
+    // when neither this nor a per-request password is set (see vm_service.rs).
+    assert!(config.vm_initial_password.is_none());
 
     env::remove_var("JWT_SECRET");
     env::remove_var("ENVIRONMENT");

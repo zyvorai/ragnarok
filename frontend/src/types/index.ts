@@ -34,6 +34,9 @@ export interface VirtualMachine {
   state_intelligence?: StateIntelligence;
   confidential?: ConfidentialVmSpec;
   attestation_state?: "notrequired" | "pending" | "passed" | "failed";
+  /** Only present in the create-VM response when no password was supplied and none was
+   * generated for this VM at request time — shown once, never returned on later reads. */
+  generated_root_password?: string;
 }
 
 export interface AttestationStatus {

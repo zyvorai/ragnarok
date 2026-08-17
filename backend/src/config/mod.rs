@@ -57,9 +57,11 @@ pub struct Config {
     pub webhook_tls_cert: Option<String>,
     pub webhook_tls_key: Option<String>,
     pub webhook_tls_port: u16,
-    /// Plaintext root password injected into every new VM via cloud-init (`chpasswd`).
-    /// `None` disables that block (SSH keys-only cloud-init still works when keys are sent).
-    /// Env: `RAGNAROK_VM_INITIAL_PASSWORD` — unset defaults to `changeme`; set empty to disable.
+    /// Server-wide plaintext root password injected into every new VM via cloud-init
+    /// (`chpasswd`), used only when a create-VM request doesn't supply its own
+    /// `initial_root_password`. `None` (the default) means: if the request also didn't
+    /// supply one, a random per-VM password is generated instead — never a fixed value.
+    /// Env: `RAGNAROK_VM_INITIAL_PASSWORD` — unset or empty means `None`.
     pub vm_initial_password: Option<String>,
     /// Optional Aether dashboard URL for composite mode links (`AETHER_DASHBOARD_URL`).
     pub aether_dashboard_url: Option<String>,
@@ -240,7 +242,7 @@ impl Config {
                     Some(t.to_string())
                 }
             }
-            Err(_) => Some("changeme".to_string()),
+            Err(_) => None,
         };
 
         let aether_dashboard_url = env::var("AETHER_DASHBOARD_URL")

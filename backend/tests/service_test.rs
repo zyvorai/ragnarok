@@ -181,6 +181,7 @@ fn test_pagination_empty() {
     let params = PaginationParams {
         page: None,
         per_page: None,
+        search: None,
     };
     let response: PaginatedResponse<i32> = PaginatedResponse::from_vec(vec![], &params);
     assert_eq!(response.items.len(), 0);
@@ -195,6 +196,7 @@ fn test_pagination_single_page() {
     let params = PaginationParams {
         page: Some(1),
         per_page: Some(10),
+        search: None,
     };
     let response = PaginatedResponse::from_vec(items, &params);
     assert_eq!(response.items.len(), 5);
@@ -209,6 +211,7 @@ fn test_pagination_multi_page() {
     let params = PaginationParams {
         page: Some(2),
         per_page: Some(10),
+        search: None,
     };
     let response = PaginatedResponse::from_vec(items, &params);
     assert_eq!(response.items.len(), 10);
@@ -224,6 +227,7 @@ fn test_pagination_last_page_partial() {
     let params = PaginationParams {
         page: Some(3),
         per_page: Some(10),
+        search: None,
     };
     let response = PaginatedResponse::from_vec(items, &params);
     assert_eq!(response.items.len(), 3);
@@ -236,6 +240,7 @@ fn test_pagination_clamps_per_page() {
     let params = PaginationParams {
         page: Some(1),
         per_page: Some(999),
+        search: None,
     };
     // per_page is clamped to 200
     assert_eq!(params.per_page(), 200);
@@ -246,6 +251,7 @@ fn test_pagination_page_minimum() {
     let params = PaginationParams {
         page: Some(0),
         per_page: None,
+        search: None,
     };
     assert_eq!(params.page(), 1);
 }
