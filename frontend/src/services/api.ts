@@ -2479,6 +2479,59 @@ export const deleteKataWorkload = async (namespace: string, name: string): Promi
   await api.delete(`/confidential/kata/workloads/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}`);
 };
 
+// Ephemera disposable VMs — parallel workload type, not part of the
+// confidential/Kata surface above (see backend/src/routes/ephemera.rs).
+export const listEphemeraVms = async (
+  namespace?: string,
+): Promise<import("@/types").EphemeraVm[]> => {
+  const response = await api.get<ConfidentialEnvelope<import("@/types").EphemeraVm[]>>(
+    "/ephemera/vms",
+    { params: namespace ? { namespace } : undefined },
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const createEphemeraVm = async (body: {
+  name: string;
+  namespace: string;
+  node: string;
+  backend?: string;
+  image: string;
+  vcpus?: number;
+  memoryMib?: number;
+  diskSizeGib?: number;
+  networkMode?: string;
+  storage?: string;
+  ttlSeconds?: number;
+}): Promise<import("@/types").EphemeraVm> => {
+  const response = await api.post<ConfidentialEnvelope<import("@/types").EphemeraVm>>(
+    "/ephemera/vms",
+    body,
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const getEphemeraVm = async (
+  namespace: string,
+  name: string,
+): Promise<import("@/types").EphemeraVm> => {
+  const response = await api.get<ConfidentialEnvelope<import("@/types").EphemeraVm>>(
+    `/ephemera/vms/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}`,
+  );
+  return unwrapConfidential(response.data);
+};
+
+export const deleteEphemeraVm = async (namespace: string, name: string): Promise<void> => {
+  await api.delete(`/ephemera/vms/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}`);
+};
+
+export const getEphemeraNodes = async (): Promise<import("@/types").EphemeraNodeInfo[]> => {
+  const response = await api.get<ConfidentialEnvelope<import("@/types").EphemeraNodeInfo[]>>(
+    "/ephemera/nodes",
+  );
+  return unwrapConfidential(response.data);
+};
+
 export const getGpuQuotaUsage = async (
   namespace?: string,
 ): Promise<{

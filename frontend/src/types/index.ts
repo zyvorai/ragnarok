@@ -408,6 +408,33 @@ export interface KataPreflight {
   notes: string[];
 }
 
+// Ephemera disposable VMs — a parallel workload type, not Pod/CRI-native
+// like Kata above. A DisposableVm CR maps directly to a raw VM process on
+// the node named `node`, driven by a per-node ephemera-kube operator.
+export interface EphemeraVm {
+  name: string;
+  namespace: string;
+  node: string;
+  backend: string;
+  image: string;
+  vcpus: number;
+  memoryMib: number;
+  diskSizeGib?: number;
+  networkMode: string;
+  storage: string;
+  ttlSeconds?: number;
+  phase: string;
+  vmId?: string;
+  error?: string;
+  createdAt?: string;
+}
+
+export interface EphemeraNodeInfo {
+  name: string;
+  ready: boolean;
+  labels: Record<string, string>;
+}
+
 export interface TrustDomain {
   id: string;
   name: string;

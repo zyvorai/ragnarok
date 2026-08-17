@@ -4,6 +4,7 @@
 
 pub mod ai;
 pub mod confidential;
+pub mod ephemera;
 pub mod grpc;
 pub mod intelligence;
 pub mod ecosystem;

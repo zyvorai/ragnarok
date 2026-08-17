@@ -13,6 +13,7 @@ import {
   Lock,
   MessageSquare,
   Server,
+  Timer,
 } from "lucide-react";
 import { findNavGroup, isNavItemActive } from "@/utils/navGroups";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -31,6 +32,7 @@ const AI_LINKS = [
   { href: "/intelligence", label: "Intelligence", icon: Brain, prompt: null },
   { href: "/intelligence", label: "Zeus", icon: MessageSquare, prompt: "Why is the cluster degraded?" },
   { href: "/confidential", label: "Confidential Hub", icon: Lock, prompt: null },
+  { href: "/ephemera", label: "Ephemera VMs", icon: Timer, prompt: null },
 ];
 
 type Props = {

@@ -20,6 +20,7 @@ pub mod snapshot_schedules;
 pub mod bulk;
 pub mod clusters;
 pub mod confidential;
+pub mod ephemera;
 pub mod gitops;
 pub mod console;
 pub mod events;
