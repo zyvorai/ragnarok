@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Command, Play, Search, Server, Square, Monitor } from "lucide-react";
@@ -33,18 +33,51 @@ export default function CommandPalette() {
   const vms = useVmStore((s) => s.vms);
   const addToast = useToastStore((s) => s.addToast);
   const { can, canWriteVm } = usePermissions();
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
         setSpotlightOpen((o) => !o);
+        return;
       }
-      if (e.key === "Escape") setSpotlightOpen(false);
+      if (!spotlightOpen) return;
+      if (e.key === "Escape") {
+        setSpotlightOpen(false);
+        return;
+      }
+      // Focus trap: spotlight has one focusable control (the input) plus
+      // result buttons — cycle Tab within the panel rather than letting it
+      // escape into the page underneath.
+      if (e.key === "Tab") {
+        const focusable = panelRef.current?.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        );
+        if (!focusable || focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [setSpotlightOpen]);
+  }, [setSpotlightOpen, spotlightOpen]);
+
+  useEffect(() => {
+    if (!spotlightOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [spotlightOpen]);
 
   const items = useMemo((): PaletteItem[] => {
     const q = query.trim().toLowerCase();
@@ -174,6 +207,7 @@ export default function CommandPalette() {
           onClick={() => setSpotlightOpen(false)}
         >
           <div
+            ref={panelRef}
             className="w-full max-w-lg nav-dropdown-surface rounded-xl shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >

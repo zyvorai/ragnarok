@@ -73,6 +73,7 @@ export default function VmCreateWizard() {
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorField, setErrorField] = useState<string | null>(null);
 
   const [config, setConfig] = useState<VmConfig>({
     name: "",
@@ -173,19 +174,28 @@ export default function VmCreateWizard() {
     setConfig((prev) => ({ ...prev, ...updates }));
   };
 
-  const validateStep = (step: number): string | null => {
+  const validateStep = (step: number): { field: string; message: string } | null => {
     switch (step) {
       case 1:
-        if (!config.name.trim()) return "VM name is required";
+        if (!config.name.trim()) return { field: "name", message: "VM name is required" };
         if (!NAME_REGEX.test(config.name))
-          return "Name must be lowercase alphanumeric with hyphens, 1-63 chars";
+          return {
+            field: "name",
+            message: "Name must be lowercase alphanumeric with hyphens, 1-63 chars",
+          };
         if (config.namespace && !NAME_REGEX.test(config.namespace))
-          return "Namespace must be lowercase alphanumeric with hyphens";
+          return {
+            field: "namespace",
+            message: "Namespace must be lowercase alphanumeric with hyphens",
+          };
         if (
           scopedNamespaces.length > 0 &&
           !scopedNamespaces.includes(config.namespace)
         ) {
-          return `Namespace must be one of: ${scopedNamespaces.join(", ")}`;
+          return {
+            field: "namespace",
+            message: `Namespace must be one of: ${scopedNamespaces.join(", ")}`,
+          };
         }
         return null;
       default:
@@ -196,10 +206,12 @@ export default function VmCreateWizard() {
   const handleNext = () => {
     const validationError = validateStep(currentStep);
     if (validationError) {
-      setError(validationError);
+      setError(validationError.message);
+      setErrorField(validationError.field);
       return;
     }
     setError(null);
+    setErrorField(null);
     if (currentStep < steps.length) {
       setCurrentStep(currentStep + 1);
     }
@@ -207,6 +219,7 @@ export default function VmCreateWizard() {
 
   const handlePrevious = () => {
     setError(null);
+    setErrorField(null);
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1);
     }
@@ -349,6 +362,7 @@ export default function VmCreateWizard() {
                 className="input-field w-full"
                 placeholder="my-vm"
                 required
+                aria-invalid={errorField === "name"}
               />
             </div>
 
@@ -362,6 +376,7 @@ export default function VmCreateWizard() {
                   value={config.namespace}
                   onChange={(e) => updateConfig({ namespace: e.target.value })}
                   className="input-field w-full"
+                  aria-invalid={errorField === "namespace"}
                 >
                   {clusterNamespaces.map((ns) => (
                     <option key={ns} value={ns}>
@@ -375,6 +390,7 @@ export default function VmCreateWizard() {
                   value={config.namespace}
                   onChange={(e) => updateConfig({ namespace: e.target.value })}
                   className="input-field w-full"
+                  aria-invalid={errorField === "namespace"}
                 >
                   {scopedNamespaces.map((ns) => (
                     <option key={ns} value={ns}>
@@ -397,6 +413,7 @@ export default function VmCreateWizard() {
                   value={config.namespace}
                   onChange={(e) => updateConfig({ namespace: e.target.value })}
                   className="input-field w-full"
+                  aria-invalid={errorField === "namespace"}
                 />
               )}
               {scopedNamespaces.length > 0 && (

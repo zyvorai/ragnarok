@@ -7,7 +7,7 @@ import { Globe, Network as NetworkIcon } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
-import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { SkeletonPage } from "@/components/ui/Skeleton";
 import { getNetworks } from "@/services/api";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
@@ -43,7 +43,7 @@ export default function Networks() {
   const withCidr = useMemo(() => networks.filter((n) => n.cidr).length, [networks]);
 
   if (loading) {
-    return <LoadingSpinner message="Loading networks..." />;
+    return <SkeletonPage />;
   }
 
   return (

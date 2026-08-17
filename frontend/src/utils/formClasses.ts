@@ -23,3 +23,11 @@ export const SURFACE_PANEL_CLASS = "surface-panel rounded-xl p-4";
 
 /** Standard table header cell. */
 export const TABLE_TH_CLASS = "table-header px-6 py-3 text-left";
+
+/**
+ * Hover-reveal row actions (see VmList.tsx's original use of this idiom).
+ * Requires `group` on the row element; `focus-within` keeps actions
+ * reachable via keyboard/touch, not just mouse hover.
+ */
+export const ROW_ACTIONS_CLASS =
+  "flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100";

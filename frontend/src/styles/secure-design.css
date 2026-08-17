@@ -426,6 +426,8 @@
   border-radius: 0.75rem;
   border: 1px solid rgb(59 130 246 / 0.3);
   background: rgb(59 130 246 / 0.1);
+  backdrop-filter: var(--secure-blur);
+  -webkit-backdrop-filter: var(--secure-blur);
   padding: 0.75rem 1rem;
 }
 
@@ -433,6 +435,8 @@
   border-radius: 0.75rem;
   border: 1px solid rgb(245 158 11 / 0.3);
   background: rgb(245 158 11 / 0.1);
+  backdrop-filter: var(--secure-blur);
+  -webkit-backdrop-filter: var(--secure-blur);
   padding: 0.75rem 1rem;
 }
 
@@ -441,7 +445,47 @@
   border-radius: 0.75rem;
   border: 1px solid rgb(59 130 246 / 0.25);
   background: var(--secure-surface);
+  backdrop-filter: var(--secure-blur);
+  -webkit-backdrop-filter: var(--secure-blur);
   padding: 0.75rem 1rem;
+}
+
+/* ErrorAlert / EmptyState — same glass treatment as .dash-card, keeping
+   each component's own semantic tint (danger-red / neutral) as the accent
+   layered on top rather than replacing it outright. */
+.error-alert-surface {
+  backdrop-filter: var(--secure-blur);
+  -webkit-backdrop-filter: var(--secure-blur);
+  box-shadow: 0 4px 12px -6px rgb(0 0 0 / 0.35);
+}
+
+.empty-state-surface {
+  border: 1px solid var(--secure-border);
+  background: var(--secure-surface);
+  backdrop-filter: var(--secure-blur);
+  -webkit-backdrop-filter: var(--secure-blur);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+}
+
+/* Toast surface — the highest-traffic still-flat panel before this pass. */
+.toast-surface {
+  background: var(--secure-surface-elevated);
+  backdrop-filter: var(--secure-blur);
+  -webkit-backdrop-filter: var(--secure-blur);
+  box-shadow: 0 12px 24px -12px rgb(0 0 0 / 0.5);
+}
+.toast-exiting {
+  animation: toast-exit 180ms ease-in forwards;
+}
+@keyframes toast-exit {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(16px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-exiting {
+    animation: none !important;
+    opacity: 0 !important;
+  }
 }
 
 .card-surface {

@@ -7,7 +7,7 @@ import { BarChart3, Cpu, MemoryStick, Server } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
-import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { SkeletonPage } from "@/components/ui/Skeleton";
 import { getClusterMetrics, getVmMetrics } from "@/services/api";
 import MetricsChart from "@/components/MetricsChart";
 import ErrorAlert from "@/components/ui/ErrorAlert";
@@ -92,7 +92,7 @@ export default function Metrics() {
   usePolling(loadVmMetrics, 15000, !!selectedVm);
 
   if (loading) {
-    return <LoadingSpinner message="Loading metrics..." />;
+    return <SkeletonPage />;
   }
 
   const selectedVmName = vms.find((v) => v.id === selectedVm)?.name || selectedVm;

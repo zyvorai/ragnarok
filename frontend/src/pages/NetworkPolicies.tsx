@@ -17,7 +17,7 @@ import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import DataTableShell from "@/components/ui/DataTableShell";
-import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { SkeletonPage } from "@/components/ui/Skeleton";
 import { INPUT_FIELD_CLASS, SURFACE_PANEL_CLASS, TABLE_TH_CLASS } from "@/utils/formClasses";
 import type { NetworkPolicySummary } from "@/types";
 
@@ -81,7 +81,7 @@ export default function NetworkPolicies() {
   const ingressPolicies = policies.filter((p) => p.policy_types.includes("Ingress")).length;
   const egressPolicies = policies.filter((p) => p.policy_types.includes("Egress")).length;
 
-  if (loading) return <LoadingSpinner message="Loading network policies…" />;
+  if (loading) return <SkeletonPage />;
 
   return (
     <div className="animate-fade-in space-y-6">

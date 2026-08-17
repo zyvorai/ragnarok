@@ -9,7 +9,8 @@ import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import DataTableShell from "@/components/ui/DataTableShell";
-import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { SkeletonPage } from "@/components/ui/Skeleton";
+import EmptyState from "@/components/ui/EmptyState";
 import { startVm, stopVm, deleteVm, bulkVmAction } from "@/services/api";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import BulkActionBar from "@/components/vm/BulkActionBar";
@@ -19,7 +20,7 @@ import { useVmStore } from "@/stores/vm";
 import { usePermissions } from "@/hooks/usePermissions";
 import { usePolling } from "@/hooks/usePolling";
 import { getStatusColor } from "@/utils/vm";
-import { CARD_SURFACE_CLASS, SURFACE_PANEL_CLASS, TABLE_TH_CLASS } from "@/utils/formClasses";
+import { SURFACE_PANEL_CLASS, TABLE_TH_CLASS } from "@/utils/formClasses";
 import type { VirtualMachine } from "@/types";
 
 const STATUS_FILTERS = ["all", "running", "stopped", "starting", "failed"] as const;
@@ -157,7 +158,7 @@ export default function VmList() {
   };
 
   if (loading) {
-    return <LoadingSpinner message="Loading virtual machines..." />;
+    return <SkeletonPage />;
   }
 
   return (
@@ -247,37 +248,33 @@ export default function VmList() {
       )}
 
       {vms.length === 0 ? (
-        <div className={`${CARD_SURFACE_CLASS} p-12 text-center`}>
-          <Server className="mx-auto mb-3 h-8 w-8 text-slate-600" />
-          <p className="mb-4 text-sm text-slate-400">
-            No virtual machines found
-          </p>
-          {canWriteVm ? (
-            <Link
-              to="/vms/create"
-              className="rounded-md bg-primary-500 px-3 py-1.5 text-sm text-white transition-colors hover:bg-primary-600"
-            >
-              Create your first VM
-            </Link>
-          ) : (
-            <p className="text-xs text-slate-500">You need vm_write to create VMs.</p>
-          )}
-        </div>
+        <EmptyState
+          icon={Server}
+          title="No virtual machines found"
+          description="Create your first VM to get started."
+          action={
+            canWriteVm ? (
+              <Link
+                to="/vms/create"
+                className="rounded-md bg-primary-500 px-3 py-1.5 text-sm text-white transition-colors hover:bg-primary-600"
+              >
+                Create your first VM
+              </Link>
+            ) : (
+              <p className="text-xs text-slate-500">You need vm_write to create VMs.</p>
+            )
+          }
+        />
       ) : filteredVms.length === 0 ? (
-        <div className={`${CARD_SURFACE_CLASS} p-12 text-center`}>
-          <p className="text-sm text-slate-500">
-            No VMs match your search
-          </p>
-          <button
-            onClick={() => {
-              setSearch("");
-              setStatusFilter("all");
-            }}
-            className="btn-secondary mt-3 text-sm"
-          >
-            Clear filters
-          </button>
-        </div>
+        <EmptyState
+          icon={Search}
+          title="No matches"
+          description="No VMs match your search."
+          onClearFilters={() => {
+            setSearch("");
+            setStatusFilter("all");
+          }}
+        />
       ) : (
         <SectionCard
           title="VM inventory"

@@ -6,6 +6,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useState, useEffect, useCallback } from "react";
 import PageHeader from "@/components/PageHeader";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { SkeletonPage } from "@/components/ui/Skeleton";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import VmActions from "@/components/vm/VmActions";
 import VmOverviewTab from "@/components/vm/VmOverviewTab";
@@ -251,7 +252,7 @@ export default function VmDetail() {
   };
 
   if (loading) {
-    return <LoadingSpinner />;
+    return <SkeletonPage />;
   }
 
   if (!vm) {

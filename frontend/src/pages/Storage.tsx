@@ -8,7 +8,7 @@ import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import DataTableShell from "@/components/ui/DataTableShell";
-import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { SkeletonPage } from "@/components/ui/Skeleton";
 import {
   CARD_SURFACE_CLASS,
   INPUT_FIELD_CLASS,
@@ -80,7 +80,7 @@ export default function Storage() {
   };
 
   if (loading) {
-    return <LoadingSpinner message="Loading storage..." />;
+    return <SkeletonPage />;
   }
 
   return (

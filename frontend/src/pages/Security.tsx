@@ -15,7 +15,7 @@ import {
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
-import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { SkeletonPage } from "@/components/ui/Skeleton";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
 import SecurityBadge from "@/components/vm/SecurityBadge";
@@ -77,7 +77,7 @@ export default function Security() {
   };
 
   if (loading) {
-    return <LoadingSpinner message="Loading security report..." />;
+    return <SkeletonPage />;
   }
 
   return (

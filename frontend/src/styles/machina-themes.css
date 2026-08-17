@@ -108,6 +108,19 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+.input-field[aria-invalid="true"] {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 1px rgb(239 68 68 / 0.3);
+}
+.input-field[aria-invalid="true"]:focus {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgb(239 68 68 / 0.15);
+}
+.field-error-text {
+  margin-top: 0.375rem;
+  font-size: 0.75rem;
+  color: #f87171;
+}
 
 /* Machina card — base styling in secure-design.css .card-surface */
 
@@ -249,6 +262,14 @@
   border-color: #22d3ee;
   box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.12);
 }
+.aurora-theme .input-field[aria-invalid="true"] {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 1px rgb(239 68 68 / 0.3);
+}
+.aurora-theme .input-field[aria-invalid="true"]:focus {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgb(239 68 68 / 0.15);
+}
 
 .aurora-theme .skeleton {
   background: linear-gradient(90deg, #120a24 25%, #1e1040 50%, #120a24 75%);
@@ -350,6 +371,14 @@
 }
 .steel-theme .input-field:focus {
   border-color: #5d90f7;
+}
+.steel-theme .input-field[aria-invalid="true"] {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 1px rgb(239 68 68 / 0.3);
+}
+.steel-theme .input-field[aria-invalid="true"]:focus {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgb(239 68 68 / 0.15);
 }
 
 .steel-theme .skeleton {

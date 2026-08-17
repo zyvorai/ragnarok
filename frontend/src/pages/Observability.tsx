@@ -30,7 +30,7 @@ import type {
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
-import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { SkeletonPage } from "@/components/ui/Skeleton";
 import { INPUT_FIELD_CLASS } from "@/utils/formClasses";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import PrometheusHint from "@/components/observability/PrometheusHint";
@@ -88,7 +88,7 @@ export default function Observability() {
   }, []);
 
   if (loading && !overview) {
-    return <LoadingSpinner message="Loading observability…" />;
+    return <SkeletonPage />;
   }
 
   const istioCount = overview?.service_mesh.istio.length ?? 0;

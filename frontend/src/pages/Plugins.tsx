@@ -18,7 +18,7 @@ import {
   HardDrive,
   Wrench,
 } from "lucide-react";
-import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import { SkeletonPage } from "@/components/ui/Skeleton";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
 import PageHeader from "@/components/PageHeader";
@@ -171,12 +171,7 @@ export default function Plugins() {
   };
 
   if (loading) {
-    return (
-      <LoadingSpinner
-        message="Loading plugins..."
-        className="text-slate-400 justify-center py-12"
-      />
-    );
+    return <SkeletonPage />;
   }
 
   const plugins = data?.items ?? [];
