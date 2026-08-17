@@ -359,7 +359,7 @@ pub fn terraform_registry_status() -> Value {
     json!({
         "registry": "registry.terraform.io/zyvor/ragnarok",
         "ciEnabled": std::env::var("RAGNAROK_TF_PUBLISH_CI").map(|v| v == "1").unwrap_or(false),
-        "latestVersion": std::env::var("RAGNAROK_VERSION").unwrap_or_else(|_| "0.4.0".into()),
+        "latestVersion": std::env::var("RAGNAROK_VERSION").unwrap_or_else(|_| env!("CARGO_PKG_VERSION").into()),
     })
 }
 
@@ -535,7 +535,7 @@ pub async fn billing_export_csv(state: &AppState, client: Option<Client>) -> Res
 
 pub fn upgrade_advisor() -> Value {
     json!({
-        "currentVersion": std::env::var("RAGNAROK_VERSION").unwrap_or_else(|_| "0.4.0".into()),
+        "currentVersion": std::env::var("RAGNAROK_VERSION").unwrap_or_else(|_| env!("CARGO_PKG_VERSION").into()),
         "steps": ["Backup Velero", "Apply deploy overlay", "Run sqlx migrate", "Validate confidential preflight"],
     })
 }

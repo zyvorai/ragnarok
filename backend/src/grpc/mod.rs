@@ -67,7 +67,8 @@ impl PlatformService for PlatformGrpcService {
         check_grpc_auth(&request)?;
         Ok(Response::new(HealthResponse {
             status: "ok".into(),
-            version: std::env::var("RAGNAROK_VERSION").unwrap_or_else(|_| "0.4.0".into()),
+            version: std::env::var("RAGNAROK_VERSION")
+                .unwrap_or_else(|_| env!("CARGO_PKG_VERSION").into()),
         }))
     }
 

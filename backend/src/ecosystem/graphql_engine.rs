@@ -88,7 +88,7 @@ async fn resolve_field(
                 obj.insert("status".into(), json!("ok"));
                 obj.insert(
                     "version".into(),
-                    json!(std::env::var("RAGNAROK_VERSION").unwrap_or_else(|_| "0.4.0".into())),
+                    json!(std::env::var("RAGNAROK_VERSION").unwrap_or_else(|_| env!("CARGO_PKG_VERSION").into())),
                 );
             } else {
                 for item in &nested.items {
@@ -101,7 +101,7 @@ async fn resolve_field(
                                 obj.insert(
                                     "version".into(),
                                     json!(std::env::var("RAGNAROK_VERSION")
-                                        .unwrap_or_else(|_| "0.4.0".into())),
+                                        .unwrap_or_else(|_| env!("CARGO_PKG_VERSION").into())),
                                 );
                             }
                             other => {
