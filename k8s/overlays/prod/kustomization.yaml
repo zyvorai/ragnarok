@@ -1,7 +1,10 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-namespace: ragnarok
+# No top-level `namespace:` transformer: every base resource already declares its own
+# `namespace: ragnarok` explicitly. The transformer also renames Namespace-kind resources
+# themselves to match, which collides here since namespace.yaml declares two (ragnarok and
+# ragnarok-vms) — that made `kubectl kustomize`/`apply -k` fail outright.
 
 resources:
   - ../../base/namespace.yaml
@@ -31,3 +34,4 @@ patches:
   - path: database-env-patch.yaml
   - path: postgresql-ha-patch.yaml
   - path: leader-election-env-patch.yaml
+  - path: env-patch.yaml
