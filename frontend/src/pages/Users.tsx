@@ -61,6 +61,8 @@ export default function Users() {
 
   useEffect(() => {
     void load();
+    // Mount-once fetch; `load` is redefined every render, so including it would loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const adminCount = useMemo(() => users.filter((u) => u.role === "admin").length, [users]);

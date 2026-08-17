@@ -72,6 +72,7 @@ export function ShellUiProvider({ children }: { children: ReactNode }) {
   return <ShellUiContext.Provider value={value}>{children}</ShellUiContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- hook colocated with its ShellUiProvider component; standard context+hook pattern.
 export function useShellUi() {
   const ctx = useContext(ShellUiContext);
   if (!ctx) throw new Error("useShellUi must be used within ShellUiProvider");

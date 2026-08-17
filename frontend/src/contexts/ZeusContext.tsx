@@ -105,6 +105,7 @@ export function ZeusContextProvider({ children }: { children: ReactNode }) {
   return <ZeusCtx.Provider value={value}>{children}</ZeusCtx.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- hook colocated with its ZeusContextProvider component; standard context+hook pattern.
 export function useZeusContext() {
   const ctx = useContext(ZeusCtx);
   if (!ctx) throw new Error("useZeusContext must be used within ZeusContextProvider");

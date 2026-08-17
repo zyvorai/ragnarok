@@ -84,6 +84,7 @@ export default function ThemePicker() {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- module also exports the ThemePicker component; not worth splitting for HMR granularity.
 export function themeSwatchClass(id: ThemeId): string {
   switch (id) {
     case "aurora":

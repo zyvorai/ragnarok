@@ -21,6 +21,8 @@ export default function SessionsPanel() {
 
   useEffect(() => {
     load();
+    // Mount-once fetch; `load` is redefined every render, so including it would loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const revoke = async (id: string) => {

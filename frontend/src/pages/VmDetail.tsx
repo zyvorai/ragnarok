@@ -146,7 +146,7 @@ export default function VmDetail() {
     } catch {
       /* ignore */
     }
-  }, [id, vm?.name]);
+  }, [id, vm?.name, vm?.namespace]);
 
   useEffect(() => {
     if (id) fetchVm(id);

@@ -79,6 +79,8 @@ export default function Observability() {
 
   useEffect(() => {
     void load();
+    // `load` is redefined every render; re-run only on `nsFilter` changes, not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nsFilter]);
 
   useEffect(() => {

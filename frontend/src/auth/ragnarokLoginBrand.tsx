@@ -20,6 +20,7 @@ import { useRagnarokLoginContent } from "@/auth/useRagnarokLoginContent";
 export const REMEMBER_USERNAME_KEY = "ragnarok.login.username";
 export const REMEMBER_FLAG_KEY = "ragnarok.login.remember";
 
+// eslint-disable-next-line react-refresh/only-export-components -- module also exports RagnarokLogo/RagnarokAuthShell components; not worth splitting for HMR granularity.
 export const RAGNAROK_OIDC_REDIRECT_URI =
   typeof window !== "undefined" ? `${window.location.origin}/auth/callback` : "/auth/callback";
 
@@ -45,6 +46,7 @@ const LOGIN_ORBS: LoginOrb[] = [
   { size: 4, top: "8%", left: "42%", delay: "2s", duration: "17s", hue: "amber" },
 ];
 
+// eslint-disable-next-line react-refresh/only-export-components -- module also exports RagnarokLogo/RagnarokAuthShell components; not worth splitting for HMR granularity.
 export function resolveLoginAccent(): LoginAccent {
   const raw = import.meta.env.VITE_LOGIN_ACCENT?.trim().toLowerCase();
   if (raw && LOGIN_ACCENTS.includes(raw as LoginAccent)) {

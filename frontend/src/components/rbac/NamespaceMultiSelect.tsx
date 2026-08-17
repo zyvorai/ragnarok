@@ -32,6 +32,9 @@ export default function NamespaceMultiSelect({ value, onChange, disabled }: Prop
         }
       })
       .catch(() => setOptions([]));
+    // Mount-once fetch; `onChange`/`value` are read only to seed an initial default and
+    // aren't memoized by callers, so including them would re-fetch on every parent render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const toggle = (ns: string) => {

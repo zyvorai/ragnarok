@@ -31,6 +31,8 @@ export default function VmMetricsSummary() {
       })
       .catch(() => setVms([]))
       .finally(() => setLoading(false));
+    // Mount-once fetch; `selected` is only read to seed an initial default, not re-triggered by it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const loadMetrics = useCallback(async () => {

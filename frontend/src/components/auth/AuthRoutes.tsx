@@ -10,6 +10,7 @@ import AuthErrorBoundary from "@/components/auth/AuthErrorBoundary";
 
 const OidcCallback = lazy(() => import("@/pages/OidcCallback"));
 
+// eslint-disable-next-line react-refresh/only-export-components -- module also exports prebuilt route elements (JSX consts), not covered by allowConstantExport.
 function AuthRouteShell({ children }: { children: ReactNode }) {
   return <AuthErrorBoundary>{children}</AuthErrorBoundary>;
 }

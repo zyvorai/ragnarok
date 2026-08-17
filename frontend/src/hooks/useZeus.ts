@@ -96,6 +96,7 @@ export function useZeus() {
           let buffer = "";
           let finalData: ZeusAskResponse | null = null;
 
+          // eslint-disable-next-line no-constant-condition -- SSE reader loop; terminates via the `break` below on `done`.
           while (true) {
             const { done, value } = await reader.read();
             if (done) break;

@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import type { ThemeId } from "@/stores/theme";
 import { dropdownItemClass } from "@/utils/themeSurface";
 
+// eslint-disable-next-line react-refresh/only-export-components -- module also exports the NavLink component; not worth splitting for HMR granularity.
 export { navGroupButtonClass, dropdownSurfaceClass as navDropdownPanelClass } from "@/utils/themeSurface";
 
 interface NavLinkProps {
@@ -68,10 +69,12 @@ export default function NavLink({
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- module also exports the NavLink component; not worth splitting for HMR granularity.
 export function navDropdownItemClass(active: boolean, theme: ThemeId): string {
   return `flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm no-underline transition-colors ${dropdownItemClass(active, theme)}`;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- module also exports the NavLink component; not worth splitting for HMR granularity.
 export function createVmButtonClass(_theme: ThemeId): string {
   return "hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-xl transition-all font-medium shrink-0 btn-primary";
 }

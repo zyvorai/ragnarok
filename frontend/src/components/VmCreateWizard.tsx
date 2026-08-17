@@ -117,6 +117,7 @@ export default function VmCreateWizard() {
       .catch(() => setClusterNamespaces([]));
   }, []);
 
+  const scopedNamespacesKey = scopedNamespaces.join(",");
   useEffect(() => {
     if (scopedNamespaces.length > 0) {
       setConfig((prev) =>
@@ -125,7 +126,10 @@ export default function VmCreateWizard() {
           : { ...prev, namespace: scopedNamespaces[0] },
       );
     }
-  }, [scopedNamespaces.join(",")]);
+    // Keyed on the joined string, not the array reference, so this only re-runs when the
+    // actual namespace list content changes, not on every render that recreates the array.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scopedNamespacesKey]);
 
   const applyTemplate = (id: string) => {
     setTemplateId(id);

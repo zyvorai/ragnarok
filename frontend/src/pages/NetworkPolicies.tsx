@@ -43,6 +43,8 @@ export default function NetworkPolicies() {
 
   useEffect(() => {
     void load();
+    // `load` is redefined every render; re-run only on `ns` changes, not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ns]);
 
   const createDenyIngress = async () => {

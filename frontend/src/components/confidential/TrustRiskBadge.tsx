@@ -33,6 +33,7 @@ export default function TrustRiskBadge({ level, summary, compact }: Props) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- module also exports the TrustRiskBadge component; not worth splitting for HMR granularity.
 export function compositeToRisk(
   composite: number,
   attestationScore: number,

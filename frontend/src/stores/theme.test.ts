@@ -61,7 +61,7 @@ describe("applyThemeToDocument", () => {
 });
 
 describe("THEME_CYCLE", () => {
-  it("has dark → steel → aurora order", () => {
-    expect(THEME_CYCLE).toEqual(["dark", "steel", "aurora"] satisfies ThemeId[]);
+  it("has dark → steel → aurora → classic order", () => {
+    expect(THEME_CYCLE).toEqual(["dark", "steel", "aurora", "classic"] satisfies ThemeId[]);
   });
 });
