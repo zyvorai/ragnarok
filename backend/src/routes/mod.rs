@@ -256,6 +256,13 @@ pub fn validate_selector_value(value: &str, field: &str) -> Result<()> {
 pub struct PaginationParams {
     pub page: Option<u32>,
     pub per_page: Option<u32>,
+    /// VM list only today (routes/vms.rs::list_vms) -- harmless no-op query
+    /// param on endpoints that don't read it. A separate #[serde(flatten)]
+    /// wrapper struct was tried first but axum's Query extractor (built on
+    /// serde_urlencoded) doesn't support flatten reliably -- it 400s
+    /// whenever the flattened fields aren't all present, so this lives
+    /// directly on the shared struct instead.
+    pub search: Option<String>,
 }
 
 impl PaginationParams {

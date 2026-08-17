@@ -28,7 +28,6 @@ import NavLink, {
   navDropdownPanelClass,
   navGroupButtonClass,
 } from "@/components/NavLink";
-import { ZyvorFooter } from "@/components/ZyvorBrand";
 import { performLogout } from "@/auth/session";
 import { useAuthStore } from "@/stores/auth";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -558,7 +557,6 @@ function LayoutShell() {
             <SubnavTabs />
             <Outlet />
           </main>
-          <ZyvorFooter />
         </div>
         <ZeusRail />
       </div>
