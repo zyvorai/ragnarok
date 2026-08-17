@@ -39,7 +39,10 @@ pub async fn list_vms(client: Client, scope: &NamespaceScope) -> Result<Vec<Virt
     }
 }
 
-pub async fn list_vmis(client: Client, scope: &NamespaceScope) -> Result<Vec<VirtualMachineInstance>> {
+pub async fn list_vmis(
+    client: Client,
+    scope: &NamespaceScope,
+) -> Result<Vec<VirtualMachineInstance>> {
     match scope {
         NamespaceScope::ClusterWide => {
             let items = virt::list_vmis_all(client).await?;
@@ -92,7 +95,10 @@ pub async fn list_migrations(
     }
 }
 
-pub async fn list_pvcs(client: Client, scope: &NamespaceScope) -> Result<Vec<PersistentVolumeClaim>> {
+pub async fn list_pvcs(
+    client: Client,
+    scope: &NamespaceScope,
+) -> Result<Vec<PersistentVolumeClaim>> {
     match scope {
         NamespaceScope::ClusterWide => {
             let api: Api<PersistentVolumeClaim> = Api::all(client);

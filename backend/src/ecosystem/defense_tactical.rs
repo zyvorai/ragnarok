@@ -4,12 +4,7 @@
 
 //! Phases 641–650 — Defense tactical vertical slice (full v4 theme implementation).
 
-use axum::{
-    extract::State,
-    response::Json,
-    routing::get,
-    Extension, Router,
-};
+use axum::{extract::State, response::Json, routing::get, Extension, Router};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use uuid::Uuid;
@@ -157,8 +152,16 @@ pub async fn phase_detail(state: &AppState, phase_id: u32) -> Option<Value> {
     }
     let cap_idx = (phase_id - FROM_PHASE) as usize;
     let capability = [
-        "pool-advisor", "orchestrator", "inventory-sync", "cost-model", "readiness-score",
-        "migration-tool", "compliance-pack", "control-plane", "observability-hub", "automation-engine",
+        "pool-advisor",
+        "orchestrator",
+        "inventory-sync",
+        "cost-model",
+        "readiness-score",
+        "migration-tool",
+        "compliance-pack",
+        "control-plane",
+        "observability-hub",
+        "automation-engine",
     ][cap_idx];
 
     let units = list_units(&state.db).await.ok()?;
@@ -170,11 +173,12 @@ pub async fn phase_detail(state: &AppState, phase_id: u32) -> Option<Value> {
     let payload = match capability {
         "readiness-score" => json!({ "avgReadinessPct": avg_readiness, "units": units.len() }),
         "observability-hub" => {
-            let count: i64 = sqlx::query_as::<_, (i64,)>("SELECT COUNT(*) FROM defense_tactical_missions")
-                .fetch_one(&state.db)
-                .await
-                .map(|(c,)| c)
-                .unwrap_or(0);
+            let count: i64 =
+                sqlx::query_as::<_, (i64,)>("SELECT COUNT(*) FROM defense_tactical_missions")
+                    .fetch_one(&state.db)
+                    .await
+                    .map(|(c,)| c)
+                    .unwrap_or(0);
             json!({ "missions": count, "endpoint": "/platform/v4/defense-tactical/missions" })
         }
         _ => json!({ "tactical": true, "capability": capability }),
@@ -196,7 +200,10 @@ pub fn defense_tactical_routes() -> Router<AppState> {
     Router::new()
         .route("/v4/defense-tactical/snapshot", get(get_snapshot))
         .route("/v4/defense-tactical/units", get(get_units))
-        .route("/v4/defense-tactical/missions", get(get_missions).post(post_mission))
+        .route(
+            "/v4/defense-tactical/missions",
+            get(get_missions).post(post_mission),
+        )
         .route("/v4/defense-tactical/readiness", get(get_readiness))
 }
 

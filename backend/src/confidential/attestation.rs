@@ -155,7 +155,9 @@ impl AttestationService {
         let quote = super::quote_verify::verify_quote(&report.tee, &report.report_b64);
         if !quote.verified {
             reason_codes.extend(quote.reason_codes);
-            if super::quote_verify::attestation_mode() == super::quote_verify::AttestationMode::Strict {
+            if super::quote_verify::attestation_mode()
+                == super::quote_verify::AttestationMode::Strict
+            {
                 reason_codes.push("STRICT_QUOTE_VERIFY_FAILED".into());
             }
         }
@@ -199,9 +201,7 @@ impl AttestationService {
                         .or_insert_with(|| ld.clone());
                 }
             }
-            store
-                .records
-                .insert(report.vm_id.clone(), response.clone());
+            store.records.insert(report.vm_id.clone(), response.clone());
         }
 
         tracing::info!(
@@ -291,16 +291,18 @@ impl AttestationService {
 
 fn failure_message(code: &str) -> String {
     match code {
-        "LAUNCH_DIGEST_MISMATCH" => {
-            "Launch digest does not match tenant policy allowlist".into()
-        }
+        "LAUNCH_DIGEST_MISMATCH" => "Launch digest does not match tenant policy allowlist".into(),
         "REPORT_TOO_SHORT" => "SNP/TDX report payload failed minimum length check".into(),
         other => format!("Attestation failure: {other}"),
     }
 }
 
 /// Gate secret release / cutover until attestation passes when required.
-pub fn attestation_gate(conf: &crate::confidential::models::ConfidentialVmSpec, vm_id: &str, service: &AttestationService) -> Result<()> {
+pub fn attestation_gate(
+    conf: &crate::confidential::models::ConfidentialVmSpec,
+    vm_id: &str,
+    service: &AttestationService,
+) -> Result<()> {
     if !conf.enabled || !conf.attestation.required {
         return Ok(());
     }

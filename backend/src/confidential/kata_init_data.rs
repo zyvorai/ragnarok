@@ -50,7 +50,10 @@ fn validate_policy(policy: &str) -> (bool, Vec<String>) {
         if serde_json::from_str::<serde_json::Value>(trimmed).is_err() {
             violations.push("policy JSON is malformed".into());
         }
-    } else if trimmed.contains("package ") && !trimmed.contains("allow") && !trimmed.contains("deny") {
+    } else if trimmed.contains("package ")
+        && !trimmed.contains("allow")
+        && !trimmed.contains("deny")
+    {
         violations.push("Rego policy should define allow or deny rules".into());
     }
 
@@ -153,7 +156,9 @@ mod tests {
         };
         let res = validate_init_data(&req);
         assert!(res.valid);
-        assert!(res.annotations.contains_key("io.katacontainers.config.agent.policy_hash"));
+        assert!(res
+            .annotations
+            .contains_key("io.katacontainers.config.agent.policy_hash"));
     }
 
     #[test]

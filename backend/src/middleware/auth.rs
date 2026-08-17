@@ -28,20 +28,17 @@ fn extract_token(req: &Request) -> Option<String> {
     }
     // Fallback: query parameter (for WebSocket upgrade requests).
     // Parse properly to handle URL-encoded token values.
-    req.uri()
-        .query()
-        .and_then(|q| {
-            q.split('&')
-                .find_map(|pair| {
-                    let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
-                    if key == "token" {
-                        // Decode percent-encoded characters (e.g., %2B -> +)
-                        Some(percent_decode(value))
-                    } else {
-                        None
-                    }
-                })
+    req.uri().query().and_then(|q| {
+        q.split('&').find_map(|pair| {
+            let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
+            if key == "token" {
+                // Decode percent-encoded characters (e.g., %2B -> +)
+                Some(percent_decode(value))
+            } else {
+                None
+            }
         })
+    })
 }
 
 /// Decode percent-encoded query parameter values.

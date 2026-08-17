@@ -238,22 +238,34 @@ pub fn parse_memory(memory_str: &str) -> f64 {
     let s = memory_str.trim();
     if let Some(val) = s.strip_suffix("Gi").or_else(|| s.strip_suffix("G")) {
         val.parse().unwrap_or_else(|_| {
-            tracing::warn!("Failed to parse memory value '{}', defaulting to 4Gi", memory_str);
+            tracing::warn!(
+                "Failed to parse memory value '{}', defaulting to 4Gi",
+                memory_str
+            );
             4.0
         })
     } else if let Some(val) = s.strip_suffix("Mi").or_else(|| s.strip_suffix("M")) {
         val.parse::<f64>().unwrap_or_else(|_| {
-            tracing::warn!("Failed to parse memory value '{}', defaulting to 4Gi", memory_str);
+            tracing::warn!(
+                "Failed to parse memory value '{}', defaulting to 4Gi",
+                memory_str
+            );
             4096.0
         }) / 1024.0
     } else if let Some(val) = s.strip_suffix("Ki").or_else(|| s.strip_suffix("K")) {
         val.parse::<f64>().unwrap_or_else(|_| {
-            tracing::warn!("Failed to parse memory value '{}', defaulting to 4Gi", memory_str);
+            tracing::warn!(
+                "Failed to parse memory value '{}', defaulting to 4Gi",
+                memory_str
+            );
             4_194_304.0
         }) / 1_048_576.0
     } else {
         s.parse().unwrap_or_else(|_| {
-            tracing::warn!("Failed to parse memory value '{}', defaulting to 4Gi", memory_str);
+            tracing::warn!(
+                "Failed to parse memory value '{}', defaulting to 4Gi",
+                memory_str
+            );
             4.0
         })
     }

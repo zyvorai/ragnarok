@@ -2,10 +2,10 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
+use crate::db::DbPool;
 use crate::error::{AppError, Result};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use crate::db::DbPool;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SshKey {
@@ -45,10 +45,14 @@ impl SshKeyService {
 
     pub async fn create(&self, user_id: &str, req: CreateSshKeyRequest) -> Result<SshKey> {
         if req.name.is_empty() || req.name.len() > 255 {
-            return Err(AppError::ValidationError("Key name must be 1-255 characters".to_string()));
+            return Err(AppError::ValidationError(
+                "Key name must be 1-255 characters".to_string(),
+            ));
         }
         if !req.public_key.starts_with("ssh-") && !req.public_key.starts_with("ecdsa-") {
-            return Err(AppError::ValidationError("Public key must start with ssh- or ecdsa-".to_string()));
+            return Err(AppError::ValidationError(
+                "Public key must start with ssh- or ecdsa-".to_string(),
+            ));
         }
 
         let id = uuid::Uuid::new_v4().to_string();

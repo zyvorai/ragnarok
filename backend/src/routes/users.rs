@@ -61,9 +61,7 @@ fn row_to_info(r: UserRow) -> UserInfo {
 }
 
 /// List all users (admin only)
-pub async fn list_users(
-    State(state): State<AppState>,
-) -> Result<Json<Vec<UserInfo>>, AppError> {
+pub async fn list_users(State(state): State<AppState>) -> Result<Json<Vec<UserInfo>>, AppError> {
     let rows = sqlx::query_as::<_, UserRow>(
         "SELECT id, username, email, role, allowed_namespaces, extra_permissions, custom_role_id, created_at FROM users ORDER BY username",
     )
@@ -286,7 +284,9 @@ pub async fn update_user(
             .bind(&id)
             .execute(&state.db)
             .await
-            .map_err(|e| AppError::Internal(format!("Failed to update extra permissions: {}", e)))?;
+            .map_err(|e| {
+                AppError::Internal(format!("Failed to update extra permissions: {}", e))
+            })?;
     }
 
     if let Some(ref custom_role_id) = payload.custom_role_id {
@@ -299,11 +299,12 @@ pub async fn update_user(
                 .await
                 .map_err(|e| AppError::Internal(format!("Failed to clear custom role: {}", e)))?;
         } else {
-            let exists = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM custom_roles WHERE id = ?")
-                .bind(cid)
-                .fetch_one(&state.db)
-                .await
-                .map_err(|e| AppError::Internal(format!("Database error: {}", e)))?;
+            let exists =
+                sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM custom_roles WHERE id = ?")
+                    .bind(cid)
+                    .fetch_one(&state.db)
+                    .await
+                    .map_err(|e| AppError::Internal(format!("Database error: {}", e)))?;
             if exists == 0 {
                 return Err(AppError::ValidationError(
                     "custom_role_id does not exist".to_string(),
@@ -319,9 +320,14 @@ pub async fn update_user(
         }
     }
 
-    state.auth_service.reload_user_from_db(&existing.username).await;
+    state
+        .auth_service
+        .reload_user_from_db(&existing.username)
+        .await;
 
-    Ok(Json(serde_json::json!({"status": "updated", "user_id": id})))
+    Ok(Json(
+        serde_json::json!({"status": "updated", "user_id": id}),
+    ))
 }
 
 /// Delete a user (admin only)

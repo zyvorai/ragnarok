@@ -75,7 +75,8 @@ impl AnomalyDetector {
         // For true rate detection, callers should use Prometheus rate() queries
         // and pass rate-based metrics. These thresholds are calibrated for the
         // estimated per-interval delta values returned by the metrics service.
-        let disk_throughput_mb = (metrics.disk_read_bytes + metrics.disk_write_bytes) as f64 / 1_048_576.0;
+        let disk_throughput_mb =
+            (metrics.disk_read_bytes + metrics.disk_write_bytes) as f64 / 1_048_576.0;
         let net_mbps = (metrics.network_rx_bytes + metrics.network_tx_bytes) as f64 / 1_048_576.0;
 
         if let Some(a) = self.detect_cpu_anomaly(vm_name, cpu) {

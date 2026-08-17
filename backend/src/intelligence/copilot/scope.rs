@@ -53,8 +53,11 @@ pub fn parse_scope(
                 };
             }
         } else if t.len() >= 3
-            && !["why", "the", "is", "are", "slow", "what", "how"].contains(&t.to_lowercase().as_str())
-            && q.contains("slow") || q.contains("fail") || q.contains("crash")
+            && !["why", "the", "is", "are", "slow", "what", "how"]
+                .contains(&t.to_lowercase().as_str())
+            && q.contains("slow")
+            || q.contains("fail")
+            || q.contains("crash")
         {
             return InvestigationScope {
                 kind: InvestigationScopeKind::Vm,

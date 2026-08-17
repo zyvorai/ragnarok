@@ -56,7 +56,8 @@ pub async fn network_observability_aggregates(
             "topk(25, sum(rate(container_network_receive_bytes_total{{namespace=\"{n}\"}}[5m])) by (namespace,pod))"
         )
     } else {
-        "topk(25, sum(rate(container_network_receive_bytes_total[5m])) by (namespace,pod))".to_string()
+        "topk(25, sum(rate(container_network_receive_bytes_total[5m])) by (namespace,pod))"
+            .to_string()
     };
 
     let tx_q = if let Some(ref n) = ns_filter {
@@ -64,7 +65,8 @@ pub async fn network_observability_aggregates(
             "topk(25, sum(rate(container_network_transmit_bytes_total{{namespace=\"{n}\"}}[5m])) by (namespace,pod))"
         )
     } else {
-        "topk(25, sum(rate(container_network_transmit_bytes_total[5m])) by (namespace,pod))".to_string()
+        "topk(25, sum(rate(container_network_transmit_bytes_total[5m])) by (namespace,pod))"
+            .to_string()
     };
 
     let cilium_q = if let Some(ref n) = ns_filter {

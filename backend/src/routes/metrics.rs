@@ -10,11 +10,11 @@ use axum::{
 
 use crate::error::AppError;
 use crate::middleware::cluster::ClusterContext;
-use crate::routes::{cluster_opt, namespace_scope_for_claims};
 use crate::models::{ClusterMetrics, VmMetrics};
+use crate::routes::{cluster_opt, namespace_scope_for_claims};
+use crate::services::auth_service::Claims;
 use crate::services::incident_service::{IncidentReport, IncidentService};
 use crate::services::metrics_service::CapacityForecast;
-use crate::services::auth_service::Claims;
 use crate::AppState;
 
 /// Get metrics for a specific VM
@@ -58,9 +58,7 @@ pub async fn get_incidents(
 ) -> Result<Json<IncidentReport>, AppError> {
     let scope = namespace_scope_for_claims(&claims, &state.config.default_namespace);
     let svc = IncidentService::new(state.cluster_manager.clone());
-    let report = svc
-        .detect_incidents(cluster_opt(&cluster), scope)
-        .await?;
+    let report = svc.detect_incidents(cluster_opt(&cluster), scope).await?;
 
     Ok(Json(report))
 }

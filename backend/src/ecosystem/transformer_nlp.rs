@@ -4,12 +4,7 @@
 
 //! Transformer-style NLP intent classifier (ROADMAP v1.1.0).
 
-use axum::{
-    extract::State,
-    response::Json,
-    routing::post,
-    Extension, Router,
-};
+use axum::{extract::State, response::Json, routing::post, Extension, Router};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use uuid::Uuid;
@@ -29,11 +24,26 @@ const INTENTS: &[&str] = &[
 ];
 
 const INTENT_KEYWORDS: &[(&str, &[&str])] = &[
-    ("provision_vm", &["create", "provision", "deploy", "launch", "vm", "instance"]),
-    ("scale_cluster", &["scale", "autoscale", "capacity", "nodes", "cluster"]),
-    ("investigate_incident", &["incident", "outage", "down", "error", "debug", "why"]),
-    ("optimize_cost", &["cost", "finops", "budget", "spot", "savings"]),
-    ("confidential_deploy", &["confidential", "tee", "attestation", "snp", "tdx", "sgx"]),
+    (
+        "provision_vm",
+        &["create", "provision", "deploy", "launch", "vm", "instance"],
+    ),
+    (
+        "scale_cluster",
+        &["scale", "autoscale", "capacity", "nodes", "cluster"],
+    ),
+    (
+        "investigate_incident",
+        &["incident", "outage", "down", "error", "debug", "why"],
+    ),
+    (
+        "optimize_cost",
+        &["cost", "finops", "budget", "spot", "savings"],
+    ),
+    (
+        "confidential_deploy",
+        &["confidential", "tee", "attestation", "snp", "tdx", "sgx"],
+    ),
 ];
 
 fn ok_json<T: Serialize>(data: T) -> Json<Value> {
@@ -104,7 +114,10 @@ pub fn classify(prompt: &str) -> (String, f64, Vec<String>, Vec<f64>) {
     let mut scores = vec![0.0f64; INTENTS.len()];
     for (idx, (intent, keywords)) in INTENT_KEYWORDS.iter().enumerate() {
         for (ti, token) in tokens.iter().enumerate() {
-            let attn = weights.get(ti).copied().unwrap_or(1.0 / tokens.len().max(1) as f64);
+            let attn = weights
+                .get(ti)
+                .copied()
+                .unwrap_or(1.0 / tokens.len().max(1) as f64);
             for kw in *keywords {
                 if token.contains(kw) || kw.contains(token.as_str()) {
                     scores[idx] += attn * 1.0;
@@ -122,12 +135,7 @@ pub fn classify(prompt: &str) -> (String, f64, Vec<String>, Vec<f64>) {
         .map(|(i, s)| (i, *s))
         .unwrap_or((INTENTS.len() - 1, 0.05_f64));
     let confidence = (best_score / (scores.iter().sum::<f64>() + 0.001)).clamp(0.0, 1.0);
-    (
-        INTENTS[best_idx].to_string(),
-        confidence,
-        tokens,
-        weights,
-    )
+    (INTENTS[best_idx].to_string(), confidence, tokens, weights)
 }
 
 pub async fn infer(

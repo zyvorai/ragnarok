@@ -72,7 +72,11 @@ impl AutoHealer {
             if let Some(&count) = counts.get(&vm_key) {
                 let max_retries = self.policies.max_retries;
                 if count >= max_retries {
-                    tracing::warn!("Max healing retries ({}) reached for {}", max_retries, vm_key);
+                    tracing::warn!(
+                        "Max healing retries ({}) reached for {}",
+                        max_retries,
+                        vm_key
+                    );
                     return Ok(vec![]);
                 }
             }

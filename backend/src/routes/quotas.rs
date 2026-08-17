@@ -47,25 +47,29 @@ pub async fn list_quotas(
     let rows = sqlx::query_as::<_, QuotaRow>(
         "SELECT id, scope_type, scope_value, max_vms, max_cpu_cores, max_memory_gb, max_storage_gb,
                 max_snp_vms, max_confidential_vcpu, max_gpu_confidential_pods, created_at
-         FROM resource_quotas ORDER BY scope_type, scope_value"
+         FROM resource_quotas ORDER BY scope_type, scope_value",
     )
     .fetch_all(&state.db)
     .await
     .map_err(|e| AppError::Internal(format!("Failed to list quotas: {}", e)))?;
 
-    Ok(Json(rows.into_iter().map(|r| ResourceQuota {
-        id: r.id,
-        scope_type: r.scope_type,
-        scope_value: r.scope_value,
-        max_vms: r.max_vms,
-        max_cpu_cores: r.max_cpu_cores,
-        max_memory_gb: r.max_memory_gb,
-        max_storage_gb: r.max_storage_gb,
-        max_snp_vms: r.max_snp_vms,
-        max_confidential_vcpu: r.max_confidential_vcpu,
-        max_gpu_confidential_pods: r.max_gpu_confidential_pods,
-        created_at: r.created_at,
-    }).collect()))
+    Ok(Json(
+        rows.into_iter()
+            .map(|r| ResourceQuota {
+                id: r.id,
+                scope_type: r.scope_type,
+                scope_value: r.scope_value,
+                max_vms: r.max_vms,
+                max_cpu_cores: r.max_cpu_cores,
+                max_memory_gb: r.max_memory_gb,
+                max_storage_gb: r.max_storage_gb,
+                max_snp_vms: r.max_snp_vms,
+                max_confidential_vcpu: r.max_confidential_vcpu,
+                max_gpu_confidential_pods: r.max_gpu_confidential_pods,
+                created_at: r.created_at,
+            })
+            .collect(),
+    ))
 }
 
 /// Create or update a resource quota (admin only)
@@ -74,7 +78,9 @@ pub async fn create_quota(
     Json(payload): Json<CreateQuotaRequest>,
 ) -> Result<(StatusCode, Json<ResourceQuota>), AppError> {
     if !["namespace", "user"].contains(&payload.scope_type.as_str()) {
-        return Err(AppError::ValidationError("scope_type must be 'namespace' or 'user'".to_string()));
+        return Err(AppError::ValidationError(
+            "scope_type must be 'namespace' or 'user'".to_string(),
+        ));
     }
 
     let id = uuid::Uuid::new_v4().to_string();
@@ -100,19 +106,22 @@ pub async fn create_quota(
     .await
     .map_err(|e| AppError::Internal(format!("Failed to create quota: {}", e)))?;
 
-    Ok((StatusCode::CREATED, Json(ResourceQuota {
-        id,
-        scope_type: payload.scope_type,
-        scope_value: payload.scope_value,
-        max_vms: payload.max_vms,
-        max_cpu_cores: payload.max_cpu_cores,
-        max_memory_gb: payload.max_memory_gb,
-        max_storage_gb: payload.max_storage_gb,
-        max_snp_vms: payload.max_snp_vms,
-        max_confidential_vcpu: payload.max_confidential_vcpu,
-        max_gpu_confidential_pods: payload.max_gpu_confidential_pods,
-        created_at: now,
-    })))
+    Ok((
+        StatusCode::CREATED,
+        Json(ResourceQuota {
+            id,
+            scope_type: payload.scope_type,
+            scope_value: payload.scope_value,
+            max_vms: payload.max_vms,
+            max_cpu_cores: payload.max_cpu_cores,
+            max_memory_gb: payload.max_memory_gb,
+            max_storage_gb: payload.max_storage_gb,
+            max_snp_vms: payload.max_snp_vms,
+            max_confidential_vcpu: payload.max_confidential_vcpu,
+            max_gpu_confidential_pods: payload.max_gpu_confidential_pods,
+            created_at: now,
+        }),
+    ))
 }
 
 /// Delete a resource quota (admin only)

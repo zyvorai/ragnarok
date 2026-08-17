@@ -4,13 +4,13 @@
 
 //! Multi-cluster intelligence aggregation.
 
+use crate::db::DbPool;
 use crate::error::Result;
 use crate::intelligence::types::{
     ExplainableRecommendation, FederationClusterSummary, FederationSummary, IntelligenceLabel,
     RollbackSafety, SuggestedAction,
 };
 use crate::namespace_scope::NamespaceScope;
-use crate::db::DbPool;
 use crate::services::incident_service::IncidentService;
 use crate::services::metrics_service::MetricsService;
 
@@ -28,12 +28,11 @@ impl FederationEngine {
         metrics: &MetricsService,
         incident_service: &IncidentService,
     ) -> Result<FederationSummary> {
-        let registered: Vec<ClusterRow> = sqlx::query_as(
-            "SELECT id, name FROM clusters ORDER BY name",
-        )
-        .fetch_all(db)
-        .await
-        .unwrap_or_default();
+        let registered: Vec<ClusterRow> =
+            sqlx::query_as("SELECT id, name FROM clusters ORDER BY name")
+                .fetch_all(db)
+                .await
+                .unwrap_or_default();
 
         let mut summaries = Vec::new();
 

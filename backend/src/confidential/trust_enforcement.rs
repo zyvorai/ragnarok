@@ -6,7 +6,9 @@
 
 use super::attestation::{AttestationService, AttestationVerdict};
 use super::secrets::{SecretBroker, SecretBrokerProvider};
-use super::trust_evaluate::{evaluate_trust, TrustAction, TrustEvaluateRequest, TrustEvaluateResult};
+use super::trust_evaluate::{
+    evaluate_trust, TrustAction, TrustEvaluateRequest, TrustEvaluateResult,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -60,15 +62,17 @@ impl QuarantineStore {
     }
 
     pub fn is_quarantined(&self, vm_id: &str) -> bool {
+        self.inner.lock().unwrap().workloads.contains_key(vm_id)
+    }
+
+    pub fn list(&self) -> Vec<QuarantineRecord> {
         self.inner
             .lock()
             .unwrap()
             .workloads
-            .contains_key(vm_id)
-    }
-
-    pub fn list(&self) -> Vec<QuarantineRecord> {
-        self.inner.lock().unwrap().workloads.values().cloned().collect()
+            .values()
+            .cloned()
+            .collect()
     }
 
     pub fn record(&self, vm_id: &str, action: &str, reason: &str) -> anyhow::Result<()> {
@@ -185,6 +189,12 @@ mod tests {
 
     fn uuid_simple() -> String {
         use std::time::{SystemTime, UNIX_EPOCH};
-        format!("{:x}", SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos())
+        format!(
+            "{:x}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        )
     }
 }

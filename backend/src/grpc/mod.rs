@@ -34,7 +34,10 @@ impl PlatformGrpcService {
 }
 
 fn check_grpc_auth<T>(request: &Request<T>) -> Result<(), Status> {
-    let expected = match std::env::var("RAGNAROK_GRPC_AUTH_TOKEN").ok().filter(|v| !v.is_empty()) {
+    let expected = match std::env::var("RAGNAROK_GRPC_AUTH_TOKEN")
+        .ok()
+        .filter(|v| !v.is_empty())
+    {
         Some(t) => t,
         None => return Ok(()),
     };
@@ -125,7 +128,10 @@ impl PlatformService for PlatformGrpcService {
                 status: format!("{:?}", vm.status).to_lowercase(),
             })
             .collect();
-        Ok(Response::new(ListVmsResponse { total, vms: summaries }))
+        Ok(Response::new(ListVmsResponse {
+            total,
+            vms: summaries,
+        }))
     }
 }
 
@@ -150,7 +156,9 @@ pub fn tls_enabled() -> bool {
             .is_some()
 }
 
-pub async fn run_grpc_server(state: AppState) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+pub async fn run_grpc_server(
+    state: AppState,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let state = Arc::new(state);
     if !grpc_enabled() {
         tracing::info!("gRPC server disabled (set RAGNAROK_GRPC_ENABLED=1 to enable)");

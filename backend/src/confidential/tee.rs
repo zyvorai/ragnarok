@@ -42,13 +42,11 @@ pub fn probe_host_tee() -> HostTeeStatus {
 
     if sev_path.exists() || sev_guest_path.exists() {
         status.sev_device = true;
-        status.dev_sev_path = Some(
-            if sev_guest_path.exists() {
-                "/dev/sev-guest".into()
-            } else {
-                "/dev/sev".into()
-            },
-        );
+        status.dev_sev_path = Some(if sev_guest_path.exists() {
+            "/dev/sev-guest".into()
+        } else {
+            "/dev/sev".into()
+        });
     }
 
     let snp_env = std::env::var("RAGNAROK_TEE_SNP")
@@ -58,7 +56,9 @@ pub fn probe_host_tee() -> HostTeeStatus {
 
     if snp_env {
         status.sev_snp = true;
-        status.notes.push("SNP enabled via RAGNAROK_TEE_SNP / AETHER_TEE_SNP".into());
+        status
+            .notes
+            .push("SNP enabled via RAGNAROK_TEE_SNP / AETHER_TEE_SNP".into());
     } else if status.sev_device {
         status.sev_snp = std::fs::read_to_string("/proc/cpuinfo")
             .map(|s| s.to_lowercase().contains("sev_snp"))
@@ -75,9 +75,9 @@ pub fn probe_host_tee() -> HostTeeStatus {
     }
 
     if !status.sev_device && !status.tdx {
-        status.notes.push(
-            "No TEE devices on API host — set RAGNAROK_TEE_SNP=1 for dev simulation".into(),
-        );
+        status
+            .notes
+            .push("No TEE devices on API host — set RAGNAROK_TEE_SNP=1 for dev simulation".into());
     }
 
     status

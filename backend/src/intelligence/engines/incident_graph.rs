@@ -132,11 +132,12 @@ pub async fn load_or_build_graph(
         }
     }
 
-    let graph = IncidentGraphBuilder::build_for_id(incident_service, cluster_id, scope, incident_id)
-        .await?
-        .ok_or_else(|| {
-            crate::error::AppError::NotFound(format!("Incident {} not found", incident_id))
-        })?;
+    let graph =
+        IncidentGraphBuilder::build_for_id(incident_service, cluster_id, scope, incident_id)
+            .await?
+            .ok_or_else(|| {
+                crate::error::AppError::NotFound(format!("Incident {} not found", incident_id))
+            })?;
 
     let json = serde_json::to_string(&graph).unwrap_or_default();
     let _ = sqlx::query(

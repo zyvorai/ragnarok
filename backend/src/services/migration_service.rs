@@ -105,7 +105,11 @@ impl MigrationService {
                     vmi_name, e
                 ))
             })?;
-            tracing::info!("Set migration target node to '{}' for VMI {}", node, vmi_name);
+            tracing::info!(
+                "Set migration target node to '{}' for VMI {}",
+                node,
+                vmi_name
+            );
         }
 
         let migration = virt::create_migration(client, namespace, vmi_name)
@@ -128,9 +132,9 @@ impl MigrationService {
         name: &str,
     ) -> Result<MigrationDetail> {
         let client = self.client(cluster_id).await?;
-        let migration = virt::get_migration(client, namespace, name).await.map_err(|e| {
-            AppError::Internal(format!("Failed to get migration {}: {}", name, e))
-        })?;
+        let migration = virt::get_migration(client, namespace, name)
+            .await
+            .map_err(|e| AppError::Internal(format!("Failed to get migration {}: {}", name, e)))?;
 
         let mut detail = migration_to_detail(&migration, namespace);
 
@@ -251,12 +255,7 @@ fn migration_to_detail(
     m: &virt::VirtualMachineInstanceMigration,
     namespace: &str,
 ) -> MigrationDetail {
-    let name = m
-        .metadata
-        .name
-        .as_deref()
-        .unwrap_or("unknown")
-        .to_string();
+    let name = m.metadata.name.as_deref().unwrap_or("unknown").to_string();
     let vmi_name = m.spec.vmi_name.clone();
     let phase = m
         .status
@@ -310,12 +309,7 @@ fn migration_to_detail(
 
 /// Convert a VirtualMachineInstanceMigration to MigrationSummary.
 fn migration_to_summary(m: &virt::VirtualMachineInstanceMigration) -> MigrationSummary {
-    let name = m
-        .metadata
-        .name
-        .as_deref()
-        .unwrap_or("unknown")
-        .to_string();
+    let name = m.metadata.name.as_deref().unwrap_or("unknown").to_string();
     let vmi_name = m.spec.vmi_name.clone();
     let phase = m
         .status

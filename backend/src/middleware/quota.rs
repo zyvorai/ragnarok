@@ -96,7 +96,10 @@ pub async fn enforce_confidential_quotas(
 
     if let Some(max_snp) = quota.max_snp_vms {
         if is_snp {
-            let current = vms.iter().filter(|vm| vm_is_snp(vm.confidential.as_ref())).count() as i64;
+            let current = vms
+                .iter()
+                .filter(|vm| vm_is_snp(vm.confidential.as_ref()))
+                .count() as i64;
             if current >= max_snp {
                 return Err(AppError::Forbidden(format!(
                     "Quota exceeded: namespace '{}' allows at most {} SEV-SNP confidential VMs ({} exist)",
@@ -125,8 +128,7 @@ pub async fn enforce_confidential_quotas(
 
     if let Some(max_gpu) = quota.max_gpu_confidential_pods {
         if is_gpu_pool && is_confidential {
-            let current =
-                count_gpu_confidential_workloads(state, cluster_id, namespace).await;
+            let current = count_gpu_confidential_workloads(state, cluster_id, namespace).await;
             if current >= max_gpu {
                 return Err(AppError::Forbidden(format!(
                     "Quota exceeded: namespace '{}' allows at most {} GPU confidential workloads ({} exist)",

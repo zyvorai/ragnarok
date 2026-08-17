@@ -154,11 +154,12 @@ pub fn workload_spiffe_id(workload: &str, launch_digest: Option<&str>) -> String
             }
         }
     }
-    launch_digest.map(|d| {
-        format!(
-            "spiffe://{}/workload/{}/digest/{}",
-            cfg.trust_domain, workload, d
-        )
-    })
-    .unwrap_or_else(|| format!("spiffe://{}/workload/{}", cfg.trust_domain, workload))
+    launch_digest
+        .map(|d| {
+            format!(
+                "spiffe://{}/workload/{}/digest/{}",
+                cfg.trust_domain, workload, d
+            )
+        })
+        .unwrap_or_else(|| format!("spiffe://{}/workload/{}", cfg.trust_domain, workload))
 }

@@ -16,12 +16,7 @@ pub enum NamespaceScope {
 /// Back-compat alias used during migration from VmListScope.
 pub type VmListScope = NamespaceScope;
 
-const SYSTEM_NAMESPACES: &[&str] = &[
-    "kube-system",
-    "kube-public",
-    "kube-node-lease",
-    "kubevirt",
-];
+const SYSTEM_NAMESPACES: &[&str] = &["kube-system", "kube-public", "kube-node-lease", "kubevirt"];
 
 /// When listing cluster-wide, optionally skip noisy system namespaces.
 pub fn include_namespace(ns: &str, scope: &NamespaceScope) -> bool {

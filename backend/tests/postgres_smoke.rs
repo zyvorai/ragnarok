@@ -11,8 +11,7 @@ use ragnarok::services::audit_service::{AuditEntry, AuditService};
 #[tokio::test]
 #[ignore = "requires POSTGRES_TEST_URL and a running PostgreSQL instance"]
 async fn postgres_migrations_and_audit_roundtrip() {
-    let url = std::env::var("POSTGRES_TEST_URL")
-        .expect("Set POSTGRES_TEST_URL to run this test");
+    let url = std::env::var("POSTGRES_TEST_URL").expect("Set POSTGRES_TEST_URL to run this test");
     let db = connect_and_migrate(&url)
         .await
         .expect("postgres connect and migrate");

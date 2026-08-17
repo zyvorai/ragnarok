@@ -3,48 +3,48 @@
 // https://zyvor.dev · info@zyvor.dev
 
 pub mod ai;
-pub mod ecosystem;
-pub mod intelligence;
 pub mod audit;
 pub mod auth;
 pub mod backups;
 pub mod cluster_ctx;
+pub mod ecosystem;
+pub mod intelligence;
 
 use crate::middleware::cluster::ClusterContext;
 
 pub fn cluster_opt(ctx: &ClusterContext) -> Option<&str> {
     ctx.0.as_deref()
 }
-pub mod oidc;
-pub mod snapshot_schedules;
 pub mod bulk;
 pub mod clusters;
 pub mod confidential;
-pub mod ephemera;
-pub mod gitops;
 pub mod console;
+pub mod custom_roles;
+pub mod dashboards;
+pub mod ephemera;
 pub mod events;
+pub mod gitops;
+pub mod governance;
 pub mod hardware;
 pub mod hotplug;
 pub mod import;
 pub mod ipam;
 pub mod metrics;
+pub mod mfa;
 pub mod migrations;
+pub mod namespaces;
+pub mod network_observability;
 pub mod network_policies;
 pub mod networks;
-pub mod observability;
-pub mod dashboards;
-pub mod network_observability;
 pub mod notifications;
+pub mod observability;
+pub mod oidc;
 pub mod plugins;
-pub mod governance;
 pub mod quotas;
 pub mod rbac;
-pub mod custom_roles;
-pub mod namespaces;
 pub mod sessions;
-pub mod mfa;
 pub mod settings;
+pub mod snapshot_schedules;
 pub mod ssh_keys;
 pub mod storage;
 pub mod templates;
@@ -147,8 +147,15 @@ pub fn namespace_scope_from_query(
     query_namespace: Option<&str>,
 ) -> Result<crate::namespace_scope::NamespaceScope> {
     if let Some(ns) = query_namespace {
-        enforce_namespace_access(ns, default_namespace, &claims.role, &claims.allowed_namespaces)?;
-        return Ok(crate::namespace_scope::NamespaceScope::Namespaces(vec![ns.to_string()]));
+        enforce_namespace_access(
+            ns,
+            default_namespace,
+            &claims.role,
+            &claims.allowed_namespaces,
+        )?;
+        return Ok(crate::namespace_scope::NamespaceScope::Namespaces(vec![
+            ns.to_string()
+        ]));
     }
     Ok(namespace_scope_for_claims(claims, default_namespace))
 }
@@ -177,7 +184,12 @@ pub fn parse_vm_id_for_claims(
     claims: &Claims,
 ) -> Result<(String, String)> {
     let (ns, name) = parse_vm_id_parts(id, default_namespace)?;
-    enforce_namespace_access(&ns, default_namespace, &claims.role, &claims.allowed_namespaces)?;
+    enforce_namespace_access(
+        &ns,
+        default_namespace,
+        &claims.role,
+        &claims.allowed_namespaces,
+    )?;
     Ok((ns, name))
 }
 
@@ -213,8 +225,7 @@ pub fn validate_k8s_name(name: &str, field: &str) -> Result<()> {
 /// Validate a memory format string (e.g., "4Gi", "512Mi").
 pub fn validate_memory_format(memory: &str) -> Result<()> {
     let re = MEMORY_FORMAT_RE.get_or_init(|| {
-        regex::Regex::new(r"^\d+(\.\d+)?(Ki|Mi|Gi|Ti)$")
-            .expect("Memory format regex is valid")
+        regex::Regex::new(r"^\d+(\.\d+)?(Ki|Mi|Gi|Ti)$").expect("Memory format regex is valid")
     });
     if !re.is_match(memory) {
         return Err(AppError::ValidationError(

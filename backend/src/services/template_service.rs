@@ -2,10 +2,10 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
+use crate::db::DbPool;
 use crate::error::{AppError, Result};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use crate::db::DbPool;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VmTemplate {
@@ -80,12 +80,15 @@ impl TemplateService {
         let id = req.name.to_lowercase().replace(' ', "-");
         let now = Utc::now();
         let now_str = now.to_rfc3339();
-        let source_type = req.source_type.unwrap_or_else(|| "container_disk".to_string());
+        let source_type = req
+            .source_type
+            .unwrap_or_else(|| "container_disk".to_string());
         let auto_start = req.auto_start.unwrap_or(true);
         let ssh_keys_str = serde_json::to_string(&req.ssh_keys.clone().unwrap_or_default())
             .unwrap_or_else(|_| "[]".to_string());
-        let labels_str = serde_json::to_string(&req.labels.clone().unwrap_or(serde_json::json!({})))
-            .unwrap_or_else(|_| "{}".to_string());
+        let labels_str =
+            serde_json::to_string(&req.labels.clone().unwrap_or(serde_json::json!({})))
+                .unwrap_or_else(|_| "{}".to_string());
 
         let result = sqlx::query(
             "INSERT INTO vm_templates (id, name, description, cpu, memory, disk, image, source_type, network, auto_start, ssh_keys, labels, created_by, created_at, updated_at)
@@ -130,9 +133,15 @@ impl TemplateService {
             Err(e) => {
                 let msg = e.to_string();
                 if msg.contains("UNIQUE") {
-                    Err(AppError::Conflict(format!("Template '{}' already exists", req.name)))
+                    Err(AppError::Conflict(format!(
+                        "Template '{}' already exists",
+                        req.name
+                    )))
                 } else {
-                    Err(AppError::Internal(format!("Failed to create template: {}", e)))
+                    Err(AppError::Internal(format!(
+                        "Failed to create template: {}",
+                        e
+                    )))
                 }
             }
         }
@@ -243,8 +252,8 @@ fn confidential_from_template_labels(
         return None;
     }
     use crate::confidential::models::{
-        AttestationPolicy, ConfidentialAttestationSpec, ConfidentialIsolationSpec,
-        ConfidentialTee, ConfidentialVmSpec,
+        AttestationPolicy, ConfidentialAttestationSpec, ConfidentialIsolationSpec, ConfidentialTee,
+        ConfidentialVmSpec,
     };
     let tee = match obj
         .get("ragnarok.zyvor.dev/tee")

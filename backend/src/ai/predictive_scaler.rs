@@ -141,10 +141,7 @@ impl PredictiveScaler {
         vms: &[(String, u32, f64)],
         metrics_service: &MetricsService,
     ) -> Result<Vec<ScalingPrediction>> {
-        info!(
-            "Generating cluster-wide scaling plan for {} VMs",
-            vms.len()
-        );
+        info!("Generating cluster-wide scaling plan for {} VMs", vms.len());
 
         let futures: Vec<_> = vms
             .iter()

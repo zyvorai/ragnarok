@@ -33,9 +33,13 @@ async fn tick(state: &AppState) -> crate::error::Result<()> {
             vm.namespace.as_str()
         };
         let vm_id = format!("{}/{}", ns, vm.name);
-        let _ = BaselineStore::update_vm_baselines(&state.db, &state.metrics_service, &vm_id, &vm.name)
-            .await;
+        let _ =
+            BaselineStore::update_vm_baselines(&state.db, &state.metrics_service, &vm_id, &vm.name)
+                .await;
     }
-    tracing::debug!("Baseline worker updated {} VM baselines", vms.len().min(200));
+    tracing::debug!(
+        "Baseline worker updated {} VM baselines",
+        vms.len().min(200)
+    );
     Ok(())
 }

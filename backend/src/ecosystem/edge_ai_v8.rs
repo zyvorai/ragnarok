@@ -169,10 +169,7 @@ pub async fn theme_snapshot(state: &AppState, client: Option<kube::Client>) -> R
         .iter()
         .filter(|p| {
             p.spec.display_name.to_lowercase().contains("edge")
-                || p.spec
-                    .region
-                    .as_deref()
-                    .is_some_and(|r| r.contains("edge"))
+                || p.spec.region.as_deref().is_some_and(|r| r.contains("edge"))
         })
         .count();
     let total_gpu: i32 = sites.iter().map(|s| s.gpu_slots).sum();
@@ -191,7 +188,11 @@ pub async fn theme_snapshot(state: &AppState, client: Option<kube::Client>) -> R
     }))
 }
 
-pub async fn phase_detail(state: &AppState, phase_id: u32, client: Option<kube::Client>) -> Option<Value> {
+pub async fn phase_detail(
+    state: &AppState,
+    phase_id: u32,
+    client: Option<kube::Client>,
+) -> Option<Value> {
     if !(FROM_PHASE..=TO_PHASE).contains(&phase_id) {
         return None;
     }

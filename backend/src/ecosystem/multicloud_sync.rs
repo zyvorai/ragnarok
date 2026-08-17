@@ -38,8 +38,8 @@ pub async fn sync_inventory(db: &DbPool, req: CloudSyncRequest) -> Result<CloudS
         ));
     }
     let source = req.source.unwrap_or_else(|| "api".into());
-    let json = serde_json::to_string(&req.instances)
-        .map_err(|e| AppError::Internal(e.to_string()))?;
+    let json =
+        serde_json::to_string(&req.instances).map_err(|e| AppError::Internal(e.to_string()))?;
     let id = Uuid::new_v4().to_string();
     let count = req.instances.len() as i64;
     sqlx::query(
@@ -92,11 +92,11 @@ pub async fn sync_from_env(db: &DbPool) -> Result<Vec<CloudSyncResult>> {
 }
 
 pub async fn sync_from_proxy(db: &DbPool, provider: &str) -> Result<Option<CloudSyncResult>> {
-    let url_key = format!(
-        "RAGNAROK_{}_SYNC_URL",
-        provider.to_uppercase()
-    );
-    let url = match std::env::var(&url_key).ok().filter(|v| !v.trim().is_empty()) {
+    let url_key = format!("RAGNAROK_{}_SYNC_URL", provider.to_uppercase());
+    let url = match std::env::var(&url_key)
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+    {
         Some(u) => u,
         None => return Ok(None),
     };
@@ -205,7 +205,9 @@ pub async fn load_provider_inventory(
     region_key: &str,
     json_key: &str,
 ) -> CloudConnectorInventory {
-    let region = std::env::var(region_key).ok().filter(|v| !v.trim().is_empty());
+    let region = std::env::var(region_key)
+        .ok()
+        .filter(|v| !v.trim().is_empty());
     let latest = sqlx::query_as::<_, (String, i64, String, String)>(
         "SELECT instances_json, instance_count, source, synced_at FROM cloud_inventory_snapshots WHERE provider = ? ORDER BY synced_at DESC LIMIT 1",
     )
@@ -215,25 +217,22 @@ pub async fn load_provider_inventory(
     .ok()
     .flatten();
 
-    let (instances, sync_state, _source_label) = if let Some((json, _count, source, synced_at)) = latest {
-        let parsed: Vec<CloudInstanceRow> = serde_json::from_str(&json).unwrap_or_default();
-        (
-            parsed,
-            format!("synced:{source}@{synced_at}"),
-            Some(source),
-        )
-    } else {
-        let env_instances = std::env::var(json_key)
-            .ok()
-            .and_then(|raw| serde_json::from_str::<Vec<CloudInstanceRow>>(&raw).ok())
-            .unwrap_or_default();
-        let state = if env_instances.is_empty() {
-            "not_synced".into()
+    let (instances, sync_state, _source_label) =
+        if let Some((json, _count, source, synced_at)) = latest {
+            let parsed: Vec<CloudInstanceRow> = serde_json::from_str(&json).unwrap_or_default();
+            (parsed, format!("synced:{source}@{synced_at}"), Some(source))
         } else {
-            "env_only".into()
+            let env_instances = std::env::var(json_key)
+                .ok()
+                .and_then(|raw| serde_json::from_str::<Vec<CloudInstanceRow>>(&raw).ok())
+                .unwrap_or_default();
+            let state = if env_instances.is_empty() {
+                "not_synced".into()
+            } else {
+                "env_only".into()
+            };
+            (env_instances, state, None)
         };
-        (env_instances, state, None)
-    };
 
     let enabled = region.is_some() || !instances.is_empty() || _source_label.is_some();
     CloudConnectorInventory {

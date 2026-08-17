@@ -70,7 +70,10 @@ pub async fn get_gitops_repository(
 
     match row {
         Some(r) => Ok(Json(r.into())),
-        None => Err(AppError::NotFound(format!("GitOps repository '{}' not found", id))),
+        None => Err(AppError::NotFound(format!(
+            "GitOps repository '{}' not found",
+            id
+        ))),
     }
 }
 
@@ -91,7 +94,10 @@ pub async fn create_gitops_repository(
     let id = uuid::Uuid::new_v4().to_string();
     let now = chrono::Utc::now().to_rfc3339();
     let branch = payload.branch.clone().unwrap_or_else(|| "main".to_string());
-    let path = payload.path.clone().unwrap_or_else(|| "manifests".to_string());
+    let path = payload
+        .path
+        .clone()
+        .unwrap_or_else(|| "manifests".to_string());
     let cluster_id = payload.cluster_id.clone().filter(|s| !s.is_empty());
 
     if let Some(ref cid) = cluster_id {
@@ -134,7 +140,11 @@ pub async fn create_gitops_repository(
         }
     })?;
 
-    tracing::info!("GitOps repository {} registered by {}", payload.name, claims.username);
+    tracing::info!(
+        "GitOps repository {} registered by {}",
+        payload.name,
+        claims.username
+    );
 
     Ok((
         StatusCode::CREATED,
@@ -163,7 +173,10 @@ pub async fn delete_gitops_repository(
         .await
         .map_err(|e| AppError::Internal(format!("Failed to delete GitOps repository: {}", e)))?;
     if r.rows_affected() == 0 {
-        return Err(AppError::NotFound(format!("GitOps repository '{}' not found", id)));
+        return Err(AppError::NotFound(format!(
+            "GitOps repository '{}' not found",
+            id
+        )));
     }
     Ok(StatusCode::NO_CONTENT)
 }
@@ -188,25 +201,21 @@ pub async fn refresh_gitops_sync_status(
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
 
-    let repo = row.ok_or_else(|| AppError::NotFound(format!("GitOps repository '{}' not found", id)))?;
+    let repo =
+        row.ok_or_else(|| AppError::NotFound(format!("GitOps repository '{}' not found", id)))?;
 
-    let cluster_id = cluster
-        .0
-        .as_deref()
-        .or(repo.cluster_id.as_deref());
+    let cluster_id = cluster.0.as_deref().or(repo.cluster_id.as_deref());
     let client = state.cluster_manager.get_client(cluster_id).await?;
     let status = GitopsSyncService::refresh_status(client, &repo.tool, &repo.name).await?;
     let now = chrono::Utc::now().to_rfc3339();
 
-    sqlx::query(
-        "UPDATE gitops_repositories SET last_sync_status = ?, updated_at = ? WHERE id = ?",
-    )
-    .bind(&status)
-    .bind(&now)
-    .bind(&id)
-    .execute(&state.db)
-    .await
-    .map_err(|e| AppError::Internal(e.to_string()))?;
+    sqlx::query("UPDATE gitops_repositories SET last_sync_status = ?, updated_at = ? WHERE id = ?")
+        .bind(&status)
+        .bind(&now)
+        .bind(&id)
+        .execute(&state.db)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
 
     let log_id = uuid::Uuid::new_v4().to_string();
     let _ = sqlx::query(
@@ -249,13 +258,15 @@ pub async fn list_gitops_sync_log(
 
     Ok(Json(
         rows.into_iter()
-            .map(|(id, repository_id, status, message, created_at)| GitopsSyncLogEntry {
-                id,
-                repository_id,
-                status,
-                message,
-                created_at,
-            })
+            .map(
+                |(id, repository_id, status, message, created_at)| GitopsSyncLogEntry {
+                    id,
+                    repository_id,
+                    status,
+                    message,
+                    created_at,
+                },
+            )
             .collect(),
     ))
 }

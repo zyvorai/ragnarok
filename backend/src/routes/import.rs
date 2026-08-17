@@ -2,11 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-use axum::{
-    extract::State,
-    http::StatusCode,
-    response::Json,
-};
+use axum::{extract::State, http::StatusCode, response::Json};
 use serde::Deserialize;
 
 use crate::error::AppError;
@@ -116,9 +112,7 @@ pub async fn import_vm(
             client
                 .request_text(request)
                 .await
-                .map_err(|e| {
-                    AppError::Internal(format!("Failed to create DataVolume: {}", e))
-                })?;
+                .map_err(|e| AppError::Internal(format!("Failed to create DataVolume: {}", e)))?;
 
             // Now create the VM referencing the DataVolume
             let cpu = payload.cpu.unwrap_or(2);
@@ -147,10 +141,7 @@ pub async fn import_vm(
                 runtime_pool_ref: None,
             };
 
-            let vm = state
-                .vm_service
-                .create_vm(None, vm_req, namespace)
-                .await?;
+            let vm = state.vm_service.create_vm(None, vm_req, namespace).await?;
 
             tracing::info!(
                 "Imported VM {} from URL {} (DataVolume: {})",

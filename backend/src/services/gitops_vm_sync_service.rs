@@ -70,11 +70,7 @@ impl GitopsVmSyncService {
 
     pub async fn list_manifests(&self, repository_id: &str) -> Result<Vec<GitopsVmManifest>> {
         let repo = self.load_repo(repository_id).await?;
-        let dir = Self::clone_repo(
-            &repo.repo_url,
-            &repo.branch,
-            repo.auth_token.as_deref(),
-        )?;
+        let dir = Self::clone_repo(&repo.repo_url, &repo.branch, repo.auth_token.as_deref())?;
         let base = dir.join(&repo.path);
         Ok(Self::scan_vm_manifests(&base)?)
     }
@@ -118,7 +114,10 @@ impl GitopsVmSyncService {
         let mut in_sync = Vec::new();
         for m in &git_manifests {
             let key = format!("{}/{}", m.namespace, m.name);
-            if cluster_vms.iter().any(|c| format!("{}/{}", c.namespace, c.name) == key) {
+            if cluster_vms
+                .iter()
+                .any(|c| format!("{}/{}", c.namespace, c.name) == key)
+            {
                 in_sync.push(m.clone());
             } else {
                 only_in_git.push(m.clone());
@@ -151,10 +150,7 @@ impl GitopsVmSyncService {
         let scanned = Self::scan_vm_files(&base)?;
         let manifests: Vec<GitopsVmManifest> = scanned.iter().map(|s| s.manifest.clone()).collect();
 
-        let client = self
-            .kube
-            .client(repo.cluster_id.as_deref())
-            .await?;
+        let client = self.kube.client(repo.cluster_id.as_deref()).await?;
 
         let mut applied = 0usize;
         let mut skipped = 0usize;
@@ -188,30 +184,16 @@ impl GitopsVmSyncService {
                         .await
                         .map_err(|e| AppError::Internal(e.to_string()))?;
                     applied += 1;
-                    self.log_reconcile(
-                        repository_id,
-                        &m.name,
-                        &m.namespace,
-                        "updated",
-                        "ok",
-                        None,
-                    )
-                    .await;
+                    self.log_reconcile(repository_id, &m.name, &m.namespace, "updated", "ok", None)
+                        .await;
                 }
                 Err(kube::Error::Api(a)) if a.code == 404 => {
                     let _ = virt::create_vm(client.clone(), &m.namespace, vm)
                         .await
                         .map_err(|e| AppError::Internal(e.to_string()))?;
                     applied += 1;
-                    self.log_reconcile(
-                        repository_id,
-                        &m.name,
-                        &m.namespace,
-                        "created",
-                        "ok",
-                        None,
-                    )
-                    .await;
+                    self.log_reconcile(repository_id, &m.name, &m.namespace, "created", "ok", None)
+                        .await;
                 }
                 Err(e) => {
                     let msg = e.to_string();
@@ -243,18 +225,13 @@ impl GitopsVmSyncService {
                         let key = format!("{}/{}", ns, name);
                         if !git_set.contains(&key) {
                             let api: Api<VirtualMachine> = Api::namespaced(client.clone(), ns);
-                            if let Err(e) = api.delete(&name, &kube::api::DeleteParams::default()).await {
+                            if let Err(e) =
+                                api.delete(&name, &kube::api::DeleteParams::default()).await
+                            {
                                 errors.push(format!("prune {}: {}", name, e));
                             } else {
-                                self.log_reconcile(
-                                    repository_id,
-                                    &name,
-                                    ns,
-                                    "pruned",
-                                    "ok",
-                                    None,
-                                )
-                                .await;
+                                self.log_reconcile(repository_id, &name, ns, "pruned", "ok", None)
+                                    .await;
                             }
                         }
                     }
@@ -282,8 +259,7 @@ impl GitopsVmSyncService {
     }
 
     fn clone_repo(url: &str, branch: &str, token: Option<&str>) -> Result<std::path::PathBuf> {
-        let tmp = tempfile::tempdir()
-            .map_err(|e| AppError::Internal(format!("tempdir: {}", e)))?;
+        let tmp = tempfile::tempdir().map_err(|e| AppError::Internal(format!("tempdir: {}", e)))?;
         let path = tmp.path().to_path_buf();
         let mut fo = FetchOptions::new();
         fo.download_tags(git2::AutotagOption::All);

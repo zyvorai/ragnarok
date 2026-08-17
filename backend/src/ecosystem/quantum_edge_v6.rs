@@ -35,9 +35,17 @@ pub struct QuantumEdgeNode {
 
 async fn ensure_seed(db: &DbPool) -> Result<()> {
     let count: i64 = sqlx::query_as::<_, (i64,)>("SELECT COUNT(*) FROM quantum_edge_v6_nodes")
-        .fetch_one(db).await.map(|(c,)| c).unwrap_or(0);
-    if count > 0 { return Ok(()); }
-    for (name, region, qubits, tier) in [("QEdge-1", "us-west-2", 128, "premium"), ("QEdge-2", "eu-central-1", 64, "standard")] {
+        .fetch_one(db)
+        .await
+        .map(|(c,)| c)
+        .unwrap_or(0);
+    if count > 0 {
+        return Ok(());
+    }
+    for (name, region, qubits, tier) in [
+        ("QEdge-1", "us-west-2", 128, "premium"),
+        ("QEdge-2", "eu-central-1", 64, "standard"),
+    ] {
         sqlx::query("INSERT INTO quantum_edge_v6_nodes (id, name, region, qubit_capacity, edge_tier) VALUES (?, ?, ?, ?, ?)")
             .bind(Uuid::new_v4().to_string()).bind(name).bind(region).bind(qubits).bind(tier)
             .execute(db).await.map_err(|e| AppError::Internal(e.to_string()))?;
@@ -50,30 +58,61 @@ pub async fn list_nodes(db: &DbPool) -> Result<Vec<QuantumEdgeNode>> {
     let rows = sqlx::query_as::<_, (String, String, String, i64, String, String)>(
         "SELECT id, name, region, qubit_capacity, edge_tier, created_at FROM quantum_edge_v6_nodes ORDER BY name",
     ).fetch_all(db).await.map_err(|e| AppError::Internal(e.to_string()))?;
-    Ok(rows.into_iter().map(|(id, name, region, qubit_capacity, edge_tier, created_at)| QuantumEdgeNode {
-        id, name, region, qubit_capacity, edge_tier, created_at,
-    }).collect())
+    Ok(rows
+        .into_iter()
+        .map(
+            |(id, name, region, qubit_capacity, edge_tier, created_at)| QuantumEdgeNode {
+                id,
+                name,
+                region,
+                qubit_capacity,
+                edge_tier,
+                created_at,
+            },
+        )
+        .collect())
 }
 
 pub async fn theme_snapshot(state: &AppState, client: Option<kube::Client>) -> Result<Value> {
     let nodes = list_nodes(&state.db).await?;
     let pools = list_runtime_pools(client).await;
-    Ok(json!({ "theme": THEME, "fromPhase": FROM_PHASE, "toPhase": TO_PHASE, "nodes": nodes.len(), "pools": pools.len() }))
+    Ok(
+        json!({ "theme": THEME, "fromPhase": FROM_PHASE, "toPhase": TO_PHASE, "nodes": nodes.len(), "pools": pools.len() }),
+    )
 }
 
-pub async fn phase_detail(state: &AppState, phase_id: u32, client: Option<kube::Client>) -> Option<Value> {
-    if !(FROM_PHASE..=TO_PHASE).contains(&phase_id) { return None; }
-    let cap = ["pool-advisor","orchestrator","inventory-sync","cost-model","readiness-score",
-        "migration-tool","compliance-pack","control-plane","observability-hub","automation-engine"]
-        [(phase_id - FROM_PHASE) as usize];
+pub async fn phase_detail(
+    state: &AppState,
+    phase_id: u32,
+    client: Option<kube::Client>,
+) -> Option<Value> {
+    if !(FROM_PHASE..=TO_PHASE).contains(&phase_id) {
+        return None;
+    }
+    let cap = [
+        "pool-advisor",
+        "orchestrator",
+        "inventory-sync",
+        "cost-model",
+        "readiness-score",
+        "migration-tool",
+        "compliance-pack",
+        "control-plane",
+        "observability-hub",
+        "automation-engine",
+    ][(phase_id - FROM_PHASE) as usize];
     let nodes = list_nodes(&state.db).await.ok()?;
     let payload = match cap {
-        "pool-advisor" => json!({ "nodes": nodes.len(), "qubits": nodes.iter().map(|n| n.qubit_capacity).sum::<i64>() }),
+        "pool-advisor" => {
+            json!({ "nodes": nodes.len(), "qubits": nodes.iter().map(|n| n.qubit_capacity).sum::<i64>() })
+        }
         "control-plane" => json!({ "pools": list_runtime_pools(client).await.len() }),
         _ => json!({ "quantumEdge": true, "capability": cap }),
     };
-    Some(json!({ "id": phase_id, "name": format!("Quantum edge v6 {cap}"), "theme": THEME,
-        "status": "shipped", "version": "v6-vertical", "capability": cap, "implementation": "full", "data": payload }))
+    Some(
+        json!({ "id": phase_id, "name": format!("Quantum edge v6 {cap}"), "theme": THEME,
+        "status": "shipped", "version": "v6-vertical", "capability": cap, "implementation": "full", "data": payload }),
+    )
 }
 
 pub fn quantum_edge_v6_routes() -> Router<AppState> {
@@ -85,4 +124,6 @@ pub fn quantum_edge_v6_routes() -> Router<AppState> {
 async fn get_snapshot(State(state): State<AppState>) -> Result<Json<Value>> {
     Ok(ok_json(theme_snapshot(&state, None).await?))
 }
-async fn get_nodes(State(state): State<AppState>) -> Result<Json<Value>> { Ok(ok_json(list_nodes(&state.db).await?)) }
+async fn get_nodes(State(state): State<AppState>) -> Result<Json<Value>> {
+    Ok(ok_json(list_nodes(&state.db).await?))
+}

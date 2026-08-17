@@ -34,7 +34,8 @@ impl NetworkService {
         let client = self.client(cluster_id).await?;
         let namespaces: Vec<String> = match &scope {
             crate::namespace_scope::NamespaceScope::ClusterWide => {
-                let api: kube::Api<k8s_openapi::api::core::v1::Namespace> = kube::Api::all(client.clone());
+                let api: kube::Api<k8s_openapi::api::core::v1::Namespace> =
+                    kube::Api::all(client.clone());
                 api.list(&kube::api::ListParams::default().limit(500))
                     .await
                     .map(|l| {
@@ -56,11 +57,7 @@ impl NetworkService {
         Ok(networks)
     }
 
-    async fn list_networks_in_namespace(
-        &self,
-        client: Client,
-        ns: &str,
-    ) -> Result<Vec<Network>> {
+    async fn list_networks_in_namespace(&self, client: Client, ns: &str) -> Result<Vec<Network>> {
         let mut networks = vec![Network {
             name: "pod-network".to_string(),
             namespace: ns.to_string(),
@@ -72,7 +69,9 @@ impl NetworkService {
         match self.list_net_attach_defs(client, ns).await {
             Ok(nad_networks) => networks.extend(nad_networks),
             Err(_) => {
-                tracing::debug!("No NetworkAttachmentDefinitions in {ns}; listing pod-network only");
+                tracing::debug!(
+                    "No NetworkAttachmentDefinitions in {ns}; listing pod-network only"
+                );
             }
         }
 

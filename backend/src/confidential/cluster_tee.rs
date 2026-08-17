@@ -26,7 +26,10 @@ fn inventory_cache_ttl() -> Duration {
     Duration::from_secs(secs.max(1))
 }
 
-pub async fn inventory_cluster(client: Client, cluster_name: &str) -> anyhow::Result<Vec<ClusterTeeStatus>> {
+pub async fn inventory_cluster(
+    client: Client,
+    cluster_name: &str,
+) -> anyhow::Result<Vec<ClusterTeeStatus>> {
     if let Ok(guard) = INVENTORY_CACHE.lock() {
         if let Some(ref cache) = *guard {
             if cache.fetched_at.elapsed() < inventory_cache_ttl() {
@@ -44,7 +47,9 @@ pub async fn inventory_cluster(client: Client, cluster_name: &str) -> anyhow::Re
             by_cluster: HashMap::new(),
         });
         entry.fetched_at = Instant::now();
-        entry.by_cluster.insert(cluster_name.to_string(), rows.clone());
+        entry
+            .by_cluster
+            .insert(cluster_name.to_string(), rows.clone());
     }
     Ok(rows)
 }
@@ -53,7 +58,10 @@ pub const LABEL_SNP: &str = "node.kubernetes.io/sev-snp";
 pub const LABEL_SEV: &str = "feature.node.kubernetes.io/sev";
 pub const LABEL_TDX: &str = "feature.node.kubernetes.io/tdx";
 
-async fn inventory_cluster_uncached(client: Client, cluster_name: &str) -> anyhow::Result<Vec<ClusterTeeStatus>> {
+async fn inventory_cluster_uncached(
+    client: Client,
+    cluster_name: &str,
+) -> anyhow::Result<Vec<ClusterTeeStatus>> {
     let nodes: Api<Node> = Api::all(client);
     let list = nodes.list(&kube::api::ListParams::default()).await?;
 

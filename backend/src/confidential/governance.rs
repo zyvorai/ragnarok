@@ -4,10 +4,10 @@
 
 //! Trust domains, confidential audit, and extended quotas.
 
-use chrono::Utc;
-use serde::{Deserialize, Serialize};
 use crate::db::DbPool;
 use crate::error::{AppError, Result};
+use chrono::Utc;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

@@ -40,14 +40,15 @@ pub async fn console_handler(
 ) -> Response {
     info!("Console requested for VM: {id}");
 
-    let (namespace, name) = match parse_vm_id_for_claims(&id, &state.config.default_namespace, &claims) {
-        Ok(parsed) => parsed,
-        Err(_) => {
-            return ws.on_upgrade(|socket| async {
-                send_error_and_close(socket, "Invalid VM identifier").await;
-            });
-        }
-    };
+    let (namespace, name) =
+        match parse_vm_id_for_claims(&id, &state.config.default_namespace, &claims) {
+            Ok(parsed) => parsed,
+            Err(_) => {
+                return ws.on_upgrade(|socket| async {
+                    send_error_and_close(socket, "Invalid VM identifier").await;
+                });
+            }
+        };
 
     let console_type = match query.console_type.as_deref() {
         Some("vnc") => ConsoleType::Vnc,
@@ -70,8 +71,12 @@ async fn handle_console(
 ) {
     info!("Console connected: {namespace}/{vm_name} ({console_type:?})");
 
-    if Command::new("which").arg("virtctl").output().await
-        .map(|o| !o.status.success()).unwrap_or(true)
+    if Command::new("which")
+        .arg("virtctl")
+        .output()
+        .await
+        .map(|o| !o.status.success())
+        .unwrap_or(true)
     {
         send_error_and_close(client_socket, "virtctl not found on server").await;
         return;
@@ -90,9 +95,7 @@ async fn handle_console(
     };
 
     match console_type {
-        ConsoleType::Serial => {
-            handle_serial(client_socket, &namespace, &vm_name, &kube_args).await
-        }
+        ConsoleType::Serial => handle_serial(client_socket, &namespace, &vm_name, &kube_args).await,
         ConsoleType::Vnc => handle_vnc(client_socket, &namespace, &vm_name, &kube_args).await,
     }
 }
@@ -130,8 +133,14 @@ async fn handle_serial(
     let to_virtctl = async {
         while let Some(Ok(msg)) = ws_read.next().await {
             match msg {
-                Message::Text(t) => { let _ = stdin.write_all(t.as_bytes()).await; let _ = stdin.flush().await; }
-                Message::Binary(d) => { let _ = stdin.write_all(&d).await; let _ = stdin.flush().await; }
+                Message::Text(t) => {
+                    let _ = stdin.write_all(t.as_bytes()).await;
+                    let _ = stdin.flush().await;
+                }
+                Message::Binary(d) => {
+                    let _ = stdin.write_all(&d).await;
+                    let _ = stdin.flush().await;
+                }
                 Message::Close(_) => break,
                 _ => {}
             }
@@ -143,7 +152,15 @@ async fn handle_serial(
         loop {
             match stdout.read(&mut buf).await {
                 Ok(0) | Err(_) => break,
-                Ok(n) => { if ws_write.send(Message::Binary(Bytes::copy_from_slice(&buf[..n]))).await.is_err() { break; } }
+                Ok(n) => {
+                    if ws_write
+                        .send(Message::Binary(Bytes::copy_from_slice(&buf[..n])))
+                        .await
+                        .is_err()
+                    {
+                        break;
+                    }
+                }
             }
         }
     };
@@ -194,7 +211,10 @@ async fn handle_vnc(
             Ok(Ok(_)) => {
                 let trimmed = line.trim();
                 // Parse {"port":NNNNN}
-                if let Some(p) = trimmed.strip_prefix("{\"port\":").and_then(|s| s.strip_suffix('}')) {
+                if let Some(p) = trimmed
+                    .strip_prefix("{\"port\":")
+                    .and_then(|s| s.strip_suffix('}'))
+                {
                     if let Ok(p) = p.trim().parse::<u16>() {
                         break p;
                     }
@@ -246,8 +266,16 @@ async fn handle_vnc(
     let ws_to_tcp = async {
         while let Some(Ok(msg)) = ws_read.next().await {
             match msg {
-                Message::Binary(data) => { if tcp_write.write_all(&data).await.is_err() { break; } }
-                Message::Text(text) => { if tcp_write.write_all(text.as_bytes()).await.is_err() { break; } }
+                Message::Binary(data) => {
+                    if tcp_write.write_all(&data).await.is_err() {
+                        break;
+                    }
+                }
+                Message::Text(text) => {
+                    if tcp_write.write_all(text.as_bytes()).await.is_err() {
+                        break;
+                    }
+                }
                 Message::Close(_) => break,
                 _ => {}
             }
@@ -261,7 +289,11 @@ async fn handle_vnc(
             match tcp_read.read(&mut buf).await {
                 Ok(0) | Err(_) => break,
                 Ok(n) => {
-                    if ws_write.send(Message::Binary(Bytes::copy_from_slice(&buf[..n]))).await.is_err() {
+                    if ws_write
+                        .send(Message::Binary(Bytes::copy_from_slice(&buf[..n])))
+                        .await
+                        .is_err()
+                    {
                         break;
                     }
                 }

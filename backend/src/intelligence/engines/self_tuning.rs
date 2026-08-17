@@ -21,8 +21,7 @@ pub struct SelfTuningEngine;
 
 impl SelfTuningEngine {
     pub fn autonomy_mode() -> String {
-        std::env::var("RAGNAROK_AUTONOMY_POLICY")
-            .unwrap_or_else(|_| "suggest".into())
+        std::env::var("RAGNAROK_AUTONOMY_POLICY").unwrap_or_else(|_| "suggest".into())
     }
 
     pub async fn status(
@@ -59,7 +58,10 @@ impl SelfTuningEngine {
         }
 
         let pools = list_runtime_pools(client.clone()).await;
-        let no_cap = pools.iter().filter(|p| p.status.phase == "NoCapacity").count();
+        let no_cap = pools
+            .iter()
+            .filter(|p| p.status.phase == "NoCapacity")
+            .count();
         if no_cap > 0 {
             signals.push(SelfTuningSignal {
                 id: "pool_no_capacity".into(),

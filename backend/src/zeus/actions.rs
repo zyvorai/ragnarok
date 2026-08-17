@@ -11,8 +11,8 @@ use crate::intelligence::types::SuggestedAction;
 use crate::middleware::cluster::ClusterContext;
 use crate::routes::cluster_opt;
 use crate::services::auth_service::Claims;
-use crate::AppState;
 use crate::zeus::types::{ActionStatus, ZeusActionRow};
+use crate::AppState;
 
 pub struct ActionPipeline;
 
@@ -136,7 +136,11 @@ impl ActionPipeline {
                     .and_then(|v| v.as_str())
                     .map(String::from)
                     .or_else(|| {
-                        action.payload.get("vm_name").and_then(|v| v.as_str()).map(String::from)
+                        action
+                            .payload
+                            .get("vm_name")
+                            .and_then(|v| v.as_str())
+                            .map(String::from)
                     })
                     .unwrap_or_default();
                 let namespace = action
@@ -150,14 +154,7 @@ impl ActionPipeline {
                     action: action.action_type.clone(),
                     namespace,
                 };
-                match execute_remediation(
-                    state,
-                    claims,
-                    cluster_opt(cluster),
-                    req,
-                )
-                .await
-                {
+                match execute_remediation(state, claims, cluster_opt(cluster), req).await {
                     Ok(row) => serde_json::json!({
                         "executed": row.status == "completed",
                         "detail": row.detail_json,
@@ -223,10 +220,7 @@ fn row_to_action(
     ),
 ) -> ZeusActionRow {
     let payload: serde_json::Value = serde_json::from_str(&r.6).unwrap_or(serde_json::json!({}));
-    let audit = r
-        .11
-        .as_ref()
-        .and_then(|s| serde_json::from_str(s).ok());
+    let audit = r.11.as_ref().and_then(|s| serde_json::from_str(s).ok());
     ZeusActionRow {
         id: r.0,
         session_id: r.1,

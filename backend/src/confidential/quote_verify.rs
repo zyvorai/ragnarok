@@ -129,7 +129,10 @@ fn verify_snp(report_b64: &str, reason_codes: &mut Vec<String>) -> QuoteVerifyRe
             reason_codes: reason_codes.clone(),
         };
     }
-    if let Some(bin) = ["snpguest", "sevctl"].into_iter().find(|b| which(b).is_some()) {
+    if let Some(bin) = ["snpguest", "sevctl"]
+        .into_iter()
+        .find(|b| which(b).is_some())
+    {
         let tmp = std::env::temp_dir().join(format!("ragnarok-report-{}.bin", std::process::id()));
         if let Ok(bytes) = base64_decode(report_b64) {
             if std::fs::write(&tmp, &bytes).is_ok() {

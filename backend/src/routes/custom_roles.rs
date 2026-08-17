@@ -105,7 +105,10 @@ pub async fn get_custom_role(
 
     match row {
         Some(r) => Ok(Json(row_to_info(r))),
-        None => Err(AppError::NotFound(format!("Custom role '{}' not found", id))),
+        None => Err(AppError::NotFound(format!(
+            "Custom role '{}' not found",
+            id
+        ))),
     }
 }
 
@@ -116,8 +119,7 @@ pub async fn create_custom_role(
     validate_name(&payload.name)?;
     let name = payload.name.trim().to_string();
     let description = payload.description.unwrap_or_default();
-    let permissions =
-        sanitize_extra_permissions_csv(payload.permissions.as_deref().unwrap_or(""));
+    let permissions = sanitize_extra_permissions_csv(payload.permissions.as_deref().unwrap_or(""));
     let id = uuid::Uuid::new_v4().to_string();
     let now = chrono::Utc::now().to_rfc3339();
 
@@ -173,7 +175,10 @@ pub async fn update_custom_role(
     .map_err(|e| AppError::Internal(format!("Database error: {}", e)))?;
 
     if existing.is_none() {
-        return Err(AppError::NotFound(format!("Custom role '{}' not found", id)));
+        return Err(AppError::NotFound(format!(
+            "Custom role '{}' not found",
+            id
+        )));
     }
 
     let now = chrono::Utc::now().to_rfc3339();
@@ -225,7 +230,10 @@ pub async fn delete_custom_role(
         .map_err(|e| AppError::Internal(format!("Failed to delete custom role: {}", e)))?;
 
     if result.rows_affected() == 0 {
-        return Err(AppError::NotFound(format!("Custom role '{}' not found", id)));
+        return Err(AppError::NotFound(format!(
+            "Custom role '{}' not found",
+            id
+        )));
     }
 
     state.auth_service.reload_users_with_custom_role(&id).await;

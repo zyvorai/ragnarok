@@ -6,9 +6,9 @@ use std::sync::Arc;
 
 use crate::error::Result;
 use crate::kube::virt;
+use crate::namespace_scope::NamespaceScope;
 use crate::services::cluster_kube::ClusterKube;
 use crate::services::cluster_manager::ClusterManager;
-use crate::namespace_scope::NamespaceScope;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 
@@ -140,7 +140,11 @@ impl SecurityService {
     }
 
     /// Check 1: Does the VM have CPU/memory limits set?
-    fn check_resource_limits(&self, vm: &virt::VirtualMachine, findings: &mut Vec<SecurityFinding>) {
+    fn check_resource_limits(
+        &self,
+        vm: &virt::VirtualMachine,
+        findings: &mut Vec<SecurityFinding>,
+    ) {
         let resources = &vm.spec.template.spec.domain.resources;
 
         if resources.limits.is_none() {
@@ -157,8 +161,11 @@ impl SecurityService {
                     category: "resource_limits".to_string(),
                     severity: "warning".to_string(),
                     title: "No resource limits configured".to_string(),
-                    description: "The VM has an empty limits block with no CPU or memory limits set.".to_string(),
-                    remediation: "Set cpu and memory values in domain.resources.limits.".to_string(),
+                    description:
+                        "The VM has an empty limits block with no CPU or memory limits set."
+                            .to_string(),
+                    remediation: "Set cpu and memory values in domain.resources.limits."
+                        .to_string(),
                 });
             } else {
                 findings.push(SecurityFinding {
@@ -167,8 +174,16 @@ impl SecurityService {
                     title: "Resource limits configured".to_string(),
                     description: format!(
                         "CPU limit: {}, Memory limit: {}",
-                        if limits.cpu.is_empty() { "not set" } else { &limits.cpu },
-                        if limits.memory.is_empty() { "not set" } else { &limits.memory }
+                        if limits.cpu.is_empty() {
+                            "not set"
+                        } else {
+                            &limits.cpu
+                        },
+                        if limits.memory.is_empty() {
+                            "not set"
+                        } else {
+                            &limits.memory
+                        }
                     ),
                     remediation: String::new(),
                 });
@@ -198,7 +213,10 @@ impl SecurityService {
                             category: "image_policy".to_string(),
                             severity: "pass".to_string(),
                             title: "Image tag is pinned".to_string(),
-                            description: format!("Container disk '{}' uses a specific version tag.", image),
+                            description: format!(
+                                "Container disk '{}' uses a specific version tag.",
+                                image
+                            ),
                             remediation: String::new(),
                         });
                     }
@@ -208,7 +226,11 @@ impl SecurityService {
     }
 
     /// Check 3: Does the VM use masquerade networking?
-    fn check_network_exposure(&self, vm: &virt::VirtualMachine, findings: &mut Vec<SecurityFinding>) {
+    fn check_network_exposure(
+        &self,
+        vm: &virt::VirtualMachine,
+        findings: &mut Vec<SecurityFinding>,
+    ) {
         let interfaces = &vm.spec.template.spec.domain.devices.interfaces;
         if let Some(ifaces) = interfaces {
             for iface in ifaces {
@@ -229,7 +251,11 @@ impl SecurityService {
     }
 
     /// Check 4: Does any volume have cloud-init with plain text password?
-    fn check_cloud_init_credentials(&self, vm: &virt::VirtualMachine, findings: &mut Vec<SecurityFinding>) {
+    fn check_cloud_init_credentials(
+        &self,
+        vm: &virt::VirtualMachine,
+        findings: &mut Vec<SecurityFinding>,
+    ) {
         if let Some(volumes) = &vm.spec.template.spec.volumes {
             for vol in volumes {
                 let cloud_init_data = vol
@@ -313,7 +339,9 @@ impl SecurityService {
                 category: "security_context".to_string(),
                 severity: "pass".to_string(),
                 title: "VM has managed-by label".to_string(),
-                description: "The VM is properly labeled with a 'managed-by' label for tracking ownership.".to_string(),
+                description:
+                    "The VM is properly labeled with a 'managed-by' label for tracking ownership."
+                        .to_string(),
                 remediation: String::new(),
             });
         } else {

@@ -95,7 +95,9 @@ pub async fn preflight(client: Option<&Client>) -> KataPreflight {
 
     let mut notes = Vec::new();
     if !kvm {
-        notes.push("Host /dev/kvm not visible to API pod — Kata requires nested virt or bare metal".into());
+        notes.push(
+            "Host /dev/kvm not visible to API pod — Kata requires nested virt or bare metal".into(),
+        );
     }
     if !inv.coco_namespace_exists {
         notes.push("Install CoCo: ./scripts/install-confidential-kata.sh".into());
@@ -158,7 +160,10 @@ fn probe_names(_client: Option<&Client>) -> Vec<RuntimeClassProbe> {
 
 async fn list_kata_pods(client: &Client) -> Vec<KataPodRow> {
     let api: Api<Pod> = Api::all(client.clone());
-    let Ok(list) = api.list(&ListParams::default().labels(KATA_POD_LABEL)).await else {
+    let Ok(list) = api
+        .list(&ListParams::default().labels(KATA_POD_LABEL))
+        .await
+    else {
         return vec![];
     };
 
@@ -167,7 +172,12 @@ async fn list_kata_pods(client: &Client) -> Vec<KataPodRow> {
         .filter_map(|p| {
             let name = p.metadata.name?;
             let namespace = p.metadata.namespace?;
-            let phase = p.status.as_ref()?.phase.clone().unwrap_or_else(|| "Unknown".into());
+            let phase = p
+                .status
+                .as_ref()?
+                .phase
+                .clone()
+                .unwrap_or_else(|| "Unknown".into());
             let runtime_class = p.spec.as_ref()?.runtime_class_name.clone();
             let pool = p
                 .metadata

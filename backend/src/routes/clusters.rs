@@ -2,6 +2,8 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
+use crate::error::AppError;
+use crate::AppState;
 use axum::{
     extract::{Path, State},
     http::StatusCode,
@@ -11,8 +13,6 @@ use k8s_openapi::api::core::v1::Node;
 use kube::api::ListParams;
 use kube::Api;
 use serde::{Deserialize, Serialize};
-use crate::error::AppError;
-use crate::AppState;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ClusterInfo {
@@ -70,14 +70,18 @@ pub async fn list_clusters(
     .await
     .map_err(|e| AppError::Internal(format!("Failed to list clusters: {}", e)))?;
 
-    Ok(Json(rows.into_iter().map(|r| ClusterInfo {
-        id: r.id,
-        name: r.name,
-        description: r.description,
-        api_server_url: r.api_server_url,
-        is_default: r.is_default != 0,
-        created_at: r.created_at,
-    }).collect()))
+    Ok(Json(
+        rows.into_iter()
+            .map(|r| ClusterInfo {
+                id: r.id,
+                name: r.name,
+                description: r.description,
+                api_server_url: r.api_server_url,
+                is_default: r.is_default != 0,
+                created_at: r.created_at,
+            })
+            .collect(),
+    ))
 }
 
 /// Register a new cluster (admin only)
@@ -116,14 +120,17 @@ pub async fn register_cluster(
 
     state.cluster_manager.invalidate(Some(&id)).await;
 
-    Ok((StatusCode::CREATED, Json(ClusterInfo {
-        id,
-        name: payload.name,
-        description: payload.description,
-        api_server_url: payload.api_server_url,
-        is_default,
-        created_at: now,
-    })))
+    Ok((
+        StatusCode::CREATED,
+        Json(ClusterInfo {
+            id,
+            name: payload.name,
+            description: payload.description,
+            api_server_url: payload.api_server_url,
+            is_default,
+            created_at: now,
+        }),
+    ))
 }
 
 #[derive(Debug, Serialize)]

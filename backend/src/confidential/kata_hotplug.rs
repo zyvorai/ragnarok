@@ -51,21 +51,43 @@ pub async fn list_requests(db: &DbPool) -> Result<Vec<HotplugRequest>> {
     .fetch_all(db)
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
-    Ok(rows.into_iter().map(|(id, vm_id, resource_type, action, status, detail_json, created_at)| HotplugRequest {
-        id, vm_id, resource_type, action, status, detail_json, created_at,
-    }).collect())
+    Ok(rows
+        .into_iter()
+        .map(
+            |(id, vm_id, resource_type, action, status, detail_json, created_at)| HotplugRequest {
+                id,
+                vm_id,
+                resource_type,
+                action,
+                status,
+                detail_json,
+                created_at,
+            },
+        )
+        .collect())
 }
 
 pub async fn submit_request(db: &DbPool, req: SubmitHotplugRequest) -> Result<HotplugRequest> {
     if !matches!(req.resource_type.as_str(), "storage" | "network") {
-        return Err(AppError::ValidationError("resource_type must be storage or network".into()));
+        return Err(AppError::ValidationError(
+            "resource_type must be storage or network".into(),
+        ));
     }
     if !matches!(req.action.as_str(), "attach" | "detach" | "list") {
-        return Err(AppError::ValidationError("action must be attach, detach, or list".into()));
+        return Err(AppError::ValidationError(
+            "action must be attach, detach, or list".into(),
+        ));
     }
     let id = Uuid::new_v4().to_string();
-    let detail_json = req.detail.map(|d| d.to_string()).unwrap_or_else(|| "{}".into());
-    let status = if req.action == "list" { "completed" } else { "pending" };
+    let detail_json = req
+        .detail
+        .map(|d| d.to_string())
+        .unwrap_or_else(|| "{}".into());
+    let status = if req.action == "list" {
+        "completed"
+    } else {
+        "pending"
+    };
     sqlx::query(
         "INSERT INTO kata_hotplug_requests (id, vm_id, resource_type, action, status, detail_json) VALUES (?, ?, ?, ?, ?, ?)",
     )
@@ -116,8 +138,14 @@ pub async fn complete_request(db: &DbPool, id: &str) -> Result<HotplugRequest> {
 
 pub fn kata_hotplug_routes() -> Router<AppState> {
     Router::new()
-        .route("/confidential/kata/hotplug", get(get_requests).post(post_request))
-        .route("/confidential/kata/hotplug/{id}/complete", post(post_complete))
+        .route(
+            "/confidential/kata/hotplug",
+            get(get_requests).post(post_request),
+        )
+        .route(
+            "/confidential/kata/hotplug/{id}/complete",
+            post(post_complete),
+        )
 }
 
 async fn get_requests(State(state): State<AppState>) -> Result<Json<Value>> {

@@ -6,8 +6,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use kube::Client;
 use crate::db::DbPool;
+use kube::Client;
 use tokio::sync::RwLock;
 
 use crate::config::Config;

@@ -2,9 +2,9 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
+use crate::db::DbPool;
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use crate::db::DbPool;
 use tokio::sync::broadcast;
 
 /// Maximum number of audit entries to keep in the database.

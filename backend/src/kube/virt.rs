@@ -11,9 +11,8 @@ use serde::{Deserialize, Serialize};
 fn validate_k8s_name(name: &str, field: &str) -> std::result::Result<(), crate::error::AppError> {
     use std::sync::OnceLock;
     static RE: OnceLock<regex::Regex> = OnceLock::new();
-    let re = RE.get_or_init(|| {
-        regex::Regex::new(r"^[a-z0-9]([a-z0-9\-]{0,61}[a-z0-9])?$").unwrap()
-    });
+    let re =
+        RE.get_or_init(|| regex::Regex::new(r"^[a-z0-9]([a-z0-9\-]{0,61}[a-z0-9])?$").unwrap());
     if !re.is_match(name) {
         return Err(crate::error::AppError::ValidationError(format!(
             "{} '{}' must be lowercase alphanumeric with hyphens, 1-63 chars",
@@ -507,15 +506,10 @@ pub async fn list_vm_snapshots(
 }
 
 /// Delete a VirtualMachineSnapshot by name.
-pub async fn delete_snapshot(
-    client: Client,
-    namespace: &str,
-    snapshot_name: &str,
-) -> Result<()> {
+pub async fn delete_snapshot(client: Client, namespace: &str, snapshot_name: &str) -> Result<()> {
     validate_k8s_name(snapshot_name, "Snapshot name")?;
     let api: Api<VirtualMachineSnapshot> = Api::namespaced(client, namespace);
-    api.delete(snapshot_name, &DeleteParams::default())
-        .await?;
+    api.delete(snapshot_name, &DeleteParams::default()).await?;
     Ok(())
 }
 
@@ -764,9 +758,7 @@ pub async fn list_migrations(
 }
 
 /// List VirtualMachineInstanceMigrations across all namespaces.
-pub async fn list_migrations_all(
-    client: Client,
-) -> Result<Vec<VirtualMachineInstanceMigration>> {
+pub async fn list_migrations_all(client: Client) -> Result<Vec<VirtualMachineInstanceMigration>> {
     let api: Api<VirtualMachineInstanceMigration> = Api::all(client);
     let migrations = api.list(&ListParams::default()).await?;
     Ok(migrations.items)

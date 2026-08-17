@@ -4,7 +4,9 @@
 
 //! Rank hypotheses from collector signals.
 
-use crate::intelligence::types::{ExplainableRecommendation, Hypothesis, RawSignal, RollbackSafety, SuggestedAction};
+use crate::intelligence::types::{
+    ExplainableRecommendation, Hypothesis, RawSignal, RollbackSafety, SuggestedAction,
+};
 
 pub struct HypothesisEngine;
 
@@ -29,7 +31,9 @@ impl HypothesisEngine {
             .collect()
     }
 
-    pub fn hypotheses_to_recommendations(hypotheses: &[Hypothesis]) -> Vec<ExplainableRecommendation> {
+    pub fn hypotheses_to_recommendations(
+        hypotheses: &[Hypothesis],
+    ) -> Vec<ExplainableRecommendation> {
         hypotheses
             .iter()
             .map(|h| {

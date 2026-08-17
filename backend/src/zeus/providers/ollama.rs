@@ -23,7 +23,10 @@ impl OllamaProvider {
             .unwrap_or("http://localhost:11434/v1");
         let client = reqwest::Client::new();
         match client
-            .get(format!("{}/models", base.trim_end_matches("/v1").trim_end_matches('/')))
+            .get(format!(
+                "{}/models",
+                base.trim_end_matches("/v1").trim_end_matches('/')
+            ))
             .send()
             .await
         {

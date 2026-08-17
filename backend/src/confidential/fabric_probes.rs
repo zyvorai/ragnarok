@@ -13,11 +13,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 const COCO_NAMESPACE: &str = "coco-system";
-const PROBED_RUNTIME_CLASSES: &[&str] = &[
-    "kata-clh-snp",
-    "kata-clh-tdx",
-    "kata-clh-gpu-snp",
-];
+const PROBED_RUNTIME_CLASSES: &[&str] = &["kata-clh-snp", "kata-clh-tdx", "kata-clh-gpu-snp"];
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]

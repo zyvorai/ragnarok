@@ -59,7 +59,10 @@ pub async fn collect_firmware_inventory(client: Client) -> Result<FirmwareInvent
             .map(|v| v == "true")
             .unwrap_or(false);
         let gpu = labels.contains_key("nvidia.com/gpu.present")
-            || labels.get("nvidia.com/gpu").map(|v| v != "0").unwrap_or(false);
+            || labels
+                .get("nvidia.com/gpu")
+                .map(|v| v != "0")
+                .unwrap_or(false);
 
         if sev_snp {
             snp += 1;
@@ -72,12 +75,8 @@ pub async fn collect_firmware_inventory(client: Client) -> Result<FirmwareInvent
             .get("ragnarok.zyvor.dev/firmware-version")
             .or_else(|| labels.get("node.kubernetes.io/bios-version"))
             .cloned();
-        let microcode_version = labels
-            .get("ragnarok.zyvor.dev/microcode-version")
-            .cloned();
-        let measured_boot_hint = labels
-            .get("ragnarok.zyvor.dev/measured-boot")
-            .cloned();
+        let microcode_version = labels.get("ragnarok.zyvor.dev/microcode-version").cloned();
+        let measured_boot_hint = labels.get("ragnarok.zyvor.dev/measured-boot").cloned();
         let kubevirt_tee = labels
             .get("kubevirt.io/tee")
             .or_else(|| labels.get("ragnarok.zyvor.dev/tee"))

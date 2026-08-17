@@ -33,7 +33,10 @@ pub async fn permission_matrix() -> Json<Value> {
         })
         .collect();
 
-    let valid_ids: Vec<&str> = Permission::ALL.iter().map(|p| permission_meta(*p).0).collect();
+    let valid_ids: Vec<&str> = Permission::ALL
+        .iter()
+        .map(|p| permission_meta(*p).0)
+        .collect();
 
     Json(json!({
         "roles": ["admin", "developer", "viewer"],

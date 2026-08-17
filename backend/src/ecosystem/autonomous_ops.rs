@@ -192,8 +192,16 @@ pub async fn phase_detail(state: &AppState, phase_id: u32) -> Option<Value> {
     }
     let cap_idx = (phase_id - FROM_PHASE) as usize;
     let capability = [
-        "pool-advisor", "orchestrator", "inventory-sync", "cost-model", "readiness-score",
-        "migration-tool", "compliance-pack", "control-plane", "observability-hub", "automation-engine",
+        "pool-advisor",
+        "orchestrator",
+        "inventory-sync",
+        "cost-model",
+        "readiness-score",
+        "migration-tool",
+        "compliance-pack",
+        "control-plane",
+        "observability-hub",
+        "automation-engine",
     ][cap_idx];
 
     let executions = list_executions(&state.db).await.ok()?;

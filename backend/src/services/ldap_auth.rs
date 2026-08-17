@@ -16,7 +16,11 @@ pub struct LdapUser {
 }
 
 /// Bind against LDAP with user credentials. Returns user info on success.
-pub fn authenticate_ldap(cfg: &LdapEffectiveConfig, username: &str, password: &str) -> Result<LdapUser> {
+pub fn authenticate_ldap(
+    cfg: &LdapEffectiveConfig,
+    username: &str,
+    password: &str,
+) -> Result<LdapUser> {
     let url = cfg
         .url
         .as_deref()
@@ -28,9 +32,8 @@ pub fn authenticate_ldap(cfg: &LdapEffectiveConfig, username: &str, password: &s
 
     let filter = cfg.user_filter.replace("{username}", username);
 
-    let mut ldap = LdapConn::new(url).map_err(|e| {
-        AppError::AuthError(format!("LDAP connection failed: {}", e))
-    })?;
+    let mut ldap = LdapConn::new(url)
+        .map_err(|e| AppError::AuthError(format!("LDAP connection failed: {}", e)))?;
 
     let rs = ldap
         .search(base_dn, Scope::Subtree, &filter, vec!["mail", "cn", "uid"])

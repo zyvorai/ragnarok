@@ -164,14 +164,26 @@ pub async fn theme_snapshot(state: &AppState, client: Option<kube::Client>) -> R
     }))
 }
 
-pub async fn phase_detail(state: &AppState, phase_id: u32, client: Option<kube::Client>) -> Option<Value> {
+pub async fn phase_detail(
+    state: &AppState,
+    phase_id: u32,
+    client: Option<kube::Client>,
+) -> Option<Value> {
     if !(FROM_PHASE..=TO_PHASE).contains(&phase_id) {
         return None;
     }
     let cap_idx = (phase_id - FROM_PHASE) as usize;
     let capability = [
-        "pool-advisor", "orchestrator", "inventory-sync", "cost-model", "readiness-score",
-        "migration-tool", "compliance-pack", "control-plane", "observability-hub", "automation-engine",
+        "pool-advisor",
+        "orchestrator",
+        "inventory-sync",
+        "cost-model",
+        "readiness-score",
+        "migration-tool",
+        "compliance-pack",
+        "control-plane",
+        "observability-hub",
+        "automation-engine",
     ][cap_idx];
 
     let peers = list_peers(&state.db).await.ok()?;

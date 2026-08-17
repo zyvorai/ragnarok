@@ -7,9 +7,7 @@
 use crate::confidential::attestation::{AttestationService, AttestationVerdict};
 use crate::confidential::envelope::{EnvelopeState, EnvelopeStore};
 use crate::confidential::kbs::KbsClient;
-use crate::confidential::models::{
-    ConfidentialVmSpec, SecretProvider, SecretReleasePolicy,
-};
+use crate::confidential::models::{ConfidentialVmSpec, SecretProvider, SecretReleasePolicy};
 use crate::confidential::vault::VaultClient;
 use anyhow::{bail, Result};
 use serde::{Deserialize, Serialize};
@@ -142,10 +140,10 @@ impl SecretBroker {
             &token.expires_at,
         )?;
 
-        self.issued.lock().unwrap().insert(
-            format!("{}:{}", req.vm_id, req.secret_name),
-            token.clone(),
-        );
+        self.issued
+            .lock()
+            .unwrap()
+            .insert(format!("{}:{}", req.vm_id, req.secret_name), token.clone());
 
         Ok(token)
     }

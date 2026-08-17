@@ -164,15 +164,25 @@ pub fn aws_inventory() -> CloudConnectorInventory {
 }
 
 pub fn azure_inventory() -> CloudConnectorInventory {
-    connector_inventory("azure", "RAGNAROK_AZURE_REGION", "RAGNAROK_AZURE_INSTANCES_JSON")
+    connector_inventory(
+        "azure",
+        "RAGNAROK_AZURE_REGION",
+        "RAGNAROK_AZURE_INSTANCES_JSON",
+    )
 }
 
 pub fn gcp_inventory() -> CloudConnectorInventory {
     connector_inventory("gcp", "RAGNAROK_GCP_REGION", "RAGNAROK_GCP_INSTANCES_JSON")
 }
 
-fn connector_inventory(provider: &str, region_key: &str, json_key: &str) -> CloudConnectorInventory {
-    let region = std::env::var(region_key).ok().filter(|v| !v.trim().is_empty());
+fn connector_inventory(
+    provider: &str,
+    region_key: &str,
+    json_key: &str,
+) -> CloudConnectorInventory {
+    let region = std::env::var(region_key)
+        .ok()
+        .filter(|v| !v.trim().is_empty());
     let enabled = region.is_some()
         || std::env::var(json_key)
             .map(|v| !v.trim().is_empty())
@@ -193,9 +203,7 @@ fn connector_inventory(provider: &str, region_key: &str, json_key: &str) -> Clou
         region: region.clone(),
         instances,
         sync_state: sync_state.into(),
-        hint: format!(
-            "Set {region_key} and optional {json_key} JSON array of instances"
-        ),
+        hint: format!("Set {region_key} and optional {json_key} JSON array of instances"),
     }
 }
 
@@ -244,9 +252,7 @@ pub async fn multicloud_control_plane_db(
     build_control_plane(client, aws, azure, gcp).await
 }
 
-pub async fn multicloud_control_plane(
-    client: Option<Client>,
-) -> Result<MulticloudControlPlane> {
+pub async fn multicloud_control_plane(client: Option<Client>) -> Result<MulticloudControlPlane> {
     let aws = aws_inventory();
     let azure = azure_inventory();
     let gcp = gcp_inventory();
@@ -259,9 +265,8 @@ async fn build_control_plane(
     azure: CloudConnectorInventory,
     gcp: CloudConnectorInventory,
 ) -> Result<MulticloudControlPlane> {
-    let cloud_instances = aws.instances.len() as u32
-        + azure.instances.len() as u32
-        + gcp.instances.len() as u32;
+    let cloud_instances =
+        aws.instances.len() as u32 + azure.instances.len() as u32 + gcp.instances.len() as u32;
 
     let kubevirt_vms = if let Some(c) = client {
         use crate::kube::scoped_list;
@@ -319,16 +324,19 @@ pub fn migration_plan(source: &str, target: &str) -> MigrationPlan {
         target: target.into(),
         steps,
         estimated_downtime_minutes: 15,
-        advisory: "Advisory only — validate with dry-run VM create before production cutover".into(),
+        advisory: "Advisory only — validate with dry-run VM create before production cutover"
+            .into(),
     }
 }
 
 pub async fn mirroring_manifest(namespace: &str, client: Option<&Client>) -> MirroringManifest {
-    let mut notes = vec![
-        "Apply in a dedicated mirror namespace; tune Cilium/CNI for your cluster".into(),
-    ];
+    let mut notes =
+        vec!["Apply in a dedicated mirror namespace; tune Cilium/CNI for your cluster".into()];
     if client.is_some() {
-        notes.push("Cluster client available — validate policies with kubectl apply --dry-run=client".into());
+        notes.push(
+            "Cluster client available — validate policies with kubectl apply --dry-run=client"
+                .into(),
+        );
     }
     let manifest = format!(
         r#"apiVersion: networking.k8s.io/v1
@@ -378,8 +386,15 @@ pub async fn load_balancer_pools(client: Option<&Client>) -> LoadBalancerPoolAdv
         }
         use k8s_openapi::api::core::v1::Namespace;
         let ns_api: Api<Namespace> = Api::all(c.clone());
-        if let Ok(list) = ns_api.list(&ListParams::default().labels("pod-security.kubernetes.io/enforce=privileged")).await {
-            if list.items.iter().any(|n| n.metadata.name.as_deref() == Some("metallb-system")) {
+        if let Ok(list) = ns_api
+            .list(&ListParams::default().labels("pod-security.kubernetes.io/enforce=privileged"))
+            .await
+        {
+            if list
+                .items
+                .iter()
+                .any(|n| n.metadata.name.as_deref() == Some("metallb-system"))
+            {
                 metallb = true;
             }
         }
@@ -387,7 +402,9 @@ pub async fn load_balancer_pools(client: Option<&Client>) -> LoadBalancerPoolAdv
 
     let mut recommendations = Vec::new();
     if !metallb {
-        recommendations.push("Install MetalLB or cloud LB integration for bare-metal LoadBalancer Services".into());
+        recommendations.push(
+            "Install MetalLB or cloud LB integration for bare-metal LoadBalancer Services".into(),
+        );
     }
     if ingress_classes.is_empty() {
         recommendations.push("Define an IngressClass for confidential hub ingress".into());
@@ -413,7 +430,8 @@ pub fn latency_map() -> LatencyMap {
         serde_json::from_str(&raw).unwrap_or_else(|_| default_latency_rows())
     };
     LatencyMap {
-        recommendation: "Place edge pools in the lowest-latency region pair for user traffic".into(),
+        recommendation: "Place edge pools in the lowest-latency region pair for user traffic"
+            .into(),
         regions,
     }
 }
@@ -449,16 +467,16 @@ pub async fn list_community_templates(db: &DbPool) -> Result<Vec<CommunityTempla
 
     Ok(rows
         .into_iter()
-        .map(|(id, name, description, publisher, confidential, published_at)| {
-            CommunityTemplateRow {
+        .map(
+            |(id, name, description, publisher, confidential, published_at)| CommunityTemplateRow {
                 id,
                 name,
                 description,
                 publisher,
                 confidential: confidential != 0,
                 published_at,
-            }
-        })
+            },
+        )
         .collect())
 }
 
@@ -562,12 +580,11 @@ pub async fn plugin_rating_summary(db: &DbPool, plugin_id: &str) -> Result<Plugi
 }
 
 pub async fn all_plugin_ratings(db: &DbPool) -> Result<Vec<PluginRatingSummary>> {
-    let ids: Vec<(String,)> = sqlx::query_as(
-        "SELECT DISTINCT plugin_id FROM plugin_ratings ORDER BY plugin_id",
-    )
-    .fetch_all(db)
-    .await
-    .map_err(|e| AppError::Internal(e.to_string()))?;
+    let ids: Vec<(String,)> =
+        sqlx::query_as("SELECT DISTINCT plugin_id FROM plugin_ratings ORDER BY plugin_id")
+            .fetch_all(db)
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
 
     let mut out = Vec::new();
     for (id,) in ids {

@@ -20,10 +20,10 @@ use crate::intelligence::copilot::CopilotOrchestrator;
 use crate::intelligence::engines::{
     FederationEngine, ForecastEngine, PlacementEngine, SelfTuningEngine,
 };
-use crate::services::incident_service::IncidentService;
 use crate::middleware::cluster::ClusterContext;
 use crate::routes::cluster_opt;
 use crate::services::auth_service::Claims;
+use crate::services::incident_service::IncidentService;
 use crate::AppState;
 
 pub const THEME: &str = "agentic-platform";
@@ -115,18 +115,20 @@ pub async fn list_mcp_servers(db: &DbPool) -> Result<Vec<McpServer>> {
     .map_err(|e| AppError::Internal(e.to_string()))?;
     Ok(rows
         .into_iter()
-        .map(|(id, name, transport, endpoint, tools_json, enabled, created_at)| {
-            let tools: Vec<String> = serde_json::from_str(&tools_json).unwrap_or_default();
-            McpServer {
-                id,
-                name,
-                transport,
-                endpoint,
-                tools,
-                enabled: enabled != 0,
-                created_at,
-            }
-        })
+        .map(
+            |(id, name, transport, endpoint, tools_json, enabled, created_at)| {
+                let tools: Vec<String> = serde_json::from_str(&tools_json).unwrap_or_default();
+                McpServer {
+                    id,
+                    name,
+                    transport,
+                    endpoint,
+                    tools,
+                    enabled: enabled != 0,
+                    created_at,
+                }
+            },
+        )
         .collect())
 }
 
@@ -177,9 +179,14 @@ pub struct McpTransportSession {
 }
 
 /// Bridge MCP stdio/SSE transports — discovers tools from server registry or SSE endpoint.
-pub async fn connect_mcp_transport(db: &DbPool, req: McpConnectRequest) -> Result<McpTransportSession> {
+pub async fn connect_mcp_transport(
+    db: &DbPool,
+    req: McpConnectRequest,
+) -> Result<McpTransportSession> {
     if !matches!(req.transport.as_str(), "stdio" | "sse") {
-        return Err(AppError::ValidationError("transport must be stdio or sse".into()));
+        return Err(AppError::ValidationError(
+            "transport must be stdio or sse".into(),
+        ));
     }
     let row = sqlx::query_as::<_, (String, String, String, String)>(
         "SELECT id, name, transport, endpoint FROM agentic_mcp_servers WHERE id = ? AND enabled = 1",
@@ -204,13 +211,13 @@ pub async fn connect_mcp_transport(db: &DbPool, req: McpConnectRequest) -> Resul
                 .await
                 .ok()
                 .and_then(|v| {
-                    v.get("tools")
-                        .and_then(|t| t.as_array())
-                        .map(|arr| {
-                            arr.iter()
-                                .filter_map(|t| t.get("name").and_then(|n| n.as_str()).map(str::to_string))
-                                .collect()
-                        })
+                    v.get("tools").and_then(|t| t.as_array()).map(|arr| {
+                        arr.iter()
+                            .filter_map(|t| {
+                                t.get("name").and_then(|n| n.as_str()).map(str::to_string)
+                            })
+                            .collect()
+                    })
                 })
                 .unwrap_or_default(),
             _ => vec![],
@@ -274,7 +281,10 @@ pub async fn invoke_tool_live(
                 cluster_id,
                 username,
                 question,
-                input.get("vmId").and_then(|v| v.as_str()).map(str::to_string),
+                input
+                    .get("vmId")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_string),
                 input
                     .get("incidentId")
                     .and_then(|v| v.as_str())
@@ -315,15 +325,14 @@ pub async fn invoke_tool_live(
         }
         "tool-federation" => {
             let incident_service = IncidentService::new(state.cluster_manager.clone());
-            let summary = FederationEngine::summary(
-                &state.db,
-                &state.metrics_service,
-                &incident_service,
-            )
-            .await?;
+            let summary =
+                FederationEngine::summary(&state.db, &state.metrics_service, &incident_service)
+                    .await?;
             Ok(serde_json::to_value(summary).unwrap_or(json!({})))
         }
-        other => Err(AppError::ValidationError(format!("no live handler for {other}"))),
+        other => Err(AppError::ValidationError(format!(
+            "no live handler for {other}"
+        ))),
     }
 }
 
@@ -435,13 +444,14 @@ pub async fn record_run(
     }
 
     let input = req.input.unwrap_or(json!({}));
-    let (status, output) = match invoke_tool_live(state, cluster_id, username, &req.tool_id, &input).await {
-        Ok(result) => ("completed".to_string(), result),
-        Err(e) => (
-            "failed".to_string(),
-            json!({ "error": e.to_string(), "live": false }),
-        ),
-    };
+    let (status, output) =
+        match invoke_tool_live(state, cluster_id, username, &req.tool_id, &input).await {
+            Ok(result) => ("completed".to_string(), result),
+            Err(e) => (
+                "failed".to_string(),
+                json!({ "error": e.to_string(), "live": false }),
+            ),
+        };
     let id = Uuid::new_v4().to_string();
     let input_json = input.to_string();
     let output_json = output.to_string();
@@ -627,17 +637,19 @@ async fn get_mcp_sessions(State(state): State<AppState>) -> Result<Json<Value>> 
     .map_err(|e| AppError::Internal(e.to_string()))?;
     Ok(ok_json(
         rows.into_iter()
-            .map(|(id, server_id, transport, status, tools_discovered, detail_json, created_at)| {
-                McpTransportSession {
-                    id,
-                    server_id,
-                    transport,
-                    status,
-                    tools_discovered,
-                    detail_json,
-                    created_at,
-                }
-            })
+            .map(
+                |(id, server_id, transport, status, tools_discovered, detail_json, created_at)| {
+                    McpTransportSession {
+                        id,
+                        server_id,
+                        transport,
+                        status,
+                        tools_discovered,
+                        detail_json,
+                        created_at,
+                    }
+                },
+            )
             .collect::<Vec<_>>(),
     ))
 }

@@ -164,12 +164,33 @@ pub fn build_catalog() -> KataCatalog {
                 "Default CNI compatibility via traffic control redirect",
                 "shipped",
             ),
-            feature("macvtap", "MACVTAP", "Legacy direct eth0 attachment", "partial"),
-            feature("cni-cnm", "CNI + CNM", "Standard Kubernetes networking plugins", "shipped"),
-            feature("net-hotplug", "Network hotplug", "Add/list/remove guest NICs and routes", "partial"),
+            feature(
+                "macvtap",
+                "MACVTAP",
+                "Legacy direct eth0 attachment",
+                "partial",
+            ),
+            feature(
+                "cni-cnm",
+                "CNI + CNM",
+                "Standard Kubernetes networking plugins",
+                "shipped",
+            ),
+            feature(
+                "net-hotplug",
+                "Network hotplug",
+                "Add/list/remove guest NICs and routes",
+                "partial",
+            ),
         ],
         confidential: vec![
-            confidential_rc("kata-qemu-snp", "sev-snp", false, "kata-qemu-snp", Some("pool-standard-confidential-snp")),
+            confidential_rc(
+                "kata-qemu-snp",
+                "sev-snp",
+                false,
+                "kata-qemu-snp",
+                Some("pool-standard-confidential-snp"),
+            ),
             confidential_rc("kata-qemu-tdx", "tdx", false, "kata-qemu-tdx", None),
             confidential_rc("kata-qemu-sev", "sev", false, "kata-qemu-sev", None),
             confidential_rc(
@@ -179,7 +200,13 @@ pub fn build_catalog() -> KataCatalog {
                 "kata-qemu-nvidia-gpu-snp",
                 Some("pool-ai-gpu-snp"),
             ),
-            confidential_rc("kata-clh-snp", "sev-snp", false, "kata-qemu-snp", Some("pool-standard-confidential-snp")),
+            confidential_rc(
+                "kata-clh-snp",
+                "sev-snp",
+                false,
+                "kata-qemu-snp",
+                Some("pool-standard-confidential-snp"),
+            ),
             confidential_rc("kata-clh-tdx", "tdx", false, "kata-qemu-tdx", None),
             confidential_rc(
                 "kata-clh-gpu-snp",

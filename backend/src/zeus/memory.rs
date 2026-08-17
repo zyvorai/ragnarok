@@ -33,7 +33,11 @@ impl MemoryStore {
         Ok(id)
     }
 
-    pub async fn get_session(db: &DbPool, user_id: &str, session_id: &str) -> Result<ZeusSessionRow> {
+    pub async fn get_session(
+        db: &DbPool,
+        user_id: &str,
+        session_id: &str,
+    ) -> Result<ZeusSessionRow> {
         let row = sqlx::query_as::<_, (String, String, String, String, String, String)>(
             "SELECT id, user_id, agent_id, context_json, created_at, updated_at FROM zeus_sessions WHERE id = ? AND user_id = ?",
         )
@@ -92,10 +96,7 @@ impl MemoryStore {
         Ok(rows
             .into_iter()
             .map(|r| {
-                let response = r
-                    .4
-                    .as_ref()
-                    .and_then(|s| serde_json::from_str(s).ok());
+                let response = r.4.as_ref().and_then(|s| serde_json::from_str(s).ok());
                 ZeusMessageRow {
                     id: r.0,
                     session_id: r.1,
@@ -120,8 +121,7 @@ impl MemoryStore {
         model_id: Option<&str>,
     ) -> Result<()> {
         let id = Uuid::new_v4().to_string();
-        let response_json = response
-            .map(|r| serde_json::to_string(r).unwrap_or_default());
+        let response_json = response.map(|r| serde_json::to_string(r).unwrap_or_default());
 
         sqlx::query(
             "INSERT INTO zeus_messages (id, session_id, role, content, response_json, agent_id, provider_id, model_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",

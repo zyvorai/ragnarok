@@ -46,7 +46,10 @@ async fn validate_via_opa(base: &str, policy: &str, input: &Value) -> Result<Val
     }
 
     let body: Value = resp.json().await.unwrap_or(json!({}));
-    let allowed = body.get("result").and_then(|v| v.as_bool()).unwrap_or(false);
+    let allowed = body
+        .get("result")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
     Ok(json!({
         "allowed": allowed,
         "engine": "opa",
@@ -71,7 +74,8 @@ fn local_validate(policy: &str, input: &Value) -> Value {
             if trimmed.contains("not input.confidential") && !confidential {
                 violations.push("confidential workload required".to_string());
             }
-            if trimmed.contains("input.namespace == \"kube-system\"") && namespace == "kube-system" {
+            if trimmed.contains("input.namespace == \"kube-system\"") && namespace == "kube-system"
+            {
                 violations.push("kube-system namespace blocked".to_string());
             }
         }

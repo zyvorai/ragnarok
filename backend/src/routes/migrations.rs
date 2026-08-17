@@ -40,9 +40,7 @@ pub async fn migrate_vm(
         }
     }
 
-    let target_node = payload
-        .as_ref()
-        .and_then(|p| p.target_node.as_deref());
+    let target_node = payload.as_ref().and_then(|p| p.target_node.as_deref());
 
     let detail = state
         .migration_service

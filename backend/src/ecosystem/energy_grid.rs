@@ -4,12 +4,7 @@
 
 //! Phases 611–620 — Energy grid vertical slice (full v4 theme implementation).
 
-use axum::{
-    extract::State,
-    response::Json,
-    routing::get,
-    Extension, Router,
-};
+use axum::{extract::State, response::Json, routing::get, Extension, Router};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use uuid::Uuid;
@@ -139,10 +134,7 @@ pub async fn theme_snapshot(state: &AppState, client: Option<kube::Client>) -> R
     let grid_pools = pools
         .iter()
         .filter(|p| {
-            p.spec
-                .region
-                .as_deref()
-                .is_some_and(|r| r.contains("grid"))
+            p.spec.region.as_deref().is_some_and(|r| r.contains("grid"))
                 || p.spec.display_name.to_lowercase().contains("energy")
                 || p.spec.name.contains("grid")
         })
@@ -161,7 +153,11 @@ pub async fn theme_snapshot(state: &AppState, client: Option<kube::Client>) -> R
     }))
 }
 
-pub async fn phase_detail(state: &AppState, phase_id: u32, client: Option<kube::Client>) -> Option<Value> {
+pub async fn phase_detail(
+    state: &AppState,
+    phase_id: u32,
+    client: Option<kube::Client>,
+) -> Option<Value> {
     if !(FROM_PHASE..=TO_PHASE).contains(&phase_id) {
         return None;
     }
@@ -234,13 +230,12 @@ pub async fn phase_detail(state: &AppState, phase_id: u32, client: Option<kube::
             "totalCapacityMw": total_capacity,
         }),
         "observability-hub" => {
-            let readings: i64 = sqlx::query_as::<_, (i64,)>(
-                "SELECT COUNT(*) FROM energy_grid_readings",
-            )
-            .fetch_one(&state.db)
-            .await
-            .map(|(c,)| c)
-            .unwrap_or(0);
+            let readings: i64 =
+                sqlx::query_as::<_, (i64,)>("SELECT COUNT(*) FROM energy_grid_readings")
+                    .fetch_one(&state.db)
+                    .await
+                    .map(|(c,)| c)
+                    .unwrap_or(0);
             json!({ "readingsCount": readings, "dashboards": ["grid-load", "carbon-intensity"] })
         }
         "automation-engine" => json!({
@@ -266,7 +261,10 @@ pub fn energy_grid_routes() -> Router<AppState> {
     Router::new()
         .route("/v4/energy-grid/snapshot", get(get_snapshot))
         .route("/v4/energy-grid/sites", get(get_sites))
-        .route("/v4/energy-grid/readings", get(get_readings).post(post_reading))
+        .route(
+            "/v4/energy-grid/readings",
+            get(get_readings).post(post_reading),
+        )
         .route("/v4/energy-grid/pool-advisor", get(get_pool_advisor))
         .route("/v4/energy-grid/readiness", get(get_readiness))
 }

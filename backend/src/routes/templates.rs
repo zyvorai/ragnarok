@@ -45,7 +45,10 @@ pub async fn create_template(
     Extension(claims): Extension<Claims>,
     Json(payload): Json<CreateTemplateRequest>,
 ) -> Result<(StatusCode, Json<VmTemplate>), AppError> {
-    let template = state.template_service.create(payload, &claims.username).await?;
+    let template = state
+        .template_service
+        .create(payload, &claims.username)
+        .await?;
     Ok((StatusCode::CREATED, Json(template)))
 }
 
@@ -57,7 +60,8 @@ pub async fn create_template_from_vm(
     Path(vm_id): Path<String>,
     Json(payload): Json<CreateTemplateFromVmRequest>,
 ) -> Result<(StatusCode, Json<VmTemplate>), AppError> {
-    let (namespace, name) = parse_vm_id_for_claims(&vm_id, &state.config.default_namespace, &claims)?;
+    let (namespace, name) =
+        parse_vm_id_for_claims(&vm_id, &state.config.default_namespace, &claims)?;
     let vm = state
         .vm_service
         .get_vm(cluster_opt(&cluster), &namespace, &name)

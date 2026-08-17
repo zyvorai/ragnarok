@@ -5,7 +5,8 @@
 //! Convert legacy AI outputs to ExplainableRecommendation.
 
 use crate::ai::{
-    anomaly_detector::Anomaly, cost_optimizer::CostRecommendation, resource_optimizer::ResourceRecommendation,
+    anomaly_detector::Anomaly, cost_optimizer::CostRecommendation,
+    resource_optimizer::ResourceRecommendation,
 };
 use crate::intelligence::types::{
     EvidenceRef, ExplainableRecommendation, IntelligenceLabel, RollbackSafety, SuggestedAction,

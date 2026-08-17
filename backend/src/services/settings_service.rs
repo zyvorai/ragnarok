@@ -154,31 +154,27 @@ impl SettingsService {
         let merged = Self::merge_ldap(config, stored.as_ref());
         LdapEffectiveConfig {
             enabled: merged.enabled || config.ldap_enabled,
-            url: merged
-                .url
-                .or_else(|| config.ldap_url.clone()),
-            base_dn: merged
-                .base_dn
-                .or_else(|| config.ldap_base_dn.clone()),
+            url: merged.url.or_else(|| config.ldap_url.clone()),
+            base_dn: merged.base_dn.or_else(|| config.ldap_base_dn.clone()),
             user_filter: if merged.user_filter.is_empty() {
                 config.ldap_user_filter.clone()
             } else {
                 merged.user_filter
             },
-            default_role: parse_role(&merged.default_role).unwrap_or(config.ldap_default_role.clone()),
+            default_role: parse_role(&merged.default_role)
+                .unwrap_or(config.ldap_default_role.clone()),
             bind_dn: merged.bind_dn,
             bind_password: merged.bind_password,
         }
     }
 
     async fn load_ldap_from_db(db: &DbPool) -> Result<Option<LdapSettings>> {
-        let row = sqlx::query_as::<_, SettingRow>(
-            "SELECT value FROM system_settings WHERE key = ?",
-        )
-        .bind(LDAP_SETTINGS_KEY)
-        .fetch_optional(db)
-        .await
-        .map_err(|e| AppError::Internal(format!("Failed to load LDAP settings: {}", e)))?;
+        let row =
+            sqlx::query_as::<_, SettingRow>("SELECT value FROM system_settings WHERE key = ?")
+                .bind(LDAP_SETTINGS_KEY)
+                .fetch_optional(db)
+                .await
+                .map_err(|e| AppError::Internal(format!("Failed to load LDAP settings: {}", e)))?;
 
         Ok(row.and_then(|r| serde_json::from_str(&r.value).ok()))
     }
@@ -239,13 +235,14 @@ impl SettingsService {
     }
 
     async fn load_security_from_db(db: &DbPool) -> Result<SecuritySettings> {
-        let row = sqlx::query_as::<_, SettingRow>(
-            "SELECT value FROM system_settings WHERE key = ?",
-        )
-        .bind(SECURITY_SETTINGS_KEY)
-        .fetch_optional(db)
-        .await
-        .map_err(|e| AppError::Internal(format!("Failed to load security settings: {}", e)))?;
+        let row =
+            sqlx::query_as::<_, SettingRow>("SELECT value FROM system_settings WHERE key = ?")
+                .bind(SECURITY_SETTINGS_KEY)
+                .fetch_optional(db)
+                .await
+                .map_err(|e| {
+                    AppError::Internal(format!("Failed to load security settings: {}", e))
+                })?;
         Ok(row
             .and_then(|r| serde_json::from_str(&r.value).ok())
             .unwrap_or_default())

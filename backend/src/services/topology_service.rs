@@ -150,9 +150,8 @@ impl TopologyService {
                                 .as_ref()
                                 .and_then(|s| s.phase.as_deref())
                                 .map(|p| p.to_string());
-                            storage_class_name = pvc.spec.as_ref().and_then(|s| {
-                                s.storage_class_name.clone()
-                            });
+                            storage_class_name =
+                                pvc.spec.as_ref().and_then(|s| s.storage_class_name.clone());
                         }
                         Err(e) => {
                             tracing::warn!("Failed to get PVC {}: {}", claim_name, e);
@@ -284,16 +283,8 @@ impl TopologyService {
         let mut all_edges: Vec<TopologyEdge> = Vec::new();
 
         for vm in &vms {
-            let vm_name = vm
-                .metadata
-                .name
-                .as_deref()
-                .unwrap_or_default();
-            let namespace = vm
-                .metadata
-                .namespace
-                .as_deref()
-                .unwrap_or("default");
+            let vm_name = vm.metadata.name.as_deref().unwrap_or_default();
+            let namespace = vm.metadata.namespace.as_deref().unwrap_or("default");
 
             if vm_name.is_empty() {
                 continue;
@@ -308,11 +299,7 @@ impl TopologyService {
                     all_edges.extend(graph.edges);
                 }
                 Err(e) => {
-                    tracing::warn!(
-                        "Failed to build topology for VM {}: {}",
-                        vm_name,
-                        e
-                    );
+                    tracing::warn!("Failed to build topology for VM {}: {}", vm_name, e);
                 }
             }
         }

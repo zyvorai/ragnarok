@@ -81,18 +81,14 @@ impl GuestAgentService {
             .and_then(|v| v.status.as_ref())
             .and_then(|s| s.conditions.as_ref())
             .map(|conditions| {
-                conditions.iter().any(|c| {
-                    c.condition_type == "AgentConnected" && c.status == "True"
-                })
+                conditions
+                    .iter()
+                    .any(|c| c.condition_type == "AgentConnected" && c.status == "True")
             })
             .unwrap_or(false);
 
         if !agent_connected {
-            tracing::debug!(
-                "Guest agent not connected for VM {}/{}",
-                namespace,
-                name
-            );
+            tracing::debug!("Guest agent not connected for VM {}/{}", namespace, name);
             return Ok(GuestInfo {
                 hostname: None,
                 os_name: None,
@@ -176,7 +172,12 @@ impl GuestAgentService {
         let response: serde_json::Value = match client.request(request).await {
             Ok(v) => v,
             Err(e) => {
-                tracing::warn!("Guest OS info not available for {}/{}: {}", namespace, name, e);
+                tracing::warn!(
+                    "Guest OS info not available for {}/{}: {}",
+                    namespace,
+                    name,
+                    e
+                );
                 return (None, None, None, None, None);
             }
         };
@@ -228,14 +229,8 @@ impl GuestAgentService {
         items
             .iter()
             .map(|item| {
-                let disk_name = item["diskName"]
-                    .as_str()
-                    .unwrap_or("unknown")
-                    .to_string();
-                let mount_point = item["mountPoint"]
-                    .as_str()
-                    .unwrap_or("/")
-                    .to_string();
+                let disk_name = item["diskName"].as_str().unwrap_or("unknown").to_string();
+                let mount_point = item["mountPoint"].as_str().unwrap_or("/").to_string();
                 let fs_type = item["fileSystemType"]
                     .as_str()
                     .unwrap_or("unknown")
@@ -261,12 +256,7 @@ impl GuestAgentService {
     }
 
     /// Fetch user list from the KubeVirt subresource API.
-    async fn fetch_users(
-        &self,
-        client: &Client,
-        namespace: &str,
-        name: &str,
-    ) -> Vec<GuestUser> {
+    async fn fetch_users(&self, client: &Client, namespace: &str, name: &str) -> Vec<GuestUser> {
         let url = format!(
             "/apis/subresources.kubevirt.io/v1/namespaces/{}/virtualmachineinstances/{}/userlist",
             namespace, name
@@ -282,12 +272,7 @@ impl GuestAgentService {
         let response: serde_json::Value = match client.request(request).await {
             Ok(v) => v,
             Err(e) => {
-                tracing::warn!(
-                    "User list not available for {}/{}: {}",
-                    namespace,
-                    name,
-                    e
-                );
+                tracing::warn!("User list not available for {}/{}: {}", namespace, name, e);
                 return Vec::new();
             }
         };
@@ -298,10 +283,7 @@ impl GuestAgentService {
         items
             .iter()
             .map(|item| {
-                let username = item["userName"]
-                    .as_str()
-                    .unwrap_or("unknown")
-                    .to_string();
+                let username = item["userName"].as_str().unwrap_or("unknown").to_string();
                 let domain = item["domain"].as_str().map(String::from);
                 let login_time = item["loginTime"].as_f64();
 

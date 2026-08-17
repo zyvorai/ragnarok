@@ -15,8 +15,8 @@ use axum::{
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::error::AppError;
 use crate::ephemera::{node_pool, workload};
+use crate::error::AppError;
 use crate::middleware::cluster::ClusterContext;
 use crate::routes::{cluster_opt, enforce_namespace_access, namespace_scope_from_query};
 use crate::services::auth_service::Claims;
@@ -28,7 +28,10 @@ fn ok_json<T: serde::Serialize>(data: T) -> Json<serde_json::Value> {
 
 pub fn ephemera_routes() -> Router<AppState> {
     Router::new()
-        .route("/ephemera/vms", get(list_disposable_vms).post(create_disposable_vm))
+        .route(
+            "/ephemera/vms",
+            get(list_disposable_vms).post(create_disposable_vm),
+        )
         .route(
             "/ephemera/vms/{namespace}/{name}",
             get(get_disposable_vm).delete(delete_disposable_vm),
@@ -135,7 +138,9 @@ async fn delete_disposable_vm(
         &format!("ns={namespace}"),
     )
     .await;
-    Ok(ok_json(json!({ "deleted": true, "namespace": namespace, "name": name })))
+    Ok(ok_json(
+        json!({ "deleted": true, "namespace": namespace, "name": name }),
+    ))
 }
 
 /// GET /ephemera/nodes

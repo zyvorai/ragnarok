@@ -223,5 +223,8 @@ async fn resolve_field(
 }
 
 fn arg_u32(variables: &Value, key: &str) -> Option<u32> {
-    variables.get(key).and_then(|v| v.as_u64()).map(|v| v as u32)
+    variables
+        .get(key)
+        .and_then(|v| v.as_u64())
+        .map(|v| v as u32)
 }

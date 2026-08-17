@@ -25,9 +25,8 @@ pub async fn apply_security_profile_to_vm_request(
 
     let pools = list_runtime_pools(client).await;
     let pool = if let Some(ref name) = pool_ref {
-        find_pool(&pools, name).ok_or_else(|| {
-            AppError::ValidationError(format!("Unknown runtime pool '{name}'"))
-        })?
+        find_pool(&pools, name)
+            .ok_or_else(|| AppError::ValidationError(format!("Unknown runtime pool '{name}'")))?
     } else if let Some(ref p) = profile {
         pool_for_profile(&pools, p).ok_or_else(|| {
             AppError::ValidationError(format!("No runtime pool for profile '{p}'"))
@@ -42,7 +41,13 @@ pub async fn apply_security_profile_to_vm_request(
         .unwrap_or("standard-confidential");
 
     if let Some(resolved) = resolve_profile(profile_name, pool) {
-        if req.confidential.is_none() || !req.confidential.as_ref().map(|c| c.enabled).unwrap_or(false) {
+        if req.confidential.is_none()
+            || !req
+                .confidential
+                .as_ref()
+                .map(|c| c.enabled)
+                .unwrap_or(false)
+        {
             req.confidential = Some(resolved.confidential);
         }
         req.runtime_pool_ref = Some(resolved.runtime_pool_ref);
@@ -62,9 +67,8 @@ pub async fn apply_security_profile_to_vm_request(
     apply_runtime_labels(&mut merged, pool, profile_name);
     req.labels = Some(serde_json::Value::Object(merged));
 
-    crate::confidential::sovereign::enforce_pool_region(pool).map_err(|e| {
-        AppError::ValidationError(e)
-    })?;
+    crate::confidential::sovereign::enforce_pool_region(pool)
+        .map_err(|e| AppError::ValidationError(e))?;
 
     Ok(req)
 }
@@ -77,11 +81,7 @@ pub fn fabric_readiness(
     pool_ready: usize,
     probes: &crate::confidential::fabric_probes::FabricProbeResult,
 ) -> serde_json::Value {
-    let rc_ready = probes
-        .runtime_classes
-        .iter()
-        .filter(|r| r.present)
-        .count();
+    let rc_ready = probes.runtime_classes.iter().filter(|r| r.present).count();
     serde_json::json!({
         "coco": {
             "status": probes.coco.status,

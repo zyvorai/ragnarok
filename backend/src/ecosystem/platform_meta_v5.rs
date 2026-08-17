@@ -73,8 +73,16 @@ pub async fn ensure_seed_changelog(db: &DbPool) -> Result<()> {
         return Ok(());
     }
     for (version, title, body) in [
-        ("0.4.0", "Platform v5 catalog", "Phases 691–740 shipped with agentic vertical slice."),
-        ("0.4.1", "Missing features audit", "GraphQL gateway, autonomous ops, finance trading, v6 registry."),
+        (
+            "0.4.0",
+            "Platform v5 catalog",
+            "Phases 691–740 shipped with agentic vertical slice.",
+        ),
+        (
+            "0.4.1",
+            "Missing features audit",
+            "GraphQL gateway, autonomous ops, finance trading, v6 registry.",
+        ),
     ] {
         let id = Uuid::new_v4().to_string();
         sqlx::query(
@@ -217,8 +225,16 @@ pub async fn phase_detail(state: &AppState, phase_id: u32) -> Option<Value> {
     }
     let cap_idx = (phase_id - FROM_PHASE) as usize;
     let capability = [
-        "pool-advisor", "orchestrator", "inventory-sync", "cost-model", "readiness-score",
-        "migration-tool", "compliance-pack", "control-plane", "observability-hub", "automation-engine",
+        "pool-advisor",
+        "orchestrator",
+        "inventory-sync",
+        "cost-model",
+        "readiness-score",
+        "migration-tool",
+        "compliance-pack",
+        "control-plane",
+        "observability-hub",
+        "automation-engine",
     ][cap_idx];
 
     let votes = list_votes(&state.db, None).await.ok()?;
@@ -250,7 +266,10 @@ pub fn platform_meta_v5_routes() -> Router<AppState> {
     Router::new()
         .route("/v5/platform-meta/snapshot", get(get_snapshot))
         .route("/v5/platform-meta/votes", get(get_votes).post(post_vote))
-        .route("/v5/platform-meta/changelog", get(get_changelog).post(post_changelog))
+        .route(
+            "/v5/platform-meta/changelog",
+            get(get_changelog).post(post_changelog),
+        )
 }
 
 async fn get_snapshot(State(state): State<AppState>) -> Result<Json<Value>> {

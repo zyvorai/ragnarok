@@ -55,7 +55,8 @@ pub async fn sync_all(state: &AppState) -> Result<()> {
             .unwrap_or_else(|| format!("ragnarok-policy-{}", sanitize(&p.name)));
 
         if p.enabled == 0 {
-            let _ = VeleroService::delete_schedule(client.clone(), &velero_ns, &schedule_name).await;
+            let _ =
+                VeleroService::delete_schedule(client.clone(), &velero_ns, &schedule_name).await;
             continue;
         }
 
@@ -77,13 +78,11 @@ pub async fn sync_all(state: &AppState) -> Result<()> {
         )
         .await?;
 
-        let _ = sqlx::query(
-            "UPDATE backup_policies SET velero_schedule_name = ? WHERE id = ?",
-        )
-        .bind(&schedule_name)
-        .bind(&p.id)
-        .execute(&state.db)
-        .await;
+        let _ = sqlx::query("UPDATE backup_policies SET velero_schedule_name = ? WHERE id = ?")
+            .bind(&schedule_name)
+            .bind(&p.id)
+            .execute(&state.db)
+            .await;
     }
 
     tracing::debug!("Synced {} backup policies to Velero schedules", count);
@@ -93,7 +92,13 @@ pub async fn sync_all(state: &AppState) -> Result<()> {
 fn sanitize(name: &str) -> String {
     name.to_lowercase()
         .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '-' })
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' {
+                c
+            } else {
+                '-'
+            }
+        })
         .collect::<String>()
         .trim_matches('-')
         .to_string()

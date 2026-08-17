@@ -18,14 +18,13 @@ impl DigitalTwinEngine {
         metrics: &MetricsService,
         req: &TwinSimulationRequest,
     ) -> Result<TwinSimulationResult> {
-        let vm_name = req
-            .vm_id
-            .split('/')
-            .next_back()
-            .unwrap_or(&req.vm_id);
+        let vm_name = req.vm_id.split('/').next_back().unwrap_or(&req.vm_id);
 
         let current = metrics.get_vm_metrics(vm_name).await.ok();
-        let cpu_usage = current.as_ref().map(|m| m.cpu_usage_percent).unwrap_or(50.0);
+        let cpu_usage = current
+            .as_ref()
+            .map(|m| m.cpu_usage_percent)
+            .unwrap_or(50.0);
         let mem_pct = current
             .as_ref()
             .map(|m| {

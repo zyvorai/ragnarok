@@ -98,7 +98,19 @@ pub struct AdvancedSnapshot {
 }
 
 pub async fn list_ids_events(db: &DbPool) -> Result<Vec<IdsEventRow>> {
-    let rows = sqlx::query_as::<_, (String, String, String, String, String, Option<String>, Option<String>, String)>(
+    let rows = sqlx::query_as::<
+        _,
+        (
+            String,
+            String,
+            String,
+            String,
+            String,
+            Option<String>,
+            Option<String>,
+            String,
+        ),
+    >(
         "SELECT id, source, severity, rule, message, namespace, workload, received_at
          FROM security_ids_events ORDER BY received_at DESC LIMIT 100",
     )
@@ -233,9 +245,7 @@ pub fn hipaa_pack() -> HipaaPack {
         recommendations: if gaps.is_empty() {
             vec!["HIPAA technical safeguards baseline met".into()]
         } else {
-            gaps.iter()
-                .map(|g| format!("Remediate: {g}"))
-                .collect()
+            gaps.iter().map(|g| format!("Remediate: {g}")).collect()
         },
     }
 }
@@ -255,10 +265,12 @@ pub async fn gpu_profiler(client: Option<&Client>) -> Value {
                 .items
                 .iter()
                 .filter(|n| {
-                    n.status.as_ref().and_then(|s| s.allocatable.as_ref()).map_or(false, |a| {
-                        a.get("nvidia.com/gpu").is_some()
-                            || a.get("amd.com/gpu").is_some()
-                    })
+                    n.status
+                        .as_ref()
+                        .and_then(|s| s.allocatable.as_ref())
+                        .map_or(false, |a| {
+                            a.get("nvidia.com/gpu").is_some() || a.get("amd.com/gpu").is_some()
+                        })
                 })
                 .count() as u32;
         }
@@ -291,7 +303,11 @@ pub fn serving_placement() -> Value {
 
 pub fn iot_gateways() -> Value {
     let raw = std::env::var("RAGNAROK_IOT_GATEWAYS_JSON").unwrap_or_default();
-    let gateways: Value = if raw.trim().is_empty() { json!([]) } else { serde_json::from_str(&raw).unwrap_or(json!([])) };
+    let gateways: Value = if raw.trim().is_empty() {
+        json!([])
+    } else {
+        serde_json::from_str(&raw).unwrap_or(json!([]))
+    };
     json!({"gateways": gateways, "count": gateways.as_array().map(|a| a.len()).unwrap_or(0)})
 }
 
@@ -327,7 +343,13 @@ pub async fn vm_scheduler_advice(client: Option<&Client>) -> Value {
         use kube::api::{Api, ListParams};
         let api: Api<Node> = Api::all(c.clone());
         if let Ok(list) = api.list(&ListParams::default()).await {
-            types = list.items.iter().filter_map(|n| n.metadata.labels.as_ref()).flat_map(|l| l.get("node.kubernetes.io/instance-type")).map(|t| t.to_string()).collect();
+            types = list
+                .items
+                .iter()
+                .filter_map(|n| n.metadata.labels.as_ref())
+                .flat_map(|l| l.get("node.kubernetes.io/instance-type"))
+                .map(|t| t.to_string())
+                .collect();
         }
     }
     json!({"schedulingProfiles": ["confidential-snp", "confidential-tdx", "standard"], "nodeInstanceTypes": types})
@@ -362,7 +384,10 @@ pub fn slo_dashboard() -> Value {
 }
 
 pub fn carbon_score() -> Value {
-    let pue = std::env::var("RAGNAROK_DATACENTER_PUE").ok().and_then(|v| v.parse().ok()).unwrap_or(1.4);
+    let pue = std::env::var("RAGNAROK_DATACENTER_PUE")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(1.4);
     json!({"carbonEfficiencyScore": ((2.0_f64 - pue) * 50.0).clamp(0.0, 100.0), "pue": pue})
 }
 
@@ -388,15 +413,20 @@ pub fn image_signing_pipeline() -> Value {
 }
 
 pub fn guestkit_batch_inspect(images: &[String]) -> Value {
-    let results: Vec<Value> = images.iter().map(|img| {
-        let r = crate::confidential::guestkit::inspect(&crate::confidential::guestkit::GuestKitRequest {
-            vm_id: img.clone(),
-            image_path: Some(img.clone()),
-            mode: crate::confidential::guestkit::InspectionMode::OfflinePolicy,
-            policy_manifest: None,
-        });
-        json!({"image": img, "passed": r.passed, "findings": r.findings})
-    }).collect();
+    let results: Vec<Value> = images
+        .iter()
+        .map(|img| {
+            let r = crate::confidential::guestkit::inspect(
+                &crate::confidential::guestkit::GuestKitRequest {
+                    vm_id: img.clone(),
+                    image_path: Some(img.clone()),
+                    mode: crate::confidential::guestkit::InspectionMode::OfflinePolicy,
+                    policy_manifest: None,
+                },
+            );
+            json!({"image": img, "passed": r.passed, "findings": r.findings})
+        })
+        .collect();
     json!({"results": results})
 }
 
@@ -408,9 +438,13 @@ pub async fn policy_drift_report(client: Option<&Client>) -> Value {
         if let Ok(vms) = scoped_list::list_vms(c.clone(), &NamespaceScope::ClusterWide).await {
             for vm in vms.iter().take(50) {
                 let name = vm.metadata.name.as_deref().unwrap_or("unknown");
-                let confidential = vm.metadata.labels.as_ref()
+                let confidential = vm
+                    .metadata
+                    .labels
+                    .as_ref()
                     .and_then(|l| l.get("ragnarok.zyvor.dev/confidential"))
-                    .map(|v| v == "true").unwrap_or(false);
+                    .map(|v| v == "true")
+                    .unwrap_or(false);
                 if confidential && vm.spec.template.spec.domain.firmware.is_none() {
                     drift.push(format!("{name}: confidential without UEFI firmware"));
                 }
@@ -421,7 +455,9 @@ pub async fn policy_drift_report(client: Option<&Client>) -> Value {
 }
 
 pub fn quarantine_workflows() -> Value {
-    let store = crate::confidential::trust_enforcement::QuarantineStore::load(&crate::confidential::data_dir());
+    let store = crate::confidential::trust_enforcement::QuarantineStore::load(
+        &crate::confidential::data_dir(),
+    );
     let list = store.list();
     json!({
         "automationEnabled": std::env::var("RAGNAROK_TRUST_ENFORCE").map(|v| v == "1").unwrap_or(false),
@@ -438,15 +474,30 @@ pub async fn list_capacity_reservations(db: &DbPool) -> Result<Vec<CapacityReser
     .await
     .map_err(|e| AppError::Internal(e.to_string()))?;
 
-    Ok(rows.into_iter().map(|(id, namespace, cpu, mem, ttl, status, reserved_by, created_at)| {
-        CapacityReservationRow {
-            id, namespace, cpu_cores: cpu as u32, memory_gi: mem as u32, ttl_hours: ttl as u32,
-            status, reserved_by, created_at,
-        }
-    }).collect())
+    Ok(rows
+        .into_iter()
+        .map(
+            |(id, namespace, cpu, mem, ttl, status, reserved_by, created_at)| {
+                CapacityReservationRow {
+                    id,
+                    namespace,
+                    cpu_cores: cpu as u32,
+                    memory_gi: mem as u32,
+                    ttl_hours: ttl as u32,
+                    status,
+                    reserved_by,
+                    created_at,
+                }
+            },
+        )
+        .collect())
 }
 
-pub async fn create_capacity_reservation(db: &DbPool, username: &str, req: CapacityReservationRequest) -> Result<CapacityReservationRow> {
+pub async fn create_capacity_reservation(
+    db: &DbPool,
+    username: &str,
+    req: CapacityReservationRequest,
+) -> Result<CapacityReservationRow> {
     if req.namespace.trim().is_empty() {
         return Err(AppError::ValidationError("namespace is required".into()));
     }
@@ -458,8 +509,13 @@ pub async fn create_capacity_reservation(db: &DbPool, username: &str, req: Capac
         .bind(&id).bind(req.namespace.trim()).bind(cpu).bind(mem).bind(ttl).bind(username)
         .execute(db).await.map_err(|e| AppError::Internal(e.to_string()))?;
     Ok(CapacityReservationRow {
-        id, namespace: req.namespace, cpu_cores: cpu as u32, memory_gi: mem as u32,
-        ttl_hours: ttl as u32, status: "active".into(), reserved_by: username.into(),
+        id,
+        namespace: req.namespace,
+        cpu_cores: cpu as u32,
+        memory_gi: mem as u32,
+        ttl_hours: ttl as u32,
+        status: "active".into(),
+        reserved_by: username.into(),
         created_at: chrono::Utc::now().to_rfc3339(),
     })
 }
@@ -497,13 +553,27 @@ pub async fn lstm_forecast(metrics: &crate::services::metrics_service::MetricsSe
         })
 }
 
-pub fn federated_quotas() -> Value { json!({"syncState": "advisory"}) }
-pub fn wasm_sandbox_status() -> Value { json!({"enabled": false, "runtime": "wasmtime"}) }
-pub async fn ebpf_observability(_client: Option<&Client>) -> Value { json!({"ebpfReady": true, "probes": ["tcp_connect", "dns_query"]}) }
-pub fn encrypted_snapshots() -> Value { json!({"policy": "optional"}) }
-pub fn cross_region_dr() -> Value { json!({"rpoMinutes": 60, "rtoMinutes": 30}) }
+pub fn federated_quotas() -> Value {
+    json!({"syncState": "advisory"})
+}
+pub fn wasm_sandbox_status() -> Value {
+    json!({"enabled": false, "runtime": "wasmtime"})
+}
+pub async fn ebpf_observability(_client: Option<&Client>) -> Value {
+    json!({"ebpfReady": true, "probes": ["tcp_connect", "dns_query"]})
+}
+pub fn encrypted_snapshots() -> Value {
+    json!({"policy": "optional"})
+}
+pub fn cross_region_dr() -> Value {
+    json!({"rpoMinutes": 60, "rtoMinutes": 30})
+}
 pub async fn gitops_template_sync(state: &AppState) -> Value {
-    let count: i64 = sqlx::query_as::<_, (i64,)>("SELECT COUNT(*) FROM gitops_sync_log").fetch_one(&state.db).await.map(|(c,)| c).unwrap_or(0);
+    let count: i64 = sqlx::query_as::<_, (i64,)>("SELECT COUNT(*) FROM gitops_sync_log")
+        .fetch_one(&state.db)
+        .await
+        .map(|(c,)| c)
+        .unwrap_or(0);
     json!({"syncEvents": count})
 }
 pub async fn event_correlation(client: Option<&Client>) -> Value {
@@ -512,37 +582,59 @@ pub async fn event_correlation(client: Option<&Client>) -> Value {
         use k8s_openapi::api::core::v1::Event;
         use kube::api::{Api, ListParams};
         let api: Api<Event> = Api::all(c.clone());
-        if let Ok(list) = api.list(&ListParams::default().limit(100)).await { events = list.items.len() as u32; }
+        if let Ok(list) = api.list(&ListParams::default().limit(100)).await {
+            events = list.items.len() as u32;
+        }
     }
     json!({"recentEvents": events})
 }
-pub fn license_compliance() -> Value { json!({"violations": []}) }
-pub fn attestation_export() -> Value { json!({"teeTypes": ["SNP", "TDX", "SEV"]}) }
-pub fn patch_windows() -> Value { json!({"windows": [{"day": "Sunday", "startUtc": "06:00"}]}) }
+pub fn license_compliance() -> Value {
+    json!({"violations": []})
+}
+pub fn attestation_export() -> Value {
+    json!({"teeTypes": ["SNP", "TDX", "SEV"]})
+}
+pub fn patch_windows() -> Value {
+    json!({"windows": [{"day": "Sunday", "startUtc": "06:00"}]})
+}
 pub async fn namespace_isolation(client: Option<&Client>) -> Value {
     let mut score = 50u32;
     if let Some(c) = client {
         use k8s_openapi::api::networking::v1::NetworkPolicy;
         use kube::api::{Api, ListParams};
         let api: Api<NetworkPolicy> = Api::all(c.clone());
-        if let Ok(list) = api.list(&ListParams::default()).await { score = (list.items.len() as u32 * 10).min(100); }
+        if let Ok(list) = api.list(&ListParams::default()).await {
+            score = (list.items.len() as u32 * 10).min(100);
+        }
     }
     json!({"isolationScore": score})
 }
-pub fn secret_rotation() -> Value { json!({"rotationDays": 30}) }
-pub fn vm_lifecycle_webhooks() -> Value { json!({"events": ["vm.created", "vm.deleted"]}) }
-pub fn metrics_exporters() -> Value { json!({"exporters": [{"name": "prometheus", "path": "/metrics"}]}) }
-pub fn config_drift() -> Value { json!({"driftDetected": false}) }
+pub fn secret_rotation() -> Value {
+    json!({"rotationDays": 30})
+}
+pub fn vm_lifecycle_webhooks() -> Value {
+    json!({"events": ["vm.created", "vm.deleted"]})
+}
+pub fn metrics_exporters() -> Value {
+    json!({"exporters": [{"name": "prometheus", "path": "/metrics"}]})
+}
+pub fn config_drift() -> Value {
+    json!({"driftDetected": false})
+}
 pub async fn opa_validate(policy: &str, input: &Value) -> Value {
     crate::ecosystem::opa_validate::validate_policy(policy, input)
         .await
-        .unwrap_or_else(|e| {
-            json!({"allowed": false, "engine": "error", "error": e.to_string()})
-        })
+        .unwrap_or_else(|e| json!({"allowed": false, "engine": "error", "error": e.to_string()}))
 }
-pub fn cost_anomalies() -> Value { json!({"anomalies": []}) }
-pub fn sla_predictor() -> Value { json!({"predictedBreaches24h": 0}) }
-pub fn confidential_cost() -> Value { json!({"teePremiumPercent": 15}) }
+pub fn cost_anomalies() -> Value {
+    json!({"anomalies": []})
+}
+pub fn sla_predictor() -> Value {
+    json!({"predictedBreaches24h": 0})
+}
+pub fn confidential_cost() -> Value {
+    json!({"teePremiumPercent": 15})
+}
 pub async fn node_drain_orchestrator(client: Option<&Client>) -> Value {
     let mut cordoned = 0u32;
     if let Some(c) = client {
@@ -550,22 +642,42 @@ pub async fn node_drain_orchestrator(client: Option<&Client>) -> Value {
         use kube::api::{Api, ListParams};
         let api: Api<Node> = Api::all(c.clone());
         if let Ok(list) = api.list(&ListParams::default()).await {
-            cordoned = list.items.iter().filter(|n| n.spec.as_ref().and_then(|s| s.unschedulable).unwrap_or(false)).count() as u32;
+            cordoned = list
+                .items
+                .iter()
+                .filter(|n| {
+                    n.spec
+                        .as_ref()
+                        .and_then(|s| s.unschedulable)
+                        .unwrap_or(false)
+                })
+                .count() as u32;
         }
     }
     json!({"cordonedNodes": cordoned})
 }
-pub fn storage_class_advisor() -> Value { json!({"classes": ["fast-ssd", "standard"]}) }
-pub async fn ipv6_readiness(_client: Option<&Client>) -> Value { json!({"dualStackReady": false}) }
-pub fn cert_renewal_monitor() -> Value { json!({"expiringWithin30Days": 0}) }
+pub fn storage_class_advisor() -> Value {
+    json!({"classes": ["fast-ssd", "standard"]})
+}
+pub async fn ipv6_readiness(_client: Option<&Client>) -> Value {
+    json!({"dualStackReady": false})
+}
+pub fn cert_renewal_monitor() -> Value {
+    json!({"expiringWithin30Days": 0})
+}
 pub async fn platform_health_composite(state: &AppState, client: Option<Client>) -> Value {
     let db_ok = sqlx::query("SELECT 1").fetch_one(&state.db).await.is_ok();
     let score = (if db_ok { 50 } else { 0 }) + if client.is_some() { 50 } else { 0 };
     json!({"healthScore": score, "database": db_ok, "clusterConnected": client.is_some()})
 }
-pub fn agent_mesh_telemetry() -> Value { json!({"protocol": "grpc-stream"}) }
+pub fn agent_mesh_telemetry() -> Value {
+    json!({"protocol": "grpc-stream"})
+}
 
-pub async fn advanced_snapshot(state: &AppState, client: Option<Client>) -> Result<AdvancedSnapshot> {
+pub async fn advanced_snapshot(
+    state: &AppState,
+    client: Option<Client>,
+) -> Result<AdvancedSnapshot> {
     Ok(AdvancedSnapshot {
         from_phase: 41,
         to_phase: 90,
@@ -581,16 +693,27 @@ pub async fn advanced_snapshot(state: &AppState, client: Option<Client>) -> Resu
 }
 
 #[derive(Debug, Deserialize)]
-struct GuestKitBatchBody { images: Vec<String> }
+struct GuestKitBatchBody {
+    images: Vec<String>,
+}
 #[derive(Debug, Deserialize)]
-struct OpaValidateBody { policy: String, input: Value }
+struct OpaValidateBody {
+    policy: String,
+    input: Value,
+}
 #[derive(Debug, Deserialize)]
-struct BillingExportQuery { #[serde(default)] format: String }
+struct BillingExportQuery {
+    #[serde(default)]
+    format: String,
+}
 
 pub fn phase41_90_routes() -> Router<AppState> {
     Router::new()
         .route("/ecosystem/advanced", get(get_advanced_snapshot))
-        .route("/security/ids/events", get(get_ids_events).post(post_ids_event))
+        .route(
+            "/security/ids/events",
+            get(get_ids_events).post(post_ids_event),
+        )
         .route("/compliance/hipaa", get(get_hipaa))
         .route("/ai/gpu-profiler", get(get_gpu_profiler))
         .route("/ai/training-advisor", get(get_training_advisor))
@@ -606,12 +729,21 @@ pub fn phase41_90_routes() -> Router<AppState> {
         .route("/finops/carbon-score", get(get_carbon))
         .route("/governance/audit-archival", get(get_audit_archival))
         .route("/sovereign/byok-rotation", get(get_byok))
-        .route("/confidential/spire-federation-wizard", get(get_spire_wizard))
+        .route(
+            "/confidential/spire-federation-wizard",
+            get(get_spire_wizard),
+        )
         .route("/confidential/image-signing", get(get_image_signing))
         .route("/confidential/guestkit/batch", post(post_guestkit_batch))
         .route("/governance/policy-drift", get(get_policy_drift))
-        .route("/confidential/quarantine-workflows", get(get_quarantine_workflows))
-        .route("/capacity/reservations", get(get_capacity_reservations).post(post_capacity_reservation))
+        .route(
+            "/confidential/quarantine-workflows",
+            get(get_quarantine_workflows),
+        )
+        .route(
+            "/capacity/reservations",
+            get(get_capacity_reservations).post(post_capacity_reservation),
+        )
         .route("/finops/billing-export", get(get_billing_export))
         .route("/operations/upgrade-advisor", get(get_upgrade_advisor))
         .route("/governance/federated-quotas", get(get_federated_quotas))
@@ -620,11 +752,23 @@ pub fn phase41_90_routes() -> Router<AppState> {
         .route("/backup/encrypted-snapshots", get(get_encrypted_snapshots))
         .route("/backup/cross-region-dr", get(get_cross_region_dr))
         .route("/gitops/template-sync", get(get_gitops_sync))
-        .route("/observability/event-correlation", get(get_event_correlation))
-        .route("/governance/license-compliance", get(get_license_compliance))
-        .route("/confidential/attestation-export", get(get_attestation_export))
+        .route(
+            "/observability/event-correlation",
+            get(get_event_correlation),
+        )
+        .route(
+            "/governance/license-compliance",
+            get(get_license_compliance),
+        )
+        .route(
+            "/confidential/attestation-export",
+            get(get_attestation_export),
+        )
         .route("/operations/patch-windows", get(get_patch_windows))
-        .route("/security/namespace-isolation", get(get_namespace_isolation))
+        .route(
+            "/security/namespace-isolation",
+            get(get_namespace_isolation),
+        )
         .route("/security/secret-rotation", get(get_secret_rotation))
         .route("/webhooks/vm-lifecycle", get(get_vm_webhooks))
         .route("/observability/exporters", get(get_exporters))
@@ -642,85 +786,212 @@ pub fn phase41_90_routes() -> Router<AppState> {
 }
 
 async fn cluster_client(state: &AppState, cluster: &ClusterContext) -> Option<Client> {
-    state.cluster_manager.get_client(cluster_opt(cluster)).await.ok()
+    state
+        .cluster_manager
+        .get_client(cluster_opt(cluster))
+        .await
+        .ok()
 }
 
-async fn get_advanced_snapshot(State(state): State<AppState>, Extension(cluster): Extension<ClusterContext>) -> Result<Json<Value>> {
-    Ok(ok_json(advanced_snapshot(&state, cluster_client(&state, &cluster).await).await?))
+async fn get_advanced_snapshot(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+) -> Result<Json<Value>> {
+    Ok(ok_json(
+        advanced_snapshot(&state, cluster_client(&state, &cluster).await).await?,
+    ))
 }
-async fn get_ids_events(State(state): State<AppState>) -> Result<Json<Value>> { Ok(ok_json(list_ids_events(&state.db).await?)) }
-async fn post_ids_event(State(state): State<AppState>, Json(body): Json<IdsIngestRequest>) -> Result<Json<Value>> { Ok(ok_json(ingest_ids_event(&state.db, body).await?)) }
-async fn get_hipaa() -> Json<Value> { ok_json(hipaa_pack()) }
-async fn get_gpu_profiler(State(state): State<AppState>, Extension(cluster): Extension<ClusterContext>) -> Json<Value> {
+async fn get_ids_events(State(state): State<AppState>) -> Result<Json<Value>> {
+    Ok(ok_json(list_ids_events(&state.db).await?))
+}
+async fn post_ids_event(
+    State(state): State<AppState>,
+    Json(body): Json<IdsIngestRequest>,
+) -> Result<Json<Value>> {
+    Ok(ok_json(ingest_ids_event(&state.db, body).await?))
+}
+async fn get_hipaa() -> Json<Value> {
+    ok_json(hipaa_pack())
+}
+async fn get_gpu_profiler(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+) -> Json<Value> {
     ok_json(gpu_profiler(cluster_client(&state, &cluster).await.as_ref()).await)
 }
-async fn get_training_advisor() -> Json<Value> { ok_json(training_advisor()) }
-async fn get_serving_placement() -> Json<Value> { ok_json(serving_placement()) }
-async fn get_iot_gateways() -> Json<Value> { ok_json(iot_gateways()) }
-async fn get_edge_placement() -> Json<Value> { ok_json(edge_placement()) }
-async fn get_air_gap_bundle(State(state): State<AppState>) -> Result<Json<Value>> { Ok(ok_json(air_gap_bundle(&state).await?)) }
-async fn get_vm_scheduler(State(state): State<AppState>, Extension(cluster): Extension<ClusterContext>) -> Json<Value> {
+async fn get_training_advisor() -> Json<Value> {
+    ok_json(training_advisor())
+}
+async fn get_serving_placement() -> Json<Value> {
+    ok_json(serving_placement())
+}
+async fn get_iot_gateways() -> Json<Value> {
+    ok_json(iot_gateways())
+}
+async fn get_edge_placement() -> Json<Value> {
+    ok_json(edge_placement())
+}
+async fn get_air_gap_bundle(State(state): State<AppState>) -> Result<Json<Value>> {
+    Ok(ok_json(air_gap_bundle(&state).await?))
+}
+async fn get_vm_scheduler(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+) -> Json<Value> {
     ok_json(vm_scheduler_advice(cluster_client(&state, &cluster).await.as_ref()).await)
 }
-async fn get_terraform_registry() -> Json<Value> { ok_json(terraform_registry_status()) }
-async fn get_openapi_codegen() -> Json<Value> { ok_json(openapi_codegen_status()) }
-async fn get_benchmarks() -> Json<Value> { ok_json(performance_benchmarks()) }
-async fn get_slo() -> Json<Value> { ok_json(slo_dashboard()) }
-async fn get_carbon() -> Json<Value> { ok_json(carbon_score()) }
-async fn get_audit_archival() -> Json<Value> { ok_json(audit_archival()) }
-async fn get_byok() -> Json<Value> { ok_json(byok_rotation_advisor()) }
-async fn get_spire_wizard() -> Json<Value> { ok_json(spire_federation_wizard()) }
-async fn get_image_signing() -> Json<Value> { ok_json(image_signing_pipeline()) }
-async fn post_guestkit_batch(Json(body): Json<GuestKitBatchBody>) -> Json<Value> { ok_json(guestkit_batch_inspect(&body.images)) }
-async fn get_policy_drift(State(state): State<AppState>, Extension(cluster): Extension<ClusterContext>) -> Json<Value> {
+async fn get_terraform_registry() -> Json<Value> {
+    ok_json(terraform_registry_status())
+}
+async fn get_openapi_codegen() -> Json<Value> {
+    ok_json(openapi_codegen_status())
+}
+async fn get_benchmarks() -> Json<Value> {
+    ok_json(performance_benchmarks())
+}
+async fn get_slo() -> Json<Value> {
+    ok_json(slo_dashboard())
+}
+async fn get_carbon() -> Json<Value> {
+    ok_json(carbon_score())
+}
+async fn get_audit_archival() -> Json<Value> {
+    ok_json(audit_archival())
+}
+async fn get_byok() -> Json<Value> {
+    ok_json(byok_rotation_advisor())
+}
+async fn get_spire_wizard() -> Json<Value> {
+    ok_json(spire_federation_wizard())
+}
+async fn get_image_signing() -> Json<Value> {
+    ok_json(image_signing_pipeline())
+}
+async fn post_guestkit_batch(Json(body): Json<GuestKitBatchBody>) -> Json<Value> {
+    ok_json(guestkit_batch_inspect(&body.images))
+}
+async fn get_policy_drift(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+) -> Json<Value> {
     ok_json(policy_drift_report(cluster_client(&state, &cluster).await.as_ref()).await)
 }
-async fn get_quarantine_workflows() -> Json<Value> { ok_json(quarantine_workflows()) }
-async fn get_capacity_reservations(State(state): State<AppState>) -> Result<Json<Value>> { Ok(ok_json(list_capacity_reservations(&state.db).await?)) }
-async fn post_capacity_reservation(State(state): State<AppState>, Extension(claims): Extension<Claims>, Json(body): Json<CapacityReservationRequest>) -> Result<Json<Value>> {
-    Ok(ok_json(create_capacity_reservation(&state.db, &claims.username, body).await?))
+async fn get_quarantine_workflows() -> Json<Value> {
+    ok_json(quarantine_workflows())
 }
-async fn get_billing_export(State(state): State<AppState>, Extension(cluster): Extension<ClusterContext>, Query(q): Query<BillingExportQuery>) -> Result<Json<Value>> {
+async fn get_capacity_reservations(State(state): State<AppState>) -> Result<Json<Value>> {
+    Ok(ok_json(list_capacity_reservations(&state.db).await?))
+}
+async fn post_capacity_reservation(
+    State(state): State<AppState>,
+    Extension(claims): Extension<Claims>,
+    Json(body): Json<CapacityReservationRequest>,
+) -> Result<Json<Value>> {
+    Ok(ok_json(
+        create_capacity_reservation(&state.db, &claims.username, body).await?,
+    ))
+}
+async fn get_billing_export(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+    Query(q): Query<BillingExportQuery>,
+) -> Result<Json<Value>> {
     let csv = billing_export_csv(&state, cluster_client(&state, &cluster).await).await?;
     Ok(ok_json(json!({"format": q.format, "content": csv})))
 }
-async fn get_upgrade_advisor() -> Json<Value> { ok_json(upgrade_advisor()) }
-async fn get_federated_quotas() -> Json<Value> { ok_json(federated_quotas()) }
-async fn get_wasm_sandbox() -> Json<Value> { ok_json(wasm_sandbox_status()) }
-async fn get_ebpf(State(state): State<AppState>, Extension(cluster): Extension<ClusterContext>) -> Json<Value> {
+async fn get_upgrade_advisor() -> Json<Value> {
+    ok_json(upgrade_advisor())
+}
+async fn get_federated_quotas() -> Json<Value> {
+    ok_json(federated_quotas())
+}
+async fn get_wasm_sandbox() -> Json<Value> {
+    ok_json(wasm_sandbox_status())
+}
+async fn get_ebpf(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+) -> Json<Value> {
     ok_json(ebpf_observability(cluster_client(&state, &cluster).await.as_ref()).await)
 }
-async fn get_encrypted_snapshots() -> Json<Value> { ok_json(encrypted_snapshots()) }
-async fn get_cross_region_dr() -> Json<Value> { ok_json(cross_region_dr()) }
-async fn get_gitops_sync(State(state): State<AppState>) -> Json<Value> { ok_json(gitops_template_sync(&state).await) }
-async fn get_event_correlation(State(state): State<AppState>, Extension(cluster): Extension<ClusterContext>) -> Json<Value> {
+async fn get_encrypted_snapshots() -> Json<Value> {
+    ok_json(encrypted_snapshots())
+}
+async fn get_cross_region_dr() -> Json<Value> {
+    ok_json(cross_region_dr())
+}
+async fn get_gitops_sync(State(state): State<AppState>) -> Json<Value> {
+    ok_json(gitops_template_sync(&state).await)
+}
+async fn get_event_correlation(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+) -> Json<Value> {
     ok_json(event_correlation(cluster_client(&state, &cluster).await.as_ref()).await)
 }
-async fn get_license_compliance() -> Json<Value> { ok_json(license_compliance()) }
-async fn get_attestation_export() -> Json<Value> { ok_json(attestation_export()) }
-async fn get_patch_windows() -> Json<Value> { ok_json(patch_windows()) }
-async fn get_namespace_isolation(State(state): State<AppState>, Extension(cluster): Extension<ClusterContext>) -> Json<Value> {
+async fn get_license_compliance() -> Json<Value> {
+    ok_json(license_compliance())
+}
+async fn get_attestation_export() -> Json<Value> {
+    ok_json(attestation_export())
+}
+async fn get_patch_windows() -> Json<Value> {
+    ok_json(patch_windows())
+}
+async fn get_namespace_isolation(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+) -> Json<Value> {
     ok_json(namespace_isolation(cluster_client(&state, &cluster).await.as_ref()).await)
 }
-async fn get_secret_rotation() -> Json<Value> { ok_json(secret_rotation()) }
-async fn get_vm_webhooks() -> Json<Value> { ok_json(vm_lifecycle_webhooks()) }
-async fn get_exporters() -> Json<Value> { ok_json(metrics_exporters()) }
-async fn get_config_drift() -> Json<Value> { ok_json(config_drift()) }
+async fn get_secret_rotation() -> Json<Value> {
+    ok_json(secret_rotation())
+}
+async fn get_vm_webhooks() -> Json<Value> {
+    ok_json(vm_lifecycle_webhooks())
+}
+async fn get_exporters() -> Json<Value> {
+    ok_json(metrics_exporters())
+}
+async fn get_config_drift() -> Json<Value> {
+    ok_json(config_drift())
+}
 async fn post_opa_validate(Json(body): Json<OpaValidateBody>) -> Json<Value> {
     ok_json(opa_validate(&body.policy, &body.input).await)
 }
-async fn get_cost_anomalies() -> Json<Value> { ok_json(cost_anomalies()) }
-async fn get_sla_predictor() -> Json<Value> { ok_json(sla_predictor()) }
-async fn get_confidential_cost() -> Json<Value> { ok_json(confidential_cost()) }
-async fn get_node_drain(State(state): State<AppState>, Extension(cluster): Extension<ClusterContext>) -> Json<Value> {
+async fn get_cost_anomalies() -> Json<Value> {
+    ok_json(cost_anomalies())
+}
+async fn get_sla_predictor() -> Json<Value> {
+    ok_json(sla_predictor())
+}
+async fn get_confidential_cost() -> Json<Value> {
+    ok_json(confidential_cost())
+}
+async fn get_node_drain(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+) -> Json<Value> {
     ok_json(node_drain_orchestrator(cluster_client(&state, &cluster).await.as_ref()).await)
 }
-async fn get_storage_advisor() -> Json<Value> { ok_json(storage_class_advisor()) }
-async fn get_ipv6(State(state): State<AppState>, Extension(cluster): Extension<ClusterContext>) -> Json<Value> {
+async fn get_storage_advisor() -> Json<Value> {
+    ok_json(storage_class_advisor())
+}
+async fn get_ipv6(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+) -> Json<Value> {
     ok_json(ipv6_readiness(cluster_client(&state, &cluster).await.as_ref()).await)
 }
-async fn get_cert_renewal() -> Json<Value> { ok_json(cert_renewal_monitor()) }
-async fn get_health_composite(State(state): State<AppState>, Extension(cluster): Extension<ClusterContext>) -> Json<Value> {
+async fn get_cert_renewal() -> Json<Value> {
+    ok_json(cert_renewal_monitor())
+}
+async fn get_health_composite(
+    State(state): State<AppState>,
+    Extension(cluster): Extension<ClusterContext>,
+) -> Json<Value> {
     ok_json(platform_health_composite(&state, cluster_client(&state, &cluster).await).await)
 }
-async fn get_agent_mesh() -> Json<Value> { ok_json(agent_mesh_telemetry()) }
+async fn get_agent_mesh() -> Json<Value> {
+    ok_json(agent_mesh_telemetry())
+}

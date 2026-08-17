@@ -254,10 +254,9 @@ impl StorageIntelligenceService {
             issues.push(StorageIssue {
                 severity: "warning".to_string(),
                 title: "Ephemeral storage only".to_string(),
-                description:
-                    "This VM uses only container disk(s) with no persistent storage. \
+                description: "This VM uses only container disk(s) with no persistent storage. \
                      All data will be lost when the VM is stopped or restarted."
-                        .to_string(),
+                    .to_string(),
                 volume: None,
             });
         }
@@ -267,10 +266,9 @@ impl StorageIntelligenceService {
             issues.push(StorageIssue {
                 severity: "info".to_string(),
                 title: "No backup snapshots".to_string(),
-                description:
-                    "No VirtualMachineSnapshots exist for this VM. Consider creating \
+                description: "No VirtualMachineSnapshots exist for this VM. Consider creating \
                      a snapshot for disaster recovery purposes."
-                        .to_string(),
+                    .to_string(),
                 volume: None,
             });
         }
@@ -279,9 +277,7 @@ impl StorageIntelligenceService {
         let mut recommendations: Vec<String> = Vec::new();
 
         if snapshots.is_empty() {
-            recommendations.push(
-                "Create a snapshot for disaster recovery".to_string(),
-            );
+            recommendations.push("Create a snapshot for disaster recovery".to_string());
         }
 
         if pvc_pending_count > 0 {
@@ -330,7 +326,12 @@ impl StorageIntelligenceService {
         client: &kube::Client,
         namespace: &str,
         pvc_name: &str,
-    ) -> (Option<String>, Option<String>, Option<String>, Option<String>) {
+    ) -> (
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+    ) {
         let pvc_api: Api<PersistentVolumeClaim> = Api::namespaced(client.clone(), namespace);
 
         match pvc_api.get(pvc_name).await {
@@ -343,10 +344,7 @@ impl StorageIntelligenceService {
                     .and_then(|req| req.get("storage"))
                     .map(|q| q.0.clone());
 
-                let storage_class = pvc
-                    .spec
-                    .as_ref()
-                    .and_then(|s| s.storage_class_name.clone());
+                let storage_class = pvc.spec.as_ref().and_then(|s| s.storage_class_name.clone());
 
                 let access_mode = pvc
                     .spec
@@ -354,20 +352,12 @@ impl StorageIntelligenceService {
                     .and_then(|s| s.access_modes.as_ref())
                     .and_then(|modes| modes.first().cloned());
 
-                let phase = pvc
-                    .status
-                    .as_ref()
-                    .and_then(|s| s.phase.clone());
+                let phase = pvc.status.as_ref().and_then(|s| s.phase.clone());
 
                 (size, storage_class, access_mode, phase)
             }
             Err(e) => {
-                tracing::warn!(
-                    "Failed to fetch PVC {}/{}: {}",
-                    namespace,
-                    pvc_name,
-                    e
-                );
+                tracing::warn!("Failed to fetch PVC {}/{}: {}", namespace, pvc_name, e);
                 (None, None, None, None)
             }
         }
@@ -385,11 +375,7 @@ impl StorageIntelligenceService {
         let all_snapshots = match api.list(&ListParams::default()).await {
             Ok(list) => list.items,
             Err(e) => {
-                tracing::warn!(
-                    "Failed to list snapshots in namespace {}: {}",
-                    namespace,
-                    e
-                );
+                tracing::warn!("Failed to list snapshots in namespace {}: {}", namespace, e);
                 return (Vec::new(), Vec::new());
             }
         };
@@ -402,16 +388,8 @@ impl StorageIntelligenceService {
 
         // Sort by creation timestamp (chronological)
         vm_snapshots.sort_by(|a, b| {
-            let a_time = a
-                .metadata
-                .creation_timestamp
-                .as_ref()
-                .map(|t| t.0);
-            let b_time = b
-                .metadata
-                .creation_timestamp
-                .as_ref()
-                .map(|t| t.0);
+            let a_time = a.metadata.creation_timestamp.as_ref().map(|t| t.0);
+            let b_time = b.metadata.creation_timestamp.as_ref().map(|t| t.0);
             a_time.cmp(&b_time)
         });
 

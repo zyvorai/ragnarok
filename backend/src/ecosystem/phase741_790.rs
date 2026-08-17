@@ -16,10 +16,10 @@ use std::sync::OnceLock;
 use uuid::Uuid;
 
 use crate::db::DbPool;
+use crate::ecosystem::phases::{PhaseEntry, PhaseStatus};
 use crate::error::{AppError, Result};
 use crate::services::auth_service::Claims;
 use crate::AppState;
-use crate::ecosystem::phases::{PhaseEntry, PhaseStatus};
 
 const START_ID: u32 = 741;
 const END_ID: u32 = 790;
@@ -113,7 +113,8 @@ pub fn phase_payload(id: u32) -> Option<Value> {
 }
 
 pub fn v6_snapshot() -> Value {
-    let mut by_theme: std::collections::BTreeMap<String, Vec<u32>> = std::collections::BTreeMap::new();
+    let mut by_theme: std::collections::BTreeMap<String, Vec<u32>> =
+        std::collections::BTreeMap::new();
     for d in registry() {
         by_theme.entry(d.theme.clone()).or_default().push(d.id);
     }
@@ -181,13 +182,15 @@ pub async fn list_activations(db: &DbPool, phase_id: Option<u32>) -> Result<Vec<
 
     Ok(rows
         .into_iter()
-        .map(|(id, phase_id, username, note, activated_at)| V6ActivationRow {
-            id,
-            phase_id: phase_id as u32,
-            username,
-            note,
-            activated_at,
-        })
+        .map(
+            |(id, phase_id, username, note, activated_at)| V6ActivationRow {
+                id,
+                phase_id: phase_id as u32,
+                username,
+                note,
+                activated_at,
+            },
+        )
         .collect())
 }
 
@@ -198,7 +201,9 @@ pub async fn activate_phase(
     note: Option<String>,
 ) -> Result<V6ActivationRow> {
     if phase_payload(phase_id).is_none() {
-        return Err(AppError::ValidationError(format!("unknown phase id {phase_id}")));
+        return Err(AppError::ValidationError(format!(
+            "unknown phase id {phase_id}"
+        )));
     }
     let id = Uuid::new_v4().to_string();
     let note = note.unwrap_or_default();

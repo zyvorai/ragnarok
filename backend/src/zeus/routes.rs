@@ -25,7 +25,7 @@ use crate::zeus::orchestrator::ZeusOrchestrator;
 use crate::zeus::providers;
 use crate::zeus::registry::ProviderRegistry;
 use crate::zeus::types::{
-    CreateProviderRequest, UpdateProviderRequest, ZeusAskRequest, ZeusAgentId,
+    CreateProviderRequest, UpdateProviderRequest, ZeusAgentId, ZeusAskRequest,
 };
 use crate::AppState;
 
@@ -216,8 +216,7 @@ async fn get_provider(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Json<crate::zeus::types::ZeusProviderRow>> {
-    let provider =
-        ProviderRegistry::get_provider(&state.db, &id, &state.config.jwt_secret).await?;
+    let provider = ProviderRegistry::get_provider(&state.db, &id, &state.config.jwt_secret).await?;
     Ok(Json(provider))
 }
 
@@ -229,13 +228,8 @@ async fn create_provider(
     if !claims.role.eq_ignore_ascii_case("admin") {
         return Err(AppError::Forbidden("Admin role required".into()));
     }
-    let provider = ProviderRegistry::create_provider(
-        &state.db,
-        &state.config,
-        &claims.sub,
-        body,
-    )
-    .await?;
+    let provider =
+        ProviderRegistry::create_provider(&state.db, &state.config, &claims.sub, body).await?;
     Ok(Json(provider))
 }
 
@@ -248,8 +242,7 @@ async fn update_provider(
     if !claims.role.eq_ignore_ascii_case("admin") {
         return Err(AppError::Forbidden("Admin role required".into()));
     }
-    let provider =
-        ProviderRegistry::update_provider(&state.db, &state.config, &id, body).await?;
+    let provider = ProviderRegistry::update_provider(&state.db, &state.config, &id, body).await?;
     Ok(Json(provider))
 }
 

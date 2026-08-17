@@ -44,10 +44,7 @@ fn restore_api_resource() -> ApiResource {
 pub struct VeleroService;
 
 impl VeleroService {
-    pub async fn list_backups(
-        client: Client,
-        velero_ns: &str,
-    ) -> Result<Vec<VeleroBackupSummary>> {
+    pub async fn list_backups(client: Client, velero_ns: &str) -> Result<Vec<VeleroBackupSummary>> {
         let api = Api::<DynamicObject>::namespaced_with(client, velero_ns, &backup_api_resource());
         let list = api
             .list(&ListParams::default())
@@ -95,8 +92,7 @@ impl VeleroService {
             spec["labelSelector"] = json!({ "matchLabels": { "app": sel } });
         }
 
-        let mut obj =
-            DynamicObject::new(backup_name, &backup_api_resource());
+        let mut obj = DynamicObject::new(backup_name, &backup_api_resource());
         obj.metadata.namespace = Some(velero_ns.to_string());
         obj.data = spec;
 
@@ -143,7 +139,8 @@ impl VeleroService {
         label_selector: Option<&str>,
         ttl_hours: i64,
     ) -> Result<()> {
-        let api = Api::<DynamicObject>::namespaced_with(client, velero_ns, &schedule_api_resource());
+        let api =
+            Api::<DynamicObject>::namespaced_with(client, velero_ns, &schedule_api_resource());
 
         let mut template = json!({
             "includedNamespaces": included_namespaces,
@@ -186,7 +183,8 @@ impl VeleroService {
         velero_ns: &str,
         schedule_name: &str,
     ) -> Result<()> {
-        let api = Api::<DynamicObject>::namespaced_with(client, velero_ns, &schedule_api_resource());
+        let api =
+            Api::<DynamicObject>::namespaced_with(client, velero_ns, &schedule_api_resource());
         let _ = api
             .delete(schedule_name, &kube::api::DeleteParams::default())
             .await;
@@ -228,7 +226,10 @@ impl VeleroService {
 
 fn map_velero_err(e: kube::Error) -> AppError {
     let msg = e.to_string();
-    if msg.contains("not found") || msg.contains("No such") || msg.contains("the server could not find") {
+    if msg.contains("not found")
+        || msg.contains("No such")
+        || msg.contains("the server could not find")
+    {
         AppError::ValidationError(
             "Velero is not installed or Backup CRD is unavailable. Install Velero first.".into(),
         )

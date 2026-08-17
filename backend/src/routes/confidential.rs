@@ -142,8 +142,8 @@ pub async fn get_trust_score(
     let (namespace, name) = parse_vm_id_for_claims(&id, &state.config.default_namespace, &claims)?;
     let client = state.cluster_manager.get_client(cluster_opt(&ctx)).await?;
     let vm = virt::get_vm(client, &namespace, &name).await?;
-    let conf = crate::confidential::kubevirt::confidential_from_labels(&vm.metadata)
-        .unwrap_or_default();
+    let conf =
+        crate::confidential::kubevirt::confidential_from_labels(&vm.metadata).unwrap_or_default();
     let svc = AttestationService::new(crate::confidential::data_dir());
     Ok(ok_json(crate::confidential::network::compute_trust_score(
         &name,
@@ -237,12 +237,8 @@ pub async fn get_sovereign_status() -> Json<serde_json::Value> {
 }
 
 /// GET /confidential/composite/status — composite Ragnarok + Aether deployment facts (no secrets).
-pub async fn get_composite_status(
-    State(state): State<AppState>,
-) -> Json<serde_json::Value> {
-    ok_json(
-        crate::confidential::aether_client::composite_status(&state.config).await,
-    )
+pub async fn get_composite_status(State(state): State<AppState>) -> Json<serde_json::Value> {
+    ok_json(crate::confidential::aether_client::composite_status(&state.config).await)
 }
 
 #[derive(Deserialize)]
@@ -318,8 +314,9 @@ pub async fn get_spire_status() -> Json<serde_json::Value> {
 
 /// GET /confidential/trust/quarantine
 pub async fn get_quarantine_list() -> Json<serde_json::Value> {
-    let store =
-        crate::confidential::trust_enforcement::QuarantineStore::load(&crate::confidential::data_dir());
+    let store = crate::confidential::trust_enforcement::QuarantineStore::load(
+        &crate::confidential::data_dir(),
+    );
     ok_json(store.list())
 }
 
@@ -344,10 +341,7 @@ pub async fn post_runtime_pool(
     Extension(claims): Extension<Claims>,
     Json(spec): Json<crate::confidential::runtime_pool::RuntimePoolSpec>,
 ) -> Result<(axum::http::StatusCode, Json<serde_json::Value>), AppError> {
-    let client = state
-        .cluster_manager
-        .get_client(cluster_opt(&ctx))
-        .await?;
+    let client = state.cluster_manager.get_client(cluster_opt(&ctx)).await?;
     crate::confidential::runtime_pool::create_runtime_pool_crd(&client, spec.clone())
         .await
         .map_err(AppError::ValidationError)?;
@@ -360,7 +354,10 @@ pub async fn post_runtime_pool(
         &spec.display_name,
     )
     .await;
-    Ok((axum::http::StatusCode::CREATED, ok_json(json!({ "created": true }))))
+    Ok((
+        axum::http::StatusCode::CREATED,
+        ok_json(json!({ "created": true })),
+    ))
 }
 
 /// DELETE /confidential/runtime-pools/{name}
@@ -370,10 +367,7 @@ pub async fn delete_runtime_pool(
     Extension(claims): Extension<Claims>,
     Path(name): Path<String>,
 ) -> Result<axum::http::StatusCode, AppError> {
-    let client = state
-        .cluster_manager
-        .get_client(cluster_opt(&ctx))
-        .await?;
+    let client = state.cluster_manager.get_client(cluster_opt(&ctx)).await?;
     crate::confidential::runtime_pool::delete_runtime_pool_crd(&client, &name)
         .await
         .map_err(AppError::ValidationError)?;
@@ -463,7 +457,9 @@ pub async fn post_kata_init_data_validate(
         hypervisor_vcpus: body.hypervisor_vcpus,
         hypervisor_memory_mb: body.hypervisor_memory_mb,
     };
-    ok_json(crate::confidential::kata_init_data::validate_init_data(&req))
+    ok_json(crate::confidential::kata_init_data::validate_init_data(
+        &req,
+    ))
 }
 
 /// POST /confidential/kata/init-data/generate
@@ -543,7 +539,9 @@ pub async fn delete_kata_workload(
         &format!("ns={namespace}"),
     )
     .await;
-    Ok(ok_json(serde_json::json!({ "deleted": true, "namespace": namespace, "name": name })))
+    Ok(ok_json(
+        serde_json::json!({ "deleted": true, "namespace": namespace, "name": name }),
+    ))
 }
 
 /// GET /confidential/gpu-quota-usage
@@ -611,14 +609,15 @@ pub async fn post_resolve_security_profile(
         .ok();
     let pools = crate::confidential::runtime_pool::list_runtime_pools(client).await;
     let pool = if let Some(ref r) = body.runtime_pool_ref {
-        crate::confidential::runtime_pool::find_pool(&pools, r).ok_or_else(|| {
-            AppError::ValidationError(format!("Unknown runtime pool '{r}'"))
-        })?
+        crate::confidential::runtime_pool::find_pool(&pools, r)
+            .ok_or_else(|| AppError::ValidationError(format!("Unknown runtime pool '{r}'")))?
     } else {
-        let p = body.security_profile.as_deref().unwrap_or("standard-confidential");
-        crate::confidential::runtime_pool::pool_for_profile(&pools, p).ok_or_else(|| {
-            AppError::ValidationError(format!("No pool for profile '{p}'"))
-        })?
+        let p = body
+            .security_profile
+            .as_deref()
+            .unwrap_or("standard-confidential");
+        crate::confidential::runtime_pool::pool_for_profile(&pools, p)
+            .ok_or_else(|| AppError::ValidationError(format!("No pool for profile '{p}'")))?
     };
     let profile = body
         .security_profile
@@ -688,20 +687,18 @@ pub async fn get_fabric_readiness(
         .await
         .ok();
     let pools = crate::confidential::runtime_pool::list_runtime_pools(client.clone()).await;
-    let ready = pools
-        .iter()
-        .filter(|p| p.status.phase == "Ready")
-        .count();
-    let probes =
-        crate::confidential::fabric_probes::probe_cluster(client.as_ref()).await;
-    Ok(ok_json(crate::confidential::apply_profile::fabric_readiness(
-        composite.aether_reachable,
-        spire.enabled,
-        spire.agent_reachable,
-        pools.len(),
-        ready,
-        &probes,
-    )))
+    let ready = pools.iter().filter(|p| p.status.phase == "Ready").count();
+    let probes = crate::confidential::fabric_probes::probe_cluster(client.as_ref()).await;
+    Ok(ok_json(
+        crate::confidential::apply_profile::fabric_readiness(
+            composite.aether_reachable,
+            spire.enabled,
+            spire.agent_reachable,
+            pools.len(),
+            ready,
+            &probes,
+        ),
+    ))
 }
 
 /// GET /confidential/platform/summary

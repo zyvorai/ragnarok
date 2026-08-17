@@ -96,8 +96,7 @@ impl IncidentService {
             .unwrap_or_default();
 
         // ── 1. Node failures ───────────────────────────────────────────────
-        if let Ok(node_incidents) = self.detect_node_failures(&client, &vmi_items).await
-        {
+        if let Ok(node_incidents) = self.detect_node_failures(&client, &vmi_items).await {
             for inc in &node_incidents {
                 for vm in &inc.affected_vms {
                     all_affected_vms.insert(vm.clone());
@@ -117,9 +116,7 @@ impl IncidentService {
             vms_by_ns.entry(ns).or_default().push(vm);
         }
         for (ns, vms) in &vms_by_ns {
-            if let Ok(storage_incidents) =
-                self.detect_storage_issues(&client, ns, vms).await
-            {
+            if let Ok(storage_incidents) = self.detect_storage_issues(&client, ns, vms).await {
                 for inc in &storage_incidents {
                     for vm in &inc.affected_vms {
                         all_affected_vms.insert(vm.clone());
@@ -200,11 +197,7 @@ impl IncidentService {
         let mut incidents = Vec::new();
 
         for node in &nodes.items {
-            let node_name = node
-                .metadata
-                .name
-                .as_deref()
-                .unwrap_or("unknown");
+            let node_name = node.metadata.name.as_deref().unwrap_or("unknown");
 
             // Check if Ready condition is False
             let is_unhealthy = node
@@ -212,9 +205,9 @@ impl IncidentService {
                 .as_ref()
                 .and_then(|s| s.conditions.as_ref())
                 .map(|conditions| {
-                    conditions.iter().any(|c| {
-                        c.type_ == "Ready" && c.status == "False"
-                    })
+                    conditions
+                        .iter()
+                        .any(|c| c.type_ == "Ready" && c.status == "False")
                 })
                 .unwrap_or(false);
 
@@ -226,18 +219,11 @@ impl IncidentService {
             let affected_vms: Vec<String> = vmis
                 .iter()
                 .filter(|vmi| {
-                    vmi.status
-                        .as_ref()
-                        .and_then(|s| s.node_name.as_deref())
-                        == Some(node_name)
+                    vmi.status.as_ref().and_then(|s| s.node_name.as_deref()) == Some(node_name)
                 })
                 .filter_map(|vmi| {
                     let name = vmi.metadata.name.clone()?;
-                    let ns = vmi
-                        .metadata
-                        .namespace
-                        .as_deref()
-                        .unwrap_or("default");
+                    let ns = vmi.metadata.namespace.as_deref().unwrap_or("default");
                     Some(format!("{}/{}", ns, name))
                 })
                 .collect();
@@ -283,11 +269,7 @@ impl IncidentService {
         let mut affected_vms: Vec<String> = Vec::new();
 
         for pvc in &pvcs.items {
-            let pvc_name = pvc
-                .metadata
-                .name
-                .as_deref()
-                .unwrap_or("unknown");
+            let pvc_name = pvc.metadata.name.as_deref().unwrap_or("unknown");
 
             let phase = pvc
                 .status
@@ -303,11 +285,7 @@ impl IncidentService {
 
             // Find VMs that reference this PVC
             for vm in vms {
-                let vm_name = vm
-                    .metadata
-                    .name
-                    .as_deref()
-                    .unwrap_or("unknown");
+                let vm_name = vm.metadata.name.as_deref().unwrap_or("unknown");
 
                 let references_pvc = vm
                     .spec
@@ -320,9 +298,7 @@ impl IncidentService {
                             v.persistent_volume_claim
                                 .as_ref()
                                 .is_some_and(|p| p.claim_name == pvc_name)
-                                || v.data_volume
-                                    .as_ref()
-                                    .is_some_and(|d| d.name == pvc_name)
+                                || v.data_volume.as_ref().is_some_and(|d| d.name == pvc_name)
                         })
                     })
                     .unwrap_or(false);
@@ -347,10 +323,7 @@ impl IncidentService {
             incidents.push(Incident {
                 id: Self::incident_id("storage_issue", &resources),
                 incident_type: "storage_issue".to_string(),
-                title: format!(
-                    "{} PVC(s) not bound",
-                    problem_pvcs.len()
-                ),
+                title: format!("{} PVC(s) not bound", problem_pvcs.len()),
                 description: format!(
                     "PVCs [{}] are not in Bound phase. {} VM(s) may be affected.",
                     problem_pvcs.join(", "),
@@ -368,31 +341,21 @@ impl IncidentService {
     }
 
     /// Detect mass VM failure (> 2 VMs in failed state)
-    fn detect_mass_vm_failure(
-        &self,
-        vms: &[VirtualMachine],
-    ) -> Option<Incident> {
+    fn detect_mass_vm_failure(&self, vms: &[VirtualMachine]) -> Option<Incident> {
         let failed_vms: Vec<String> = vms
             .iter()
             .filter(|vm| {
                 // A VM is considered failed if it should be running but isn't ready
-                let should_run = vm
-                    .spec
-                    .running
-                    .unwrap_or(false);
-                let is_ready = vm
-                    .status
-                    .as_ref()
-                    .and_then(|s| s.ready)
-                    .unwrap_or(false);
+                let should_run = vm.spec.running.unwrap_or(false);
+                let is_ready = vm.status.as_ref().and_then(|s| s.ready).unwrap_or(false);
                 let has_failure_condition = vm
                     .status
                     .as_ref()
                     .and_then(|s| s.conditions.as_ref())
                     .map(|conds| {
-                        conds.iter().any(|c| {
-                            c.type_ == "Failure" && c.status == "True"
-                        })
+                        conds
+                            .iter()
+                            .any(|c| c.type_ == "Failure" && c.status == "True")
                     })
                     .unwrap_or(false);
                 (should_run && !is_ready) || has_failure_condition
@@ -446,11 +409,7 @@ impl IncidentService {
             let event_type = event.type_.as_deref().unwrap_or("");
             let reason = event.reason.as_deref().unwrap_or("");
             let message = event.message.as_deref().unwrap_or("");
-            let involved_kind = event
-                .involved_object
-                .kind
-                .as_deref()
-                .unwrap_or("");
+            let involved_kind = event.involved_object.kind.as_deref().unwrap_or("");
 
             // Look for NetworkAttachmentDefinition-related warnings or network errors
             let is_network_issue = event_type == "Warning"
@@ -478,9 +437,7 @@ impl IncidentService {
                 });
 
                 // If the involved object is a VM/VMI, track it
-                if involved_kind == "VirtualMachineInstance"
-                    || involved_kind == "VirtualMachine"
-                {
+                if involved_kind == "VirtualMachineInstance" || involved_kind == "VirtualMachine" {
                     if let Some(name) = &event.involved_object.name {
                         let vm_ref = format!("{}/{}", namespace, name);
                         if !affected_vms.contains(&vm_ref) {
@@ -498,10 +455,7 @@ impl IncidentService {
             incidents.push(Incident {
                 id: Self::incident_id("network_issue", &resources),
                 incident_type: "network_issue".to_string(),
-                title: format!(
-                    "{} network warning(s) detected",
-                    network_warnings.len()
-                ),
+                title: format!("{} network warning(s) detected", network_warnings.len()),
                 description: format!(
                     "Network-related warnings found in namespace '{}'. {} VM(s) may be affected.",
                     namespace,

@@ -13,7 +13,10 @@ pub async fn collect_vm_signals(
     cluster_id: Option<&str>,
     namespace: &str,
     vm_name: &str,
-) -> (Vec<RawSignal>, Vec<crate::intelligence::types::InvestigationStep>) {
+) -> (
+    Vec<RawSignal>,
+    Vec<crate::intelligence::types::InvestigationStep>,
+) {
     let mut signals = Vec::new();
     let mut trace = Vec::new();
     let t0 = std::time::Instant::now();
@@ -52,7 +55,11 @@ pub async fn collect_vm_signals(
             ));
         }
         Err(e) => {
-            trace.push(step_fail("root_cause", &e.to_string(), t0.elapsed().as_millis()));
+            trace.push(step_fail(
+                "root_cause",
+                &e.to_string(),
+                t0.elapsed().as_millis(),
+            ));
         }
     }
 
@@ -89,10 +96,18 @@ pub async fn collect_vm_signals(
                     source: "prometheus".to_string(),
                 });
             }
-            trace.push(step_ok("vm_metrics", "Collected VM metrics", t1.elapsed().as_millis()));
+            trace.push(step_ok(
+                "vm_metrics",
+                "Collected VM metrics",
+                t1.elapsed().as_millis(),
+            ));
         }
         Err(e) => {
-            trace.push(step_fail("vm_metrics", &e.to_string(), t1.elapsed().as_millis()));
+            trace.push(step_fail(
+                "vm_metrics",
+                &e.to_string(),
+                t1.elapsed().as_millis(),
+            ));
         }
     }
 
@@ -127,7 +142,11 @@ pub async fn collect_vm_signals(
             t2.elapsed().as_millis(),
         ));
     } else {
-        trace.push(step_fail("migrations", "Failed to list migrations", t2.elapsed().as_millis()));
+        trace.push(step_fail(
+            "migrations",
+            "Failed to list migrations",
+            t2.elapsed().as_millis(),
+        ));
     }
 
     // Cluster pressure
@@ -151,7 +170,11 @@ pub async fn collect_vm_signals(
                 source: "cluster_metrics".to_string(),
             });
         }
-        trace.push(step_ok("cluster_metrics", "Cluster metrics collected", t3.elapsed().as_millis()));
+        trace.push(step_ok(
+            "cluster_metrics",
+            "Cluster metrics collected",
+            t3.elapsed().as_millis(),
+        ));
     }
 
     // Confidential attestation / trust signals
@@ -213,7 +236,11 @@ pub async fn collect_vm_signals(
                 }
             }
         } else {
-            trace.push(step_fail("confidential_trust", "VM not found", t4.elapsed().as_millis()));
+            trace.push(step_fail(
+                "confidential_trust",
+                "VM not found",
+                t4.elapsed().as_millis(),
+            ));
         }
     }
 

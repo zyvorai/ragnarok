@@ -57,7 +57,10 @@ pub fn sovereign_status() -> SovereignStatus {
     }
 }
 
-pub fn enforce_region_lock(conf: &ConfidentialVmSpec, config: &SovereignConfig) -> anyhow::Result<()> {
+pub fn enforce_region_lock(
+    conf: &ConfidentialVmSpec,
+    config: &SovereignConfig,
+) -> anyhow::Result<()> {
     let Some(lock) = config.region_lock.as_ref() else {
         return Ok(());
     };
@@ -66,9 +69,7 @@ pub fn enforce_region_lock(conf: &ConfidentialVmSpec, config: &SovereignConfig) 
     }
     if let Some(ref region) = conf.region_lock {
         if region != lock {
-            anyhow::bail!(
-                "sovereign region lock '{lock}' violated — VM pinned to '{region}'"
-            );
+            anyhow::bail!("sovereign region lock '{lock}' violated — VM pinned to '{region}'");
         }
     }
     Ok(())

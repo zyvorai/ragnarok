@@ -34,8 +34,13 @@ pub struct TelcoUpf {
 
 async fn ensure_seed(db: &DbPool) -> Result<()> {
     let count: i64 = sqlx::query_as::<_, (i64,)>("SELECT COUNT(*) FROM telco_5g_upfs")
-        .fetch_one(db).await.map(|(c,)| c).unwrap_or(0);
-    if count > 0 { return Ok(()); }
+        .fetch_one(db)
+        .await
+        .map(|(c,)| c)
+        .unwrap_or(0);
+    if count > 0 {
+        return Ok(());
+    }
     for (name, region, slice, lat) in [
         ("UPF-Edge-1", "us-west-2", "eMBB-001", 4.2),
         ("UPF-Core-2", "eu-central-1", "URLLC-002", 2.8),
@@ -52,9 +57,19 @@ pub async fn list_upfs(db: &DbPool) -> Result<Vec<TelcoUpf>> {
     let rows = sqlx::query_as::<_, (String, String, String, String, f64, String)>(
         "SELECT id, name, region, slice_id, latency_ms, created_at FROM telco_5g_upfs ORDER BY name",
     ).fetch_all(db).await.map_err(|e| AppError::Internal(e.to_string()))?;
-    Ok(rows.into_iter().map(|(id, name, region, slice_id, latency_ms, created_at)| TelcoUpf {
-        id, name, region, slice_id, latency_ms, created_at,
-    }).collect())
+    Ok(rows
+        .into_iter()
+        .map(
+            |(id, name, region, slice_id, latency_ms, created_at)| TelcoUpf {
+                id,
+                name,
+                region,
+                slice_id,
+                latency_ms,
+                created_at,
+            },
+        )
+        .collect())
 }
 
 pub async fn theme_snapshot(state: &AppState) -> Result<Value> {
@@ -63,17 +78,32 @@ pub async fn theme_snapshot(state: &AppState) -> Result<Value> {
 }
 
 pub async fn phase_detail(state: &AppState, phase_id: u32) -> Option<Value> {
-    if !(FROM_PHASE..=TO_PHASE).contains(&phase_id) { return None; }
-    let cap = ["pool-advisor","orchestrator","inventory-sync","cost-model","readiness-score",
-        "migration-tool","compliance-pack","control-plane","observability-hub","automation-engine"]
-        [(phase_id - FROM_PHASE) as usize];
+    if !(FROM_PHASE..=TO_PHASE).contains(&phase_id) {
+        return None;
+    }
+    let cap = [
+        "pool-advisor",
+        "orchestrator",
+        "inventory-sync",
+        "cost-model",
+        "readiness-score",
+        "migration-tool",
+        "compliance-pack",
+        "control-plane",
+        "observability-hub",
+        "automation-engine",
+    ][(phase_id - FROM_PHASE) as usize];
     let upfs = list_upfs(&state.db).await.ok()?;
     let payload = match cap {
-        "control-plane" => json!({ "upfs": upfs, "avgLatencyMs": upfs.iter().map(|u| u.latency_ms).sum::<f64>() / upfs.len().max(1) as f64 }),
+        "control-plane" => {
+            json!({ "upfs": upfs, "avgLatencyMs": upfs.iter().map(|u| u.latency_ms).sum::<f64>() / upfs.len().max(1) as f64 })
+        }
         _ => json!({ "telco5g": true, "capability": cap }),
     };
-    Some(json!({ "id": phase_id, "name": format!("Telco 5G {cap}"), "theme": THEME,
-        "status": "shipped", "version": "v4-vertical", "capability": cap, "implementation": "full", "data": payload }))
+    Some(
+        json!({ "id": phase_id, "name": format!("Telco 5G {cap}"), "theme": THEME,
+        "status": "shipped", "version": "v4-vertical", "capability": cap, "implementation": "full", "data": payload }),
+    )
 }
 
 pub fn telco_5g_routes() -> Router<AppState> {
@@ -91,4 +121,6 @@ async fn get_edge_upf(State(state): State<AppState>) -> Result<Json<Value>> {
 async fn get_snapshot(State(state): State<AppState>) -> Result<Json<Value>> {
     Ok(ok_json(theme_snapshot(&state).await?))
 }
-async fn get_upfs(State(state): State<AppState>) -> Result<Json<Value>> { Ok(ok_json(list_upfs(&state.db).await?)) }
+async fn get_upfs(State(state): State<AppState>) -> Result<Json<Value>> {
+    Ok(ok_json(list_upfs(&state.db).await?))
+}

@@ -27,10 +27,7 @@ pub async fn run_notification_worker(state: AppState) {
     }
 }
 
-async fn tick(
-    state: &AppState,
-    incident_service: &IncidentService,
-) -> crate::error::Result<()> {
+async fn tick(state: &AppState, incident_service: &IncidentService) -> crate::error::Result<()> {
     let report = incident_service
         .detect_incidents(None, crate::namespace_scope::NamespaceScope::ClusterWide)
         .await?;
@@ -39,15 +36,14 @@ async fn tick(
         return Ok(());
     }
 
-    let already_sent: HashSet<String> = sqlx::query_as::<_, SentRow>(
-        "SELECT incident_id FROM notification_sent",
-    )
-    .fetch_all(&state.db)
-    .await
-    .map_err(|e| crate::error::AppError::Internal(e.to_string()))?
-    .into_iter()
-    .map(|r| r.incident_id)
-    .collect();
+    let already_sent: HashSet<String> =
+        sqlx::query_as::<_, SentRow>("SELECT incident_id FROM notification_sent")
+            .fetch_all(&state.db)
+            .await
+            .map_err(|e| crate::error::AppError::Internal(e.to_string()))?
+            .into_iter()
+            .map(|r| r.incident_id)
+            .collect();
 
     let new_incidents: Vec<_> = report
         .active_incidents

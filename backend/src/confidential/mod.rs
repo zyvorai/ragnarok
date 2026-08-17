@@ -7,39 +7,39 @@
 //! Ships in the `ragnarok` binary per Zyvor bundle policy (type A). Aether control plane
 //! can call the same HTTP APIs when orchestrating workloads.
 
+pub mod aether_client;
 pub mod apply_profile;
 pub mod attestation;
-pub mod aether_client;
 pub mod cluster_tee;
 pub mod envelope;
 pub mod fabric_probes;
 pub mod firmware_inventory;
 pub mod governance;
+pub mod guestkit;
+pub mod image;
+pub mod isolation;
 pub mod kata_catalog;
 pub mod kata_hotplug;
 pub mod kata_init_data;
 pub mod kata_inventory;
 pub mod kata_workload;
-pub mod quote_verify;
-pub mod guestkit;
-pub mod image;
-pub mod isolation;
 pub mod kbs;
 pub mod kubevirt;
+pub mod migration_gate;
 pub mod models;
 pub mod network;
-pub mod migration_gate;
 pub mod platform_summary;
 pub mod policy;
 pub mod preflight;
+pub mod quote_verify;
 pub mod runtime_pool;
 pub mod scheduler_admission;
 pub mod secrets;
 pub mod security_profile;
 pub mod side_channel;
 pub mod sovereign;
-pub mod tee;
 pub mod spire;
+pub mod tee;
 pub mod trust;
 pub mod trust_enforcement;
 pub mod trust_evaluate;

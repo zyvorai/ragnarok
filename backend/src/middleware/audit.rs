@@ -16,11 +16,7 @@ use crate::AppState;
 
 /// Audit middleware that logs all mutation requests (POST, PUT, DELETE, PATCH).
 /// Must be applied after `require_auth` so Claims are available in extensions.
-pub async fn audit_log(
-    State(state): State<AppState>,
-    req: Request,
-    next: Next,
-) -> Response {
+pub async fn audit_log(State(state): State<AppState>, req: Request, next: Next) -> Response {
     let method = req.method().clone();
 
     // Only audit mutations
@@ -77,9 +73,7 @@ fn parse_action_from_path(method: &Method, path: &str) -> (String, String, Strin
             ("create_volume".into(), "volume".into(), String::new())
         }
         // Plugins
-        (&Method::POST, ["plugins"]) => {
-            ("register_plugin".into(), "plugin".into(), String::new())
-        }
+        (&Method::POST, ["plugins"]) => ("register_plugin".into(), "plugin".into(), String::new()),
         (&Method::DELETE, ["plugins", id]) => {
             ("unregister_plugin".into(), "plugin".into(), id.to_string())
         }
@@ -87,20 +81,16 @@ fn parse_action_from_path(method: &Method, path: &str) -> (String, String, Strin
             ("toggle_plugin".into(), "plugin".into(), id.to_string())
         }
         // Migrations
-        (&Method::DELETE, ["migrations", name]) => {
-            ("cancel_migration".into(), "migration".into(), name.to_string())
-        }
+        (&Method::DELETE, ["migrations", name]) => (
+            "cancel_migration".into(),
+            "migration".into(),
+            name.to_string(),
+        ),
         // Auth
-        (&Method::POST, ["auth", action]) => {
-            (action.to_string(), "auth".into(), String::new())
-        }
+        (&Method::POST, ["auth", action]) => (action.to_string(), "auth".into(), String::new()),
         // Fallback
         _ => {
-            let action = format!(
-                "{}_{}",
-                method.as_str().to_lowercase(),
-                segments.join("_")
-            );
+            let action = format!("{}_{}", method.as_str().to_lowercase(), segments.join("_"));
             let rtype = segments.first().unwrap_or(&"unknown").to_string();
             let rid = segments.get(1).unwrap_or(&"").to_string();
             (action, rtype, rid)

@@ -36,10 +36,7 @@ pub async fn build_platform_summary(
 ) -> Result<PlatformSummary> {
     let pools = list_runtime_pools(client.clone()).await;
     let pools_total = pools.len() as u32;
-    let pools_ready = pools
-        .iter()
-        .filter(|p| p.status.phase == "Ready")
-        .count() as u32;
+    let pools_ready = pools.iter().filter(|p| p.status.phase == "Ready").count() as u32;
 
     let domains = super::governance::list_trust_domains(db).await?;
     let audit_events = super::governance::count_audit(db).await? as u64;

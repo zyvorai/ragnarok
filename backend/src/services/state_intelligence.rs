@@ -231,8 +231,7 @@ impl StateIntelligenceService {
                     result.reason_code = reason_to_code(reason);
                     result.primary_reason = Some(format!("{} ({})", reason, message));
                 }
-            } else if warning_reasons.iter().any(|r| reason.contains(r))
-                || event_type == "Warning"
+            } else if warning_reasons.iter().any(|r| reason.contains(r)) || event_type == "Warning"
             {
                 result.factors.push(ContributingFactor {
                     source: "event".to_string(),
@@ -269,8 +268,7 @@ impl StateIntelligenceService {
         if crate::routes::validate_selector_value(vm_name, "VM name").is_err() {
             return result;
         }
-        let lp = ListParams::default()
-            .labels(&format!("kubevirt.io/domain={}", vm_name));
+        let lp = ListParams::default().labels(&format!("kubevirt.io/domain={}", vm_name));
 
         let pods = match api.list(&lp).await {
             Ok(list) => list.items,
@@ -315,10 +313,8 @@ impl StateIntelligenceService {
                         // Check waiting state
                         if let Some(state) = &cs.state {
                             if let Some(waiting) = &state.waiting {
-                                let wait_reason =
-                                    waiting.reason.as_deref().unwrap_or("Unknown");
-                                let wait_message =
-                                    waiting.message.as_deref().unwrap_or("");
+                                let wait_reason = waiting.reason.as_deref().unwrap_or("Unknown");
+                                let wait_message = waiting.message.as_deref().unwrap_or("");
 
                                 match wait_reason {
                                     "CrashLoopBackOff" => {
@@ -332,8 +328,7 @@ impl StateIntelligenceService {
                                         });
                                         result.severity = "critical".to_string();
                                         result.severity_level = 3;
-                                        result.reason_code =
-                                            "crash_loop_backoff".to_string();
+                                        result.reason_code = "crash_loop_backoff".to_string();
                                         result.primary_reason = Some(format!(
                                             "CrashLoopBackOff on container {}",
                                             container_name
@@ -350,8 +345,7 @@ impl StateIntelligenceService {
                                         });
                                         result.severity = "critical".to_string();
                                         result.severity_level = 3;
-                                        result.reason_code =
-                                            "image_pull_failure".to_string();
+                                        result.reason_code = "image_pull_failure".to_string();
                                         result.primary_reason = Some(format!(
                                             "Image pull failed for {}",
                                             container_name
@@ -362,9 +356,7 @@ impl StateIntelligenceService {
                                             source: "pod".to_string(),
                                             message: format!(
                                                 "Container {} waiting: {} - {}",
-                                                container_name,
-                                                wait_reason,
-                                                wait_message
+                                                container_name, wait_reason, wait_message
                                             ),
                                             timestamp: None,
                                         });
@@ -374,8 +366,7 @@ impl StateIntelligenceService {
 
                             // Check terminated state for OOMKilled
                             if let Some(terminated) = &state.terminated {
-                                let term_reason =
-                                    terminated.reason.as_deref().unwrap_or("Unknown");
+                                let term_reason = terminated.reason.as_deref().unwrap_or("Unknown");
                                 if term_reason == "OOMKilled" {
                                     result.factors.push(ContributingFactor {
                                         source: "pod".to_string(),
@@ -388,9 +379,8 @@ impl StateIntelligenceService {
                                     result.severity = "critical".to_string();
                                     result.severity_level = 3;
                                     result.reason_code = "oom_killed".to_string();
-                                    result.primary_reason = Some(
-                                        "OOM killed - exceeded memory limits".to_string(),
-                                    );
+                                    result.primary_reason =
+                                        Some("OOM killed - exceeded memory limits".to_string());
                                 }
                             }
                         }
@@ -399,10 +389,7 @@ impl StateIntelligenceService {
 
                 // Pod-level phase check
                 if phase == "Failed" {
-                    let msg = status
-                        .message
-                        .as_deref()
-                        .unwrap_or("No details available");
+                    let msg = status.message.as_deref().unwrap_or("No details available");
                     result.factors.push(ContributingFactor {
                         source: "pod".to_string(),
                         message: format!("Pod {} failed: {}", pod_name, msg),
@@ -412,8 +399,7 @@ impl StateIntelligenceService {
                         result.severity = "critical".to_string();
                         result.severity_level = 3;
                         result.reason_code = "pod_failed".to_string();
-                        result.primary_reason =
-                            Some(format!("Virt-launcher pod failed: {}", msg));
+                        result.primary_reason = Some(format!("Virt-launcher pod failed: {}", msg));
                     }
                 }
             }
@@ -435,8 +421,7 @@ impl StateIntelligenceService {
         }
 
         let pod_api: Api<Pod> = Api::namespaced(client.clone(), namespace);
-        let lp = ListParams::default()
-            .labels(&format!("kubevirt.io/domain={}", vm_name));
+        let lp = ListParams::default().labels(&format!("kubevirt.io/domain={}", vm_name));
 
         let pods = match pod_api.list(&lp).await {
             Ok(list) => list.items,
@@ -474,25 +459,17 @@ impl StateIntelligenceService {
                 for (cond_type, description) in &pressure_conditions {
                     if let Some(cond) = conditions.iter().find(|c| c.type_ == *cond_type) {
                         if cond.status == "True" {
-                            let msg = cond
-                                .message
-                                .as_deref()
-                                .unwrap_or(*description);
+                            let msg = cond.message.as_deref().unwrap_or(*description);
                             result.factors.push(ContributingFactor {
                                 source: "node".to_string(),
-                                message: format!(
-                                    "{} on node {}: {}",
-                                    cond_type, node_name, msg
-                                ),
+                                message: format!("{} on node {}: {}", cond_type, node_name, msg),
                                 timestamp: None,
                             });
                             if result.severity_level < 2 {
                                 result.severity = "warning".to_string();
                                 result.severity_level = 2;
-                                result.primary_reason = Some(format!(
-                                    "{} on {}",
-                                    description, node_name
-                                ));
+                                result.primary_reason =
+                                    Some(format!("{} on {}", description, node_name));
                             }
                         }
                     }
@@ -501,10 +478,7 @@ impl StateIntelligenceService {
                 // Check if node is Ready
                 if let Some(ready) = conditions.iter().find(|c| c.type_ == "Ready") {
                     if ready.status != "True" {
-                        let msg = ready
-                            .message
-                            .as_deref()
-                            .unwrap_or("Node not ready");
+                        let msg = ready.message.as_deref().unwrap_or("Node not ready");
                         result.factors.push(ContributingFactor {
                             source: "node".to_string(),
                             message: format!("Node {} is not ready: {}", node_name, msg),
@@ -513,8 +487,7 @@ impl StateIntelligenceService {
                         result.severity = "critical".to_string();
                         result.severity_level = 3;
                         result.reason_code = "node_not_ready".to_string();
-                        result.primary_reason =
-                            Some(format!("Node {} is not ready", node_name));
+                        result.primary_reason = Some(format!("Node {} is not ready", node_name));
                     }
                 }
             }

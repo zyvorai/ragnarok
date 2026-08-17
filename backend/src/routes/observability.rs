@@ -2,10 +2,10 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-use axum::{extract::State, response::Json};
-use k8s_openapi::api::core::v1::Namespace;
 use ::kube::api::ListParams;
 use ::kube::Api;
+use axum::{extract::State, response::Json};
+use k8s_openapi::api::core::v1::Namespace;
 use serde::Serialize;
 
 use crate::error::AppError;

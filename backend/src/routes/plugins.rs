@@ -19,10 +19,7 @@ pub async fn list_plugins(
     Query(pagination): Query<PaginationParams>,
 ) -> Result<Json<PaginatedResponse<Plugin>>, AppError> {
     let list = state.plugin_service.list_plugins().await;
-    Ok(Json(PaginatedResponse::from_vec(
-        list.plugins,
-        &pagination,
-    )))
+    Ok(Json(PaginatedResponse::from_vec(list.plugins, &pagination)))
 }
 
 /// Get a single plugin by ID

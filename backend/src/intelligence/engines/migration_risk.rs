@@ -37,9 +37,10 @@ impl MigrationRiskEngine {
         let vm_id = format!("{}/{}", namespace, vmi_name);
 
         let vmi_api: Api<virt::VirtualMachineInstance> = Api::namespaced(client.clone(), namespace);
-        let vmi = vmi_api.get(vmi_name).await.map_err(|e| {
-            AppError::NotFound(format!("VMI {}/{}: {}", namespace, vmi_name, e))
-        })?;
+        let vmi = vmi_api
+            .get(vmi_name)
+            .await
+            .map_err(|e| AppError::NotFound(format!("VMI {}/{}: {}", namespace, vmi_name, e)))?;
 
         let memory_str = &vmi.spec.domain.resources.requests.memory;
         let memory_gi = parse_memory_gi(memory_str);
@@ -49,16 +50,13 @@ impl MigrationRiskEngine {
             .as_ref()
             .and_then(|s| s.conditions.as_ref())
             .map(|conds| {
-                conds.iter().any(|c| {
-                    c.condition_type == "LiveMigratable" && c.status == "True"
-                })
+                conds
+                    .iter()
+                    .any(|c| c.condition_type == "LiveMigratable" && c.status == "True")
             })
             .unwrap_or(false);
 
-        let source_node = vmi
-            .status
-            .as_ref()
-            .and_then(|s| s.node_name.clone());
+        let source_node = vmi.status.as_ref().and_then(|s| s.node_name.clone());
 
         let mut evidence = Vec::new();
         let mut risk_score = 0.0_f64;
@@ -85,9 +83,7 @@ impl MigrationRiskEngine {
             active_migrations
                 .iter()
                 .filter(|m| {
-                    !m.completed
-                        && !m.failed
-                        && m.source_node.as_deref() == Some(node.as_str())
+                    !m.completed && !m.failed && m.source_node.as_deref() == Some(node.as_str())
                 })
                 .count()
         } else {
@@ -126,8 +122,7 @@ impl MigrationRiskEngine {
             });
 
             // Confidential / TEE trust checks on target node
-            let vm_api: Api<virt::VirtualMachine> =
-                Api::namespaced(client.clone(), namespace);
+            let vm_api: Api<virt::VirtualMachine> = Api::namespaced(client.clone(), namespace);
             if let Ok(kube_vm) = vm_api.get(vmi_name).await {
                 if let Some(conf) =
                     crate::confidential::kubevirt::confidential_from_labels(&kube_vm.metadata)
@@ -241,7 +236,10 @@ impl MigrationRiskEngine {
             label: IntelligenceLabel::Correlated,
         }];
 
-        if matches!(risk_level, MigrationRiskLevel::High | MigrationRiskLevel::Critical) {
+        if matches!(
+            risk_level,
+            MigrationRiskLevel::High | MigrationRiskLevel::Critical
+        ) {
             recommendations.push(ExplainableRecommendation {
                 title: "Defer migration".to_string(),
                 why: "High risk signals detected".to_string(),

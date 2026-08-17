@@ -58,7 +58,13 @@ pub async fn create_channel(
 
     let id = uuid::Uuid::new_v4().to_string();
     let now = chrono::Utc::now().to_rfc3339();
-    let events = payload.events.unwrap_or_else(|| vec!["incident".to_string(), "migration_failed".to_string(), "security".to_string()]);
+    let events = payload.events.unwrap_or_else(|| {
+        vec![
+            "incident".to_string(),
+            "migration_failed".to_string(),
+            "security".to_string(),
+        ]
+    });
     let config_str = serde_json::to_string(&payload.config).unwrap_or_else(|_| "{}".to_string());
     let events_str = serde_json::to_string(&events).unwrap_or_else(|_| "[]".to_string());
 
@@ -76,15 +82,18 @@ pub async fn create_channel(
     .await
     .map_err(|e| AppError::Internal(format!("Failed to create channel: {}", e)))?;
 
-    Ok((StatusCode::CREATED, Json(NotificationChannel {
-        id,
-        name: payload.name,
-        channel_type: payload.channel_type,
-        config: payload.config,
-        events,
-        enabled: true,
-        created_at: now,
-    })))
+    Ok((
+        StatusCode::CREATED,
+        Json(NotificationChannel {
+            id,
+            name: payload.name,
+            channel_type: payload.channel_type,
+            config: payload.config,
+            events,
+            enabled: true,
+            created_at: now,
+        }),
+    ))
 }
 
 /// Send a test payload to a notification channel.
@@ -92,9 +101,10 @@ pub async fn test_channel(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    crate::services::notification_service::NotificationService::send_test(&state.db, &id)
-        .await?;
-    Ok(Json(serde_json::json!({ "status": "sent", "channel_id": id })))
+    crate::services::notification_service::NotificationService::send_test(&state.db, &id).await?;
+    Ok(Json(
+        serde_json::json!({ "status": "sent", "channel_id": id }),
+    ))
 }
 
 /// Delete a notification channel

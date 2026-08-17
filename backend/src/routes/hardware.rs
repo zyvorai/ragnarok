@@ -12,7 +12,9 @@ use serde::{Deserialize, Serialize};
 use crate::error::AppError;
 use crate::kube::virt;
 use crate::middleware::cluster::ClusterContext;
-use crate::routes::{cluster_opt, parse_vm_id_for_claims, validate_k8s_name, validate_memory_format};
+use crate::routes::{
+    cluster_opt, parse_vm_id_for_claims, validate_k8s_name, validate_memory_format,
+};
 use crate::services::auth_service::Claims;
 use crate::AppState;
 
@@ -98,61 +100,105 @@ pub async fn get_hardware(
         }
     });
 
-    let disks = vm.spec.template.spec.domain.devices.disks
+    let disks = vm
+        .spec
+        .template
+        .spec
+        .domain
+        .devices
+        .disks
         .as_ref()
         .map(|disks| {
-            disks.iter().map(|d| {
-                let vol = vm.spec.template.spec.volumes.as_ref()
-                    .and_then(|vols| vols.iter().find(|v| v.name == d.name));
-                let (vol_type, source) = match vol {
-                    Some(v) if v.container_disk.is_some() => (
-                        "container_disk".to_string(),
-                        v.container_disk.as_ref().map(|cd| cd.image.clone()).unwrap_or_default(),
-                    ),
-                    Some(v) if v.persistent_volume_claim.is_some() => (
-                        "pvc".to_string(),
-                        v.persistent_volume_claim.as_ref().map(|p| p.claim_name.clone()).unwrap_or_default(),
-                    ),
-                    Some(v) if v.data_volume.is_some() => (
-                        "datavolume".to_string(),
-                        v.data_volume.as_ref().map(|dv| dv.name.clone()).unwrap_or_default(),
-                    ),
-                    Some(v) if v.cloud_init_no_cloud.is_some() => ("cloud_init".to_string(), String::new()),
-                    Some(v) if v.empty_disk.is_some() => ("empty_disk".to_string(), String::new()),
-                    _ => ("unknown".to_string(), String::new()),
-                };
-                DiskInfo {
-                    name: d.name.clone(),
-                    bus: d.disk.bus.clone(),
-                    volume_type: vol_type,
-                    source,
-                }
-            }).collect()
+            disks
+                .iter()
+                .map(|d| {
+                    let vol = vm
+                        .spec
+                        .template
+                        .spec
+                        .volumes
+                        .as_ref()
+                        .and_then(|vols| vols.iter().find(|v| v.name == d.name));
+                    let (vol_type, source) = match vol {
+                        Some(v) if v.container_disk.is_some() => (
+                            "container_disk".to_string(),
+                            v.container_disk
+                                .as_ref()
+                                .map(|cd| cd.image.clone())
+                                .unwrap_or_default(),
+                        ),
+                        Some(v) if v.persistent_volume_claim.is_some() => (
+                            "pvc".to_string(),
+                            v.persistent_volume_claim
+                                .as_ref()
+                                .map(|p| p.claim_name.clone())
+                                .unwrap_or_default(),
+                        ),
+                        Some(v) if v.data_volume.is_some() => (
+                            "datavolume".to_string(),
+                            v.data_volume
+                                .as_ref()
+                                .map(|dv| dv.name.clone())
+                                .unwrap_or_default(),
+                        ),
+                        Some(v) if v.cloud_init_no_cloud.is_some() => {
+                            ("cloud_init".to_string(), String::new())
+                        }
+                        Some(v) if v.empty_disk.is_some() => {
+                            ("empty_disk".to_string(), String::new())
+                        }
+                        _ => ("unknown".to_string(), String::new()),
+                    };
+                    DiskInfo {
+                        name: d.name.clone(),
+                        bus: d.disk.bus.clone(),
+                        volume_type: vol_type,
+                        source,
+                    }
+                })
+                .collect()
         })
         .unwrap_or_default();
 
-    let interfaces = vm.spec.template.spec.domain.devices.interfaces
+    let interfaces = vm
+        .spec
+        .template
+        .spec
+        .domain
+        .devices
+        .interfaces
         .as_ref()
         .map(|ifaces| {
-            ifaces.iter().map(|i| {
-                let network = vm.spec.template.spec.networks.as_ref()
-                    .and_then(|nets| nets.iter().find(|n| n.name == i.name))
-                    .map(|n| n.name.clone())
-                    .unwrap_or_else(|| i.name.clone());
-                InterfaceInfo {
-                    name: i.name.clone(),
-                    model: None,
-                    network,
-                    has_masquerade: i.masquerade.is_some(),
-                }
-            }).collect()
+            ifaces
+                .iter()
+                .map(|i| {
+                    let network = vm
+                        .spec
+                        .template
+                        .spec
+                        .networks
+                        .as_ref()
+                        .and_then(|nets| nets.iter().find(|n| n.name == i.name))
+                        .map(|n| n.name.clone())
+                        .unwrap_or_else(|| i.name.clone());
+                    InterfaceInfo {
+                        name: i.name.clone(),
+                        model: None,
+                        network,
+                        has_masquerade: i.masquerade.is_some(),
+                    }
+                })
+                .collect()
         })
         .unwrap_or_default();
 
     let running = vm.spec.running.unwrap_or(false);
 
     Ok(Json(HardwareInfo {
-        cpu: CpuInfo { cores: cpu_cores, cores_limit: cpu_limit },
+        cpu: CpuInfo {
+            cores: cpu_cores,
+            cores_limit: cpu_limit,
+        },
         memory: MemoryInfo {
             requested: resources.requests.memory.clone(),
             limit: resources.limits.as_ref().map(|l| l.memory.clone()),
@@ -171,7 +217,9 @@ pub async fn set_cpu(
     Json(payload): Json<SetCpuRequest>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     if payload.cores == 0 || payload.cores > 64 {
-        return Err(AppError::ValidationError("CPU cores must be between 1 and 64".to_string()));
+        return Err(AppError::ValidationError(
+            "CPU cores must be between 1 and 64".to_string(),
+        ));
     }
 
     let (namespace, name) = parse_vm_id_for_claims(&id, &state.config.default_namespace, &claims)?;
@@ -188,14 +236,23 @@ pub async fn set_cpu(
     api.replace(&name, &kube::api::PostParams::default(), &vm)
         .await
         .map_err(|e| {
-            if let kube::Error::Api(ref ae) = e { if ae.code == 409 {
-                return AppError::Conflict("VM was modified concurrently. Retry.".to_string());
-            }}
+            if let kube::Error::Api(ref ae) = e {
+                if ae.code == 409 {
+                    return AppError::Conflict("VM was modified concurrently. Retry.".to_string());
+                }
+            }
             e.into()
         })?;
 
-    tracing::info!("Updated CPU to {} cores for VM {}/{}", payload.cores, namespace, name);
-    Ok(Json(serde_json::json!({"status": "updated", "cpu_cores": payload.cores})))
+    tracing::info!(
+        "Updated CPU to {} cores for VM {}/{}",
+        payload.cores,
+        namespace,
+        name
+    );
+    Ok(Json(
+        serde_json::json!({"status": "updated", "cpu_cores": payload.cores}),
+    ))
 }
 
 /// PUT /vms/{id}/hardware/memory — Update memory
@@ -220,14 +277,23 @@ pub async fn set_memory(
     api.replace(&name, &kube::api::PostParams::default(), &vm)
         .await
         .map_err(|e| {
-            if let kube::Error::Api(ref ae) = e { if ae.code == 409 {
-                return AppError::Conflict("VM was modified concurrently. Retry.".to_string());
-            }}
+            if let kube::Error::Api(ref ae) = e {
+                if ae.code == 409 {
+                    return AppError::Conflict("VM was modified concurrently. Retry.".to_string());
+                }
+            }
             e.into()
         })?;
 
-    tracing::info!("Updated memory to {} for VM {}/{}", payload.memory, namespace, name);
-    Ok(Json(serde_json::json!({"status": "updated", "memory": payload.memory})))
+    tracing::info!(
+        "Updated memory to {} for VM {}/{}",
+        payload.memory,
+        namespace,
+        name
+    );
+    Ok(Json(
+        serde_json::json!({"status": "updated", "memory": payload.memory}),
+    ))
 }
 
 /// POST /vms/{id}/hardware/interfaces — Add a network interface
@@ -277,5 +343,7 @@ pub async fn remove_interface(
         .detach_network(cluster_opt(&cluster), &namespace, &name, &iface_name)
         .await?;
 
-    Ok(Json(serde_json::json!({"status": "removed", "interface": iface_name})))
+    Ok(Json(
+        serde_json::json!({"status": "removed", "interface": iface_name}),
+    ))
 }

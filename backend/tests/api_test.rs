@@ -117,7 +117,10 @@ async fn test_plugin_crud() {
 
     // Toggle disable
     let toggled = svc.toggle_plugin("my-custom-plugin", false).await.unwrap();
-    assert!(matches!(toggled.status, ragnarok::services::plugin_service::PluginStatus::Disabled));
+    assert!(matches!(
+        toggled.status,
+        ragnarok::services::plugin_service::PluginStatus::Disabled
+    ));
 
     // Unregister
     svc.unregister_plugin("my-custom-plugin").await.unwrap();
@@ -371,7 +374,10 @@ async fn test_notification_channel_table_exists() {
     )
     .execute(&db)
     .await;
-    assert!(invalid.is_err(), "Invalid channel_type should fail CHECK constraint");
+    assert!(
+        invalid.is_err(),
+        "Invalid channel_type should fail CHECK constraint"
+    );
 }
 
 #[tokio::test]
@@ -438,12 +444,11 @@ async fn test_user_table_crud() {
     assert!(result.is_ok(), "Should insert user");
 
     // Query namespaces
-    let ns = sqlx::query_scalar::<_, String>(
-        "SELECT allowed_namespaces FROM users WHERE id = 'u1'"
-    )
-    .fetch_one(&db)
-    .await
-    .unwrap();
+    let ns =
+        sqlx::query_scalar::<_, String>("SELECT allowed_namespaces FROM users WHERE id = 'u1'")
+            .fetch_one(&db)
+            .await
+            .unwrap();
     assert_eq!(ns, "default,staging");
 
     // Invalid role should fail CHECK constraint

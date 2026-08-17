@@ -5,8 +5,8 @@
 use axum::{extract::State, response::Json, Extension};
 
 use crate::error::AppError;
-use crate::services::auth_service::Claims;
 use crate::middleware::permissions::{check_permission, Permission};
+use crate::services::auth_service::Claims;
 use crate::services::settings_service::{
     LdapSettingsResponse, SecuritySettingsResponse, SettingsService, UpdateLdapSettingsRequest,
     UpdateSecuritySettingsRequest,

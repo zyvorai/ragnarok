@@ -94,7 +94,10 @@ pub async fn get_backup_policy(
 
     match row {
         Some(r) => Ok(Json(r.into())),
-        None => Err(AppError::NotFound(format!("Backup policy '{}' not found", id))),
+        None => Err(AppError::NotFound(format!(
+            "Backup policy '{}' not found",
+            id
+        ))),
     }
 }
 
@@ -178,7 +181,10 @@ pub async fn update_backup_policy(
     .map_err(|e| AppError::Internal(format!("Failed to load backup policy: {}", e)))?;
 
     let Some(mut row) = existing else {
-        return Err(AppError::NotFound(format!("Backup policy '{}' not found", id)));
+        return Err(AppError::NotFound(format!(
+            "Backup policy '{}' not found",
+            id
+        )));
     };
 
     if let Some(v) = payload.description {
@@ -243,7 +249,10 @@ pub async fn delete_backup_policy(
         .await
         .map_err(|e| AppError::Internal(format!("Failed to delete backup policy: {}", e)))?;
     if r.rows_affected() == 0 {
-        return Err(AppError::NotFound(format!("Backup policy '{}' not found", id)));
+        return Err(AppError::NotFound(format!(
+            "Backup policy '{}' not found",
+            id
+        )));
     }
     Ok(StatusCode::NO_CONTENT)
 }
@@ -263,7 +272,12 @@ pub async fn backup_policy_manifest_hint(
 
     let p: BackupPolicy = match row {
         Some(r) => r.into(),
-        None => return Err(AppError::NotFound(format!("Backup policy '{}' not found", id))),
+        None => {
+            return Err(AppError::NotFound(format!(
+                "Backup policy '{}' not found",
+                id
+            )))
+        }
     };
 
     let example = serde_json::json!({
@@ -326,7 +340,12 @@ pub async fn trigger_backup_policy(
 
     let p: BackupPolicy = match row {
         Some(r) => r.into(),
-        None => return Err(AppError::NotFound(format!("Backup policy '{}' not found", id))),
+        None => {
+            return Err(AppError::NotFound(format!(
+                "Backup policy '{}' not found",
+                id
+            )))
+        }
     };
 
     let client = state
@@ -428,8 +447,7 @@ pub async fn restore_velero_backup(
 pub async fn sync_velero_schedules(
     State(state): State<AppState>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    crate::services::backup_policy_sync_service::sync_all(&state)
-        .await?;
+    crate::services::backup_policy_sync_service::sync_all(&state).await?;
     Ok(Json(serde_json::json!({ "status": "synced" })))
 }
 

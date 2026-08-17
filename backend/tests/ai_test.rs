@@ -84,15 +84,16 @@ fn test_nlp_merges_ssh_keys_and_password_from_request() {
     let result = rt.block_on(provisioner.parse_request(NlpRequest {
         prompt: "create an ubuntu vm named demo".to_string(),
         context: None,
-        ssh_keys: Some(vec!["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIexamplekey".to_string()]),
+        ssh_keys: Some(vec![
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIexamplekey".to_string(),
+        ]),
         initial_root_password: Some("mysecurepw".to_string()),
         cloud_init_use_secret: Some(false),
     }));
     let response = result.unwrap();
     let keys = response.parsed_request.ssh_keys.expect("ssh keys");
     assert!(
-        keys.iter()
-            .any(|k| k.starts_with("ssh-ed25519")),
+        keys.iter().any(|k| k.starts_with("ssh-ed25519")),
         "merged keys: {:?}",
         keys
     );

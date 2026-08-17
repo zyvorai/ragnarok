@@ -2,13 +2,13 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
+use crate::services::auth_service::Claims;
 use axum::{
     extract::{Path, Query, State},
     response::Json,
     routing::{get, post},
     Extension, Router,
 };
-use crate::services::auth_service::Claims;
 use serde::Deserialize;
 use std::sync::Arc;
 
@@ -55,7 +55,7 @@ async fn list_vms_for_claims(
 
 pub fn ai_routes() -> (Router<crate::AppState>, Router<crate::AppState>) {
     let read_routes = Router::new()
-        .route("/nlp/parse", post(parse_nlp_request))  // parse is read-like, but POST for body
+        .route("/nlp/parse", post(parse_nlp_request)) // parse is read-like, but POST for body
         .route("/recommendations/{vm_name}", get(get_vm_recommendations))
         .route("/recommendations/cluster", get(get_cluster_recommendations))
         .route("/anomalies", get(get_batch_anomalies))

@@ -148,7 +148,10 @@ pub async fn list_metallb_ip_pools(
     State(_state): State<AppState>,
     Query(q): Query<IpamQuery>,
 ) -> Result<Json<Vec<MetalLbPoolRow>>, AppError> {
-    let ns = q.namespace.clone().unwrap_or_else(|| "metallb-system".to_string());
+    let ns = q
+        .namespace
+        .clone()
+        .unwrap_or_else(|| "metallb-system".to_string());
     crate::routes::validate_k8s_name(&ns, "Namespace")?;
 
     let client = create_client()
@@ -172,9 +175,7 @@ pub async fn list_metallb_ip_pools(
         let name = obj.metadata.name.clone().unwrap_or_default();
         let namespace = obj.metadata.namespace.clone().unwrap_or_else(|| ns.clone());
         let data = serde_json::to_value(&obj).unwrap_or(serde_json::json!({}));
-        let auto_assign = data
-            .pointer("/spec/autoAssign")
-            .and_then(|v| v.as_bool());
+        let auto_assign = data.pointer("/spec/autoAssign").and_then(|v| v.as_bool());
         let addresses = data
             .pointer("/spec/addresses")
             .and_then(|v| v.as_array())

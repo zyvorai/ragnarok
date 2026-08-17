@@ -114,8 +114,7 @@ impl RootCauseService {
 
         let pod_api: Api<Pod> = Api::namespaced(client.clone(), namespace);
         crate::routes::validate_selector_value(vm_name, "VM name")?;
-        let lp =
-            ListParams::default().labels(&format!("kubevirt.io/domain={}", vm_name));
+        let lp = ListParams::default().labels(&format!("kubevirt.io/domain={}", vm_name));
         let pods = match pod_api.list(&lp).await {
             Ok(list) => list.items,
             Err(e) => {
@@ -213,7 +212,12 @@ impl RootCauseService {
     }
 
     fn diagnose_pod(&self, pod: &Pod) -> PodDiagnosis {
-        let pod_name = pod.metadata.name.as_deref().unwrap_or("unknown").to_string();
+        let pod_name = pod
+            .metadata
+            .name
+            .as_deref()
+            .unwrap_or("unknown")
+            .to_string();
         let phase = pod
             .status
             .as_ref()
@@ -276,10 +280,7 @@ impl RootCauseService {
                             let m = terminated.message.clone();
 
                             if r.as_deref() == Some("OOMKilled") {
-                                issues.push(format!(
-                                    "Container {} was OOM killed",
-                                    cs.name
-                                ));
+                                issues.push(format!("Container {} was OOM killed", cs.name));
                             }
 
                             ("terminated".to_string(), r, m)
@@ -313,10 +314,8 @@ impl RootCauseService {
                     if let Some(state) = &cs.state {
                         if let Some(waiting) = &state.waiting {
                             if let Some(reason) = &waiting.reason {
-                                issues.push(format!(
-                                    "Init container {} stuck: {}",
-                                    cs.name, reason
-                                ));
+                                issues
+                                    .push(format!("Init container {} stuck: {}", cs.name, reason));
                             }
                         }
                     }
@@ -438,10 +437,7 @@ impl RootCauseService {
                 .as_ref()
                 .and_then(|s| s.phase.as_deref())
                 .unwrap_or("Unknown");
-            let storage_class = pvc
-                .spec
-                .as_ref()
-                .and_then(|s| s.storage_class_name.clone());
+            let storage_class = pvc.spec.as_ref().and_then(|s| s.storage_class_name.clone());
 
             let issue = match phase {
                 "Pending" => {
@@ -450,8 +446,7 @@ impl RootCauseService {
                     Some(msg)
                 }
                 "Lost" => {
-                    let msg =
-                        format!("PVC {} is lost - underlying PV deleted", pvc_name);
+                    let msg = format!("PVC {} is lost - underlying PV deleted", pvc_name);
                     issues.push(msg.clone());
                     Some(msg)
                 }
@@ -487,58 +482,37 @@ impl RootCauseService {
             match reason {
                 "FailedScheduling" => {
                     if message.contains("insufficient memory") {
-                        signals.push((
-                            "Insufficient memory for scheduling".to_string(),
-                            0.9,
-                        ));
+                        signals.push(("Insufficient memory for scheduling".to_string(), 0.9));
                         recommendations.push(
                             "Reduce VM memory request or add more nodes with available memory"
                                 .to_string(),
                         );
                     } else if message.contains("insufficient cpu") {
-                        signals.push((
-                            "Insufficient CPU for scheduling".to_string(),
-                            0.9,
-                        ));
+                        signals.push(("Insufficient CPU for scheduling".to_string(), 0.9));
                         recommendations.push(
                             "Reduce VM CPU request or add more nodes with available CPU"
                                 .to_string(),
                         );
                     } else {
-                        signals.push((
-                            format!("Scheduling failure: {}", message),
-                            0.8,
-                        ));
-                        recommendations.push(
-                            "Check cluster capacity and node taints/tolerations"
-                                .to_string(),
-                        );
+                        signals.push((format!("Scheduling failure: {}", message), 0.8));
+                        recommendations
+                            .push("Check cluster capacity and node taints/tolerations".to_string());
                     }
                 }
                 "FailedCreate" => {
-                    signals.push((
-                        format!("Failed to create: {}", message),
-                        0.85,
-                    ));
-                    recommendations.push(
-                        "Check KubeVirt operator logs and RBAC permissions".to_string(),
-                    );
+                    signals.push((format!("Failed to create: {}", message), 0.85));
+                    recommendations
+                        .push("Check KubeVirt operator logs and RBAC permissions".to_string());
                 }
                 "FailedMount" | "FailedAttachVolume" => {
-                    signals.push((
-                        format!("Volume issue: {}", message),
-                        0.85,
-                    ));
+                    signals.push((format!("Volume issue: {}", message), 0.85));
                     recommendations.push(
                         "Check PVC status, storage class availability, and CSI driver health"
                             .to_string(),
                     );
                 }
                 "Stopped" if message.to_lowercase().contains("crash") => {
-                    signals.push((
-                        format!("VM crashed: {}", message),
-                        0.9,
-                    ));
+                    signals.push((format!("VM crashed: {}", message), 0.9));
                     recommendations.push(
                         "Check guest OS logs and virt-launcher pod logs for the crash cause; review recent config or resource changes"
                             .to_string(),
@@ -558,35 +532,21 @@ impl RootCauseService {
         for issue in &diag.issues {
             if issue.contains("CrashLoopBackOff") {
                 signals.push(("Pod in CrashLoopBackOff".to_string(), 0.9));
-                recommendations.push(
-                    "Check virt-launcher container logs for crash details".to_string(),
-                );
+                recommendations
+                    .push("Check virt-launcher container logs for crash details".to_string());
             } else if issue.contains("OOM killed") {
-                signals.push((
-                    "Container OOM killed".to_string(),
-                    0.95,
-                ));
+                signals.push(("Container OOM killed".to_string(), 0.95));
                 recommendations.push(
-                    "Increase VM memory allocation or reduce workload memory usage"
-                        .to_string(),
+                    "Increase VM memory allocation or reduce workload memory usage".to_string(),
                 );
             } else if issue.contains("cannot pull image") {
-                signals.push((
-                    "Image pull failure".to_string(),
-                    0.9,
-                ));
-                recommendations.push(
-                    "Verify container image reference and registry credentials"
-                        .to_string(),
-                );
+                signals.push(("Image pull failure".to_string(), 0.9));
+                recommendations
+                    .push("Verify container image reference and registry credentials".to_string());
             } else if issue.contains("excessive restarts") {
-                signals.push((
-                    "Excessive container restarts".to_string(),
-                    0.7,
-                ));
-                recommendations.push(
-                    "Investigate virt-launcher restart cause via pod logs".to_string(),
-                );
+                signals.push(("Excessive container restarts".to_string(), 0.7));
+                recommendations
+                    .push("Investigate virt-launcher restart cause via pod logs".to_string());
             }
         }
     }
@@ -601,26 +561,15 @@ impl RootCauseService {
             if issue.contains("not ready") {
                 signals.push(("Node not ready".to_string(), 0.85));
                 recommendations.push(
-                    "Investigate node health; consider migrating VM to a healthy node"
-                        .to_string(),
+                    "Investigate node health; consider migrating VM to a healthy node".to_string(),
                 );
             } else if issue.contains("memory pressure") {
-                signals.push((
-                    "Node under memory pressure".to_string(),
-                    0.7,
-                ));
-                recommendations.push(
-                    "Consider migrating VM to a node with more available memory"
-                        .to_string(),
-                );
+                signals.push(("Node under memory pressure".to_string(), 0.7));
+                recommendations
+                    .push("Consider migrating VM to a node with more available memory".to_string());
             } else if issue.contains("disk pressure") {
-                signals.push((
-                    "Node under disk pressure".to_string(),
-                    0.7,
-                ));
-                recommendations.push(
-                    "Free disk space on the node or migrate the VM".to_string(),
-                );
+                signals.push(("Node under disk pressure".to_string(), 0.7));
+                recommendations.push("Free disk space on the node or migrate the VM".to_string());
             }
         }
     }
@@ -634,25 +583,16 @@ impl RootCauseService {
         for issue in &diag.issues {
             if issue.contains("pending") {
                 signals.push(("PVC pending - not bound".to_string(), 0.8));
-                recommendations.push(
-                    "Check storage class provisioner and available PVs".to_string(),
-                );
+                recommendations
+                    .push("Check storage class provisioner and available PVs".to_string());
             } else if issue.contains("lost") {
-                signals.push((
-                    "PVC lost - PV deleted".to_string(),
-                    0.9,
-                ));
-                recommendations.push(
-                    "Recreate the PV or restore from backup".to_string(),
-                );
+                signals.push(("PVC lost - PV deleted".to_string(), 0.9));
+                recommendations.push("Recreate the PV or restore from backup".to_string());
             }
         }
     }
 
-    fn determine_root_cause(
-        &self,
-        signals: &[(String, f64)],
-    ) -> (Option<String>, f64) {
+    fn determine_root_cause(&self, signals: &[(String, f64)]) -> (Option<String>, f64) {
         if signals.is_empty() {
             return (None, 0.0);
         }
@@ -684,28 +624,19 @@ impl RootCauseService {
 
         if let Some(pod) = pod_diagnosis {
             if !pod.issues.is_empty() {
-                parts.push(format!(
-                    "Pod issues: {}",
-                    pod.issues.join(", ")
-                ));
+                parts.push(format!("Pod issues: {}", pod.issues.join(", ")));
             }
         }
 
         if let Some(node) = node_diagnosis {
             if !node.issues.is_empty() {
-                parts.push(format!(
-                    "Node issues: {}",
-                    node.issues.join(", ")
-                ));
+                parts.push(format!("Node issues: {}", node.issues.join(", ")));
             }
         }
 
         if let Some(storage) = storage_diagnosis {
             if !storage.issues.is_empty() {
-                parts.push(format!(
-                    "Storage issues: {}",
-                    storage.issues.join(", ")
-                ));
+                parts.push(format!("Storage issues: {}", storage.issues.join(", ")));
             }
         }
 

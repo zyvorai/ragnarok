@@ -4,17 +4,17 @@
 
 pub mod ai;
 pub mod confidential;
-pub mod ephemera;
-pub mod grpc;
-pub mod intelligence;
-pub mod ecosystem;
-pub mod namespace_scope;
 pub mod config;
 pub mod db;
+pub mod ecosystem;
+pub mod ephemera;
 pub mod error;
+pub mod grpc;
+pub mod intelligence;
 pub mod kube;
 pub mod middleware;
 pub mod models;
+pub mod namespace_scope;
 pub mod routes;
 pub mod services;
 pub mod zeus;
@@ -22,6 +22,7 @@ pub mod zeus;
 use std::sync::Arc;
 
 use crate::config::Config;
+use crate::db::DbPool;
 use crate::middleware::rate_limit::GlobalRateLimiter;
 use crate::services::{
     cluster_manager::ClusterManager, AuditService, AuthService, ConsoleService, EventService,
@@ -29,7 +30,6 @@ use crate::services::{
     TemplateService, TopologyService, VmService,
 };
 use serde::Serialize;
-use crate::db::DbPool;
 use tokio::sync::broadcast;
 
 /// Server-Sent Event payload pushed to connected clients.

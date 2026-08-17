@@ -28,15 +28,9 @@ impl ConsoleService {
     }
 
     /// Extra virtctl arguments for cluster targeting (`--kubeconfig`, path).
-    pub async fn virtctl_kubeconfig_args(
-        &self,
-        cluster_id: Option<&str>,
-    ) -> Result<Vec<String>> {
+    pub async fn virtctl_kubeconfig_args(&self, cluster_id: Option<&str>) -> Result<Vec<String>> {
         match self.clusters.kubeconfig_path(cluster_id).await? {
-            Some(path) if !path.is_empty() => Ok(vec![
-                "--kubeconfig".to_string(),
-                path,
-            ]),
+            Some(path) if !path.is_empty() => Ok(vec!["--kubeconfig".to_string(), path]),
             _ => Ok(vec![]),
         }
     }

@@ -73,10 +73,7 @@ async fn main() -> Result<()> {
     // Initialize services
     tracing::info!("Initializing cluster manager and core services...");
     let cluster_manager = Arc::new(ClusterManager::new(db.clone(), &config));
-    let vm_service = VmService::new(
-        cluster_manager.clone(),
-        config.vm_initial_password.clone(),
-    );
+    let vm_service = VmService::new(cluster_manager.clone(), config.vm_initial_password.clone());
     let network_service = NetworkService::new(cluster_manager.clone());
     let storage_service = StorageService::new(cluster_manager.clone());
     let metrics_service = MetricsService::new(config.prometheus_url.clone());
@@ -135,8 +132,7 @@ async fn main() -> Result<()> {
 
     let backup_sync_state = app_state.clone();
     tokio::spawn(async move {
-        let leader =
-            services::leader_election::LeaderElector::new("ragnarok-backup-sync").await;
+        let leader = services::leader_election::LeaderElector::new("ragnarok-backup-sync").await;
         services::backup_policy_sync_service::run_backup_policy_sync_worker(
             backup_sync_state,
             leader,
@@ -168,11 +164,11 @@ async fn main() -> Result<()> {
                 Method::PATCH,
             ])
             .allow_headers([
-            header::AUTHORIZATION,
-            header::CONTENT_TYPE,
-            header::ACCEPT,
-            header::HeaderName::from_static("x-cluster-id"),
-        ]);
+                header::AUTHORIZATION,
+                header::CONTENT_TYPE,
+                header::ACCEPT,
+                header::HeaderName::from_static("x-cluster-id"),
+            ]);
 
         if config.cors_origins.iter().any(|o| o == "*") {
             tracing::warn!("CORS: Using wildcard origin '*' (development only)");
@@ -226,14 +222,19 @@ async fn main() -> Result<()> {
         let redirect_shutdown = shutdown_signal(shutdown_timeout);
         tokio::spawn(async move {
             let redirect = axum::Router::new()
-                .route("/health", get(|| async {
-                    axum::response::Json(serde_json::json!({"status": "healthy"}))
-                }))
-                .route("/ready", get(|| async {
-                    axum::response::Json(serde_json::json!({"status": "ready"}))
-                }))
+                .route(
+                    "/health",
+                    get(|| async {
+                        axum::response::Json(serde_json::json!({"status": "healthy"}))
+                    }),
+                )
+                .route(
+                    "/ready",
+                    get(|| async { axum::response::Json(serde_json::json!({"status": "ready"})) }),
+                )
                 .fallback(move |req: axum::extract::Request| async move {
-                    let host = req.headers()
+                    let host = req
+                        .headers()
                         .get("host")
                         .and_then(|h| h.to_str().ok())
                         .unwrap_or("localhost");
@@ -248,7 +249,10 @@ async fn main() -> Result<()> {
                     axum::response::Redirect::permanent(&redirect_url)
                 });
             let listener = tokio::net::TcpListener::bind(http_addr).await.unwrap();
-            tracing::info!("HTTP→HTTPS redirect on http://{} (health/ready served directly)", http_addr);
+            tracing::info!(
+                "HTTP→HTTPS redirect on http://{} (health/ready served directly)",
+                http_addr
+            );
             axum::serve(listener, redirect)
                 .with_graceful_shutdown(redirect_shutdown)
                 .await
@@ -259,7 +263,8 @@ async fn main() -> Result<()> {
         let shutdown_handle = handle.clone();
         tokio::spawn(async move {
             shutdown_signal(shutdown_timeout).await;
-            shutdown_handle.graceful_shutdown(Some(std::time::Duration::from_secs(shutdown_timeout)));
+            shutdown_handle
+                .graceful_shutdown(Some(std::time::Duration::from_secs(shutdown_timeout)));
         });
 
         axum_server::bind_rustls(https_addr, tls_config)
@@ -294,7 +299,10 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
     let admin_routes = Router::new()
         .route("/vms/{id}", delete(routes::vms::delete_vm))
         .route("/plugins/{id}", delete(routes::plugins::unregister_plugin))
-        .route("/templates/{id}", delete(routes::templates::delete_template))
+        .route(
+            "/templates/{id}",
+            delete(routes::templates::delete_template),
+        )
         .route("/users", get(routes::users::list_users))
         .route("/users", post(routes::users::create_user))
         .route("/users/{id}", get(routes::users::get_user))
@@ -346,22 +354,37 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             "/governance/confidential-audit/export",
             get(routes::governance::export_confidential_audit),
         )
-        .route("/notifications/channels", post(routes::notifications::create_channel))
+        .route(
+            "/notifications/channels",
+            post(routes::notifications::create_channel),
+        )
         .route(
             "/notifications/channels/{id}/test",
             post(routes::notifications::test_channel),
         )
-        .route("/notifications/channels/{id}", delete(routes::notifications::delete_channel))
+        .route(
+            "/notifications/channels/{id}",
+            delete(routes::notifications::delete_channel),
+        )
         .route("/clusters", post(routes::clusters::register_cluster))
         .route("/clusters/{id}", delete(routes::clusters::delete_cluster))
-        .route("/backups/policies/{id}", delete(routes::backups::delete_backup_policy))
+        .route(
+            "/backups/policies/{id}",
+            delete(routes::backups::delete_backup_policy),
+        )
         .route(
             "/backups/policies/{id}",
             put(routes::backups::update_backup_policy),
         )
-        .route("/gitops/repositories/{id}", delete(routes::gitops::delete_gitops_repository))
+        .route(
+            "/gitops/repositories/{id}",
+            delete(routes::gitops::delete_gitops_repository),
+        )
         .route("/settings/ldap", get(routes::settings::get_ldap_settings))
-        .route("/settings/ldap", put(routes::settings::update_ldap_settings))
+        .route(
+            "/settings/ldap",
+            put(routes::settings::update_ldap_settings),
+        )
         .route(
             "/settings/ldap/test",
             post(routes::settings::test_ldap_settings),
@@ -402,18 +425,9 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             "/vms/{id}/volumes/{volume_name}",
             delete(routes::storage::detach_volume),
         )
-        .route(
-            "/vms/{id}/migrate",
-            post(routes::migrations::migrate_vm),
-        )
-        .route(
-            "/vms/{id}/baseline",
-            post(routes::vms::set_vm_baseline),
-        )
-        .route(
-            "/vms/{id}/restore",
-            post(routes::vms::restore_vm),
-        )
+        .route("/vms/{id}/migrate", post(routes::migrations::migrate_vm))
+        .route("/vms/{id}/baseline", post(routes::vms::set_vm_baseline))
+        .route("/vms/{id}/restore", post(routes::vms::restore_vm))
         .route(
             "/vms/{id}/attestation",
             post(routes::vms::submit_vm_attestation),
@@ -423,21 +437,24 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             delete(routes::migrations::cancel_migration),
         )
         .route("/plugins", post(routes::plugins::register_plugin))
-        .route(
-            "/plugins/{id}/toggle",
-            post(routes::plugins::toggle_plugin),
-        )
+        .route("/plugins/{id}/toggle", post(routes::plugins::toggle_plugin))
         .route("/templates", post(routes::templates::create_template))
         .route(
             "/vms/{id}/as-template",
             post(routes::templates::create_template_from_vm),
         )
-        .route("/backups/policies", post(routes::backups::create_backup_policy))
+        .route(
+            "/backups/policies",
+            post(routes::backups::create_backup_policy),
+        )
         .route(
             "/backups/velero/restore",
             post(routes::backups::restore_velero_backup),
         )
-        .route("/gitops/repositories", post(routes::gitops::create_gitops_repository))
+        .route(
+            "/gitops/repositories",
+            post(routes::gitops::create_gitops_repository),
+        )
         .route(
             "/gitops/repositories/{id}/reconcile",
             post(routes::gitops::reconcile_gitops_repository),
@@ -452,11 +469,26 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         )
         .route("/ssh-keys", post(routes::ssh_keys::create_ssh_key))
         .route("/vms/import", post(routes::import::import_vm))
-        .route("/ssh-keys/{key_id}", delete(routes::ssh_keys::delete_ssh_key))
-        .route("/vms/{id}/hardware/cpu", axum::routing::put(routes::hardware::set_cpu))
-        .route("/vms/{id}/hardware/memory", axum::routing::put(routes::hardware::set_memory))
-        .route("/vms/{id}/hardware/interfaces", post(routes::hardware::add_interface))
-        .route("/vms/{id}/hardware/interfaces/{iface_name}", delete(routes::hardware::remove_interface))
+        .route(
+            "/ssh-keys/{key_id}",
+            delete(routes::ssh_keys::delete_ssh_key),
+        )
+        .route(
+            "/vms/{id}/hardware/cpu",
+            axum::routing::put(routes::hardware::set_cpu),
+        )
+        .route(
+            "/vms/{id}/hardware/memory",
+            axum::routing::put(routes::hardware::set_memory),
+        )
+        .route(
+            "/vms/{id}/hardware/interfaces",
+            post(routes::hardware::add_interface),
+        )
+        .route(
+            "/vms/{id}/hardware/interfaces/{iface_name}",
+            delete(routes::hardware::remove_interface),
+        )
         .route("/vms/{id}/disks", post(routes::hotplug::add_disk))
         .route(
             "/vms/{id}/disks/{disk_name}",
@@ -559,14 +591,8 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route("/vms/{id}/topology", get(routes::vms::get_vm_topology))
         .route("/topology", get(routes::vms::get_cluster_topology))
         .route("/migrations", get(routes::migrations::list_migrations))
-        .route(
-            "/migrations/{id}",
-            get(routes::migrations::get_migration),
-        )
-        .route(
-            "/vms/{id}/security",
-            get(routes::vms::get_vm_security),
-        )
+        .route("/migrations/{id}", get(routes::migrations::get_migration))
+        .route("/vms/{id}/security", get(routes::vms::get_vm_security))
         .route("/security/report", get(routes::vms::get_cluster_security))
         .route(
             "/security/compliance-export",
@@ -597,19 +623,37 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route("/events/stream", get(routes::events::sse_stream))
         .route("/templates", get(routes::templates::list_templates))
         .route("/ssh-keys", get(routes::ssh_keys::list_ssh_keys))
-        .route("/notifications/channels", get(routes::notifications::list_channels))
+        .route(
+            "/notifications/channels",
+            get(routes::notifications::list_channels),
+        )
         .route("/templates/{id}", get(routes::templates::get_template))
         .route("/clusters", get(routes::clusters::list_clusters))
         .route("/clusters/{id}", get(routes::clusters::get_cluster))
-        .route("/clusters/{id}/health", get(routes::clusters::cluster_health))
-        .route("/backups/policies", get(routes::backups::list_backup_policies))
+        .route(
+            "/clusters/{id}/health",
+            get(routes::clusters::cluster_health),
+        )
+        .route(
+            "/backups/policies",
+            get(routes::backups::list_backup_policies),
+        )
         .route(
             "/backups/policies/{id}/manifest-hint",
             get(routes::backups::backup_policy_manifest_hint),
         )
-        .route("/backups/policies/{id}", get(routes::backups::get_backup_policy))
-        .route("/gitops/repositories", get(routes::gitops::list_gitops_repositories))
-        .route("/gitops/repositories/{id}", get(routes::gitops::get_gitops_repository))
+        .route(
+            "/backups/policies/{id}",
+            get(routes::backups::get_backup_policy),
+        )
+        .route(
+            "/gitops/repositories",
+            get(routes::gitops::list_gitops_repositories),
+        )
+        .route(
+            "/gitops/repositories/{id}",
+            get(routes::gitops::get_gitops_repository),
+        )
         .route(
             "/gitops/repositories/{id}/sync-status",
             post(routes::gitops::refresh_gitops_sync_status),
@@ -630,11 +674,11 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             "/gitops/repositories/{id}/vm-reconcile-log",
             get(routes::gitops::list_gitops_vm_reconcile_log),
         )
-        .route("/snapshot-schedules", get(routes::snapshot_schedules::list_snapshot_schedules))
         .route(
-            "/backups/velero",
-            get(routes::backups::list_velero_backups),
+            "/snapshot-schedules",
+            get(routes::snapshot_schedules::list_snapshot_schedules),
         )
+        .route("/backups/velero", get(routes::backups::list_velero_backups))
         .route(
             "/backups/velero/restores",
             get(routes::backups::list_velero_restores),
@@ -657,8 +701,14 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             get(routes::network_observability::network_observability_aggregates),
         )
         .route("/ipam/vmi-ips", get(routes::ipam::list_vmi_ip_allocations))
-        .route("/ipam/service-ips", get(routes::ipam::list_service_cluster_ips))
-        .route("/ipam/metallb-pools", get(routes::ipam::list_metallb_ip_pools))
+        .route(
+            "/ipam/service-ips",
+            get(routes::ipam::list_service_cluster_ips),
+        )
+        .route(
+            "/ipam/metallb-pools",
+            get(routes::ipam::list_metallb_ip_pools),
+        )
         .route(
             "/cilium-network-policies",
             get(routes::network_policies::list_cilium_network_policies),
@@ -681,7 +731,10 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         )
         .route("/auth/permissions", get(routes::auth::my_permissions))
         .route("/auth/sessions", get(routes::sessions::list_sessions))
-        .route("/auth/sessions/revoke", post(routes::sessions::revoke_session))
+        .route(
+            "/auth/sessions/revoke",
+            post(routes::sessions::revoke_session),
+        )
         .route(
             "/auth/sessions/user/{username}",
             get(routes::sessions::list_user_sessions),
@@ -738,7 +791,8 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         )
         .route(
             "/confidential/runtime-pools",
-            get(routes::confidential::get_runtime_pools).post(routes::confidential::post_runtime_pool),
+            get(routes::confidential::get_runtime_pools)
+                .post(routes::confidential::post_runtime_pool),
         )
         .route(
             "/confidential/runtime-pools/{name}",
@@ -845,7 +899,9 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
     Router::new()
         .merge(protected)
         .merge(public)
-        .route_layer(axum_mw::from_fn(middleware::cluster::inject_cluster_context))
+        .route_layer(axum_mw::from_fn(
+            middleware::cluster::inject_cluster_context,
+        ))
         .route_layer(axum_mw::from_fn_with_state(
             app_state,
             middleware::global_rate_limit,
@@ -873,7 +929,11 @@ async fn readiness_check(
     });
 
     // Check Kubernetes connectivity (bounded so readiness probe cannot hang)
-    match tokio::time::timeout(std::time::Duration::from_secs(8), crate::kube::create_client()).await
+    match tokio::time::timeout(
+        std::time::Duration::from_secs(8),
+        crate::kube::create_client(),
+    )
+    .await
     {
         Ok(Ok(_client)) => {
             checks["checks"]["kubernetes"] = json!({
@@ -929,7 +989,9 @@ async fn shutdown_signal(timeout_secs: u64) {
     #[cfg(unix)]
     let terminate = async {
         match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
-            Ok(mut signal) => { signal.recv().await; }
+            Ok(mut signal) => {
+                signal.recv().await;
+            }
             Err(e) => {
                 tracing::error!("Failed to install SIGTERM handler: {}", e);
                 std::future::pending::<()>().await;
@@ -960,7 +1022,8 @@ async fn shutdown_signal(timeout_secs: u64) {
 
 /// Dedicated HTTPS listener for Kubernetes scheduler ValidatingWebhook (port 8443).
 fn spawn_scheduler_webhook_listener(config: &Arc<Config>, state: AppState) {
-    let (Some(cert_path), Some(key_path)) = (&config.webhook_tls_cert, &config.webhook_tls_key) else {
+    let (Some(cert_path), Some(key_path)) = (&config.webhook_tls_cert, &config.webhook_tls_key)
+    else {
         return;
     };
     if !std::path::Path::new(cert_path).exists() || !std::path::Path::new(key_path).exists() {
@@ -978,7 +1041,9 @@ fn spawn_scheduler_webhook_listener(config: &Arc<Config>, state: AppState) {
                 "/api/v1/confidential/scheduler/admit-webhook",
                 post(routes::confidential::post_scheduler_admit_webhook),
             )
-            .route_layer(axum_mw::from_fn(middleware::cluster::inject_cluster_context))
+            .route_layer(axum_mw::from_fn(
+                middleware::cluster::inject_cluster_context,
+            ))
             .with_state(state);
         match build_tls_config_from_paths(&cert, &key).await {
             Ok(tls) => {
@@ -1016,7 +1081,11 @@ async fn build_tls_config(
     use axum_server::tls_rustls::RustlsConfig;
 
     if let (Some(cert_path), Some(key_path)) = (&config.tls_cert_path, &config.tls_key_path) {
-        tracing::info!("Loading TLS cert from {} and key from {}", cert_path, key_path);
+        tracing::info!(
+            "Loading TLS cert from {} and key from {}",
+            cert_path,
+            key_path
+        );
         let tls = RustlsConfig::from_pem_file(cert_path, key_path)
             .await
             .map_err(|e| error::AppError::ConfigError(format!("Failed to load TLS cert: {}", e)))?;
@@ -1029,7 +1098,9 @@ async fn build_tls_config(
             "ragnarok.local".to_string(),
             "0.0.0.0".to_string(),
         ])
-        .map_err(|e| error::AppError::ConfigError(format!("Failed to generate self-signed cert: {}", e)))?;
+        .map_err(|e| {
+            error::AppError::ConfigError(format!("Failed to generate self-signed cert: {}", e))
+        })?;
 
         let cert_pem = cert.cert.pem();
         let key_pem = cert.key_pair.serialize_pem();

@@ -13,7 +13,6 @@ use axum::{
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::ecosystem::multicloud_sync::{sync_from_env, sync_from_proxy, CloudSyncRequest};
 use crate::ecosystem::edge_registry::{register_edge_cluster, RegisterEdgeClusterRequest};
 use crate::ecosystem::engines::{
     autoscaling_advisor, compliance_report, cost_attribution, cross_cluster_optimize,
@@ -21,6 +20,7 @@ use crate::ecosystem::engines::{
     mirroring_advisor, multicloud_inventory, plugin_marketplace, template_marketplace,
     zero_trust_score,
 };
+use crate::ecosystem::multicloud_sync::{sync_from_env, sync_from_proxy, CloudSyncRequest};
 use crate::ecosystem::phase31_40::{
     all_plugin_ratings, aws_inventory_db, azure_inventory_db, gcp_inventory_db, latency_map,
     list_community_templates, load_balancer_pools, migration_plan, mirroring_manifest,
@@ -77,19 +77,31 @@ pub fn ecosystem_routes() -> Router<AppState> {
         .route("/multicloud/aws/inventory", get(get_aws_inventory))
         .route("/multicloud/azure/inventory", get(get_azure_inventory))
         .route("/multicloud/gcp/inventory", get(get_gcp_inventory))
-        .route("/multicloud/control-plane", get(get_multicloud_control_plane))
+        .route(
+            "/multicloud/control-plane",
+            get(get_multicloud_control_plane),
+        )
         .route("/multicloud/migration/plan", get(get_migration_plan))
         .route("/network/mirroring-manifest", get(get_mirroring_manifest))
         .route("/network/load-balancer-pools", get(get_load_balancer_pools))
         .route("/network/latency-map", get(get_latency_map))
-        .route("/templates/community", get(get_community_templates).post(post_community_template))
+        .route(
+            "/templates/community",
+            get(get_community_templates).post(post_community_template),
+        )
         .route("/plugins/ratings", get(get_all_plugin_ratings))
         .route(
             "/plugins/{plugin_id}/ratings",
             get(get_plugin_ratings).post(post_plugin_rating),
         )
-        .route("/multicloud/sync", post(post_multicloud_sync).get(get_multicloud_sync_env))
-        .route("/edge/clusters", get(get_edge_clusters).post(post_edge_cluster))
+        .route(
+            "/multicloud/sync",
+            post(post_multicloud_sync).get(get_multicloud_sync_env),
+        )
+        .route(
+            "/edge/clusters",
+            get(get_edge_clusters).post(post_edge_cluster),
+        )
         .route("/cost/attribution", get(get_cost_attribution))
         .route("/security/zero-trust-score", get(get_zero_trust_score))
         .merge(crate::ecosystem::energy_grid::energy_grid_routes())
@@ -125,7 +137,10 @@ pub fn ecosystem_intelligence_routes() -> Router<AppState> {
         .route("/forecast/method", get(get_forecast_method))
         .route("/forecast/lstm", get(get_lstm_forecast))
         .route("/autoscaling/advisor", get(get_autoscaling_advisor))
-        .route("/federated-learning/status", get(get_federated_learning_status))
+        .route(
+            "/federated-learning/status",
+            get(get_federated_learning_status),
+        )
         .merge(crate::ecosystem::transformer_nlp::transformer_nlp_routes())
 }
 
@@ -186,9 +201,7 @@ async fn get_template_marketplace(
     Ok(ok_json(template_marketplace(&state).await?))
 }
 
-async fn get_plugin_marketplace(
-    State(state): State<AppState>,
-) -> Result<Json<serde_json::Value>> {
+async fn get_plugin_marketplace(State(state): State<AppState>) -> Result<Json<serde_json::Value>> {
     Ok(ok_json(plugin_marketplace(&state).await?))
 }
 
@@ -229,7 +242,9 @@ async fn get_multicloud_control_plane(
         .get_client(cluster_opt(&cluster))
         .await
         .ok();
-    Ok(ok_json(multicloud_control_plane_db(&state.db, client).await?))
+    Ok(ok_json(
+        multicloud_control_plane_db(&state.db, client).await?,
+    ))
 }
 
 async fn post_multicloud_sync(
@@ -248,12 +263,18 @@ async fn get_multicloud_sync_env(State(state): State<AppState>) -> Result<Json<s
             results.push(r);
         }
     }
-    Ok(ok_json(json!({ "synced": results.len(), "results": results })))
+    Ok(ok_json(
+        json!({ "synced": results.len(), "results": results }),
+    ))
 }
 
-async fn get_multicloud_sync_live(State(state): State<AppState>) -> Result<Json<serde_json::Value>> {
+async fn get_multicloud_sync_live(
+    State(state): State<AppState>,
+) -> Result<Json<serde_json::Value>> {
     let results = crate::ecosystem::multicloud_sync::sync_live_all(&state.db).await?;
-    Ok(ok_json(json!({ "synced": results.len(), "results": results, "live": true })))
+    Ok(ok_json(
+        json!({ "synced": results.len(), "results": results, "live": true }),
+    ))
 }
 
 async fn get_migration_plan(Query(q): Query<MigrationPlanQuery>) -> Json<serde_json::Value> {
@@ -291,9 +312,7 @@ async fn get_latency_map() -> Json<serde_json::Value> {
     ok_json(latency_map())
 }
 
-async fn get_community_templates(
-    State(state): State<AppState>,
-) -> Result<Json<serde_json::Value>> {
+async fn get_community_templates(State(state): State<AppState>) -> Result<Json<serde_json::Value>> {
     Ok(ok_json(list_community_templates(&state.db).await?))
 }
 
@@ -306,9 +325,7 @@ async fn post_community_template(
     Ok(ok_json(row))
 }
 
-async fn get_all_plugin_ratings(
-    State(state): State<AppState>,
-) -> Result<Json<serde_json::Value>> {
+async fn get_all_plugin_ratings(State(state): State<AppState>) -> Result<Json<serde_json::Value>> {
     Ok(ok_json(all_plugin_ratings(&state.db).await?))
 }
 
@@ -334,9 +351,7 @@ async fn get_forecast_method() -> Json<serde_json::Value> {
 }
 
 async fn get_lstm_forecast(State(state): State<AppState>) -> Json<serde_json::Value> {
-    ok_json(
-        crate::ecosystem::phase41_90::lstm_forecast(&state.metrics_service).await,
-    )
+    ok_json(crate::ecosystem::phase41_90::lstm_forecast(&state.metrics_service).await)
 }
 
 async fn get_autoscaling_advisor(

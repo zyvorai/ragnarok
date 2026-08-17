@@ -87,7 +87,11 @@ impl BaselineStore {
         Ok(())
     }
 
-    pub async fn get_baseline(db: &DbPool, vm_id: &str, metric: &str) -> Result<Option<(f64, f64)>> {
+    pub async fn get_baseline(
+        db: &DbPool,
+        vm_id: &str,
+        metric: &str,
+    ) -> Result<Option<(f64, f64)>> {
         #[derive(sqlx::FromRow)]
         struct Row {
             mean_value: f64,

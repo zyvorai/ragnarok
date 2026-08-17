@@ -125,18 +125,27 @@ pub async fn phase_detail(state: &AppState, phase_id: u32) -> Option<Value> {
     }
     let cap_idx = (phase_id - FROM_PHASE) as usize;
     let capability = [
-        "pool-advisor", "orchestrator", "inventory-sync", "cost-model", "readiness-score",
-        "migration-tool", "compliance-pack", "control-plane", "observability-hub", "automation-engine",
+        "pool-advisor",
+        "orchestrator",
+        "inventory-sync",
+        "cost-model",
+        "readiness-score",
+        "migration-tool",
+        "compliance-pack",
+        "control-plane",
+        "observability-hub",
+        "automation-engine",
     ][cap_idx];
 
     let payload = match capability {
         "control-plane" => json!({ "graphql": true, "grpc": grpc_status() }),
         "observability-hub" => {
-            let count: i64 = sqlx::query_as::<_, (i64,)>("SELECT COUNT(*) FROM api_graphql_query_log")
-                .fetch_one(&state.db)
-                .await
-                .map(|(c,)| c)
-                .unwrap_or(0);
+            let count: i64 =
+                sqlx::query_as::<_, (i64,)>("SELECT COUNT(*) FROM api_graphql_query_log")
+                    .fetch_one(&state.db)
+                    .await
+                    .map(|(c,)| c)
+                    .unwrap_or(0);
             json!({ "graphqlQueries": count, "schemaEndpoint": "/platform/v5/api-unification/schema" })
         }
         _ => json!({ "gateway": "unified", "protocols": ["rest", "graphql"] }),

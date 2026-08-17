@@ -2,10 +2,10 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
+use crate::db::DbPool;
 use crate::error::AppError;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use crate::db::DbPool;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Plugin {
@@ -121,9 +121,33 @@ impl PluginService {
 
     pub async fn init_builtin_plugins(&self) {
         let builtins = vec![
-            ("kubevirt-snapshots", "KubeVirt Snapshots", "Native KubeVirt VirtualMachineSnapshot backup and restore", "1.0.0", "backup_provider", r#"{"provider":"kubevirt-native"}"#, r#"["snapshot","restore"]"#),
-            ("prometheus-metrics", "Prometheus Metrics", "Prometheus-based monitoring and alerting integration", "1.0.0", "monitoring_exporter", r#"{"provider":"prometheus"}"#, r#"["metrics","alerts","dashboards"]"#),
-            ("multus-networking", "Multus CNI", "Multi-network support via Multus CNI and NetworkAttachmentDefinitions", "1.0.0", "network_provider", r#"{"provider":"multus"}"#, r#"["multi-network","sr-iov","bridge"]"#),
+            (
+                "kubevirt-snapshots",
+                "KubeVirt Snapshots",
+                "Native KubeVirt VirtualMachineSnapshot backup and restore",
+                "1.0.0",
+                "backup_provider",
+                r#"{"provider":"kubevirt-native"}"#,
+                r#"["snapshot","restore"]"#,
+            ),
+            (
+                "prometheus-metrics",
+                "Prometheus Metrics",
+                "Prometheus-based monitoring and alerting integration",
+                "1.0.0",
+                "monitoring_exporter",
+                r#"{"provider":"prometheus"}"#,
+                r#"["metrics","alerts","dashboards"]"#,
+            ),
+            (
+                "multus-networking",
+                "Multus CNI",
+                "Multi-network support via Multus CNI and NetworkAttachmentDefinitions",
+                "1.0.0",
+                "network_provider",
+                r#"{"provider":"multus"}"#,
+                r#"["multi-network","sr-iov","bridge"]"#,
+            ),
         ];
 
         for (id, name, desc, version, ptype, config, caps) in builtins {
@@ -199,10 +223,8 @@ impl PluginService {
         let plugin_type_str = reg.plugin_type.to_string();
         let config_val = reg.config.unwrap_or(serde_json::json!({}));
         let caps_val = reg.capabilities.unwrap_or_default();
-        let config_str = serde_json::to_string(&config_val)
-            .unwrap_or_else(|_| "{}".to_string());
-        let caps_str = serde_json::to_string(&caps_val)
-            .unwrap_or_else(|_| "[]".to_string());
+        let config_str = serde_json::to_string(&config_val).unwrap_or_else(|_| "{}".to_string());
+        let caps_str = serde_json::to_string(&caps_val).unwrap_or_else(|_| "[]".to_string());
 
         let result = sqlx::query(
             "INSERT INTO plugins (id, name, description, version, plugin_type, status, config, capabilities, author, homepage, registered_at)
@@ -238,9 +260,15 @@ impl PluginService {
             Err(e) => {
                 let msg = e.to_string();
                 if msg.contains("UNIQUE") {
-                    Err(AppError::Conflict(format!("Plugin '{}' already registered", id)))
+                    Err(AppError::Conflict(format!(
+                        "Plugin '{}' already registered",
+                        id
+                    )))
                 } else {
-                    Err(AppError::Internal(format!("Failed to register plugin: {}", e)))
+                    Err(AppError::Internal(format!(
+                        "Failed to register plugin: {}",
+                        e
+                    )))
                 }
             }
         }

@@ -14,8 +14,8 @@ use crate::zeus::providers;
 use crate::zeus::registry::ProviderRegistry;
 use crate::zeus::router::AgentRouter;
 use crate::zeus::types::{
-    actions_from_recommendations, ChatMessage, ChatRequest, ZeusAskRequest, ZeusAskResponse,
-    ZeusAgentId,
+    actions_from_recommendations, ChatMessage, ChatRequest, ZeusAgentId, ZeusAskRequest,
+    ZeusAskResponse,
 };
 use crate::AppState;
 
@@ -47,15 +47,12 @@ impl ZeusOrchestrator {
             MemoryStore::create_session(&state.db, user_id, agent_str, &ctx).await?
         };
 
-        let vm_id = ctx
-            .vm_id
-            .clone()
-            .or_else(|| {
-                ctx.namespace
-                    .as_ref()
-                    .zip(ctx.vm_name.as_ref())
-                    .map(|(ns, name)| format!("{}/{}", ns, name))
-            });
+        let vm_id = ctx.vm_id.clone().or_else(|| {
+            ctx.namespace
+                .as_ref()
+                .zip(ctx.vm_name.as_ref())
+                .map(|(ns, name)| format!("{}/{}", ns, name))
+        });
 
         let mut copilot = CopilotOrchestrator::ask(
             state,
@@ -107,11 +104,9 @@ impl ZeusOrchestrator {
         .await?;
 
         let mut proposed_actions = Vec::new();
-        for (action, title, desc, rollback) in actions_from_recommendations(
-            user_id,
-            Some(&session_id),
-            &copilot.recommendations,
-        ) {
+        for (action, title, desc, rollback) in
+            actions_from_recommendations(user_id, Some(&session_id), &copilot.recommendations)
+        {
             let row = ActionPipeline::create_from_suggestion(
                 &state.db,
                 user_id,
@@ -146,7 +141,10 @@ impl ZeusOrchestrator {
             return (
                 None,
                 None,
-                Some("No strong signals found — try scoping to a specific VM or incident.".to_string()),
+                Some(
+                    "No strong signals found — try scoping to a specific VM or incident."
+                        .to_string(),
+                ),
             );
         }
 
@@ -154,14 +152,10 @@ impl ZeusOrchestrator {
         let caps = AgentRouter::preferred_capabilities(&agent);
         let cap_refs: Vec<&str> = caps.iter().copied().collect();
 
-        let resolved = ProviderRegistry::resolve_model_for_agent(
-            &state.db,
-            agent_id,
-            &cap_refs,
-        )
-        .await
-        .ok()
-        .flatten();
+        let resolved = ProviderRegistry::resolve_model_for_agent(&state.db, agent_id, &cap_refs)
+            .await
+            .ok()
+            .flatten();
 
         let Some((provider_id, model_id, model_name)) = resolved else {
             return (None, None, copilot.narrative.clone());
@@ -216,11 +210,7 @@ impl ZeusOrchestrator {
         };
 
         match providers::chat(&provider_config, chat_req).await {
-            Ok(resp) => (
-                Some(provider_id),
-                Some(model_id),
-                Some(resp.content),
-            ),
+            Ok(resp) => (Some(provider_id), Some(model_id), Some(resp.content)),
             Err(_) => (None, None, copilot.narrative.clone()),
         }
     }

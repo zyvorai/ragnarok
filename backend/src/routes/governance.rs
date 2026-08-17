@@ -103,7 +103,9 @@ pub async fn export_confidential_audit(
     Query(q): Query<ExportQuery>,
 ) -> Result<(StatusCode, Json<serde_json::Value>), AppError> {
     if !claims.role.eq_ignore_ascii_case("admin") {
-        return Err(AppError::Forbidden("admin role required for audit export".into()));
+        return Err(AppError::Forbidden(
+            "admin role required for audit export".into(),
+        ));
     }
     let items = list_audit(&state.db, q.limit.min(10_000)).await?;
     let ndjson = q

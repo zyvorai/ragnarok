@@ -26,12 +26,7 @@ impl CopilotOrchestrator {
         vm_id: Option<String>,
         incident_id: Option<String>,
     ) -> Result<CopilotResponse> {
-        let scope = parse_scope(
-            &question,
-            vm_id,
-            incident_id,
-            &config.default_namespace,
-        );
+        let scope = parse_scope(&question, vm_id, incident_id, &config.default_namespace);
 
         let mut trace = Vec::new();
         let mut signals = Vec::new();
@@ -76,24 +71,16 @@ impl CopilotOrchestrator {
         let mut recommendations = HypothesisEngine::hypotheses_to_recommendations(&hypotheses);
 
         if matches!(scope.kind, InvestigationScopeKind::Cluster) {
-            if let Ok(forecast) =
-                ForecastEngine::forecast_cluster(&state.metrics_service).await
-            {
+            if let Ok(forecast) = ForecastEngine::forecast_cluster(&state.metrics_service).await {
                 recommendations.extend(forecast.recommendations);
             }
         }
 
         let narrative = try_llm_narrative(config, &question, &hypotheses).await;
 
-        let session_id = persist_session(
-            &state.db,
-            user_id,
-            &scope,
-            &question,
-            &hypotheses,
-        )
-        .await
-        .ok();
+        let session_id = persist_session(&state.db, user_id, &scope, &question, &hypotheses)
+            .await
+            .ok();
 
         Ok(CopilotResponse {
             question,
@@ -128,10 +115,7 @@ async fn try_llm_narrative(
         .openai_base_url
         .as_deref()
         .unwrap_or("https://api.openai.com/v1");
-    let model = config
-        .openai_model
-        .as_deref()
-        .unwrap_or("gpt-4o-mini");
+    let model = config.openai_model.as_deref().unwrap_or("gpt-4o-mini");
 
     let body = serde_json::json!({
         "model": model,

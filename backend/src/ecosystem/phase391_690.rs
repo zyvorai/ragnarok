@@ -16,11 +16,11 @@ use std::sync::OnceLock;
 use uuid::Uuid;
 
 use crate::db::DbPool;
+use crate::ecosystem::phases::{PhaseEntry, PhaseStatus};
 use crate::error::{AppError, Result};
 use crate::middleware::cluster::ClusterContext;
 use crate::services::auth_service::Claims;
 use crate::AppState;
-use crate::ecosystem::phases::{PhaseEntry, PhaseStatus};
 
 const START_ID: u32 = 391;
 const END_ID: u32 = 690;
@@ -138,7 +138,8 @@ pub fn phase_payload(id: u32) -> Option<Value> {
 }
 
 pub fn v4_snapshot() -> Value {
-    let mut by_theme: std::collections::BTreeMap<String, Vec<u32>> = std::collections::BTreeMap::new();
+    let mut by_theme: std::collections::BTreeMap<String, Vec<u32>> =
+        std::collections::BTreeMap::new();
     for d in registry() {
         by_theme.entry(d.theme.clone()).or_default().push(d.id);
     }
@@ -211,13 +212,15 @@ pub async fn list_activations(db: &DbPool, phase_id: Option<u32>) -> Result<Vec<
 
     Ok(rows
         .into_iter()
-        .map(|(id, phase_id, username, note, activated_at)| V4ActivationRow {
-            id,
-            phase_id: phase_id as u32,
-            username,
-            note,
-            activated_at,
-        })
+        .map(
+            |(id, phase_id, username, note, activated_at)| V4ActivationRow {
+                id,
+                phase_id: phase_id as u32,
+                username,
+                note,
+                activated_at,
+            },
+        )
         .collect())
 }
 
@@ -228,7 +231,9 @@ pub async fn activate_phase(
     note: Option<String>,
 ) -> Result<V4ActivationRow> {
     if phase_payload(phase_id).is_none() {
-        return Err(AppError::ValidationError(format!("unknown phase id {phase_id}")));
+        return Err(AppError::ValidationError(format!(
+            "unknown phase id {phase_id}"
+        )));
     }
     let id = Uuid::new_v4().to_string();
     let note = note.unwrap_or_default();
@@ -295,9 +300,7 @@ async fn get_v4_phase_by_id(
             return Ok(ok_json(payload));
         }
     }
-    if crate::ecosystem::telco_5g::FROM_PHASE <= id
-        && id <= crate::ecosystem::telco_5g::TO_PHASE
-    {
+    if crate::ecosystem::telco_5g::FROM_PHASE <= id && id <= crate::ecosystem::telco_5g::TO_PHASE {
         if let Some(payload) = crate::ecosystem::telco_5g::phase_detail(&state, id).await {
             return Ok(ok_json(payload));
         }
@@ -317,8 +320,7 @@ async fn get_v4_phase_by_id(
             .get_client(crate::routes::cluster_opt(&cluster))
             .await
             .ok();
-        if let Some(payload) =
-            crate::ecosystem::energy_grid::phase_detail(&state, id, client).await
+        if let Some(payload) = crate::ecosystem::energy_grid::phase_detail(&state, id, client).await
         {
             return Ok(ok_json(payload));
         }

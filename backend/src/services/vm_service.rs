@@ -4,11 +4,11 @@
 
 use crate::error::{AppError, Result};
 use crate::kube::virt;
-use crate::services::cluster_manager::ClusterManager;
 use crate::models::{
     is_valid_ssh_public_key_line, validate_vm_root_password, CreateVmRequest, VirtualMachine,
     VmStatus,
 };
+use crate::services::cluster_manager::ClusterManager;
 use crate::services::state_intelligence::StateIntelligenceService;
 use k8s_openapi::api::core::v1::Secret;
 use k8s_openapi::apimachinery::pkg::apis::meta::v1::ObjectMeta;
@@ -53,7 +53,10 @@ pub struct VmService {
 }
 
 impl VmService {
-    pub fn new(clusters: std::sync::Arc<ClusterManager>, vm_initial_password: Option<String>) -> Self {
+    pub fn new(
+        clusters: std::sync::Arc<ClusterManager>,
+        vm_initial_password: Option<String>,
+    ) -> Self {
         Self {
             clusters,
             vm_initial_password,
@@ -128,9 +131,7 @@ impl VmService {
     ) -> Result<VirtualMachine> {
         let client = self.client(cluster_id).await?;
         let kube_vm = virt::get_vm(client.clone(), namespace, name).await?;
-        Ok(self
-            .convert_vm_with_vmi(client, kube_vm, namespace)
-            .await)
+        Ok(self.convert_vm_with_vmi(client, kube_vm, namespace).await)
     }
 
     /// Create a new VM. Namespace must be provided (routes fill in config default).
@@ -156,8 +157,7 @@ impl VmService {
             Some(p)
         });
 
-        let userdata =
-            self.compose_cloud_init_user_data(&req, effective_password.as_deref())?;
+        let userdata = self.compose_cloud_init_user_data(&req, effective_password.as_deref())?;
         let confidential_vm = req
             .confidential
             .as_ref()
@@ -323,8 +323,7 @@ impl VmService {
         );
 
         // Create snapshot using VirtualMachineSnapshot CRD
-        let snapshot =
-            virt::create_snapshot(client, namespace, name, snapshot_name).await?;
+        let snapshot = virt::create_snapshot(client, namespace, name, snapshot_name).await?;
 
         let snapshot_id = snapshot
             .metadata
@@ -637,9 +636,7 @@ impl VmService {
                     "rootdisk".to_string(),
                     virt::Volume::new(
                         "rootdisk".to_string(),
-                        virt::VolumeSource::DataVolume(virt::DataVolumeSource {
-                            name: dv_name,
-                        }),
+                        virt::VolumeSource::DataVolume(virt::DataVolumeSource { name: dv_name }),
                     ),
                 )
             }
@@ -817,17 +814,20 @@ impl VmService {
                 let host_tee = crate::confidential::tee::TeeCapabilities {
                     host: crate::confidential::tee::probe_host_tee(),
                     clusters: vec![],
-                    supported_runtime_classes: crate::confidential::tee::supported_runtime_classes(),
+                    supported_runtime_classes: crate::confidential::tee::supported_runtime_classes(
+                    ),
                 };
                 crate::confidential::policy::TrustPolicy::from_env()
                     .evaluate_vm_create(conf, &host_tee)?;
-                let catalog =
-                    crate::confidential::image::ImageCatalog::load(&crate::confidential::data_dir());
+                let catalog = crate::confidential::image::ImageCatalog::load(
+                    &crate::confidential::data_dir(),
+                );
                 crate::confidential::image::deploy_image_gate(conf, &catalog)?;
                 crate::confidential::kubevirt::apply_confidential_vm(&mut vm, conf, &req.name);
-                let att = std::sync::Arc::new(crate::confidential::attestation::AttestationService::new(
-                    crate::confidential::data_dir(),
-                ));
+                let att =
+                    std::sync::Arc::new(crate::confidential::attestation::AttestationService::new(
+                        crate::confidential::data_dir(),
+                    ));
                 let broker = crate::confidential::secrets::SecretBroker::new(
                     att,
                     &crate::confidential::data_dir(),
@@ -856,10 +856,7 @@ impl VmService {
         let is_running = kube_vm.spec.running.unwrap_or(false);
 
         // Try to get VMI for additional runtime info
-        let vmi = virt::get_vmi(client, &ns, &name)
-            .await
-            .ok()
-            .flatten();
+        let vmi = virt::get_vmi(client, &ns, &name).await.ok().flatten();
 
         let (status, ip_address, node) = if let Some(ref vmi) = vmi {
             let phase = vmi
@@ -951,9 +948,9 @@ impl VmService {
 
         let confidential =
             crate::confidential::kubevirt::confidential_from_labels(&kube_vm.metadata);
-        let attestation_state = confidential.as_ref().map(|c| {
-            self.resolve_attestation_state(&name, c)
-        });
+        let attestation_state = confidential
+            .as_ref()
+            .map(|c| self.resolve_attestation_state(&name, c));
 
         VirtualMachine {
             id: name.clone(),
@@ -1021,7 +1018,8 @@ impl VmService {
         use crate::confidential::attestation::AttestationService;
 
         let svc = AttestationService::new(crate::confidential::data_dir());
-        svc.verify(&report).map_err(|e| AppError::ValidationError(e.to_string()))?;
+        svc.verify(&report)
+            .map_err(|e| AppError::ValidationError(e.to_string()))?;
         self.get_vm(cluster_id, namespace, name).await
     }
 

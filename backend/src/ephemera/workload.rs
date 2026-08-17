@@ -98,19 +98,56 @@ fn object_to_response(obj: &DynamicObject) -> DisposableVmResponse {
     DisposableVmResponse {
         name: obj.name_any(),
         namespace: obj.namespace().unwrap_or_default(),
-        node: spec.get("node").and_then(|v| v.as_str()).unwrap_or_default().into(),
-        backend: spec.get("backend").and_then(|v| v.as_str()).unwrap_or("qemu").into(),
-        image: spec.get("image").and_then(|v| v.as_str()).unwrap_or_default().into(),
+        node: spec
+            .get("node")
+            .and_then(|v| v.as_str())
+            .unwrap_or_default()
+            .into(),
+        backend: spec
+            .get("backend")
+            .and_then(|v| v.as_str())
+            .unwrap_or("qemu")
+            .into(),
+        image: spec
+            .get("image")
+            .and_then(|v| v.as_str())
+            .unwrap_or_default()
+            .into(),
         vcpus: spec.get("vcpus").and_then(|v| v.as_u64()).unwrap_or(2) as u8,
-        memory_mib: spec.get("memoryMib").and_then(|v| v.as_u64()).unwrap_or(2048),
+        memory_mib: spec
+            .get("memoryMib")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(2048),
         disk_size_gib: spec.get("diskSizeGib").and_then(|v| v.as_u64()),
-        network_mode: spec.get("networkMode").and_then(|v| v.as_str()).unwrap_or("none").into(),
-        storage: spec.get("storage").and_then(|v| v.as_str()).unwrap_or("default").into(),
+        network_mode: spec
+            .get("networkMode")
+            .and_then(|v| v.as_str())
+            .unwrap_or("none")
+            .into(),
+        storage: spec
+            .get("storage")
+            .and_then(|v| v.as_str())
+            .unwrap_or("default")
+            .into(),
         ttl_seconds: spec.get("ttlSeconds").and_then(|v| v.as_u64()),
-        phase: status.get("phase").and_then(|v| v.as_str()).unwrap_or("Unknown").into(),
-        vm_id: status.get("vmId").and_then(|v| v.as_str()).map(String::from),
-        error: status.get("error").and_then(|v| v.as_str()).map(String::from),
-        created_at: obj.metadata.creation_timestamp.as_ref().map(|t| t.0.to_rfc3339()),
+        phase: status
+            .get("phase")
+            .and_then(|v| v.as_str())
+            .unwrap_or("Unknown")
+            .into(),
+        vm_id: status
+            .get("vmId")
+            .and_then(|v| v.as_str())
+            .map(String::from),
+        error: status
+            .get("error")
+            .and_then(|v| v.as_str())
+            .map(String::from),
+        created_at: obj
+            .metadata
+            .creation_timestamp
+            .as_ref()
+            .map(|t| t.0.to_rfc3339()),
     }
 }
 
@@ -136,7 +173,9 @@ pub async fn create_disposable_vm(
     validate_name(&req.name)?;
     validate_name(&req.namespace)?;
     if req.node.trim().is_empty() {
-        anyhow::bail!("node must be set — Ephemera has no scheduler, pick one from GET /ephemera/nodes");
+        anyhow::bail!(
+            "node must be set — Ephemera has no scheduler, pick one from GET /ephemera/nodes"
+        );
     }
     if req.image.trim().is_empty() {
         anyhow::bail!("image must be set");
@@ -171,14 +210,21 @@ pub async fn get_disposable_vm(
 /// GET/list as whatever `phase` it was last in) until the underlying VM is
 /// actually torn down. Callers should poll rather than assume delete =
 /// gone immediately.
-pub async fn delete_disposable_vm(client: Client, namespace: &str, name: &str) -> Result<(), anyhow::Error> {
+pub async fn delete_disposable_vm(
+    client: Client,
+    namespace: &str,
+    name: &str,
+) -> Result<(), anyhow::Error> {
     let ar = disposable_vm_api_resource();
     let api: Api<DynamicObject> = Api::namespaced_with(client, namespace, &ar);
     api.delete(name, &DeleteParams::default()).await?;
     Ok(())
 }
 
-async fn list_disposable_vms_in(client: &Client, namespace: &str) -> Result<Vec<DynamicObject>, kube::Error> {
+async fn list_disposable_vms_in(
+    client: &Client,
+    namespace: &str,
+) -> Result<Vec<DynamicObject>, kube::Error> {
     let ar = disposable_vm_api_resource();
     let api: Api<DynamicObject> = Api::namespaced_with(client.clone(), namespace, &ar);
     match api.list(&ListParams::default()).await {

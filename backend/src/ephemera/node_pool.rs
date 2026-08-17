@@ -34,11 +34,17 @@ fn node_is_ready(node: &Node) -> bool {
     node.status
         .as_ref()
         .and_then(|s| s.conditions.as_ref())
-        .map(|conds| conds.iter().any(|c| c.type_ == "Ready" && c.status == "True"))
+        .map(|conds| {
+            conds
+                .iter()
+                .any(|c| c.type_ == "Ready" && c.status == "True")
+        })
         .unwrap_or(false)
 }
 
-pub async fn list_ephemera_capable_nodes(client: Client) -> Result<Vec<EphemeraNodeInfo>, kube::Error> {
+pub async fn list_ephemera_capable_nodes(
+    client: Client,
+) -> Result<Vec<EphemeraNodeInfo>, kube::Error> {
     let api: Api<Node> = Api::all(client);
     let nodes = api.list(&ListParams::default()).await?.items;
     Ok(nodes
@@ -54,7 +60,13 @@ pub async fn list_ephemera_capable_nodes(client: Client) -> Result<Vec<EphemeraN
         .map(|n| EphemeraNodeInfo {
             name: n.metadata.name.clone().unwrap_or_default(),
             ready: node_is_ready(&n),
-            labels: n.metadata.labels.clone().unwrap_or_default().into_iter().collect(),
+            labels: n
+                .metadata
+                .labels
+                .clone()
+                .unwrap_or_default()
+                .into_iter()
+                .collect(),
         })
         .collect())
 }

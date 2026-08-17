@@ -148,7 +148,10 @@ pub async fn list_runtime_pools(client: Option<Client>) -> Vec<RuntimePoolEntry>
 
     let entries = list_runtime_pools_uncached(client).await;
 
-    if entries.iter().any(|e| e.source == "cluster" || e.source == "crd") {
+    if entries
+        .iter()
+        .any(|e| e.source == "cluster" || e.source == "crd")
+    {
         if let Ok(mut guard) = POOL_CACHE.lock() {
             *guard = Some(PoolListCache {
                 fetched_at: Instant::now(),
@@ -231,7 +234,10 @@ async fn list_nodes(client: &Client) -> Result<Vec<Node>, kube::Error> {
     Ok(api.list(&ListParams::default()).await?.items)
 }
 
-fn node_matches_selector(node: &Node, selector: &std::collections::BTreeMap<String, String>) -> bool {
+fn node_matches_selector(
+    node: &Node,
+    selector: &std::collections::BTreeMap<String, String>,
+) -> bool {
     if selector.is_empty() {
         return true;
     }
@@ -352,8 +358,14 @@ async fn fetch_crd_pool_rows(client: &Client) -> Result<Vec<CrdPoolRow>, kube::E
             .and_then(|v| v.as_str())
             .unwrap_or("both")
             .to_string();
-        let region = spec_obj.get("region").and_then(|v| v.as_str()).map(String::from);
-        let gpu = spec_obj.get("gpu").and_then(|v| v.as_bool()).unwrap_or(false);
+        let region = spec_obj
+            .get("region")
+            .and_then(|v| v.as_str())
+            .map(String::from);
+        let gpu = spec_obj
+            .get("gpu")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
         let firmware_policy = spec_obj
             .get("firmwarePolicy")
             .and_then(|v| v.as_str())
@@ -463,7 +475,12 @@ const BUILTIN_POOL_NAMES: &[&str] = &[
 ];
 
 pub fn validate_pool_spec(spec: &RuntimePoolSpec) -> Result<(), String> {
-    if spec.name.is_empty() || !spec.name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+    if spec.name.is_empty()
+        || !spec
+            .name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-')
+    {
         return Err("pool name must be non-empty alphanumeric with hyphens".into());
     }
     for p in &spec.security_profiles {
@@ -478,7 +495,9 @@ pub fn validate_pool_spec(spec: &RuntimePoolSpec) -> Result<(), String> {
             || k.starts_with("nvidia.com/")
             || k.starts_with("ragnarok.");
         if !known {
-            return Err(format!("nodeSelector key '{k}' is not a recognized TEE/GPU label"));
+            return Err(format!(
+                "nodeSelector key '{k}' is not a recognized TEE/GPU label"
+            ));
         }
     }
     Ok(())
@@ -531,8 +550,8 @@ pub async fn create_runtime_pool_crd(client: &Client, spec: RuntimePoolSpec) -> 
 }
 
 pub async fn delete_runtime_pool_crd(client: &Client, name: &str) -> Result<(), String> {
-    use kube::api::DynamicObject;
     use kube::api::DeleteParams;
+    use kube::api::DynamicObject;
 
     if BUILTIN_POOL_NAMES.contains(&name) {
         return Err(format!("builtin pool '{name}' cannot be deleted"));
@@ -550,14 +569,8 @@ pub fn apply_runtime_labels(
     pool: &RuntimePoolSpec,
     profile: &str,
 ) {
-    labels.insert(
-        "ragnarok.zyvor.dev/security-profile".into(),
-        json!(profile),
-    );
-    labels.insert(
-        "ragnarok.zyvor.dev/runtime-pool".into(),
-        json!(pool.name),
-    );
+    labels.insert("ragnarok.zyvor.dev/security-profile".into(), json!(profile));
+    labels.insert("ragnarok.zyvor.dev/runtime-pool".into(), json!(pool.name));
     labels.insert(
         "ragnarok.zyvor.dev/runtime-class".into(),
         json!(pool.runtime_class),

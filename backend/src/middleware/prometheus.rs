@@ -87,19 +87,38 @@ fn normalize_path(path: &str) -> String {
         .map(|(i, seg)| {
             if i > 0 {
                 let prev = segments.get(i - 1).unwrap_or(&"");
-                if matches!(
-                    *prev,
-                    "vms" | "plugins" | "migrations" | "volumes"
-                )
+                if matches!(*prev, "vms" | "plugins" | "migrations" | "volumes")
                     && !seg.is_empty()
                     && !matches!(
                         *seg,
-                        "bulk" | "start" | "stop" | "restart" | "pause" | "resume"
-                            | "snapshot" | "clone" | "migrate" | "baseline" | "metrics"
-                            | "console" | "state" | "root-cause" | "changes" | "drift"
-                            | "topology" | "security" | "yaml" | "pod" | "guest" | "events"
-                            | "network-debug" | "storage-intelligence" | "toggle"
-                            | "networks" | "volumes" | "create"
+                        "bulk"
+                            | "start"
+                            | "stop"
+                            | "restart"
+                            | "pause"
+                            | "resume"
+                            | "snapshot"
+                            | "clone"
+                            | "migrate"
+                            | "baseline"
+                            | "metrics"
+                            | "console"
+                            | "state"
+                            | "root-cause"
+                            | "changes"
+                            | "drift"
+                            | "topology"
+                            | "security"
+                            | "yaml"
+                            | "pod"
+                            | "guest"
+                            | "events"
+                            | "network-debug"
+                            | "storage-intelligence"
+                            | "toggle"
+                            | "networks"
+                            | "volumes"
+                            | "create"
                     )
                 {
                     return ":id".to_string();
@@ -151,10 +170,7 @@ pub async fn metrics_handler() -> impl IntoResponse {
 
     (
         StatusCode::OK,
-        [(
-            "content-type",
-            "text/plain; version=0.0.4; charset=utf-8",
-        )],
+        [("content-type", "text/plain; version=0.0.4; charset=utf-8")],
         buffer,
     )
 }

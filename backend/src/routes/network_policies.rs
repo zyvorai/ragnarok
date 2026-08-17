@@ -11,8 +11,8 @@ use axum::{
 };
 use k8s_openapi::api::networking::v1::NetworkPolicy;
 use kube::api::{
-    Api, ApiResource, DeleteParams, DynamicObject, GroupVersionKind, ListParams, Patch, PatchParams,
-    PostParams,
+    Api, ApiResource, DeleteParams, DynamicObject, GroupVersionKind, ListParams, Patch,
+    PatchParams, PostParams,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -48,7 +48,9 @@ fn default_ns(
         q.namespace.as_deref(),
     )?;
     match scope {
-        crate::namespace_scope::NamespaceScope::Namespaces(ns) if ns.len() == 1 => Ok(ns[0].clone()),
+        crate::namespace_scope::NamespaceScope::Namespaces(ns) if ns.len() == 1 => {
+            Ok(ns[0].clone())
+        }
         _ => Ok(state.config.default_namespace.clone()),
     }
 }
@@ -109,29 +111,25 @@ pub async fn list_network_policies(
             .map_err(crate::error::AppError::from)?;
 
         for np in list.items {
-        let name = np.metadata.name.clone().unwrap_or_default();
-        let namespace = np
-            .metadata
-            .namespace
-            .clone()
-            .unwrap_or_else(|| ns.clone());
-        let pod_sel = np
-            .spec
-            .as_ref()
-            .map(|s| serde_json::to_value(&s.pod_selector).unwrap_or(json!({})))
-            .unwrap_or(json!({}));
-        let policy_types: Vec<String> = np
-            .spec
-            .as_ref()
-            .and_then(|s| s.policy_types.clone())
-            .unwrap_or_default();
+            let name = np.metadata.name.clone().unwrap_or_default();
+            let namespace = np.metadata.namespace.clone().unwrap_or_else(|| ns.clone());
+            let pod_sel = np
+                .spec
+                .as_ref()
+                .map(|s| serde_json::to_value(&s.pod_selector).unwrap_or(json!({})))
+                .unwrap_or(json!({}));
+            let policy_types: Vec<String> = np
+                .spec
+                .as_ref()
+                .and_then(|s| s.policy_types.clone())
+                .unwrap_or_default();
 
-        out.push(NetworkPolicySummary {
-            name,
-            namespace,
-            pod_selector: pod_sel,
-            policy_types,
-        });
+            out.push(NetworkPolicySummary {
+                name,
+                namespace,
+                pod_selector: pod_sel,
+                policy_types,
+            });
         }
     }
 
@@ -169,12 +167,7 @@ pub async fn create_network_policy(
     Json(mut np): Json<NetworkPolicy>,
 ) -> Result<(StatusCode, Json<NetworkPolicy>), AppError> {
     let ns = default_ns(&state, &claims, &q)?;
-    if np
-        .metadata
-        .name
-        .as_ref()
-        .map_or(true, |n| n.is_empty())
-    {
+    if np.metadata.name.as_ref().map_or(true, |n| n.is_empty()) {
         return Err(AppError::ValidationError(
             "metadata.name is required".to_string(),
         ));
@@ -256,10 +249,9 @@ pub async fn delete_network_policy(
     let api: Api<NetworkPolicy> = Api::namespaced(client, &ns);
     match api.delete(&name, &DeleteParams::default()).await {
         Ok(_) => Ok(StatusCode::NO_CONTENT),
-        Err(kube::Error::Api(ae)) if ae.code == 404 => Err(AppError::NotFound(format!(
-            "NetworkPolicy {}/{}",
-            ns, name
-        ))),
+        Err(kube::Error::Api(ae)) if ae.code == 404 => {
+            Err(AppError::NotFound(format!("NetworkPolicy {}/{}", ns, name)))
+        }
         Err(e) => Err(e.into()),
     }
 }
@@ -279,12 +271,7 @@ pub async fn dry_run_create_network_policy(
     let ns = default_ns(&state, &claims, &q)?;
     let mut np = body.policy;
     np.metadata.namespace = Some(ns.clone());
-    if np
-        .metadata
-        .name
-        .as_ref()
-        .map_or(true, |n| n.is_empty())
-    {
+    if np.metadata.name.as_ref().map_or(true, |n| n.is_empty()) {
         return Err(AppError::ValidationError(
             "policy.metadata.name is required".to_string(),
         ));
@@ -298,7 +285,10 @@ pub async fn dry_run_create_network_policy(
         dry_run: true,
         ..Default::default()
     };
-    let res = api.create(&pp, &np).await.map_err(crate::error::AppError::from)?;
+    let res = api
+        .create(&pp, &np)
+        .await
+        .map_err(crate::error::AppError::from)?;
     Ok(Json(serde_json::to_value(&res).unwrap_or(json!({}))))
 }
 
@@ -474,12 +464,7 @@ pub async fn create_cilium_network_policy(
         AppError::ValidationError(format!("Invalid CiliumNetworkPolicy JSON: {}", e))
     })?;
     obj.metadata.namespace = Some(ns.clone());
-    if obj
-        .metadata
-        .name
-        .as_ref()
-        .map_or(true, |n| n.is_empty())
-    {
+    if obj.metadata.name.as_ref().map_or(true, |n| n.is_empty()) {
         return Err(AppError::ValidationError(
             "metadata.name is required".to_string(),
         ));

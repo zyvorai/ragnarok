@@ -25,20 +25,17 @@ pub struct LeaderElector {
 
 impl LeaderElector {
     pub async fn new(lease_name: &str) -> Self {
-        let client = match tokio::time::timeout(
-            std::time::Duration::from_secs(15),
-            Client::try_default(),
-        )
-        .await
-        {
-            Ok(Ok(c)) => Some(c),
-            _ => None,
-        };
+        let client =
+            match tokio::time::timeout(std::time::Duration::from_secs(15), Client::try_default())
+                .await
+            {
+                Ok(Ok(c)) => Some(c),
+                _ => None,
+            };
         let namespace = std::env::var("POD_NAMESPACE")
             .or_else(|_| std::env::var("RAGNAROK_NAMESPACE"))
             .unwrap_or_else(|_| "ragnarok".to_string());
-        let holder = std::env::var("HOSTNAME")
-            .unwrap_or_else(|_| uuid::Uuid::new_v4().to_string());
+        let holder = std::env::var("HOSTNAME").unwrap_or_else(|_| uuid::Uuid::new_v4().to_string());
         if client.is_some() {
             tracing::info!(
                 lease = lease_name,

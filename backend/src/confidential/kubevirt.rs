@@ -10,7 +10,11 @@ use serde_json::json;
 use super::models::{AttestationPolicy, ConfidentialTee, ConfidentialVmSpec};
 use crate::kube::virt;
 
-pub fn apply_confidential_vm(vm: &mut virt::VirtualMachine, conf: &ConfidentialVmSpec, vm_name: &str) {
+pub fn apply_confidential_vm(
+    vm: &mut virt::VirtualMachine,
+    conf: &ConfidentialVmSpec,
+    vm_name: &str,
+) {
     if !conf.enabled {
         return;
     }

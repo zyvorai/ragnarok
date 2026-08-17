@@ -69,7 +69,10 @@ pub async fn add_disk(
 
     tracing::info!(
         "Hot-plugged disk {} (PVC: {}) to VM {}/{}",
-        payload.volume_name, payload.pvc_name, namespace, name
+        payload.volume_name,
+        payload.pvc_name,
+        namespace,
+        name
     );
 
     Ok(Json(serde_json::json!({
@@ -107,7 +110,9 @@ pub async fn remove_disk(
 
     tracing::info!(
         "Hot-unplugged disk {} from VM {}/{}",
-        disk_name, namespace, name
+        disk_name,
+        namespace,
+        name
     );
 
     Ok(StatusCode::NO_CONTENT)

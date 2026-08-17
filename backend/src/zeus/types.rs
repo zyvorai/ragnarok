@@ -4,9 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::intelligence::types::{
-    CopilotResponse, ExplainableRecommendation, SuggestedAction,
-};
+use crate::intelligence::types::{CopilotResponse, ExplainableRecommendation, SuggestedAction};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -320,12 +318,7 @@ pub fn actions_from_recommendations(
                 .replace("Irreversible", "irreversible")
                 .replace("Safe", "safe")
                 .to_lowercase();
-            out.push((
-                action.clone(),
-                rec.title.clone(),
-                rec.why.clone(),
-                rollback,
-            ));
+            out.push((action.clone(), rec.title.clone(), rec.why.clone(), rollback));
         }
     }
     let _ = user_id;

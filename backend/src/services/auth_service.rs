@@ -2,13 +2,13 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
+use crate::db::DbPool;
 use crate::error::{AppError, Result};
 use crate::middleware::permissions::{merge_permission_ids, parse_extra_permissions};
 use crate::models::{LoginResponse, Role, User};
 use chrono::{Duration, Utc};
 use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
-use crate::db::DbPool;
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;
@@ -69,54 +69,62 @@ impl AuthService {
             let mut users = self.users.write().await;
 
             if let Ok(users_csv) = std::env::var("RAGNAROK_USERS") {
-            for entry in users_csv.split(',') {
-                let parts: Vec<&str> = entry.trim().splitn(4, ':').collect();
-                if parts.len() != 4 {
-                    tracing::warn!(
+                for entry in users_csv.split(',') {
+                    let parts: Vec<&str> = entry.trim().splitn(4, ':').collect();
+                    if parts.len() != 4 {
+                        tracing::warn!(
                         "Skipping malformed RAGNAROK_USERS entry (expected user:hash:email:role)"
                     );
-                    continue;
+                        continue;
+                    }
+                    let role = match parts[3] {
+                        "Admin" | "admin" => Role::Admin,
+                        "Developer" | "developer" => Role::Developer,
+                        _ => Role::Viewer,
+                    };
+                    let id = uuid::Uuid::new_v4().to_string();
+                    users.insert(
+                        parts[0].to_string(),
+                        UserRecord {
+                            id: id.clone(),
+                            password_hash: parts[1].to_string(),
+                            email: parts[2].to_string(),
+                            role: role.clone(),
+                            allowed_namespaces: vec![],
+                            extra_permissions: vec![],
+                            custom_role_id: None,
+                        },
+                    );
+                    // Seed into database
+                    self.seed_user_to_db(
+                        &id,
+                        parts[0],
+                        parts[1],
+                        parts[2],
+                        &format!("{:?}", role).to_lowercase(),
+                    )
+                    .await;
                 }
-                let role = match parts[3] {
-                    "Admin" | "admin" => Role::Admin,
-                    "Developer" | "developer" => Role::Developer,
-                    _ => Role::Viewer,
-                };
+                tracing::info!("Loaded {} users from RAGNAROK_USERS", users.len());
+            } else if let Ok(hash) = std::env::var("RAGNAROK_ADMIN_PASSWORD_HASH") {
                 let id = uuid::Uuid::new_v4().to_string();
                 users.insert(
-                    parts[0].to_string(),
+                    "admin".to_string(),
                     UserRecord {
                         id: id.clone(),
-                        password_hash: parts[1].to_string(),
-                        email: parts[2].to_string(),
-                        role: role.clone(),
+                        password_hash: hash.clone(),
+                        email: "admin@ragnarok.local".to_string(),
+                        role: Role::Admin,
                         allowed_namespaces: vec![],
                         extra_permissions: vec![],
                         custom_role_id: None,
                     },
                 );
-                // Seed into database
-                self.seed_user_to_db(&id, parts[0], parts[1], parts[2], &format!("{:?}", role).to_lowercase()).await;
-            }
-            tracing::info!("Loaded {} users from RAGNAROK_USERS", users.len());
-        } else if let Ok(hash) = std::env::var("RAGNAROK_ADMIN_PASSWORD_HASH") {
-            let id = uuid::Uuid::new_v4().to_string();
-            users.insert(
-                "admin".to_string(),
-                UserRecord {
-                    id: id.clone(),
-                    password_hash: hash.clone(),
-                    email: "admin@ragnarok.local".to_string(),
-                    role: Role::Admin,
-                    allowed_namespaces: vec![],
-                    extra_permissions: vec![],
-                    custom_role_id: None,
-                },
-            );
-            self.seed_user_to_db(&id, "admin", &hash, "admin@ragnarok.local", "admin").await;
-            tracing::info!("Loaded admin user from RAGNAROK_ADMIN_PASSWORD_HASH");
-        } else {
-            tracing::warn!(
+                self.seed_user_to_db(&id, "admin", &hash, "admin@ragnarok.local", "admin")
+                    .await;
+                tracing::info!("Loaded admin user from RAGNAROK_ADMIN_PASSWORD_HASH");
+            } else {
+                tracing::warn!(
                 "No user credentials configured. Set RAGNAROK_USERS or RAGNAROK_ADMIN_PASSWORD_HASH. \
                  Authentication will reject all logins."
             );
@@ -180,18 +188,20 @@ impl AuthService {
         let Some(role_id) = custom_role_id else {
             return user_extras;
         };
-        let csv = self.custom_role_permissions_csv(&role_id).await.unwrap_or_default();
+        let csv = self
+            .custom_role_permissions_csv(&role_id)
+            .await
+            .unwrap_or_default();
         merge_permission_ids(&user_extras, &csv)
     }
 
     /// Reload every user assigned to a custom role (after template edit/delete).
     pub async fn reload_users_with_custom_role(&self, custom_role_id: &str) {
-        let Ok(rows) = sqlx::query_scalar::<_, String>(
-            "SELECT username FROM users WHERE custom_role_id = ?",
-        )
-        .bind(custom_role_id)
-        .fetch_all(&self.db)
-        .await
+        let Ok(rows) =
+            sqlx::query_scalar::<_, String>("SELECT username FROM users WHERE custom_role_id = ?")
+                .bind(custom_role_id)
+                .fetch_all(&self.db)
+                .await
         else {
             return;
         };
@@ -259,7 +269,14 @@ impl AuthService {
         self.users.write().await.remove(username);
     }
 
-    async fn seed_user_to_db(&self, id: &str, username: &str, password_hash: &str, email: &str, role: &str) {
+    async fn seed_user_to_db(
+        &self,
+        id: &str,
+        username: &str,
+        password_hash: &str,
+        email: &str,
+        role: &str,
+    ) {
         let now = Utc::now().to_rfc3339();
         if let Err(e) = sqlx::query(
             "INSERT OR IGNORE INTO users (id, username, email, password_hash, role, created_at, updated_at)
@@ -316,7 +333,9 @@ impl AuthService {
     pub fn validate_access_token(&self, token: &str) -> Result<Claims> {
         let claims = self.decode_token(token)?;
         if claims.token_type != "access" {
-            return Err(AppError::AuthError("Invalid token type: expected access token".to_string()));
+            return Err(AppError::AuthError(
+                "Invalid token type: expected access token".to_string(),
+            ));
         }
         Ok(claims)
     }
@@ -479,7 +498,11 @@ impl AuthService {
         let username_owned = username.to_string();
         let valid = tokio::task::spawn_blocking(move || {
             bcrypt::verify(password_owned, &hash_to_verify).unwrap_or_else(|e| {
-                tracing::warn!("bcrypt verification error for user '{}': {}", username_owned, e);
+                tracing::warn!(
+                    "bcrypt verification error for user '{}': {}",
+                    username_owned,
+                    e
+                );
                 false
             })
         })
@@ -496,7 +519,10 @@ impl AuthService {
         // Load allowed_namespaces from in-memory record
         let allowed_ns = {
             let users = self.users.read().await;
-            users.get(username).map(|r| r.allowed_namespaces.clone()).unwrap_or_default()
+            users
+                .get(username)
+                .map(|r| r.allowed_namespaces.clone())
+                .unwrap_or_default()
         };
 
         let user = User {
@@ -547,9 +573,9 @@ impl AuthService {
 
         // Verify user still exists and use their CURRENT role (not stale JWT role)
         let users = self.users.read().await;
-        let record = users.get(&claims.username).ok_or_else(|| {
-            AppError::AuthError("User no longer exists".to_string())
-        })?;
+        let record = users
+            .get(&claims.username)
+            .ok_or_else(|| AppError::AuthError("User no longer exists".to_string()))?;
         let email = record.email.clone();
         let current_role = record.role.clone();
         let allowed_ns = record.allowed_namespaces.clone();
@@ -767,33 +793,25 @@ impl AuthService {
     }
 
     pub async fn mfa_enabled_for_user(&self, username: &str) -> Result<bool> {
-        let v: Option<i64> = sqlx::query_scalar(
-            "SELECT mfa_enabled FROM users WHERE username = ?",
-        )
-        .bind(username)
-        .fetch_optional(&self.db)
-        .await
-        .map_err(|e| AppError::Internal(format!("MFA lookup failed: {}", e)))?;
+        let v: Option<i64> = sqlx::query_scalar("SELECT mfa_enabled FROM users WHERE username = ?")
+            .bind(username)
+            .fetch_optional(&self.db)
+            .await
+            .map_err(|e| AppError::Internal(format!("MFA lookup failed: {}", e)))?;
         Ok(v.unwrap_or(0) != 0)
     }
 
     pub async fn mfa_secret_for_user(&self, username: &str) -> Result<String> {
-        let v: Option<String> = sqlx::query_scalar(
-            "SELECT mfa_secret FROM users WHERE username = ?",
-        )
-        .bind(username)
-        .fetch_optional(&self.db)
-        .await
-        .map_err(|e| AppError::Internal(format!("MFA lookup failed: {}", e)))?;
+        let v: Option<String> =
+            sqlx::query_scalar("SELECT mfa_secret FROM users WHERE username = ?")
+                .bind(username)
+                .fetch_optional(&self.db)
+                .await
+                .map_err(|e| AppError::Internal(format!("MFA lookup failed: {}", e)))?;
         Ok(v.unwrap_or_default())
     }
 
-    pub async fn set_mfa_secret(
-        &self,
-        username: &str,
-        secret: &str,
-        enabled: bool,
-    ) -> Result<()> {
+    pub async fn set_mfa_secret(&self, username: &str, secret: &str, enabled: bool) -> Result<()> {
         let en = if enabled { 1 } else { 0 };
         sqlx::query(
             "UPDATE users SET mfa_secret = ?, mfa_enabled = ?, updated_at = ? WHERE username = ?",
@@ -909,7 +927,9 @@ impl AuthService {
                     .bind(&id)
                     .execute(&self.db)
                     .await
-                    .map_err(|e| AppError::Internal(format!("Failed to mark backup code used: {}", e)))?;
+                    .map_err(|e| {
+                        AppError::Internal(format!("Failed to mark backup code used: {}", e))
+                    })?;
                 return Ok(true);
             }
         }

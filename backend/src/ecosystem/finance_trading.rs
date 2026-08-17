@@ -4,12 +4,7 @@
 
 //! Phases 571–580 — Finance trading vertical slice (full v4 theme implementation).
 
-use axum::{
-    extract::State,
-    response::Json,
-    routing::get,
-    Extension, Router,
-};
+use axum::{extract::State, response::Json, routing::get, Extension, Router};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use uuid::Uuid;
@@ -156,27 +151,42 @@ pub async fn phase_detail(state: &AppState, phase_id: u32) -> Option<Value> {
     }
     let cap_idx = (phase_id - FROM_PHASE) as usize;
     let capability = [
-        "pool-advisor", "orchestrator", "inventory-sync", "cost-model", "readiness-score",
-        "migration-tool", "compliance-pack", "control-plane", "observability-hub", "automation-engine",
+        "pool-advisor",
+        "orchestrator",
+        "inventory-sync",
+        "cost-model",
+        "readiness-score",
+        "migration-tool",
+        "compliance-pack",
+        "control-plane",
+        "observability-hub",
+        "automation-engine",
     ][cap_idx];
 
     let desks = list_desks(&state.db).await.ok()?;
     let payload = match capability {
-        "pool-advisor" => json!({ "desks": desks.len(), "regions": desks.iter().map(|d| &d.region).collect::<Vec<_>>() }),
+        "pool-advisor" => {
+            json!({ "desks": desks.len(), "regions": desks.iter().map(|d| &d.region).collect::<Vec<_>>() })
+        }
         "readiness-score" => {
             let avg_latency = if desks.is_empty() {
                 0.0
             } else {
-                desks.iter().map(|d| d.latency_budget_us as f64).sum::<f64>() / desks.len() as f64
+                desks
+                    .iter()
+                    .map(|d| d.latency_budget_us as f64)
+                    .sum::<f64>()
+                    / desks.len() as f64
             };
             json!({ "avgLatencyBudgetUs": avg_latency, "desks": desks.len() })
         }
         "observability-hub" => {
-            let count: i64 = sqlx::query_as::<_, (i64,)>("SELECT COUNT(*) FROM finance_trading_ticks")
-                .fetch_one(&state.db)
-                .await
-                .map(|(c,)| c)
-                .unwrap_or(0);
+            let count: i64 =
+                sqlx::query_as::<_, (i64,)>("SELECT COUNT(*) FROM finance_trading_ticks")
+                    .fetch_one(&state.db)
+                    .await
+                    .map(|(c,)| c)
+                    .unwrap_or(0);
             json!({ "ticks": count, "endpoint": "/platform/v4/finance-trading/ticks" })
         }
         _ => json!({ "finance": true, "capability": capability }),

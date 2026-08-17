@@ -15,23 +15,23 @@ use serde_json::{json, Value};
 
 use crate::error::AppError;
 use crate::kube::virt;
+use crate::middleware::cluster::ClusterContext;
 use crate::models::{
     CloneVmRequest, CreateVmRequest, SnapshotRequest, VirtualMachine, VmActionRequest,
 };
-use crate::middleware::cluster::ClusterContext;
 use crate::routes::{
-    cluster_opt, enforce_namespace_access, parse_vm_id_for_claims, vm_list_scope_for_claims,
-    validate_k8s_name, PaginatedResponse, PaginationParams,
+    cluster_opt, enforce_namespace_access, parse_vm_id_for_claims, validate_k8s_name,
+    vm_list_scope_for_claims, PaginatedResponse, PaginationParams,
 };
 use crate::services::auth_service::Claims;
 use crate::services::change_tracker::{ChangeHistory, ChangeTracker, DriftReport};
+use crate::services::event_service::K8sEvent;
 use crate::services::guest_agent_service::{GuestAgentService, GuestInfo};
 use crate::services::network_debug_service::{NetworkDebugService, NetworkDiagnostics};
 use crate::services::root_cause_service::{RootCauseAnalysis, RootCauseService};
 use crate::services::security_service::{ClusterSecurityReport, SecurityReport, SecurityService};
 use crate::services::state_intelligence::{StateIntelligence, StateIntelligenceService};
 use crate::services::storage_intelligence::{StorageIntelligence, StorageIntelligenceService};
-use crate::services::event_service::K8sEvent;
 use crate::services::topology_service::TopologyGraph;
 use crate::AppState;
 
@@ -44,9 +44,7 @@ async fn apply_vm_template_if_requested(
     };
 
     let t = state.template_service.get(&tid).await?;
-    Ok(crate::services::template_service::merge_create_vm_with_template(
-        req, &t,
-    ))
+    Ok(crate::services::template_service::merge_create_vm_with_template(req, &t))
 }
 
 /// List all VMs with pagination
@@ -65,13 +63,21 @@ pub async fn list_vms(
     // Case-insensitive substring match against name/namespace/ip/image,
     // applied before pagination so it searches the whole scoped fleet
     // rather than just whichever page happens to be loaded.
-    if let Some(search) = pagination.search.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    if let Some(search) = pagination
+        .search
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         let needle = search.to_lowercase();
         vms.retain(|vm| {
             vm.name.to_lowercase().contains(&needle)
                 || vm.namespace.to_lowercase().contains(&needle)
                 || vm.image.to_lowercase().contains(&needle)
-                || vm.ip_address.as_deref().is_some_and(|ip| ip.to_lowercase().contains(&needle))
+                || vm
+                    .ip_address
+                    .as_deref()
+                    .is_some_and(|ip| ip.to_lowercase().contains(&needle))
         });
     }
 
@@ -112,10 +118,9 @@ pub async fn create_vm(
         .get_client(cluster_opt(&cluster))
         .await
         .ok();
-    payload = crate::confidential::apply_profile::apply_security_profile_to_vm_request(
-        k8s, payload,
-    )
-    .await?;
+    payload =
+        crate::confidential::apply_profile::apply_security_profile_to_vm_request(k8s, payload)
+            .await?;
     if let Some(ref pool) = payload.runtime_pool_ref {
         let domains = crate::confidential::governance::list_trust_domains(&state.db).await?;
         for d in domains {
@@ -331,12 +336,7 @@ pub async fn snapshot_vm(
 
     let snapshot_id = state
         .vm_service
-        .snapshot_vm(
-            cluster_opt(&cluster),
-            &namespace,
-            &name,
-            &payload.name,
-        )
+        .snapshot_vm(cluster_opt(&cluster), &namespace, &name, &payload.name)
         .await?;
 
     Ok((
@@ -365,12 +365,7 @@ pub async fn clone_vm(
 
     let cloned_vm = state
         .vm_service
-        .clone_vm(
-            cluster_opt(&cluster),
-            &namespace,
-            &name,
-            &payload.name,
-        )
+        .clone_vm(cluster_opt(&cluster), &namespace, &name, &payload.name)
         .await?;
 
     Ok((StatusCode::CREATED, Json(cloned_vm)))
@@ -494,7 +489,9 @@ pub async fn set_vm_baseline(
     tracker
         .set_baseline(cluster_opt(&cluster), &namespace, &name, &username)
         .await?;
-    Ok(Json(serde_json::json!({"status": "baseline_set", "vm": name})))
+    Ok(Json(
+        serde_json::json!({"status": "baseline_set", "vm": name}),
+    ))
 }
 
 // ─── Security routes ───────────────────────────────────────────────────────────
@@ -522,9 +519,7 @@ pub async fn get_cluster_security(
 ) -> Result<Json<ClusterSecurityReport>, AppError> {
     let scope = vm_list_scope_for_claims(&claims, &state.config.default_namespace);
     let svc = SecurityService::new(state.cluster_manager.clone());
-    let report = svc
-        .scan_cluster(cluster_opt(&cluster), scope)
-        .await?;
+    let report = svc.scan_cluster(cluster_opt(&cluster), scope).await?;
     Ok(Json(report))
 }
 
@@ -631,7 +626,11 @@ pub async fn get_vm_pod(
             .spec
             .as_ref()
             .and_then(|s| s.node_name.clone())
-            .or_else(|| pod.status.as_ref().and_then(|s| s.nominated_node_name.clone()));
+            .or_else(|| {
+                pod.status
+                    .as_ref()
+                    .and_then(|s| s.nominated_node_name.clone())
+            });
         let containers: Vec<serde_json::Value> = pod
             .status
             .as_ref()
@@ -706,11 +705,15 @@ pub async fn list_vm_snapshots(
         .filter_map(|s| {
             let snap_name = s.metadata.name?;
             let ready = s.status.as_ref().and_then(|st| st.ready_to_use);
-            let phase = Some(if ready == Some(true) { "ready" } else { "pending" }.to_string());
-            let created_at = s
-                .metadata
-                .creation_timestamp
-                .map(|t| t.0.to_rfc3339());
+            let phase = Some(
+                if ready == Some(true) {
+                    "ready"
+                } else {
+                    "pending"
+                }
+                .to_string(),
+            );
+            let created_at = s.metadata.creation_timestamp.map(|t| t.0.to_rfc3339());
             Some(json!({
                 "name": snap_name,
                 "namespace": namespace,
@@ -740,13 +743,9 @@ pub async fn restore_vm(
         .cluster_manager
         .get_client(cluster_opt(&cluster))
         .await?;
-    let restore = crate::kube::virt::create_restore(
-        client,
-        &namespace,
-        &name,
-        &payload.snapshot_name,
-    )
-    .await?;
+    let restore =
+        crate::kube::virt::create_restore(client, &namespace, &name, &payload.snapshot_name)
+            .await?;
 
     let restore_name = restore
         .metadata

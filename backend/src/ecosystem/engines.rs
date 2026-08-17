@@ -195,7 +195,9 @@ pub async fn compliance_report(
             .ok()
     };
 
-    let audit_count = crate::confidential::governance::count_audit(&state.db).await.unwrap_or(0);
+    let audit_count = crate::confidential::governance::count_audit(&state.db)
+        .await
+        .unwrap_or(0);
     let domains = crate::confidential::governance::list_trust_domains(&state.db)
         .await
         .unwrap_or_default();
@@ -205,7 +207,11 @@ pub async fn compliance_report(
     let mut findings = Vec::new();
     let mut recommendations = Vec::new();
 
-    if security.as_ref().map(|s| s.average_score >= 70.0).unwrap_or(false) {
+    if security
+        .as_ref()
+        .map(|s| s.average_score >= 70.0)
+        .unwrap_or(false)
+    {
         passed += 1;
     } else {
         findings.push("Cluster security average below 70".into());
@@ -271,7 +277,10 @@ pub async fn compliance_report(
     })
 }
 
-pub async fn cross_cluster_optimize(state: &AppState, client: Option<Client>) -> Result<CrossClusterOptimize> {
+pub async fn cross_cluster_optimize(
+    state: &AppState,
+    client: Option<Client>,
+) -> Result<CrossClusterOptimize> {
     let rows: Vec<(String, String, i64)> = sqlx::query_as(
         "SELECT id, name, is_default FROM clusters ORDER BY is_default DESC, name ASC",
     )
@@ -334,9 +343,14 @@ async fn count_ready_nodes(client: &Client) -> u32 {
     list.items
         .iter()
         .filter(|n| {
-            n.status.as_ref().and_then(|s| s.conditions.as_ref()).is_some_and(|conds| {
-                conds.iter().any(|c| c.type_ == "Ready" && c.status == "True")
-            })
+            n.status
+                .as_ref()
+                .and_then(|s| s.conditions.as_ref())
+                .is_some_and(|conds| {
+                    conds
+                        .iter()
+                        .any(|c| c.type_ == "Ready" && c.status == "True")
+                })
         })
         .count() as u32
 }
@@ -431,7 +445,10 @@ fn curated_plugins() -> Vec<PluginListing> {
     ]
 }
 
-pub async fn dr_automation_status(state: &AppState, client: Option<Client>) -> Result<DrAutomationStatus> {
+pub async fn dr_automation_status(
+    state: &AppState,
+    client: Option<Client>,
+) -> Result<DrAutomationStatus> {
     let mut notes = Vec::new();
     let Some(c) = client else {
         return Ok(DrAutomationStatus {
@@ -451,11 +468,12 @@ pub async fn dr_automation_status(state: &AppState, client: Option<Client>) -> R
     let restores = VeleroService::list_restores(c.clone(), &velero_ns)
         .await
         .unwrap_or_default();
-    let schedules = sqlx::query_as::<_, (i64,)>("SELECT COUNT(*) FROM backup_policies WHERE enabled = 1")
-        .fetch_one(&state.db)
-        .await
-        .map(|r| r.0 as u32)
-        .unwrap_or(0);
+    let schedules =
+        sqlx::query_as::<_, (i64,)>("SELECT COUNT(*) FROM backup_policies WHERE enabled = 1")
+            .fetch_one(&state.db)
+            .await
+            .map(|r| r.0 as u32)
+            .unwrap_or(0);
 
     let velero_installed = !backups.is_empty() || schedules > 0 || !restores.is_empty();
     if !velero_installed {
@@ -488,9 +506,12 @@ pub async fn mirroring_advisor(client: Option<&Client>) -> Result<MirroringAdvis
     let score = policy_count.min(10) * 10;
     let mut recommendations = Vec::new();
     if policy_count == 0 {
-        recommendations.push("Apply k8s/base/network-policies.yaml for baseline segmentation".into());
+        recommendations
+            .push("Apply k8s/base/network-policies.yaml for baseline segmentation".into());
     } else {
-        recommendations.push("Consider Cilium Hubble for flow visibility (docs/CILIUM_NETPOL_CHECKLIST.md)".into());
+        recommendations.push(
+            "Consider Cilium Hubble for flow visibility (docs/CILIUM_NETPOL_CHECKLIST.md)".into(),
+        );
     }
     recommendations.push("Use dedicated mirror namespace for packet capture workloads".into());
     Ok(MirroringAdvisor {
@@ -521,10 +542,13 @@ fn cloud_row(provider: &str, env_key: &str) -> CloudProviderRow {
         provider: provider.into(),
         enabled,
         instances: if enabled {
-            std::env::var(format!("RAGNAROK_{}_INSTANCE_COUNT", provider.to_uppercase()))
-                .ok()
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(0)
+            std::env::var(format!(
+                "RAGNAROK_{}_INSTANCE_COUNT",
+                provider.to_uppercase()
+            ))
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0)
         } else {
             0
         },
@@ -541,7 +565,9 @@ pub fn forecast_method() -> ForecastMethod {
     ForecastMethod {
         method: "exponential_smoothing".into(),
         version: "v1.1-hybrid".into(),
-        description: "Linear extrapolation from Prometheus; LSTM hybrid at GET /intelligence/forecast/lstm".into(),
+        description:
+            "Linear extrapolation from Prometheus; LSTM hybrid at GET /intelligence/forecast/lstm"
+                .into(),
         lstm_available: true,
     }
 }

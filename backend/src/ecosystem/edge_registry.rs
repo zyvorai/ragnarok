@@ -9,8 +9,8 @@ use uuid::Uuid;
 
 use crate::confidential::runtime_pool::list_runtime_pools;
 use crate::db::DbPool;
-use crate::error::{AppError, Result};
 use crate::ecosystem::engines::EdgeClusterRegistry;
+use crate::error::{AppError, Result};
 use kube::Client;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -128,7 +128,10 @@ async fn seed_from_env_if_empty(db: &DbPool) -> Result<()> {
     Ok(())
 }
 
-pub async fn edge_cluster_registry(db: &DbPool, client: Option<Client>) -> Result<EdgeClusterRegistry> {
+pub async fn edge_cluster_registry(
+    db: &DbPool,
+    client: Option<Client>,
+) -> Result<EdgeClusterRegistry> {
     let rows = list_edge_clusters(db).await?;
     let pools = list_runtime_pools(client).await;
     let pool_ready = pools

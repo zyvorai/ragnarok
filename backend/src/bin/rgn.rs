@@ -66,9 +66,7 @@ enum Command {
         action: SnapshotsAction,
     },
     /// Parse natural language into a VM spec
-    Nlp {
-        prompt: String,
-    },
+    Nlp { prompt: String },
     /// Confidential computing (attestation, images, capabilities)
     Confidential {
         #[command(subcommand)]
@@ -84,7 +82,9 @@ enum Command {
 #[derive(Subcommand)]
 enum VmsAction {
     List,
-    Get { id: String },
+    Get {
+        id: String,
+    },
     Create {
         name: String,
         #[arg(long, default_value = "2")]
@@ -96,9 +96,15 @@ enum VmsAction {
         #[arg(long, default_value = "quay.io/containerdisks/ubuntu:22.04")]
         image: String,
     },
-    Start { id: String },
-    Stop { id: String },
-    Delete { id: String },
+    Start {
+        id: String,
+    },
+    Stop {
+        id: String,
+    },
+    Delete {
+        id: String,
+    },
 }
 
 #[derive(Subcommand)]
@@ -122,7 +128,9 @@ enum TemplatesAction {
 #[derive(Subcommand)]
 enum GitopsAction {
     List,
-    Drift { repo_id: String },
+    Drift {
+        repo_id: String,
+    },
     Reconcile {
         repo_id: String,
         #[arg(long)]
@@ -256,7 +264,10 @@ async fn main() -> Result<()> {
         Command::Vms { action } => match action {
             VmsAction::List => println!("{}", api.get("/vms").await?),
             VmsAction::Get { id } => {
-                println!("{}", api.get(&format!("/vms/{}", encode_vm_path(&id))).await?)
+                println!(
+                    "{}",
+                    api.get(&format!("/vms/{}", encode_vm_path(&id))).await?
+                )
             }
             VmsAction::Create {
                 name,
@@ -305,30 +316,29 @@ async fn main() -> Result<()> {
         },
         Command::Templates { action } => match action {
             TemplatesAction::List => println!("{}", api.get("/templates").await?),
-            TemplatesAction::Get { id } => println!("{}", api.get(&format!("/templates/{}", id)).await?),
+            TemplatesAction::Get { id } => {
+                println!("{}", api.get(&format!("/templates/{}", id)).await?)
+            }
         },
         Command::Gitops { action } => match action {
             GitopsAction::List => println!("{}", api.get("/gitops/repositories").await?),
             GitopsAction::Drift { repo_id } => {
-                println!("{}", api.get(&format!("/gitops/repositories/{}/drift", repo_id)).await?)
+                println!(
+                    "{}",
+                    api.get(&format!("/gitops/repositories/{}/drift", repo_id))
+                        .await?
+                )
             }
             GitopsAction::Reconcile {
                 repo_id,
                 dry_run,
                 prune,
             } => {
-                let q = format!(
-                    "?dry_run={}&prune={}",
-                    dry_run,
-                    prune
-                );
+                let q = format!("?dry_run={}&prune={}", dry_run, prune);
                 println!(
                     "{}",
-                    api.post_empty(&format!(
-                        "/gitops/repositories/{}/reconcile{}",
-                        repo_id, q
-                    ))
-                    .await?
+                    api.post_empty(&format!("/gitops/repositories/{}/reconcile{}", repo_id, q))
+                        .await?
                 );
             }
         },
@@ -365,12 +375,13 @@ async fn main() -> Result<()> {
                     "path": path,
                     "signing_key_id": key,
                 });
-                println!("{}", api.post_json("/confidential/images/sign", body).await?);
+                println!(
+                    "{}",
+                    api.post_json("/confidential/images/sign", body).await?
+                );
             }
             ConfidentialAction::ImageVerify { name, path } => {
-                println!(
-                    "Use GET /confidential/images and compare digest for {name} at {path}"
-                );
+                println!("Use GET /confidential/images and compare digest for {name} at {path}");
             }
         },
         Command::Audit { limit } => {

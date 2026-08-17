@@ -50,11 +50,7 @@ async fn tick(state: &AppState) -> crate::error::Result<()> {
             continue;
         }
 
-        let snap_name = format!(
-            "{}-{}",
-            row.vm_name,
-            now.format("%Y%m%d%H%M%S")
-        );
+        let snap_name = format!("{}-{}", row.vm_name, now.format("%Y%m%d%H%M%S"));
         let cluster_id = row.cluster_id.as_deref();
         match state
             .vm_service
@@ -63,13 +59,11 @@ async fn tick(state: &AppState) -> crate::error::Result<()> {
         {
             Ok(id) => {
                 let ts = now.to_rfc3339();
-                let _ = sqlx::query(
-                    "UPDATE snapshot_schedules SET last_run = ? WHERE id = ?",
-                )
-                .bind(&ts)
-                .bind(&row.id)
-                .execute(&state.db)
-                .await;
+                let _ = sqlx::query("UPDATE snapshot_schedules SET last_run = ? WHERE id = ?")
+                    .bind(&ts)
+                    .bind(&row.id)
+                    .execute(&state.db)
+                    .await;
                 tracing::info!(
                     "Scheduled snapshot {} for {}/{} -> {}",
                     row.id,

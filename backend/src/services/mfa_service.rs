@@ -34,15 +34,7 @@ pub fn verify_totp(secret_b32: &str, code: &str) -> Result<bool> {
     let bytes = secret
         .to_bytes()
         .map_err(|e| AppError::Internal(format!("Invalid MFA secret: {}", e)))?;
-    let totp = TOTP::new(
-        Algorithm::SHA1,
-        6,
-        1,
-        30,
-        bytes,
-        None,
-        String::new(),
-    )
-    .map_err(|e| AppError::Internal(format!("TOTP init failed: {}", e)))?;
+    let totp = TOTP::new(Algorithm::SHA1, 6, 1, 30, bytes, None, String::new())
+        .map_err(|e| AppError::Internal(format!("TOTP init failed: {}", e)))?;
     Ok(totp.check_current(code).unwrap_or(false))
 }

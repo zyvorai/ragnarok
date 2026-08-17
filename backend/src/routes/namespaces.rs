@@ -41,8 +41,7 @@ pub async fn list_namespaces(
         .into_iter()
         .filter_map(|ns| {
             let name = ns.metadata.name?;
-            if !is_admin && !allowed.is_empty() && !allowed.iter().any(|a| a == &name)
-            {
+            if !is_admin && !allowed.is_empty() && !allowed.iter().any(|a| a == &name) {
                 return None;
             }
             let status = ns

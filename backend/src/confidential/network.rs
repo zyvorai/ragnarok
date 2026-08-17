@@ -40,11 +40,7 @@ pub fn compute_trust_score(
     launch_digest: Option<&str>,
 ) -> NetworkTrustScore {
     let attestation_score: f64 = if attestation_passed { 1.0 } else { 0.0 };
-    let network_policy_score: f64 = if cilium_policy_count > 0 {
-        0.9
-    } else {
-        0.5
-    };
+    let network_policy_score: f64 = if cilium_policy_count > 0 { 0.9 } else { 0.5 };
     let firmware_exposure_score: f64 = if debug_allowed { 0.3 } else { 0.95 };
 
     let sc_factors =
@@ -59,8 +55,12 @@ pub fn compute_trust_score(
     let composite = composite.clamp(0.0_f64, 1.0_f64);
 
     let spiffe_id = Some(super::spire::workload_spiffe_id(workload, launch_digest));
-    let (risk_level, risk_summary) =
-        classify_risk(composite, attestation_passed, debug_allowed, side_channel_score);
+    let (risk_level, risk_summary) = classify_risk(
+        composite,
+        attestation_passed,
+        debug_allowed,
+        side_channel_score,
+    );
 
     NetworkTrustScore {
         workload: workload.to_string(),

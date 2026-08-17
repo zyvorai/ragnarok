@@ -99,9 +99,10 @@ async fn exchange_code(
         .oidc_issuer
         .as_deref()
         .ok_or_else(|| AppError::ValidationError("OIDC is not configured".to_string()))?;
-    let client_id = state.config.oidc_client_id.as_deref().ok_or_else(|| {
-        AppError::ValidationError("OIDC_CLIENT_ID is not configured".to_string())
-    })?;
+    let client_id =
+        state.config.oidc_client_id.as_deref().ok_or_else(|| {
+            AppError::ValidationError("OIDC_CLIENT_ID is not configured".to_string())
+        })?;
     let client_secret = state.config.oidc_client_secret.as_deref().ok_or_else(|| {
         AppError::ValidationError("OIDC_CLIENT_SECRET is not configured".to_string())
     })?;

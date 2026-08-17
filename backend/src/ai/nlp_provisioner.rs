@@ -212,8 +212,7 @@ impl NlpProvisioner {
         // Look for patterns like "100GB disk", "50 gb storage" — context-aware
         static STORAGE_CONTEXT_RE: OnceLock<regex::Regex> = OnceLock::new();
         let context_re = STORAGE_CONTEXT_RE.get_or_init(|| {
-            regex::Regex::new(r"(\d+)\s*(?:gb|gi)\s*(?:disk|storage|ssd|hdd|nvme|volume)")
-                .unwrap()
+            regex::Regex::new(r"(\d+)\s*(?:gb|gi)\s*(?:disk|storage|ssd|hdd|nvme|volume)").unwrap()
         });
 
         // First: try context-aware match (number near disk/storage keywords)
@@ -226,8 +225,7 @@ impl NlpProvisioner {
         // Fallback: find all numeric+gb matches and pick the largest (>= 10Gi)
         // but exclude values that appear near memory/ram keywords
         static STORAGE_RE: OnceLock<regex::Regex> = OnceLock::new();
-        let re = STORAGE_RE
-            .get_or_init(|| regex::Regex::new(r"(\d+)\s*(?:gb|gi)").unwrap());
+        let re = STORAGE_RE.get_or_init(|| regex::Regex::new(r"(\d+)\s*(?:gb|gi)").unwrap());
 
         let mut candidates: Vec<u64> = Vec::new();
         for caps in re.captures_iter(text) {
@@ -236,7 +234,8 @@ impl NlpProvisioner {
                 let end = (m.end() + 15).min(text.len());
                 let context = &text[start..end];
                 // Skip values in memory/ram context
-                if context.contains("memory") || context.contains("ram") || context.contains("mem ") {
+                if context.contains("memory") || context.contains("ram") || context.contains("mem ")
+                {
                     continue;
                 }
                 if let Some(val) = caps.get(1).and_then(|c| c.as_str().parse::<u64>().ok()) {
@@ -372,9 +371,10 @@ impl NlpProvisioner {
 
     fn generate_cli_equivalent(&self, prompt: &str) -> String {
         // Strip control characters from prompt before embedding
-        let sanitized_prompt: String = prompt.chars()
+        let sanitized_prompt: String = prompt
+            .chars()
             .filter(|c| !c.is_control() || *c == '\n')
-            .take(200)  // Limit length in output
+            .take(200) // Limit length in output
             .collect();
         // Generate equivalent kubectl/virtctl command
         format!(
@@ -392,10 +392,7 @@ impl NlpProvisioner {
             .openai_base_url
             .as_deref()
             .unwrap_or("https://api.openai.com/v1");
-        let model = self
-            .openai_model
-            .as_deref()
-            .unwrap_or("gpt-4o-mini");
+        let model = self.openai_model.as_deref().unwrap_or("gpt-4o-mini");
 
         let system = "You are a VM provisioning assistant. Respond with JSON only: \
             {\"name\":\"vm-name\",\"cpu\":2,\"memory\":\"4Gi\",\"disk\":\"20Gi\",\"image\":\"ubuntu:22.04\",\
@@ -433,18 +430,12 @@ impl NlpProvisioner {
             .unwrap_or("{}");
         let parsed: serde_json::Value = serde_json::from_str(content).unwrap_or_default();
 
-        let name = parsed["name"]
-            .as_str()
-            .unwrap_or("ai-vm")
-            .to_string();
+        let name = parsed["name"].as_str().unwrap_or("ai-vm").to_string();
         let mut req = CreateVmRequest {
             name: name.clone(),
             namespace: None,
             cpu: parsed["cpu"].as_u64().unwrap_or(2) as u32,
-            memory: parsed["memory"]
-                .as_str()
-                .unwrap_or("4Gi")
-                .to_string(),
+            memory: parsed["memory"].as_str().unwrap_or("4Gi").to_string(),
             disk: parsed["disk"].as_str().unwrap_or("20Gi").to_string(),
             image: parsed["image"]
                 .as_str()
@@ -495,4 +486,3 @@ impl NlpProvisioner {
         ]
     }
 }
-

@@ -44,7 +44,10 @@ pub async fn mfa_confirm(
     Extension(claims): Extension<Claims>,
     Json(payload): Json<MfaConfirmRequest>,
 ) -> Result<Json<Value>, AppError> {
-    let secret = state.auth_service.mfa_secret_for_user(&claims.username).await?;
+    let secret = state
+        .auth_service
+        .mfa_secret_for_user(&claims.username)
+        .await?;
     if !verify_totp(&secret, payload.code.trim())? {
         return Err(AppError::AuthError("Invalid MFA code".to_string()));
     }
@@ -61,7 +64,10 @@ pub async fn mfa_disable(
     Extension(claims): Extension<Claims>,
     Json(payload): Json<MfaConfirmRequest>,
 ) -> Result<Json<Value>, AppError> {
-    let secret = state.auth_service.mfa_secret_for_user(&claims.username).await?;
+    let secret = state
+        .auth_service
+        .mfa_secret_for_user(&claims.username)
+        .await?;
     if !secret.is_empty() && !verify_totp(&secret, payload.code.trim())? {
         return Err(AppError::AuthError("Invalid MFA code".to_string()));
     }
@@ -74,7 +80,10 @@ pub async fn mfa_status(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
 ) -> Result<Json<Value>, AppError> {
-    let enabled = state.auth_service.mfa_enabled_for_user(&claims.username).await?;
+    let enabled = state
+        .auth_service
+        .mfa_enabled_for_user(&claims.username)
+        .await?;
     let remaining = state
         .auth_service
         .backup_codes_remaining(&claims.username)
@@ -91,7 +100,11 @@ pub async fn mfa_backup_codes_generate(
     Extension(claims): Extension<Claims>,
     Json(payload): Json<MfaConfirmRequest>,
 ) -> Result<Json<Value>, AppError> {
-    if !state.auth_service.mfa_enabled_for_user(&claims.username).await? {
+    if !state
+        .auth_service
+        .mfa_enabled_for_user(&claims.username)
+        .await?
+    {
         return Err(AppError::ValidationError(
             "Enable MFA before generating backup codes".to_string(),
         ));

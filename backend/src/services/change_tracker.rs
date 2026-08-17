@@ -120,8 +120,9 @@ impl ChangeTracker {
             history = history[start..].to_vec();
         }
 
-        let history_json = serde_json::to_string(&history)
-            .map_err(|e| AppError::Internal(format!("Failed to serialize change history: {}", e)))?;
+        let history_json = serde_json::to_string(&history).map_err(|e| {
+            AppError::Internal(format!("Failed to serialize change history: {}", e))
+        })?;
 
         let patch = serde_json::json!({
             "metadata": {
@@ -302,12 +303,7 @@ impl ChangeTracker {
         )
         .await?;
 
-        tracing::info!(
-            "Baseline set for {}/{} by {}",
-            namespace,
-            vm_name,
-            set_by
-        );
+        tracing::info!("Baseline set for {}/{} by {}", namespace, vm_name, set_by);
 
         Ok(())
     }
@@ -349,16 +345,10 @@ impl ChangeTracker {
             .as_ref()
             .map(|n| n.len())
             .unwrap_or(0);
-        let image = vm
-            .spec
-            .template
-            .spec
-            .volumes
-            .as_ref()
-            .and_then(|vols| {
-                vols.iter()
-                    .find_map(|vol| vol.container_disk.as_ref().map(|cd| cd.image.clone()))
-            });
+        let image = vm.spec.template.spec.volumes.as_ref().and_then(|vols| {
+            vols.iter()
+                .find_map(|vol| vol.container_disk.as_ref().map(|cd| cd.image.clone()))
+        });
 
         BaselineSpec {
             cpu,

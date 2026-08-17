@@ -24,11 +24,13 @@ pub async fn enforce_attested_migration(
     target_node: Option<&str>,
 ) -> Result<()> {
     let vm_api: Api<virt::VirtualMachine> = Api::namespaced(client.clone(), namespace);
-    let kube_vm = vm_api.get(vmi_name).await.map_err(|e| {
-        AppError::NotFound(format!("VM {namespace}/{vmi_name}: {e}"))
-    })?;
+    let kube_vm = vm_api
+        .get(vmi_name)
+        .await
+        .map_err(|e| AppError::NotFound(format!("VM {namespace}/{vmi_name}: {e}")))?;
 
-    let Some(conf) = crate::confidential::kubevirt::confidential_from_labels(&kube_vm.metadata) else {
+    let Some(conf) = crate::confidential::kubevirt::confidential_from_labels(&kube_vm.metadata)
+    else {
         return Ok(());
     };
     if !conf.enabled {
@@ -77,9 +79,10 @@ async fn validate_target_tee(
     conf: &ConfidentialVmSpec,
 ) -> Result<()> {
     let node_api: Api<Node> = Api::all(client.clone());
-    let node = node_api.get(target).await.map_err(|e| {
-        AppError::ValidationError(format!("Target node {target} not found: {e}"))
-    })?;
+    let node = node_api
+        .get(target)
+        .await
+        .map_err(|e| AppError::ValidationError(format!("Target node {target} not found: {e}")))?;
     let labels = node.metadata.labels.as_ref();
     let snp = node_has_label_true(labels, LABEL_SNP)
         || node_has_label_true(labels, "kubevirt.io/sev-snp");

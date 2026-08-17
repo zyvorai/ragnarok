@@ -59,15 +59,28 @@ pub async fn list_events(db: &DbPool, fleet_id: Option<&str>) -> Result<Vec<Flee
         .await
     }
     .map_err(|e| AppError::Internal(e.to_string()))?;
-    Ok(rows.into_iter().map(|(id, fleet_id, robot_id, event_type, detail_json, recorded_at)| FleetEvent {
-        id, fleet_id, robot_id, event_type, detail_json, recorded_at,
-    }).collect())
+    Ok(rows
+        .into_iter()
+        .map(
+            |(id, fleet_id, robot_id, event_type, detail_json, recorded_at)| FleetEvent {
+                id,
+                fleet_id,
+                robot_id,
+                event_type,
+                detail_json,
+                recorded_at,
+            },
+        )
+        .collect())
 }
 
 pub async fn enroll_robot(db: &DbPool, req: EnrollRobotRequest) -> Result<FleetEvent> {
     let id = Uuid::new_v4().to_string();
     let event_type = req.event_type.unwrap_or_else(|| "enrolled".into());
-    let detail_json = req.detail.map(|d| d.to_string()).unwrap_or_else(|| "{}".into());
+    let detail_json = req
+        .detail
+        .map(|d| d.to_string())
+        .unwrap_or_else(|| "{}".into());
     sqlx::query(
         "INSERT INTO swarm_robotics_fleet_events (id, fleet_id, robot_id, event_type, detail_json) VALUES (?, ?, ?, ?, ?)",
     )

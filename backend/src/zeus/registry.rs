@@ -67,9 +67,9 @@ impl ProviderRegistry {
         Ok(rows
             .into_iter()
             .map(|r| {
-                let masked = r.4.as_ref().and_then(|enc| {
-                    decrypt_secret(enc, jwt_secret).map(|k| mask_api_key(&k))
-                });
+                let masked =
+                    r.4.as_ref()
+                        .and_then(|enc| decrypt_secret(enc, jwt_secret).map(|k| mask_api_key(&k)));
                 ZeusProviderRow {
                     id: r.0,
                     name: r.1,
@@ -172,7 +172,11 @@ impl ProviderRegistry {
         Self::get_provider(db, &id, &config.jwt_secret).await
     }
 
-    async fn insert_model(db: &DbPool, provider_id: &str, model: &CreateModelRequest) -> Result<()> {
+    async fn insert_model(
+        db: &DbPool,
+        provider_id: &str,
+        model: &CreateModelRequest,
+    ) -> Result<()> {
         let id = Uuid::new_v4().to_string();
         let caps = serde_json::to_string(&model.capabilities).unwrap_or_else(|_| "[]".into());
         sqlx::query(
@@ -263,8 +267,7 @@ impl ProviderRegistry {
         Ok(rows
             .into_iter()
             .map(|r| {
-                let caps: Vec<String> =
-                    serde_json::from_str(&r.4).unwrap_or_default();
+                let caps: Vec<String> = serde_json::from_str(&r.4).unwrap_or_default();
                 ZeusModelRow {
                     id: r.0,
                     provider_id: r.1,
@@ -292,13 +295,24 @@ impl ProviderRegistry {
         }
 
         for cap in preferred_capabilities {
-            if let Some(m) = enabled.iter().find(|m| m.capabilities.iter().any(|c| c == cap)) {
-                return Ok(Some((m.provider_id.clone(), m.id.clone(), m.model_name.clone())));
+            if let Some(m) = enabled
+                .iter()
+                .find(|m| m.capabilities.iter().any(|c| c == cap))
+            {
+                return Ok(Some((
+                    m.provider_id.clone(),
+                    m.id.clone(),
+                    m.model_name.clone(),
+                )));
             }
         }
 
         if let Some(m) = enabled.iter().find(|m| m.is_default) {
-            return Ok(Some((m.provider_id.clone(), m.id.clone(), m.model_name.clone())));
+            return Ok(Some((
+                m.provider_id.clone(),
+                m.id.clone(),
+                m.model_name.clone(),
+            )));
         }
 
         let first = &enabled[0];

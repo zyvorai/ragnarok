@@ -13,21 +13,21 @@ use axum::{
 use serde::Deserialize;
 
 use crate::error::{AppError, Result};
+use crate::intelligence::explainable::{
+    from_anomaly, from_cost_recommendation, from_resource_recommendation,
+};
 use crate::intelligence::{
     copilot::CopilotOrchestrator, engines::load_or_build_graph, CapacityMarketplaceEngine,
     DigitalTwinEngine, DriftRemediationEngine, FederationEngine, ForecastEngine,
     MigrationRiskEngine, PlacementEngine, RemediationEngine, SelfTuningEngine,
 };
-use crate::intelligence::explainable::{
-    from_anomaly, from_cost_recommendation, from_resource_recommendation,
-};
+use crate::middleware::cluster::ClusterContext;
 use crate::namespace_scope::NamespaceScope;
 use crate::routes::{
     cluster_opt, namespace_scope_for_claims, parse_vm_id_for_claims, vm_list_scope_for_claims,
 };
 use crate::services::auth_service::Claims;
 use crate::services::incident_service::IncidentService;
-use crate::middleware::cluster::ClusterContext;
 use crate::AppState;
 
 #[derive(Clone)]
@@ -150,10 +150,7 @@ async fn vm_recommendations(
 ) -> Result<Json<Vec<crate::intelligence::types::ExplainableRecommendation>>> {
     let (namespace, name) = parse_vm_id_for_claims(&id, &state.config.default_namespace, &claims)?;
     let scope = vm_list_scope_for_claims(&claims, &state.config.default_namespace);
-    let vms = state
-        .vm_service
-        .list_vms_with_scope(None, scope)
-        .await?;
+    let vms = state.vm_service.list_vms_with_scope(None, scope).await?;
     let vm = vms
         .into_iter()
         .find(|v| v.name == name && v.namespace == namespace)
@@ -228,8 +225,12 @@ async fn batch_anomalies(
             for a in anomalies {
                 let mut rec = from_anomaly(&a);
                 if let Ok(Some((mean, std))) =
-                    crate::intelligence::store::BaselineStore::get_baseline(&state.db, &vm_id, "cpu_percent")
-                        .await
+                    crate::intelligence::store::BaselineStore::get_baseline(
+                        &state.db,
+                        &vm_id,
+                        "cpu_percent",
+                    )
+                    .await
                 {
                     rec.label = crate::intelligence::types::IntelligenceLabel::Learned;
                     rec.evidence.push(crate::intelligence::types::EvidenceRef {

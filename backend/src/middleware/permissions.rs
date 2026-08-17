@@ -78,8 +78,10 @@ pub fn parse_extra_permissions(raw: &str) -> Vec<String> {
 /// Keep only known permission IDs; returns comma-separated storage form.
 /// Merge per-user extras with a custom role permission CSV (deduplicated, sorted).
 pub fn merge_permission_ids(user_extras: &[String], role_permissions_csv: &str) -> Vec<String> {
-    let valid: std::collections::HashSet<&str> =
-        Permission::ALL.iter().map(|p| permission_meta(*p).0).collect();
+    let valid: std::collections::HashSet<&str> = Permission::ALL
+        .iter()
+        .map(|p| permission_meta(*p).0)
+        .collect();
     let mut seen = std::collections::HashSet::new();
     let mut out = Vec::new();
     for id in user_extras
@@ -95,8 +97,10 @@ pub fn merge_permission_ids(user_extras: &[String], role_permissions_csv: &str) 
 }
 
 pub fn sanitize_extra_permissions_csv(raw: &str) -> String {
-    let valid: std::collections::HashSet<&str> =
-        Permission::ALL.iter().map(|p| permission_meta(*p).0).collect();
+    let valid: std::collections::HashSet<&str> = Permission::ALL
+        .iter()
+        .map(|p| permission_meta(*p).0)
+        .collect();
     parse_extra_permissions(raw)
         .into_iter()
         .filter(|id| valid.contains(id.as_str()))

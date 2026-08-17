@@ -113,7 +113,9 @@ fn resolve_request(
         let pool = pools
             .iter()
             .find(|p| p.spec.name == *pool_ref)
-            .ok_or_else(|| AppError::ValidationError(format!("Unknown runtime pool '{pool_ref}'")))?;
+            .ok_or_else(|| {
+                AppError::ValidationError(format!("Unknown runtime pool '{pool_ref}'"))
+            })?;
         let mut reqs = req
             .placement_require
             .clone()
@@ -228,7 +230,11 @@ fn admission_response(uid: &str, allowed: bool, message: &str) -> serde_json::Va
     })
 }
 
-fn check_node_requirements(node: &Node, requirements: &[String], reasons: &mut Vec<String>) -> bool {
+fn check_node_requirements(
+    node: &Node,
+    requirements: &[String],
+    reasons: &mut Vec<String>,
+) -> bool {
     let mut ok = true;
     for req in requirements {
         let labels = node.metadata.labels.as_ref();

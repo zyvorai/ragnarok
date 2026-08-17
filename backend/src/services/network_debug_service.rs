@@ -132,9 +132,7 @@ impl NetworkDebugService {
                 .unwrap_or_else(|| spec_iface.name.clone());
 
             // Find runtime info from VMI
-            let runtime_iface = vmi_interfaces
-                .iter()
-                .find(|vi| vi.name == spec_iface.name);
+            let runtime_iface = vmi_interfaces.iter().find(|vi| vi.name == spec_iface.name);
 
             let ip_address = runtime_iface.and_then(|ri| ri.ip_address.clone());
 
@@ -285,10 +283,7 @@ impl NetworkDebugService {
         // If target looks like a K8s service name (no dots or has .svc suffix)
         if !target.contains('.') || target.contains(".svc") {
             let svc_name = target.split('.').next().unwrap_or(target);
-            let svc_ns = target
-                .split('.')
-                .nth(1)
-                .unwrap_or(namespace);
+            let svc_ns = target.split('.').nth(1).unwrap_or(namespace);
 
             let url = format!("/api/v1/namespaces/{}/services/{}", svc_ns, svc_name);
             let request = match http::Request::get(&url).body(vec![]) {
@@ -359,11 +354,7 @@ impl NetworkDebugService {
         let pods = match pod_api.list(&lp).await {
             Ok(list) => list.items,
             Err(e) => {
-                tracing::warn!(
-                    "Failed to list pods for DNS check on VM {}: {}",
-                    vm_name,
-                    e
-                );
+                tracing::warn!("Failed to list pods for DNS check on VM {}: {}", vm_name, e);
                 return None;
             }
         };
@@ -380,7 +371,10 @@ impl NetworkDebugService {
             let nameservers = dns_config.nameservers.clone().unwrap_or_default();
             let searches = dns_config.searches.clone().unwrap_or_default();
             (
-                nameservers.first().cloned().unwrap_or_else(|| "10.96.0.10".to_string()),
+                nameservers
+                    .first()
+                    .cloned()
+                    .unwrap_or_else(|| "10.96.0.10".to_string()),
                 searches,
             )
         } else {

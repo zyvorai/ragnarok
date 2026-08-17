@@ -191,7 +191,10 @@ fn merge_annotations(req: &KataWorkloadRequest) -> BTreeMap<String, String> {
     merged
 }
 
-fn build_container(spec: &KataContainerSpec, shared_limits: &BTreeMap<String, Quantity>) -> Container {
+fn build_container(
+    spec: &KataContainerSpec,
+    shared_limits: &BTreeMap<String, Quantity>,
+) -> Container {
     let ports = spec.ports.as_ref().map(|ps| {
         ps.iter()
             .map(|p| ContainerPort {
@@ -247,10 +250,7 @@ fn build_pod(
         .filter_map(|(k, v)| v.as_str().map(|s| (k, s.to_string())))
         .collect();
     k8s_labels.insert("app".into(), req.name.clone());
-    k8s_labels.insert(
-        super::kata_inventory::KATA_POD_LABEL.into(),
-        "true".into(),
-    );
+    k8s_labels.insert(super::kata_inventory::KATA_POD_LABEL.into(), "true".into());
 
     let mut limits = BTreeMap::new();
     if let Some(ref g) = req.gpu_count {
@@ -266,10 +266,7 @@ fn build_pod(
     }
 
     let specs = resolved_containers(req);
-    let containers: Vec<Container> = specs
-        .iter()
-        .map(|s| build_container(s, &limits))
-        .collect();
+    let containers: Vec<Container> = specs.iter().map(|s| build_container(s, &limits)).collect();
 
     let _resolved = resolve_profile(profile, pool);
     let runtime_class = pool.runtime_class.clone();

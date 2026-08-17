@@ -16,10 +16,10 @@ use std::sync::OnceLock;
 use uuid::Uuid;
 
 use crate::db::DbPool;
+use crate::ecosystem::phases::{PhaseEntry, PhaseStatus};
 use crate::error::{AppError, Result};
 use crate::services::auth_service::Claims;
 use crate::AppState;
-use crate::ecosystem::phases::{PhaseEntry, PhaseStatus};
 
 fn ok_json<T: serde::Serialize>(data: T) -> Json<Value> {
     Json(json!({ "success": true, "data": data }))
@@ -339,7 +339,8 @@ pub fn phase_payload(id: u32) -> Option<Value> {
 }
 
 pub fn v3_snapshot() -> Value {
-    let mut by_theme: std::collections::BTreeMap<&str, Vec<u32>> = std::collections::BTreeMap::new();
+    let mut by_theme: std::collections::BTreeMap<&str, Vec<u32>> =
+        std::collections::BTreeMap::new();
     for d in registry() {
         by_theme.entry(d.theme).or_default().push(d.id);
     }
@@ -402,13 +403,15 @@ pub async fn list_activations(db: &DbPool, phase_id: Option<u32>) -> Result<Vec<
 
     Ok(rows
         .into_iter()
-        .map(|(id, phase_id, username, note, activated_at)| V3ActivationRow {
-            id,
-            phase_id: phase_id as u32,
-            username,
-            note,
-            activated_at,
-        })
+        .map(
+            |(id, phase_id, username, note, activated_at)| V3ActivationRow {
+                id,
+                phase_id: phase_id as u32,
+                username,
+                note,
+                activated_at,
+            },
+        )
         .collect())
 }
 
@@ -419,7 +422,9 @@ pub async fn activate_phase(
     note: Option<String>,
 ) -> Result<V3ActivationRow> {
     if phase_payload(phase_id).is_none() {
-        return Err(AppError::ValidationError(format!("unknown phase id {phase_id}")));
+        return Err(AppError::ValidationError(format!(
+            "unknown phase id {phase_id}"
+        )));
     }
     let id = Uuid::new_v4().to_string();
     let note = note.unwrap_or_default();
@@ -486,9 +491,7 @@ async fn get_v3_activations(
     State(state): State<AppState>,
     Query(q): Query<ActivateListQuery>,
 ) -> Result<Json<Value>> {
-    Ok(ok_json(
-        list_activations(&state.db, q.phase_id).await?,
-    ))
+    Ok(ok_json(list_activations(&state.db, q.phase_id).await?))
 }
 
 #[derive(Debug, Deserialize)]

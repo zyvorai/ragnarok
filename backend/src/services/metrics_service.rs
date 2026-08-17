@@ -134,11 +134,11 @@ impl MetricsService {
         let kube_client = crate::kube::create_client().await?;
 
         // Get VM counts from KubeVirt API
-        let vms: kube::Api<crate::kube::virt::VirtualMachine> =
-            kube::Api::all(kube_client.clone());
-        let vm_list = vms.list(&Default::default()).await.map_err(|e| {
-            AppError::Internal(format!("Failed to list VMs: {}", e))
-        })?;
+        let vms: kube::Api<crate::kube::virt::VirtualMachine> = kube::Api::all(kube_client.clone());
+        let vm_list = vms
+            .list(&Default::default())
+            .await
+            .map_err(|e| AppError::Internal(format!("Failed to list VMs: {}", e)))?;
 
         let total_vms = vm_list.items.len();
         let running_vms = vm_list
@@ -156,9 +156,10 @@ impl MetricsService {
         // Get node capacity from K8s API
         let nodes: kube::Api<k8s_openapi::api::core::v1::Node> =
             kube::Api::all(kube_client.clone());
-        let node_list = nodes.list(&Default::default()).await.map_err(|e| {
-            AppError::Internal(format!("Failed to list nodes: {}", e))
-        })?;
+        let node_list = nodes
+            .list(&Default::default())
+            .await
+            .map_err(|e| AppError::Internal(format!("Failed to list nodes: {}", e)))?;
 
         let mut total_cpu_cores: u32 = 0;
         let mut total_memory_bytes: u64 = 0;
@@ -175,8 +176,9 @@ impl MetricsService {
         let total_memory_gb = (total_memory_bytes / 1_073_741_824) as u32;
 
         // Get node usage from metrics API
-        let (cpu_usage, memory_usage) =
-            self.get_node_usage_from_metrics_api(&kube_client, total_cpu_cores, total_memory_bytes).await;
+        let (cpu_usage, memory_usage) = self
+            .get_node_usage_from_metrics_api(&kube_client, total_cpu_cores, total_memory_bytes)
+            .await;
 
         Ok(ClusterMetrics {
             total_vms,
@@ -238,11 +240,11 @@ impl MetricsService {
 
         // Try to find the virt-launcher pod for this VM
         // Use default namespace scoping for pod lookup to avoid cross-namespace leaks
-        let default_ns = std::env::var("DEFAULT_NAMESPACE").unwrap_or_else(|_| "default".to_string());
+        let default_ns =
+            std::env::var("DEFAULT_NAMESPACE").unwrap_or_else(|_| "default".to_string());
         let pods: kube::Api<k8s_openapi::api::core::v1::Pod> =
             kube::Api::namespaced(kube_client.clone(), &default_ns);
-        let lp = kube::api::ListParams::default()
-            .labels(&format!("kubevirt.io/domain={}", vm_id));
+        let lp = kube::api::ListParams::default().labels(&format!("kubevirt.io/domain={}", vm_id));
         let pod_list = pods.list(&lp).await.map_err(|e| {
             AppError::Internal(format!("Failed to list pods for VM {}: {}", vm_id, e))
         })?;
@@ -452,9 +454,7 @@ impl MetricsService {
                 }) as u32;
 
             let cpu_usage = self
-                .query_prometheus_safe(
-                    "avg(rate(node_cpu_seconds_total{mode!='idle'}[5m])) * 100",
-                )
+                .query_prometheus_safe("avg(rate(node_cpu_seconds_total{mode!='idle'}[5m])) * 100")
                 .await
                 .unwrap_or_else(|| {
                     is_estimated = true;
@@ -492,10 +492,8 @@ impl MetricsService {
         // Reuse existing cluster metrics logic
         let cluster = self.get_cluster_metrics().await?;
 
-        let cpu_used_cores =
-            cluster.cpu_usage_percent / 100.0 * cluster.total_cpu_cores as f64;
-        let memory_used_gb =
-            cluster.memory_usage_percent / 100.0 * cluster.total_memory_gb as f64;
+        let cpu_used_cores = cluster.cpu_usage_percent / 100.0 * cluster.total_cpu_cores as f64;
+        let memory_used_gb = cluster.memory_usage_percent / 100.0 * cluster.total_memory_gb as f64;
 
         // Estimate growth rate: 2% daily if usage > 50%, 1% otherwise
         let cpu_growth_rate = if cluster.cpu_usage_percent > 50.0 {
@@ -545,13 +543,19 @@ impl MetricsService {
         let mut recommendations = Vec::new();
 
         // Check for imminent exhaustion first
-        for d in [cpu_exhaustion_days, memory_exhaustion_days].into_iter().flatten() {
+        for d in [cpu_exhaustion_days, memory_exhaustion_days]
+            .into_iter()
+            .flatten()
+        {
             if d < 7 {
                 recommendations.push("URGENT: Resource exhaustion imminent".to_string());
                 break;
             }
         }
-        for d in [cpu_exhaustion_days, memory_exhaustion_days].into_iter().flatten() {
+        for d in [cpu_exhaustion_days, memory_exhaustion_days]
+            .into_iter()
+            .flatten()
+        {
             if (7..30).contains(&d) {
                 recommendations.push("Plan capacity expansion within 30 days".to_string());
                 break;
@@ -565,8 +569,7 @@ impl MetricsService {
             recommendations.push("Consider adding memory nodes".to_string());
         }
         if cluster.cpu_usage_percent < 30.0 && cluster.memory_usage_percent < 30.0 {
-            recommendations
-                .push("Cluster is underutilized, consider consolidation".to_string());
+            recommendations.push("Cluster is underutilized, consider consolidation".to_string());
         }
 
         let _ = namespace; // namespace reserved for future per-namespace scoping
@@ -826,7 +829,10 @@ mod tests {
         use std::collections::BTreeMap;
 
         let mut limits = BTreeMap::new();
-        limits.insert("cpu".to_string(), k8s_openapi::apimachinery::pkg::api::resource::Quantity("500m".to_string()));
+        limits.insert(
+            "cpu".to_string(),
+            k8s_openapi::apimachinery::pkg::api::resource::Quantity("500m".to_string()),
+        );
         let c0 = Container {
             name: "compute".to_string(),
             resources: Some(ResourceRequirements {

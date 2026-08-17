@@ -12,11 +12,7 @@ pub struct GitopsSyncService;
 
 impl GitopsSyncService {
     /// Probe Flux or Argo CD and return a human-readable sync status string.
-    pub async fn refresh_status(
-        client: Client,
-        tool: &str,
-        repo_name: &str,
-    ) -> Result<String> {
+    pub async fn refresh_status(client: Client, tool: &str, repo_name: &str) -> Result<String> {
         match tool {
             "flux" => Self::flux_status(client, repo_name).await,
             "argocd" => Self::argocd_status(client, repo_name).await,
@@ -89,7 +85,10 @@ impl GitopsSyncService {
                     .unwrap_or("Unknown");
                 Ok(format!("sync={sync}, health={health}"))
             }
-            None => Ok(format!("Application '{}' not found in argocd namespace", name)),
+            None => Ok(format!(
+                "Application '{}' not found in argocd namespace",
+                name
+            )),
         }
     }
 }
@@ -98,7 +97,10 @@ fn status_from_conditions(data: Option<&Value>) -> String {
     let Some(data) = data else {
         return "no status".to_string();
     };
-    if let Some(conds) = data.pointer("/status/conditions").and_then(|c| c.as_array()) {
+    if let Some(conds) = data
+        .pointer("/status/conditions")
+        .and_then(|c| c.as_array())
+    {
         let parts: Vec<String> = conds
             .iter()
             .filter_map(|c| {

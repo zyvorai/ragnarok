@@ -102,7 +102,10 @@ impl ImageCatalog {
     }
 }
 
-pub fn deploy_image_gate(conf: &crate::confidential::models::ConfidentialVmSpec, catalog: &ImageCatalog) -> Result<()> {
+pub fn deploy_image_gate(
+    conf: &crate::confidential::models::ConfidentialVmSpec,
+    catalog: &ImageCatalog,
+) -> Result<()> {
     if !conf.enabled {
         return Ok(());
     }

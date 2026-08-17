@@ -137,11 +137,7 @@ impl EventService {
         Ok(result)
     }
 
-    async fn list_vm_events(
-        client: Client,
-        namespace: &str,
-        name: &str,
-    ) -> Result<Vec<K8sEvent>> {
+    async fn list_vm_events(client: Client, namespace: &str, name: &str) -> Result<Vec<K8sEvent>> {
         crate::routes::validate_selector_value(name, "Resource name")?;
         let api: Api<Event> = Api::namespaced(client, namespace);
         let lp = ListParams::default().fields(&format!("involvedObject.name={}", name));

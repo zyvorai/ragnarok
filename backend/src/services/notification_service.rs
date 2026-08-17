@@ -2,9 +2,9 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
+use crate::db::DbPool;
 use reqwest::Client;
 use serde_json::json;
-use crate::db::DbPool;
 use tracing::{info, warn};
 
 use crate::error::Result;
@@ -89,7 +89,7 @@ impl NotificationService {
                             "custom_details": { "incidents": summary },
                         }
                     })
-                },
+                }
                 "email" => json!({
                     "subject": format!("Ragnarok: {} incident(s)", incidents.len()),
                     "body": incidents.iter().map(|i| format!("[{}] {}", i.severity, i.title)).collect::<Vec<_>>().join("\n"),

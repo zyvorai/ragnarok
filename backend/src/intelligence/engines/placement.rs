@@ -50,9 +50,10 @@ impl PlacementEngine {
     ) -> Result<PlacementResult> {
         let client = clusters.get_client(cluster_id).await?;
         let node_api: Api<Node> = Api::all(client);
-        let nodes = node_api.list(&ListParams::default()).await.map_err(|e| {
-            crate::error::AppError::Internal(format!("List nodes: {}", e))
-        })?;
+        let nodes = node_api
+            .list(&ListParams::default())
+            .await
+            .map_err(|e| crate::error::AppError::Internal(format!("List nodes: {}", e)))?;
 
         let candidate_set: Option<std::collections::HashSet<String>> =
             candidates.map(|c| c.into_iter().collect());
