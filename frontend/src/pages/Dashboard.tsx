@@ -21,7 +21,7 @@ import PanelCard from "@/components/ui/PanelCard";
 import EstimatedWarning from "@/components/ui/EstimatedWarning";
 import ZeusProactiveCard from "@/components/zeus/ZeusProactiveCard";
 import OnboardingBanner from "@/components/OnboardingBanner";
-import CommandHero from "@/components/shell/CommandHero";
+import DashboardHero from "@/components/shell/DashboardHero";
 import PriorityPanel, { type PriorityItem } from "@/components/shell/PriorityPanel";
 import { getClusterMetrics, getCapacityForecast, getIncidents } from "@/services/api";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -194,7 +194,7 @@ export default function Dashboard() {
     <div className="animate-fade-in space-y-6">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <CommandHero
+          <DashboardHero
             username={user?.username}
             healthSummary={healthSummary}
             healthScore={healthScore}

@@ -7,10 +7,6 @@ import { createContext, useCallback, useContext, useMemo, useState, type Dispatc
 type ShellUiContextValue = {
   browseOpen: boolean;
   setBrowseOpen: Dispatch<SetStateAction<boolean>>;
-  /** @deprecated use zeusRailOpen */
-  copilotOpen: boolean;
-  /** @deprecated use setZeusRailOpen */
-  setCopilotOpen: Dispatch<SetStateAction<boolean>>;
   zeusRailOpen: boolean;
   setZeusRailOpen: Dispatch<SetStateAction<boolean>>;
   pendingActionsCount: number;
@@ -18,8 +14,6 @@ type ShellUiContextValue = {
   spotlightOpen: boolean;
   setSpotlightOpen: Dispatch<SetStateAction<boolean>>;
   openBrowse: () => void;
-  /** @deprecated use openZeus */
-  openCopilot: () => void;
   openZeus: () => void;
   openSpotlight: () => void;
 };
@@ -42,8 +36,6 @@ export function ShellUiProvider({ children }: { children: ReactNode }) {
     setBrowseOpen(false);
   }, []);
 
-  const openCopilot = openZeus;
-
   const openSpotlight = useCallback(() => {
     setSpotlightOpen(true);
     setBrowseOpen(false);
@@ -53,8 +45,6 @@ export function ShellUiProvider({ children }: { children: ReactNode }) {
     () => ({
       browseOpen,
       setBrowseOpen,
-      copilotOpen: zeusRailOpen,
-      setCopilotOpen: setZeusRailOpen,
       zeusRailOpen,
       setZeusRailOpen,
       pendingActionsCount,
@@ -62,11 +52,10 @@ export function ShellUiProvider({ children }: { children: ReactNode }) {
       spotlightOpen,
       setSpotlightOpen,
       openBrowse,
-      openCopilot,
       openZeus,
       openSpotlight,
     }),
-    [browseOpen, zeusRailOpen, pendingActionsCount, spotlightOpen, openBrowse, openCopilot, openZeus, openSpotlight],
+    [browseOpen, zeusRailOpen, pendingActionsCount, spotlightOpen, openBrowse, openZeus, openSpotlight],
   );
 
   return <ShellUiContext.Provider value={value}>{children}</ShellUiContext.Provider>;

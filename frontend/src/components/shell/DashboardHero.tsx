@@ -18,7 +18,7 @@ type Props = {
   pollError?: unknown;
 };
 
-export default function CommandHero({
+export default function DashboardHero({
   username,
   healthSummary,
   healthScore,
