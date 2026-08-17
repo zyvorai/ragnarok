@@ -21,7 +21,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: controller
-          image: ghcr.io/ssahani/ragnarok-operator:0.4.0
+          image: ghcr.io/ssahani/ragnarok-operator:0.5.0
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -32,7 +32,7 @@ spec:
               drop: ["ALL"]
           env:
             - name: RAGNAROK_IMAGE
-              value: ghcr.io/ssahani/ragnarok-backend:0.4.0
+              value: ghcr.io/ssahani/ragnarok-backend:0.5.0
             - name: POD_NAMESPACE
               valueFrom:
                 fieldRef:

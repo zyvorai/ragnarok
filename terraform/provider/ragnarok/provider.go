@@ -26,7 +26,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
-const providerVersion = "0.4.0"
+const providerVersion = "0.5.0"
 
 func main() {
 	providerserver.Serve(context.Background(), New, providerserver.ServeOpts{
