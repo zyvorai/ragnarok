@@ -286,34 +286,35 @@ async fn get_v4_phase_by_id(
     Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<u32>,
 ) -> Result<Json<Value>> {
-    if crate::ecosystem::biotech_compute::FROM_PHASE <= id
-        && id <= crate::ecosystem::biotech_compute::TO_PHASE
+    if (crate::ecosystem::biotech_compute::FROM_PHASE..=crate::ecosystem::biotech_compute::TO_PHASE)
+        .contains(&id)
     {
         if let Some(payload) = crate::ecosystem::biotech_compute::phase_detail(&state, id).await {
             return Ok(ok_json(payload));
         }
     }
-    if crate::ecosystem::climate_carbon::FROM_PHASE <= id
-        && id <= crate::ecosystem::climate_carbon::TO_PHASE
+    if (crate::ecosystem::climate_carbon::FROM_PHASE..=crate::ecosystem::climate_carbon::TO_PHASE)
+        .contains(&id)
     {
         if let Some(payload) = crate::ecosystem::climate_carbon::phase_detail(&state, id).await {
             return Ok(ok_json(payload));
         }
     }
-    if crate::ecosystem::telco_5g::FROM_PHASE <= id && id <= crate::ecosystem::telco_5g::TO_PHASE {
+    if (crate::ecosystem::telco_5g::FROM_PHASE..=crate::ecosystem::telco_5g::TO_PHASE).contains(&id)
+    {
         if let Some(payload) = crate::ecosystem::telco_5g::phase_detail(&state, id).await {
             return Ok(ok_json(payload));
         }
     }
-    if crate::ecosystem::water_utility::FROM_PHASE <= id
-        && id <= crate::ecosystem::water_utility::TO_PHASE
+    if (crate::ecosystem::water_utility::FROM_PHASE..=crate::ecosystem::water_utility::TO_PHASE)
+        .contains(&id)
     {
         if let Some(payload) = crate::ecosystem::water_utility::phase_detail(&state, id).await {
             return Ok(ok_json(payload));
         }
     }
-    if crate::ecosystem::energy_grid::FROM_PHASE <= id
-        && id <= crate::ecosystem::energy_grid::TO_PHASE
+    if (crate::ecosystem::energy_grid::FROM_PHASE..=crate::ecosystem::energy_grid::TO_PHASE)
+        .contains(&id)
     {
         let client = state
             .cluster_manager
@@ -325,15 +326,16 @@ async fn get_v4_phase_by_id(
             return Ok(ok_json(payload));
         }
     }
-    if crate::ecosystem::finance_trading::FROM_PHASE <= id
-        && id <= crate::ecosystem::finance_trading::TO_PHASE
+    if (crate::ecosystem::finance_trading::FROM_PHASE..=crate::ecosystem::finance_trading::TO_PHASE)
+        .contains(&id)
     {
         if let Some(payload) = crate::ecosystem::finance_trading::phase_detail(&state, id).await {
             return Ok(ok_json(payload));
         }
     }
-    if crate::ecosystem::defense_tactical::FROM_PHASE <= id
-        && id <= crate::ecosystem::defense_tactical::TO_PHASE
+    if (crate::ecosystem::defense_tactical::FROM_PHASE
+        ..=crate::ecosystem::defense_tactical::TO_PHASE)
+        .contains(&id)
     {
         if let Some(payload) = crate::ecosystem::defense_tactical::phase_detail(&state, id).await {
             return Ok(ok_json(payload));

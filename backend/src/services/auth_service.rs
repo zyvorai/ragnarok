@@ -210,6 +210,9 @@ impl AuthService {
         }
     }
 
+    // Single call site (routes/users.rs); a struct-of-args wrapper would only add
+    // indirection for one caller.
+    #[allow(clippy::too_many_arguments)]
     pub async fn upsert_memory_user(
         &self,
         username: &str,

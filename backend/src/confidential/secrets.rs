@@ -253,7 +253,7 @@ fn uuid_simple() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::confidential::attestation::{AttestationReport, AttestationService};
+    use crate::confidential::attestation::AttestationService;
     use tempfile::tempdir;
 
     #[tokio::test]

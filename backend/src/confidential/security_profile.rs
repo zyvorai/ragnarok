@@ -78,7 +78,7 @@ pub fn resolve_profile(
             policy: if profile == SecurityProfileId::SovereignHigh {
                 AttestationPolicy::Strict
             } else {
-                AttestationPolicy::Strict
+                AttestationPolicy::Standard
             },
         },
         isolation: ConfidentialIsolationSpec {

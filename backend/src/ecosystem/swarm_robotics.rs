@@ -4,12 +4,7 @@
 
 //! Phase 173 — Swarm robotics fleet executor (live edge enrollment events).
 
-use axum::{
-    extract::State,
-    response::Json,
-    routing::{get, post},
-    Extension, Router,
-};
+use axum::{extract::State, response::Json, routing::get, Extension, Router};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use uuid::Uuid;

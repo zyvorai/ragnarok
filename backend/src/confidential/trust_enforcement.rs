@@ -5,7 +5,7 @@
 //! Automated trust enforcement — quarantine and secret revoke (production).
 
 use super::attestation::{AttestationService, AttestationVerdict};
-use super::secrets::{SecretBroker, SecretBrokerProvider};
+use super::secrets::SecretBroker;
 use super::trust_evaluate::{
     evaluate_trust, TrustAction, TrustEvaluateRequest, TrustEvaluateResult,
 };

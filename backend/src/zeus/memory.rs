@@ -110,6 +110,8 @@ impl MemoryStore {
             .collect())
     }
 
+    // 2 call sites (orchestrator.rs); a struct-of-args wrapper isn't worth it here.
+    #[allow(clippy::too_many_arguments)]
     pub async fn append_message(
         db: &DbPool,
         session_id: &str,

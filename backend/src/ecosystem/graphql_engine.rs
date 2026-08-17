@@ -35,7 +35,7 @@ pub async fn parse_and_execute_with_context(
         if let Definition::Operation(op) = def {
             match op {
                 OperationDefinition::SelectionSet(s) => {
-                    execute_selection_set(&s, variables, &mut results, ctx.as_ref()).await?;
+                    execute_selection_set(s, variables, &mut results, ctx.as_ref()).await?;
                 }
                 OperationDefinition::Query(q) => {
                     execute_selection_set(&q.selection_set, variables, &mut results, ctx.as_ref())

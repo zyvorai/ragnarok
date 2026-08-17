@@ -4,12 +4,7 @@
 
 //! Phases 731–740 — Platform meta v5 vertical (roadmap voting + changelog).
 
-use axum::{
-    extract::State,
-    response::Json,
-    routing::{get, post},
-    Extension, Router,
-};
+use axum::{extract::State, response::Json, routing::get, Extension, Router};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use uuid::Uuid;

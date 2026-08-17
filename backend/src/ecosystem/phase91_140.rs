@@ -4,12 +4,7 @@
 
 //! Ecosystem phases 91–140: fleet ops, AI platform, sovereign, finops, confidential v2.
 
-use axum::{
-    extract::State,
-    response::Json,
-    routing::{get, post},
-    Extension, Router,
-};
+use axum::{extract::State, response::Json, routing::get, Extension, Router};
 use kube::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};

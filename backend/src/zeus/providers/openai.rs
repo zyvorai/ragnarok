@@ -25,16 +25,12 @@ impl OpenAiProvider {
     pub async fn chat(config: &ProviderConfig, req: ChatRequest) -> Result<ChatResponse> {
         let client = Client::new();
         let base = Self::base_url(config);
-        let url = if config.kind == crate::zeus::types::ProviderKind::Openai
-            && config.deployment_name.is_some()
-        {
-            format!(
+        let url = match (&config.kind, config.deployment_name.as_ref()) {
+            (crate::zeus::types::ProviderKind::Openai, Some(deployment)) => format!(
                 "{}/deployments/{}/chat/completions?api-version=2024-02-15-preview",
-                base,
-                config.deployment_name.as_ref().unwrap()
-            )
-        } else {
-            format!("{}/chat/completions", base)
+                base, deployment
+            ),
+            _ => format!("{}/chat/completions", base),
         };
 
         let mut request = client.post(&url).json(&serde_json::json!({

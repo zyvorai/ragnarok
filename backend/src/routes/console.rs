@@ -266,15 +266,11 @@ async fn handle_vnc(
     let ws_to_tcp = async {
         while let Some(Ok(msg)) = ws_read.next().await {
             match msg {
-                Message::Binary(data) => {
-                    if tcp_write.write_all(&data).await.is_err() {
-                        break;
-                    }
+                Message::Binary(data) if tcp_write.write_all(&data).await.is_err() => {
+                    break;
                 }
-                Message::Text(text) => {
-                    if tcp_write.write_all(text.as_bytes()).await.is_err() {
-                        break;
-                    }
+                Message::Text(text) if tcp_write.write_all(text.as_bytes()).await.is_err() => {
+                    break;
                 }
                 Message::Close(_) => break,
                 _ => {}

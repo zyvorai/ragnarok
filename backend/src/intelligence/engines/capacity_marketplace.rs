@@ -21,7 +21,7 @@ impl CapacityMarketplaceEngine {
         let pools = list_runtime_pools(client).await;
         let mut offers: Vec<CapacityOffer> = pools
             .iter()
-            .map(|p| Self::offer_from_pool(p))
+            .map(Self::offer_from_pool)
             .filter(|o| o.ready_nodes > 0 || o.available_nodes > 0)
             .collect();
         offers.sort_by(|a, b| {
@@ -41,7 +41,7 @@ impl CapacityMarketplaceEngine {
     fn offer_from_pool(entry: &RuntimePoolEntry) -> CapacityOffer {
         let spec = &entry.spec;
         let status = &entry.status;
-        let spare = status.ready_nodes.saturating_sub(0).max(0) as f64;
+        let spare = status.ready_nodes.saturating_sub(0) as f64;
         let utilization = if status.node_count == 0 {
             1.0
         } else {

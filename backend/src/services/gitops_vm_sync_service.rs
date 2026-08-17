@@ -72,7 +72,7 @@ impl GitopsVmSyncService {
         let repo = self.load_repo(repository_id).await?;
         let dir = Self::clone_repo(&repo.repo_url, &repo.branch, repo.auth_token.as_deref())?;
         let base = dir.join(&repo.path);
-        Ok(Self::scan_vm_manifests(&base)?)
+        Self::scan_vm_manifests(&base)
     }
 
     pub async fn drift_report(&self, repository_id: &str) -> Result<GitopsDriftReport> {

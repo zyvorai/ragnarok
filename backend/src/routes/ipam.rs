@@ -8,13 +8,11 @@ use axum::{
     response::Json,
     Extension,
 };
-use k8s_openapi::api::core::v1::Service;
 use kube::api::{Api, ApiResource, DynamicObject, GroupVersionKind, ListParams};
 use serde::Serialize;
 
 use crate::error::AppError;
 use crate::kube::create_client;
-use crate::kube::virt::VirtualMachineInstance;
 use crate::routes::namespace_scope_from_query;
 use crate::services::auth_service::Claims;
 use crate::AppState;

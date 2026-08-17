@@ -120,7 +120,7 @@ async fn zeus_ask_stream(
         ));
 
         for word in narrative.split_inclusive(' ') {
-            yield Ok(Event::default().event("token").data(word.to_string()));
+            yield Ok(Event::default().event("token").data(word));
         }
 
         yield Ok(Event::default().event("done").data(

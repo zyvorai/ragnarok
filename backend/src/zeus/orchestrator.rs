@@ -150,7 +150,7 @@ impl ZeusOrchestrator {
 
         let agent = ZeusAgentId::parse(agent_id);
         let caps = AgentRouter::preferred_capabilities(&agent);
-        let cap_refs: Vec<&str> = caps.iter().copied().collect();
+        let cap_refs: Vec<&str> = caps.to_vec();
 
         let resolved = ProviderRegistry::resolve_model_for_agent(&state.db, agent_id, &cap_refs)
             .await

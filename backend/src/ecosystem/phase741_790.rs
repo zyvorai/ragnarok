@@ -255,8 +255,8 @@ async fn get_v6_phase_by_id(
     State(state): State<AppState>,
     Path(id): Path<u32>,
 ) -> Result<Json<Value>> {
-    if crate::ecosystem::quantum_edge_v6::FROM_PHASE <= id
-        && id <= crate::ecosystem::quantum_edge_v6::TO_PHASE
+    if (crate::ecosystem::quantum_edge_v6::FROM_PHASE..=crate::ecosystem::quantum_edge_v6::TO_PHASE)
+        .contains(&id)
     {
         if let Some(payload) =
             crate::ecosystem::quantum_edge_v6::phase_detail(&state, id, None).await

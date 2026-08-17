@@ -702,7 +702,7 @@ async fn post_run(
 ) -> Result<Json<Value>> {
     let cluster_id = cluster_opt(&cluster);
     Ok(ok_json(
-        record_run(&state, cluster_id.as_deref(), &claims.username, body).await?,
+        record_run(&state, cluster_id, &claims.username, body).await?,
     ))
 }
 

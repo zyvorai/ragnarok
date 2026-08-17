@@ -4,12 +4,7 @@
 
 //! Ecosystem phases 141–190: multi-cluster, compliance packs, hardware, horizon ops.
 
-use axum::{
-    extract::State,
-    response::Json,
-    routing::{get, post},
-    Extension, Router,
-};
+use axum::{extract::State, response::Json, routing::get, Extension, Router};
 use kube::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};

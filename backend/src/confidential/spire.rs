@@ -147,7 +147,7 @@ pub fn workload_spiffe_id(workload: &str, launch_digest: Option<&str>) -> String
     if cfg.enabled && Path::new(&cfg.socket_path).exists() {
         if let Ok(id) = std::env::var(format!(
             "RAGNAROK_SPIFFE_ID_{}",
-            workload.replace('/', "_").replace('.', "_").to_uppercase()
+            workload.replace(['/', '.'], "_").to_uppercase()
         )) {
             if !id.trim().is_empty() {
                 return id;

@@ -117,7 +117,7 @@ pub async fn require_admin(req: Request, next: Next) -> Result<Response, AppErro
         .get::<Claims>()
         .ok_or_else(|| AppError::AuthError("Missing authentication".to_string()))?;
 
-    if claims.role.to_ascii_lowercase() != "admin" {
+    if !claims.role.eq_ignore_ascii_case("admin") {
         return Err(AppError::Forbidden(
             "Insufficient permissions: admin access required".to_string(),
         ));

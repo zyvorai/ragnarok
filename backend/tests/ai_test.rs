@@ -150,7 +150,7 @@ fn test_anomaly_detection_thresholds() {
     let threshold = historical_avg + (2.5 * std_dev); // 82.5
 
     assert!(95.0 > threshold, "95% CPU should trigger anomaly");
-    assert!(!(70.0 > threshold), "70% CPU should not trigger anomaly");
+    assert!(70.0 <= threshold, "70% CPU should not trigger anomaly");
 }
 
 #[test]

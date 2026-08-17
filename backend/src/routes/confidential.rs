@@ -17,7 +17,7 @@ use crate::confidential::{
     guestkit::{inspect, GuestKitRequest, InspectionMode},
     image::ImageCatalog,
     secrets::{BrokerRequest, SecretBroker, SecretBrokerProvider},
-    tee::{probe_host_tee, TeeCapabilities},
+    tee::probe_host_tee,
     trust::fleet_trust_scores,
 };
 use crate::error::AppError;
@@ -473,7 +473,7 @@ pub async fn post_kata_init_data_generate(
         hypervisor_memory_mb: body.hypervisor_memory_mb,
     };
     let result = crate::confidential::kata_init_data::generate_init_data(&req)
-        .map_err(|e| AppError::ValidationError(e))?;
+        .map_err(AppError::ValidationError)?;
     Ok(ok_json(result))
 }
 

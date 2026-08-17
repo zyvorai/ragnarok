@@ -7,7 +7,6 @@
 use crate::error::Result;
 use crate::intelligence::types::{IncidentGraph, IncidentGraphEdge, IncidentGraphNode};
 use crate::services::incident_service::{Incident, IncidentService};
-use std::sync::Arc;
 
 pub struct IncidentGraphBuilder;
 
@@ -118,17 +117,15 @@ pub async fn load_or_build_graph(
         graph_json: String,
     }
 
-    if let Ok(row) = sqlx::query_as::<_, Row>(
+    if let Ok(Some(r)) = sqlx::query_as::<_, Row>(
         "SELECT graph_json FROM incident_graph_snapshots WHERE incident_id = ?",
     )
     .bind(incident_id)
     .fetch_optional(db)
     .await
     {
-        if let Some(r) = row {
-            if let Ok(graph) = serde_json::from_str::<IncidentGraph>(&r.graph_json) {
-                return Ok(graph);
-            }
+        if let Ok(graph) = serde_json::from_str::<IncidentGraph>(&r.graph_json) {
+            return Ok(graph);
         }
     }
 

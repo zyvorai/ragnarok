@@ -167,7 +167,7 @@ pub async fn create_network_policy(
     Json(mut np): Json<NetworkPolicy>,
 ) -> Result<(StatusCode, Json<NetworkPolicy>), AppError> {
     let ns = default_ns(&state, &claims, &q)?;
-    if np.metadata.name.as_ref().map_or(true, |n| n.is_empty()) {
+    if np.metadata.name.as_ref().is_none_or(|n| n.is_empty()) {
         return Err(AppError::ValidationError(
             "metadata.name is required".to_string(),
         ));
@@ -271,7 +271,7 @@ pub async fn dry_run_create_network_policy(
     let ns = default_ns(&state, &claims, &q)?;
     let mut np = body.policy;
     np.metadata.namespace = Some(ns.clone());
-    if np.metadata.name.as_ref().map_or(true, |n| n.is_empty()) {
+    if np.metadata.name.as_ref().is_none_or(|n| n.is_empty()) {
         return Err(AppError::ValidationError(
             "policy.metadata.name is required".to_string(),
         ));
@@ -352,12 +352,7 @@ pub async fn simulate_network_policy(
     let ns = default_ns(&state, &claims, &q)?;
     let mut proposed = body.proposed;
     proposed.metadata.namespace = Some(ns.clone());
-    if proposed
-        .metadata
-        .name
-        .as_ref()
-        .map_or(true, |n| n.is_empty())
-    {
+    if proposed.metadata.name.as_ref().is_none_or(|n| n.is_empty()) {
         return Err(AppError::ValidationError(
             "proposed.metadata.name is required".to_string(),
         ));
@@ -464,7 +459,7 @@ pub async fn create_cilium_network_policy(
         AppError::ValidationError(format!("Invalid CiliumNetworkPolicy JSON: {}", e))
     })?;
     obj.metadata.namespace = Some(ns.clone());
-    if obj.metadata.name.as_ref().map_or(true, |n| n.is_empty()) {
+    if obj.metadata.name.as_ref().is_none_or(|n| n.is_empty()) {
         return Err(AppError::ValidationError(
             "metadata.name is required".to_string(),
         ));

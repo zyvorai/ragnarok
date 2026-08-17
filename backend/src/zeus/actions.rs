@@ -14,6 +14,25 @@ use crate::services::auth_service::Claims;
 use crate::zeus::types::{ActionStatus, ZeusActionRow};
 use crate::AppState;
 
+/// Column tuple for `zeus_actions` rows: id, session_id, user_id, action_type, title,
+/// description, payload_json, rollback_safety, status, approved_by, executed_at, audit_json,
+/// created_at.
+type ActionRow = (
+    String,
+    Option<String>,
+    String,
+    String,
+    String,
+    String,
+    String,
+    String,
+    String,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    String,
+);
+
 pub struct ActionPipeline;
 
 impl ActionPipeline {
@@ -58,7 +77,7 @@ impl ActionPipeline {
         status: Option<&str>,
     ) -> Result<Vec<ZeusActionRow>> {
         let rows = if let Some(st) = status {
-            sqlx::query_as::<_, (String, Option<String>, String, String, String, String, String, String, String, Option<String>, Option<String>, Option<String>, String)>(
+            sqlx::query_as::<_, ActionRow>(
                 "SELECT id, session_id, user_id, action_type, title, description, payload_json, rollback_safety, status, approved_by, executed_at, audit_json, created_at FROM zeus_actions WHERE user_id = ? AND status = ? ORDER BY created_at DESC LIMIT 100",
             )
             .bind(user_id)
@@ -66,7 +85,7 @@ impl ActionPipeline {
             .fetch_all(db)
             .await
         } else {
-            sqlx::query_as::<_, (String, Option<String>, String, String, String, String, String, String, String, Option<String>, Option<String>, Option<String>, String)>(
+            sqlx::query_as::<_, ActionRow>(
                 "SELECT id, session_id, user_id, action_type, title, description, payload_json, rollback_safety, status, approved_by, executed_at, audit_json, created_at FROM zeus_actions WHERE user_id = ? ORDER BY created_at DESC LIMIT 100",
             )
             .bind(user_id)
@@ -79,7 +98,7 @@ impl ActionPipeline {
     }
 
     pub async fn get_action(db: &DbPool, user_id: &str, id: &str) -> Result<ZeusActionRow> {
-        let row = sqlx::query_as::<_, (String, Option<String>, String, String, String, String, String, String, String, Option<String>, Option<String>, Option<String>, String)>(
+        let row = sqlx::query_as::<_, ActionRow>(
             "SELECT id, session_id, user_id, action_type, title, description, payload_json, rollback_safety, status, approved_by, executed_at, audit_json, created_at FROM zeus_actions WHERE id = ? AND user_id = ?",
         )
         .bind(id)
@@ -202,23 +221,7 @@ impl ActionPipeline {
     }
 }
 
-fn row_to_action(
-    r: (
-        String,
-        Option<String>,
-        String,
-        String,
-        String,
-        String,
-        String,
-        String,
-        String,
-        Option<String>,
-        Option<String>,
-        Option<String>,
-        String,
-    ),
-) -> ZeusActionRow {
+fn row_to_action(r: ActionRow) -> ZeusActionRow {
     let payload: serde_json::Value = serde_json::from_str(&r.6).unwrap_or(serde_json::json!({}));
     let audit = r.11.as_ref().and_then(|s| serde_json::from_str(s).ok());
     ZeusActionRow {

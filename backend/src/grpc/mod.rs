@@ -33,6 +33,10 @@ impl PlatformGrpcService {
     }
 }
 
+// `Status` (tonic's error type) must be returned as-is to interop with the tonic-generated
+// service trait elsewhere in this file — boxing it here wouldn't reduce the actual size
+// callers pass around, just add an indirection.
+#[allow(clippy::result_large_err)]
 fn check_grpc_auth<T>(request: &Request<T>) -> Result<(), Status> {
     let expected = match std::env::var("RAGNAROK_GRPC_AUTH_TOKEN")
         .ok()

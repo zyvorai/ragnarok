@@ -262,8 +262,9 @@ async fn get_v5_phase_by_id(
     Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<u32>,
 ) -> Result<Json<Value>> {
-    if crate::ecosystem::agentic_platform::FROM_PHASE <= id
-        && id <= crate::ecosystem::agentic_platform::TO_PHASE
+    if (crate::ecosystem::agentic_platform::FROM_PHASE
+        ..=crate::ecosystem::agentic_platform::TO_PHASE)
+        .contains(&id)
     {
         let client = state
             .cluster_manager
@@ -276,22 +277,23 @@ async fn get_v5_phase_by_id(
             return Ok(ok_json(payload));
         }
     }
-    if crate::ecosystem::api_unification::FROM_PHASE <= id
-        && id <= crate::ecosystem::api_unification::TO_PHASE
+    if (crate::ecosystem::api_unification::FROM_PHASE..=crate::ecosystem::api_unification::TO_PHASE)
+        .contains(&id)
     {
         if let Some(payload) = crate::ecosystem::api_unification::phase_detail(&state, id).await {
             return Ok(ok_json(payload));
         }
     }
-    if crate::ecosystem::autonomous_ops::FROM_PHASE <= id
-        && id <= crate::ecosystem::autonomous_ops::TO_PHASE
+    if (crate::ecosystem::autonomous_ops::FROM_PHASE..=crate::ecosystem::autonomous_ops::TO_PHASE)
+        .contains(&id)
     {
         if let Some(payload) = crate::ecosystem::autonomous_ops::phase_detail(&state, id).await {
             return Ok(ok_json(payload));
         }
     }
-    if crate::ecosystem::sovereign_cloud_v3::FROM_PHASE <= id
-        && id <= crate::ecosystem::sovereign_cloud_v3::TO_PHASE
+    if (crate::ecosystem::sovereign_cloud_v3::FROM_PHASE
+        ..=crate::ecosystem::sovereign_cloud_v3::TO_PHASE)
+        .contains(&id)
     {
         let client = state
             .cluster_manager
@@ -304,8 +306,9 @@ async fn get_v5_phase_by_id(
             return Ok(ok_json(payload));
         }
     }
-    if crate::ecosystem::platform_meta_v5::FROM_PHASE <= id
-        && id <= crate::ecosystem::platform_meta_v5::TO_PHASE
+    if (crate::ecosystem::platform_meta_v5::FROM_PHASE
+        ..=crate::ecosystem::platform_meta_v5::TO_PHASE)
+        .contains(&id)
     {
         if let Some(payload) = crate::ecosystem::platform_meta_v5::phase_detail(&state, id).await {
             return Ok(ok_json(payload));

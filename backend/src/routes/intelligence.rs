@@ -19,10 +19,9 @@ use crate::intelligence::explainable::{
 use crate::intelligence::{
     copilot::CopilotOrchestrator, engines::load_or_build_graph, CapacityMarketplaceEngine,
     DigitalTwinEngine, DriftRemediationEngine, FederationEngine, ForecastEngine,
-    MigrationRiskEngine, PlacementEngine, RemediationEngine, SelfTuningEngine,
+    MigrationRiskEngine, PlacementEngine, SelfTuningEngine,
 };
 use crate::middleware::cluster::ClusterContext;
-use crate::namespace_scope::NamespaceScope;
 use crate::routes::{
     cluster_opt, namespace_scope_for_claims, parse_vm_id_for_claims, vm_list_scope_for_claims,
 };
@@ -32,6 +31,12 @@ use crate::AppState;
 
 #[derive(Clone)]
 pub struct IntelligenceState;
+
+impl Default for IntelligenceState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl IntelligenceState {
     pub fn new() -> Self {

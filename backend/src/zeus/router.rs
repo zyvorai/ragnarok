@@ -21,10 +21,8 @@ impl AgentRouter {
 
         for agent in all_agents() {
             let score = agent.keywords.iter().filter(|kw| q.contains(*kw)).count();
-            if score > 0 {
-                if best.as_ref().map(|(_, s)| score > *s).unwrap_or(true) {
-                    best = Some((agent.id.clone(), score));
-                }
+            if score > 0 && best.as_ref().map(|(_, s)| score > *s).unwrap_or(true) {
+                best = Some((agent.id.clone(), score));
             }
         }
 

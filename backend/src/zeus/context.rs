@@ -74,16 +74,3 @@ impl ContextResolver {
         }
     }
 }
-
-impl Default for ZeusContext {
-    fn default() -> Self {
-        Self {
-            cluster_id: None,
-            namespace: None,
-            vm_id: None,
-            vm_name: None,
-            incident_id: None,
-            page_path: None,
-        }
-    }
-}

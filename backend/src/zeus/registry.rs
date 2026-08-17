@@ -137,7 +137,7 @@ impl ProviderRegistry {
         created_by: &str,
         req: CreateProviderRequest,
     ) -> Result<ZeusProviderRow> {
-        if !ProviderKind::parse(&req.kind).is_some() {
+        if ProviderKind::parse(&req.kind).is_none() {
             return Err(AppError::ValidationError(format!(
                 "Invalid provider kind: {}",
                 req.kind
@@ -284,7 +284,7 @@ impl ProviderRegistry {
 
     pub async fn resolve_model_for_agent(
         db: &DbPool,
-        agent_id: &str,
+        _agent_id: &str,
         preferred_capabilities: &[&str],
     ) -> Result<Option<(String, String, String)>> {
         // Returns (provider_id, model_id, model_name)

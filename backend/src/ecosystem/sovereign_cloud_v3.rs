@@ -4,12 +4,7 @@
 
 //! Phases 711–720 — Sovereign cloud v3 vertical (confidential federation).
 
-use axum::{
-    extract::State,
-    response::Json,
-    routing::{get, post},
-    Extension, Router,
-};
+use axum::{extract::State, response::Json, routing::get, Extension, Router};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use uuid::Uuid;

@@ -268,7 +268,7 @@ pub async fn gpu_profiler(client: Option<&Client>) -> Value {
                     n.status
                         .as_ref()
                         .and_then(|s| s.allocatable.as_ref())
-                        .map_or(false, |a| {
+                        .is_some_and(|a| {
                             a.get("nvidia.com/gpu").is_some() || a.get("amd.com/gpu").is_some()
                         })
                 })

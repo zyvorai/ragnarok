@@ -231,6 +231,9 @@ pub fn build_catalog() -> KataCatalog {
     }
 }
 
+// Private catalog-data builder with one positional arg per KataHypervisor field; only 5
+// call sites, all in this file. A builder/struct-arg refactor isn't worth it for that.
+#[allow(clippy::too_many_arguments)]
 fn hypervisor(
     id: &str,
     name: &str,

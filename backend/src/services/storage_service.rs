@@ -9,7 +9,7 @@ use crate::kube::virt;
 use crate::models::Volume;
 use crate::services::cluster_manager::ClusterManager;
 use k8s_openapi::api::core::v1::PersistentVolumeClaim;
-use kube::api::{ListParams, PostParams};
+use kube::api::PostParams;
 use kube::{Api, Client};
 use tracing::info;
 

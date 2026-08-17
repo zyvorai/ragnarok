@@ -250,6 +250,6 @@ async fn post_execute(
 ) -> Result<Json<Value>> {
     let cluster_id = cluster_opt(&cluster);
     Ok(ok_json(
-        execute_remediation(&state, &claims, cluster_id.as_deref(), body).await?,
+        execute_remediation(&state, &claims, cluster_id, body).await?,
     ))
 }

@@ -488,7 +488,7 @@ pub fn validate_pool_spec(spec: &RuntimePoolSpec) -> Result<(), String> {
             return Err(format!("unknown security profile '{p}'"));
         }
     }
-    for (k, _) in &spec.node_selector {
+    for k in spec.node_selector.keys() {
         let known = k.starts_with("node.kubernetes.io/")
             || k.starts_with("intel.feature.node.kubernetes.io/")
             || k.starts_with("feature.node.kubernetes.io/")

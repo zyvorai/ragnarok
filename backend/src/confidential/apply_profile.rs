@@ -67,8 +67,7 @@ pub async fn apply_security_profile_to_vm_request(
     apply_runtime_labels(&mut merged, pool, profile_name);
     req.labels = Some(serde_json::Value::Object(merged));
 
-    crate::confidential::sovereign::enforce_pool_region(pool)
-        .map_err(|e| AppError::ValidationError(e))?;
+    crate::confidential::sovereign::enforce_pool_region(pool).map_err(AppError::ValidationError)?;
 
     Ok(req)
 }

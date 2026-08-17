@@ -203,7 +203,7 @@ pub async fn compliance_report(
         .unwrap_or_default();
 
     let mut passed = 0u32;
-    let mut total = 6u32;
+    let total = 6u32;
     let mut findings = Vec::new();
     let mut recommendations = Vec::new();
 
@@ -293,17 +293,16 @@ pub async fn cross_cluster_optimize(
 
     for (id, name, is_default) in rows {
         let mut ready_nodes = 0u32;
-        let mut notes = String::new();
-        if is_default != 0 {
+        let notes = if is_default != 0 {
             if let Some(ref c) = client {
                 ready_nodes = count_ready_nodes(c).await;
-                notes = format!("{ready_nodes} ready nodes");
+                format!("{ready_nodes} ready nodes")
             } else {
-                notes = "No live client".into();
+                "No live client".into()
             }
         } else {
-            notes = "Registered cluster — attach kubeconfig for live metrics".into();
-        }
+            "Registered cluster — attach kubeconfig for live metrics".into()
+        };
         let score = if ready_nodes > 0 {
             70.0 + (ready_nodes as f64).min(30.0)
         } else if is_default != 0 {

@@ -163,6 +163,9 @@ impl ClusterManager {
 
 #[derive(sqlx::FromRow)]
 struct ClusterRow {
+    // Selected for the FromRow column mapping (query selects `id`); never read directly —
+    // callers already have the id they queried by.
+    #[allow(dead_code)]
     id: String,
     kubeconfig_path: Option<String>,
     is_default: i32,

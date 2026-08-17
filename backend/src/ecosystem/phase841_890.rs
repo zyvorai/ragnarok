@@ -273,8 +273,8 @@ async fn get_v8_phase_by_id(
     Extension(cluster): Extension<ClusterContext>,
     Path(id): Path<u32>,
 ) -> Result<Json<Value>> {
-    if crate::ecosystem::edge_ai_v8::FROM_PHASE <= id
-        && id <= crate::ecosystem::edge_ai_v8::TO_PHASE
+    if (crate::ecosystem::edge_ai_v8::FROM_PHASE..=crate::ecosystem::edge_ai_v8::TO_PHASE)
+        .contains(&id)
     {
         let client = state
             .cluster_manager

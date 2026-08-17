@@ -144,7 +144,7 @@ pub struct ZeusModelRow {
     pub created_at: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ZeusContext {
     pub cluster_id: Option<String>,

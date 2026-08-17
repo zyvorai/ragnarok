@@ -90,7 +90,7 @@ impl EventService {
         let events = api.list(&lp).await?;
 
         let mut result: Vec<K8sEvent> = events.items.into_iter().map(K8sEvent::from).collect();
-        result.sort_by(|a, b| b.last_timestamp.cmp(&a.last_timestamp));
+        result.sort_by_key(|e| std::cmp::Reverse(e.last_timestamp));
         result.truncate(100);
         Ok(result)
     }
@@ -112,7 +112,7 @@ impl EventService {
         let events = api.list(&lp).await?;
 
         let mut result: Vec<K8sEvent> = events.items.into_iter().map(K8sEvent::from).collect();
-        result.sort_by(|a, b| b.last_timestamp.cmp(&a.last_timestamp));
+        result.sort_by_key(|e| std::cmp::Reverse(e.last_timestamp));
         Ok(result)
     }
 
@@ -132,7 +132,7 @@ impl EventService {
         let events = api.list(&lp).await?;
 
         let mut result: Vec<K8sEvent> = events.items.into_iter().map(K8sEvent::from).collect();
-        result.sort_by(|a, b| b.last_timestamp.cmp(&a.last_timestamp));
+        result.sort_by_key(|e| std::cmp::Reverse(e.last_timestamp));
         result.truncate(50);
         Ok(result)
     }
@@ -144,7 +144,7 @@ impl EventService {
         let events = api.list(&lp).await?;
 
         let mut result: Vec<K8sEvent> = events.items.into_iter().map(K8sEvent::from).collect();
-        result.sort_by(|a, b| b.last_timestamp.cmp(&a.last_timestamp));
+        result.sort_by_key(|e| std::cmp::Reverse(e.last_timestamp));
         Ok(result)
     }
 }
