@@ -74,11 +74,19 @@ if [ "${CHECK_GRPC_IN_CLUSTER:-1}" = "1" ]; then
     --from-file=platform.proto=/tmp/ragnarok-grpc-proto-platform.proto \
     -n ragnarok --dry-run=client -o yaml | kubectl apply -f -" >/dev/null
 
-  probe=$(_ssh "kubectl run ragnarok-grpc-probe --rm -i --restart=Never -n ragnarok \
+  # Detached run + explicit wait-for-Ready, rather than `run --rm -i` attaching
+  # during pod creation: on a cold node the grpcurl image pull alone can take
+  # longer than the attach window, so the interactive stream captures nothing
+  # (or a generic exec-session banner some clusters inject) instead of the
+  # actual probe output -- a false FAIL, not a real gRPC problem.
+  _ssh "kubectl delete pod ragnarok-grpc-probe -n ragnarok --ignore-not-found >/dev/null 2>&1" || true
+  _ssh "kubectl run ragnarok-grpc-probe --restart=Never -n ragnarok \
     --labels=app=ragnarok-grpc-probe \
     --image=fullstorydev/grpcurl:v1.9.1 \
-    --overrides='{\"spec\":{\"securityContext\":{\"runAsNonRoot\":true,\"runAsUser\":65532,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"volumes\":[{\"name\":\"proto\",\"configMap\":{\"name\":\"ragnarok-grpc-proto\"}}],\"containers\":[{\"name\":\"grpcurl\",\"image\":\"fullstorydev/grpcurl:v1.9.1\",\"args\":[\"-plaintext\",\"-import-path\",\"/proto\",\"-proto\",\"platform.proto\",\"-d\",\"{}\",\"ragnarok-grpc:50051\",\"ragnarok.platform.v1.PlatformService/Health\"],\"volumeMounts\":[{\"name\":\"proto\",\"mountPath\":\"/proto\",\"readOnly\":true}],\"securityContext\":{\"allowPrivilegeEscalation\":false,\"capabilities\":{\"drop\":[\"ALL\"]}}}]}}' \
-    2>&1" || true)
+    --overrides='{\"spec\":{\"securityContext\":{\"runAsNonRoot\":true,\"runAsUser\":65532,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"volumes\":[{\"name\":\"proto\",\"configMap\":{\"name\":\"ragnarok-grpc-proto\"}}],\"containers\":[{\"name\":\"grpcurl\",\"image\":\"fullstorydev/grpcurl:v1.9.1\",\"args\":[\"-plaintext\",\"-import-path\",\"/proto\",\"-proto\",\"platform.proto\",\"-d\",\"{}\",\"ragnarok-grpc:50051\",\"ragnarok.platform.v1.PlatformService/Health\"],\"volumeMounts\":[{\"name\":\"proto\",\"mountPath\":\"/proto\",\"readOnly\":true}],\"securityContext\":{\"allowPrivilegeEscalation\":false,\"capabilities\":{\"drop\":[\"ALL\"]}}}]}}'" >/dev/null
+  _ssh "kubectl wait --for=condition=Ready pod/ragnarok-grpc-probe -n ragnarok --timeout=60s" >/dev/null 2>&1 || true
+  probe=$(_ssh "kubectl logs ragnarok-grpc-probe -n ragnarok 2>&1" || true)
+  _ssh "kubectl delete pod ragnarok-grpc-probe -n ragnarok --ignore-not-found >/dev/null 2>&1" || true
   if echo "$probe" | grep -q '"status"[[:space:]]*:[[:space:]]*"ok"'; then
     ok "in-cluster PlatformService/Health returned ok"
   elif echo "$probe" | grep -qi 'does not support the reflection API'; then

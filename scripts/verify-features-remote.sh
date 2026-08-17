@@ -80,7 +80,7 @@ fi
 if [ -f "${SCRIPT_DIR}/grpc-health-remote.sh" ]; then
     echo ""
     echo "── gRPC health ──"
-    DEPLOY_HOST="$HOST" DEPLOY_USER="$USER" API_PORT="$API_PORT" \
+    DEPLOY_HOST="$HOST" DEPLOY_USER="$USER" API_PORT="$API_PORT" ADMIN_PASS="${ADMIN_PASS}" \
         bash "${SCRIPT_DIR}/grpc-health-remote.sh" "$HOST" "$USER" || exit 1
 fi
 
