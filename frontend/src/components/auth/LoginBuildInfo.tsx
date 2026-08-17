@@ -3,8 +3,7 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { useTranslation } from "react-i18next";
-
-const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? "0.2.0";
+import { APP_VERSION } from "@/utils/appInfo";
 
 export function LoginBuildInfo() {
   const { t } = useTranslation();
