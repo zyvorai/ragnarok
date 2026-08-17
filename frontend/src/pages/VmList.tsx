@@ -298,25 +298,68 @@ export default function VmList() {
           }
         >
           <div className="mb-4 space-y-3 md:hidden">
+            {filteredVms.length > 0 && (
+              <label className="flex items-center gap-2 px-1 text-xs text-slate-400">
+                <input
+                  type="checkbox"
+                  aria-label="Select all VMs"
+                  checked={selectedVms.size === filteredVms.length && filteredVms.length > 0}
+                  onChange={(e) => {
+                    if (e.target.checked) {
+                      setSelectedVms(new Set(filteredVms.map(v => v.id)));
+                    } else {
+                      setSelectedVms(new Set());
+                    }
+                  }}
+                  className="rounded border-slate-600 bg-slate-900 text-primary-500 focus:ring-primary-500/50"
+                />
+                Select all
+              </label>
+            )}
             {filteredVms.map((vm) => (
               <div key={vm.id} className="dash-card rounded-lg border border-primary-700/20 p-4">
-                <Link to={`/vms/${encodeURIComponent(vm.namespace)}/${encodeURIComponent(vm.id)}`} className="font-medium text-white">
-                  {vm.name}
-                </Link>
-                <p className="font-mono text-xs text-slate-500">{vm.namespace}</p>
-                <p className={`mt-1 text-xs capitalize ${getStatusColor(vm.status)}`}>{vm.status}</p>
-                <p className="mt-1 text-xs text-slate-500">{vm.cpu} CPU · {vm.memory}</p>
-                <div className="mt-3 flex gap-2">
-                  {vm.status === "stopped" && (
-                    <button type="button" onClick={() => handleStart(vm)} className="text-xs text-green-400">
-                      Start
-                    </button>
-                  )}
-                  {vm.status === "running" && (
-                    <button type="button" onClick={() => handleStop(vm)} className="text-xs text-amber-400">
-                      Stop
-                    </button>
-                  )}
+                <div className="flex items-start gap-3">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select VM ${vm.name}`}
+                    checked={selectedVms.has(vm.id)}
+                    onChange={(e) => {
+                      const next = new Set(selectedVms);
+                      if (e.target.checked) next.add(vm.id);
+                      else next.delete(vm.id);
+                      setSelectedVms(next);
+                    }}
+                    className="mt-1 rounded border-slate-600 bg-slate-900 text-primary-500 focus:ring-primary-500/50"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <Link to={`/vms/${encodeURIComponent(vm.namespace)}/${encodeURIComponent(vm.id)}`} className="font-medium text-white">
+                      {vm.name}
+                    </Link>
+                    <p className="font-mono text-xs text-slate-500">{vm.namespace}</p>
+                    <p className={`mt-1 text-xs capitalize ${getStatusColor(vm.status)}`}>{vm.status}</p>
+                    <p className="mt-1 text-xs text-slate-500">{vm.cpu} CPU · {vm.memory}</p>
+                    <div className="mt-3 flex gap-3">
+                      {vm.status === "stopped" && (
+                        <button type="button" onClick={() => handleStart(vm)} className="text-xs text-green-400">
+                          Start
+                        </button>
+                      )}
+                      {vm.status === "running" && (
+                        <button type="button" onClick={() => handleStop(vm)} className="text-xs text-amber-400">
+                          Stop
+                        </button>
+                      )}
+                      {canDeleteVm && (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(vm)}
+                          className="text-xs text-danger"
+                        >
+                          Delete
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
             ))}

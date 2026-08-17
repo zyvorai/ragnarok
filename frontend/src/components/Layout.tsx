@@ -86,6 +86,7 @@ function LayoutShell() {
   useEffect(() => () => cancelDropdownClose(), [cancelDropdownClose]);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileFinderOpen, setMobileFinderOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [clusters, setClusters] = useState<ClusterInfo[]>([]);
@@ -180,6 +181,11 @@ function LayoutShell() {
       document.body.removeAttribute("data-section");
     }
     return () => document.body.removeAttribute("data-section");
+  }, [location.pathname]);
+
+  useEffect(() => {
+    setMobileFinderOpen(false);
+    setMobileMenuOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -334,8 +340,8 @@ function LayoutShell() {
             })}
           </nav>
 
-          {/* Right side controls */}
-          <div className="flex items-center gap-2 ml-auto shrink-0">
+          {/* Right side controls (desktop only — mobile equivalents live in the hamburger menu below) */}
+          <div className="hidden md:flex items-center gap-2 ml-auto shrink-0">
             <button
               type="button"
               onClick={openBrowse}
@@ -480,6 +486,29 @@ function LayoutShell() {
                 Zeus
               </button>
             </div>
+            <div
+              className={`px-4 py-3 flex items-center gap-2 border-b ${
+                steel
+                  ? "border-[rgba(140,160,190,0.2)]"
+                  : aurora
+                    ? "border-[rgba(167,139,250,0.2)]"
+                    : "border-primary-700/30"
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setMobileFinderOpen(true);
+                }}
+                className="flex-1 px-3 py-2 rounded-lg text-sm text-slate-300 border border-[#1F2937] hover:border-primary-500/30 inline-flex items-center justify-center gap-1.5"
+              >
+                <PanelLeft className="h-3.5 w-3.5" />
+                Finder
+              </button>
+              <NotificationBell />
+              <ClusterSwitcher />
+            </div>
             {navGroups.map((group) => (
               <div key={group.label} className="px-4 py-3">
                 <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">
@@ -549,7 +578,14 @@ function LayoutShell() {
       <IncidentBanner />
 
       <div className="cloudos-body-row">
-        <FinderSidebar clusters={clusters} />
+        {mobileFinderOpen && (
+          <div
+            className="fixed inset-0 z-30 bg-black/70 md:hidden"
+            onClick={() => setMobileFinderOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+        <FinderSidebar clusters={clusters} mobileOpen={mobileFinderOpen} />
         <div className={`cloudos-main flex flex-col ${contentClass}`}>
           <main className="flex-1 overflow-auto animate-fade-in app-shell py-6 lg:py-8">
             <NamespaceScopeBanner />
