@@ -5,6 +5,7 @@
 use anyhow::Result;
 use std::env;
 
+use crate::middleware::client_ip::{parse_trusted_proxies, TrustedProxyCidr};
 use crate::models::vm::validate_vm_root_password;
 
 #[derive(Clone)]
@@ -21,6 +22,10 @@ pub struct Config {
     pub default_namespace: String,
     pub rate_limit_per_minute: usize,
     pub shutdown_timeout_secs: u64,
+    /// Reverse proxies allowed to set `X-Forwarded-For`/`X-Real-IP` for rate limiting.
+    /// Env: `RAGNAROK_TRUSTED_PROXIES` — comma-separated CIDRs or bare IPs; empty (default)
+    /// trusts nothing, so rate limiters key off the raw TCP peer address as before.
+    pub trusted_proxies: Vec<TrustedProxyCidr>,
     // OIDC / SSO (optional)
     pub oidc_issuer: Option<String>,
     pub oidc_client_id: Option<String>,
@@ -85,12 +90,21 @@ impl std::fmt::Debug for Config {
             .field("oidc_issuer", &self.oidc_issuer)
             .field("oidc_client_id", &self.oidc_client_id)
             .field("oidc_redirect_uri", &self.oidc_redirect_uri)
-            .field("oidc_authorization_endpoint", &self.oidc_authorization_endpoint)
+            .field(
+                "oidc_authorization_endpoint",
+                &self.oidc_authorization_endpoint,
+            )
             .field("oidc_token_endpoint", &self.oidc_token_endpoint)
-            .field("oidc_client_secret", &self.oidc_client_secret.as_ref().map(|_| "[REDACTED]"))
+            .field(
+                "oidc_client_secret",
+                &self.oidc_client_secret.as_ref().map(|_| "[REDACTED]"),
+            )
             .field("grafana_url", &self.grafana_url)
             .field("velero_namespace", &self.velero_namespace)
-            .field("openai_api_key", &self.openai_api_key.as_ref().map(|_| "[REDACTED]"))
+            .field(
+                "openai_api_key",
+                &self.openai_api_key.as_ref().map(|_| "[REDACTED]"),
+            )
             .field("tls_enabled", &self.tls_enabled)
             .field("tls_cert_path", &self.tls_cert_path)
             .field("tls_key_path", &self.tls_key_path)
@@ -155,12 +169,15 @@ impl Config {
             .parse()
             .unwrap_or(3600);
         if !(60..=86400).contains(&token_expiry) {
-            anyhow::bail!("TOKEN_EXPIRY must be between 60 and 86400 seconds, got {}", token_expiry);
+            anyhow::bail!(
+                "TOKEN_EXPIRY must be between 60 and 86400 seconds, got {}",
+                token_expiry
+            );
         }
         let default_namespace =
             env::var("DEFAULT_NAMESPACE").unwrap_or_else(|_| "default".to_string());
-        let database_url = env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "sqlite:ragnarok.db?mode=rwc".to_string());
+        let database_url =
+            env::var("DATABASE_URL").unwrap_or_else(|_| "sqlite:ragnarok.db?mode=rwc".to_string());
 
         let rate_limit_per_minute: usize = env::var("RAGNAROK_RATE_LIMIT_PER_MINUTE")
             .unwrap_or_else(|_| "120".to_string())
@@ -211,7 +228,8 @@ impl Config {
         let ldap_base_dn = env::var("RAGNAROK_LDAP_BASE_DN").ok();
         let ldap_user_filter = env::var("RAGNAROK_LDAP_USER_FILTER")
             .unwrap_or_else(|_| "(uid={username})".to_string());
-        let ldap_role_str = env::var("RAGNAROK_LDAP_DEFAULT_ROLE").unwrap_or_else(|_| "viewer".to_string());
+        let ldap_role_str =
+            env::var("RAGNAROK_LDAP_DEFAULT_ROLE").unwrap_or_else(|_| "viewer".to_string());
         let ldap_default_role = if ldap_role_str.eq_ignore_ascii_case("admin") {
             crate::models::Role::Admin
         } else if ldap_role_str.eq_ignore_ascii_case("developer") {
@@ -245,6 +263,9 @@ impl Config {
             Err(_) => None,
         };
 
+        let trusted_proxies =
+            parse_trusted_proxies(&env::var("RAGNAROK_TRUSTED_PROXIES").unwrap_or_default());
+
         let aether_dashboard_url = env::var("AETHER_DASHBOARD_URL")
             .ok()
             .map(|s| s.trim().to_string())
@@ -263,6 +284,7 @@ impl Config {
             default_namespace,
             rate_limit_per_minute,
             shutdown_timeout_secs,
+            trusted_proxies,
             oidc_issuer,
             oidc_client_id,
             oidc_redirect_uri,

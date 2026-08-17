@@ -32,6 +32,7 @@ Register clusters in the UI (Platform → Clusters) or API. Each entry needs `ku
 | `RAGNAROK_GRAFANA_URL` | Grafana link / iframe in Settings |
 | `RAGNAROK_RATE_LIMIT_PER_MINUTE` | Per-IP rate limit (default 120) |
 | `RAGNAROK_SHUTDOWN_TIMEOUT` | Graceful shutdown seconds |
+| `RAGNAROK_TRUSTED_PROXIES` | Comma-separated CIDRs/IPs (e.g. `10.0.0.0/8`) of reverse proxies allowed to set `X-Forwarded-For`/`X-Real-IP`. Empty (default) trusts nothing — rate limiters key off the raw TCP peer. Required in any deployment behind an ingress/reverse proxy (Helm ingress, `k8s/base/ingress.yaml`) or every client shares one rate-limit bucket. |
 
 ## AI / NLP
 

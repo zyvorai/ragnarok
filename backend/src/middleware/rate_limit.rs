@@ -14,6 +14,7 @@ use std::time::Instant;
 use tokio::sync::Mutex;
 
 use crate::error::AppError;
+use crate::middleware::client_ip::trusted_client_ip;
 use crate::AppState;
 
 const MAX_TRACKED_IPS: usize = 50_000;
@@ -74,9 +75,10 @@ pub async fn global_rate_limit(
     req: Request,
     next: Next,
 ) -> Result<Response, AppError> {
+    let client_ip = trusted_client_ip(addr.ip(), &state.config.trusted_proxies, req.headers());
     state
         .global_rate_limiter
-        .check(&addr.ip().to_string())
+        .check(&client_ip.to_string())
         .await?;
     Ok(next.run(req).await)
 }

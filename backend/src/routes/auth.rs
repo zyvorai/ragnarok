@@ -4,6 +4,7 @@
 
 use axum::{
     extract::{ConnectInfo, State},
+    http::HeaderMap,
     response::Json,
 };
 use serde_json::{json, Value};
@@ -16,6 +17,7 @@ use tokio::sync::Mutex;
 use axum::Extension;
 
 use crate::error::AppError;
+use crate::middleware::client_ip::trusted_client_ip;
 use crate::middleware::permissions::{permission_id, permissions_for_user};
 use crate::models::{LoginRequest, LoginResponse, RefreshTokenRequest};
 use crate::services::auth_service::Claims;
@@ -94,6 +96,7 @@ impl Default for LoginRateLimiter {
 pub async fn login(
     State(state): State<AppState>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
     Json(payload): Json<LoginRequest>,
 ) -> Result<Json<LoginResponse>, AppError> {
     // Validate input lengths to prevent abuse
@@ -108,7 +111,8 @@ pub async fn login(
         ));
     }
 
-    let client_ip = addr.ip().to_string();
+    let client_ip =
+        trusted_client_ip(addr.ip(), &state.config.trusted_proxies, &headers).to_string();
 
     // Rate limit check
     state
@@ -118,12 +122,11 @@ pub async fn login(
 
     tracing::info!("Login attempt for user: {}", payload.username);
 
-    let ldap_effective =
-        crate::services::settings_service::SettingsService::effective_ldap_config(
-            &state.db,
-            &state.config,
-        )
-        .await;
+    let ldap_effective = crate::services::settings_service::SettingsService::effective_ldap_config(
+        &state.db,
+        &state.config,
+    )
+    .await;
 
     let login_response = if ldap_effective.enabled {
         let user = payload.username.clone();
@@ -167,10 +170,7 @@ pub async fn login(
     tracing::info!("User {} logged in successfully", payload.username);
 
     // Clear rate limit on success so legitimate users aren't penalized
-    state
-        .login_rate_limiter
-        .record_success(&client_ip)
-        .await;
+    state.login_rate_limiter.record_success(&client_ip).await;
 
     Ok(Json(login_response))
 }
@@ -179,10 +179,12 @@ pub async fn login(
 pub async fn refresh_token(
     State(state): State<AppState>,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
     Json(payload): Json<RefreshTokenRequest>,
 ) -> Result<Json<Value>, AppError> {
     // Rate limit refresh attempts (reuse login rate limiter)
-    let client_ip = addr.ip().to_string();
+    let client_ip =
+        trusted_client_ip(addr.ip(), &state.config.trusted_proxies, &headers).to_string();
     state
         .login_rate_limiter
         .check_rate_limit(&format!("refresh:{}", client_ip))
@@ -198,9 +200,7 @@ pub async fn refresh_token(
 }
 
 /// Public endpoint returning auth configuration (OIDC availability)
-pub async fn auth_config(
-    State(state): State<AppState>,
-) -> Json<Value> {
+pub async fn auth_config(State(state): State<AppState>) -> Json<Value> {
     let oidc_enabled = state.config.oidc_issuer.is_some() && state.config.oidc_client_id.is_some();
     let oidc_authorize_url = if oidc_enabled {
         let issuer = state.config.oidc_issuer.as_deref().unwrap_or("");
