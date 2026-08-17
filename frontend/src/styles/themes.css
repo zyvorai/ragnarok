@@ -3,8 +3,8 @@
 html.dark:not(.classic-theme),
 html:not(.steel-theme):not(.aurora-theme):not(.classic-theme) {
   --secure-bg: #0a0c11;
-  --secure-surface: #11151c;
-  --secure-surface-elevated: #161b24;
+  --secure-surface: rgb(17 21 28 / 0.9);
+  --secure-surface-elevated: rgb(22 27 36 / 0.92);
   --secure-border: #1f2937;
   --secure-border-strong: #374151;
   --color-surface-50: #161b24;
@@ -26,8 +26,8 @@ html:not(.steel-theme):not(.aurora-theme):not(.classic-theme) {
 
 html.steel-theme {
   --secure-bg: #0a0c11;
-  --secure-surface: #11151c;
-  --secure-surface-elevated: #161b24;
+  --secure-surface: rgb(17 21 28 / 0.9);
+  --secure-surface-elevated: rgb(22 27 36 / 0.92);
   --secure-border: #1f2937;
   --secure-border-strong: #374151;
   --color-surface-50: #161b24;
@@ -49,8 +49,8 @@ html.steel-theme {
 
 html.aurora-theme {
   --secure-bg: #0a0c11;
-  --secure-surface: #11151c;
-  --secure-surface-elevated: #161b24;
+  --secure-surface: rgb(17 21 28 / 0.9);
+  --secure-surface-elevated: rgb(22 27 36 / 0.92);
   --secure-border: #1f2937;
   --secure-border-strong: #374151;
   --color-surface-50: #161b24;
@@ -79,8 +79,8 @@ html.aurora-theme body {
 
 html.classic-theme {
   --secure-bg: #09090b;
-  --secure-surface: #18181b;
-  --secure-surface-elevated: #27272a;
+  --secure-surface: rgb(24 24 27 / 0.9);
+  --secure-surface-elevated: rgb(39 39 42 / 0.92);
   --secure-border: #3f3f46;
   --secure-border-strong: #52525b;
   --color-surface-50: #27272a;

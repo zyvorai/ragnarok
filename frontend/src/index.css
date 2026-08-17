@@ -31,6 +31,22 @@ body {
   min-height: 100vh;
 }
 
+/* App-wide film grain — same technique as the login screen, extended
+   everywhere: a fixed overlay above the whole viewport, blended with
+   mix-blend-mode so it never fights readability. Near-invisible on its
+   own; what it buys is texture on the large flat dark surfaces the
+   glass-card treatment below introduces. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  opacity: 0.025;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
 .scrollbar-none {
   scrollbar-width: none;
   -ms-overflow-style: none;

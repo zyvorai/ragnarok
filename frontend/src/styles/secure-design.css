@@ -1,15 +1,20 @@
-/* Secure Dark Professional — Ragnarok design tokens (solid surfaces, no blur) */
+/* Secure Dark Professional — Ragnarok design tokens.
+   Surfaces are translucent + backdrop-blurred (see .card-surface,
+   .overview-section-shell, .dash-card, etc.) rather than flat opaque
+   panels — the same glass-depth language introduced on the login screen,
+   extended app-wide. */
 
 :root {
   --secure-bg: #0a0c11;
-  --secure-surface: #11151c;
-  --secure-surface-elevated: #161b24;
+  --secure-surface: rgb(17 21 28 / 0.9);
+  --secure-surface-elevated: rgb(22 27 36 / 0.92);
   --secure-border: #1f2937;
   --secure-border-strong: #374151;
   --secure-text-primary: #f1f5f9;
   --secure-text-secondary: #94a3b8;
   --secure-text-muted: #64748b;
   --secure-accent: #3b82f6;
+  --secure-blur: blur(16px);
 }
 
 @keyframes page-rise {
@@ -40,6 +45,8 @@
   border-radius: 0.75rem;
   padding: 1rem;
   background: var(--secure-surface);
+  backdrop-filter: var(--secure-blur);
+  -webkit-backdrop-filter: var(--secure-blur);
   border: 1px solid var(--secure-border);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
   animation: page-rise 320ms ease-out both;
@@ -56,7 +63,9 @@
   border-radius: 0.75rem;
   border: 1px solid var(--secure-border);
   background: var(--secure-surface);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  backdrop-filter: var(--secure-blur);
+  -webkit-backdrop-filter: var(--secure-blur);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 16px 32px -24px rgb(0 0 0 / 0.5);
 }
 
 .overview-section-shell > * {
@@ -120,8 +129,10 @@
   border-radius: 0.75rem;
   border: 1px solid var(--secure-border);
   background: var(--secure-surface);
+  backdrop-filter: var(--secure-blur);
+  -webkit-backdrop-filter: var(--secure-blur);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
 .glass-metric-shine {
@@ -144,7 +155,8 @@
 
 .glass-metric-card:hover {
   border-color: var(--secure-border-strong);
-  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 20px -12px rgb(0 0 0 / 0.5);
 }
 
 .glass-metric-card:hover .glass-metric-icon-wrap {
@@ -196,13 +208,17 @@
   border-radius: 0.75rem;
   border: 1px solid var(--secure-border);
   background: var(--secure-surface);
+  backdrop-filter: var(--secure-blur);
+  -webkit-backdrop-filter: var(--secure-blur);
   padding: 1.25rem;
-  transition: border-color 150ms ease, background-color 150ms ease;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
 }
 
 .hub-link-card:hover {
   border-color: rgb(59 130 246 / 0.35);
   background: var(--secure-surface-elevated);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 20px -14px rgb(59 130 246 / 0.35);
 }
 
 .premium-divider {
@@ -265,13 +281,17 @@
   overflow: hidden;
   border-radius: 0.75rem;
   background: var(--secure-surface);
+  backdrop-filter: var(--secure-blur);
+  -webkit-backdrop-filter: var(--secure-blur);
   border: 1px solid var(--secure-border);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
-  transition: border-color 150ms ease;
+  transition: border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
 }
 
 .dash-card:hover {
   border-color: var(--secure-border-strong);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px -16px rgb(0 0 0 / 0.55);
 }
 
 .dash-card-flush {
@@ -279,6 +299,8 @@
   overflow: hidden;
   border-radius: 0.75rem;
   background: var(--secure-surface);
+  backdrop-filter: var(--secure-blur);
+  -webkit-backdrop-filter: var(--secure-blur);
   border: 1px solid var(--secure-border);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
 }
@@ -298,6 +320,8 @@
 
 .surface-panel {
   background: var(--secure-surface);
+  backdrop-filter: var(--secure-blur);
+  -webkit-backdrop-filter: var(--secure-blur);
   border: 1px solid var(--secure-border);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
 }
@@ -308,14 +332,18 @@
   border-radius: 0.75rem;
   padding: 1.5rem;
   background: var(--secure-surface);
+  backdrop-filter: var(--secure-blur);
+  -webkit-backdrop-filter: var(--secure-blur);
   border: 1px solid var(--secure-border);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
 }
 
-/* Navbar — solid (navbar-blur kept as alias for compat) */
+/* Navbar — translucent + blurred, matching every other surface below */
 .navbar-solid,
 .navbar-blur {
   background: var(--secure-surface);
+  backdrop-filter: var(--secure-blur);
+  -webkit-backdrop-filter: var(--secure-blur);
   border-color: var(--secure-border);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
 }
@@ -345,7 +373,9 @@
 
 .nav-dropdown-surface {
   border: 1px solid var(--secure-border);
-  background: var(--secure-surface);
+  background: var(--secure-surface-elevated);
+  backdrop-filter: var(--secure-blur);
+  -webkit-backdrop-filter: var(--secure-blur);
   box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
 }
 
@@ -419,6 +449,8 @@
   overflow: hidden;
   border-radius: 0.75rem;
   background: var(--secure-surface);
+  backdrop-filter: var(--secure-blur);
+  -webkit-backdrop-filter: var(--secure-blur);
   border: 1px solid var(--secure-border);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
 }

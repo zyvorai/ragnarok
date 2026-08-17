@@ -17,6 +17,20 @@
     radial-gradient(100% 80% at 100% 110%, rgb(255 255 255 / 0.03) 0%, transparent 50%),
     #0a0c11;
 }
+/* A faint film-grain texture — the difference between "flat dark rectangle"
+   and a surface that feels tactile. Pure CSS (SVG feTurbulence data URI),
+   near-invisible in isolation (opacity 0.025, blended with overlay) but it's
+   what keeps large areas of near-black from reading as dead/plasticky. */
+.login-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.025;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
 
 .login-skip-link {
   position: absolute;
@@ -101,9 +115,19 @@
   display: none !important;
 }
 
+@keyframes login-logo-breathe {
+  0%, 100% { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 6px 16px -6px rgb(0 0 0 / 0.5), 0 0 0 0 rgb(217 119 6 / 0.25); }
+  50% { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 6px 16px -6px rgb(0 0 0 / 0.5), 0 0 0 5px rgb(217 119 6 / 0); }
+}
 .login-logo-ring {
   border-radius: 0.75rem;
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 6px 16px -6px rgb(0 0 0 / 0.5);
+  animation: login-logo-breathe 4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-logo-ring {
+    animation: none !important;
+  }
 }
 
 .login-feature-card {
@@ -391,6 +415,8 @@
   gap: 0.5rem;
   width: 100%;
   margin-top: 1.5rem;
+  position: relative;
+  overflow: hidden;
   padding: 0.625rem 1rem;
   font-size: 0.875rem;
   font-weight: 600;
@@ -414,6 +440,19 @@
   opacity: 0.5;
   cursor: not-allowed;
   transform: none;
+}
+/* A single light sweep on hover — restrained (one pass, not a looping
+   shimmer), fires from ::before so the disabled ::after hook stays inert. */
+.login-btn-primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.25) 48%, transparent 66%);
+  transform: translateX(-120%);
+  transition: transform 0.6s ease;
+}
+.login-btn-primary:hover:not(:disabled)::before {
+  transform: translateX(120%);
 }
 .login-btn-primary::after {
   display: none;
