@@ -82,7 +82,9 @@ test.describe("Developer permissions (no vm_delete)", () => {
       }),
     );
     await page.goto("/vms");
-    await expect(page.getByRole("heading", { name: "Virtual Machines" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Virtual Machines", exact: true }),
+    ).toBeVisible();
     await expect(page.getByRole("button", { name: /delete/i })).toHaveCount(0);
   });
 });

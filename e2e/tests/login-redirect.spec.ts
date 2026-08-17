@@ -19,7 +19,9 @@ test.describe("Login redirect", () => {
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
     await expect(page).toHaveURL(/\/vms/, { timeout: 15_000 });
-    await expect(page.getByRole("heading", { name: "Virtual Machines" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Virtual Machines", exact: true }),
+    ).toBeVisible();
   });
 
   test("shows auth-required banner with destination label", async ({ page }) => {

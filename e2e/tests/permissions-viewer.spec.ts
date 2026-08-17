@@ -50,7 +50,9 @@ test.describe("Permission-aware shell (viewer)", () => {
 
   test("viewer does not see Create VM on VM list", async ({ page }) => {
     await page.goto("/vms");
-    await expect(page.getByRole("heading", { name: "Virtual Machines" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Virtual Machines", exact: true }),
+    ).toBeVisible();
     await expect(page.getByRole("link", { name: "Create VM" })).toHaveCount(0);
   });
 
