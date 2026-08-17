@@ -21,7 +21,7 @@ Lab host example: **212.8.252.194** (user **sus**). Defaults match [`deploy-all-
 |-----|------|
 | UI | `http://<host>:30061` |
 | API | `http://<host>:30062` |
-| Login | `admin` / `Admin@321` |
+| Login | `admin` / randomly generated per deploy — printed once by `deploy-prod.sh`/`deploy-all-remote.sh` and saved to `~/.ragnarok/deploy-<host>.env` |
 
 ## Scripts
 
@@ -50,7 +50,7 @@ Lab host example: **212.8.252.194** (user **sus**). Defaults match [`deploy-all-
 | `DEPLOY_HOST` | `185.165.240.5` | Remote SSH host |
 | `DEPLOY_USER` | `sus` | SSH user |
 | `DEPLOY_PASS` | (empty) | SSH password (`sshpass` if set) |
-| `ADMIN_PASS` | `Admin@321` | API login password for smoke |
+| `ADMIN_PASS` | (required) | API login password for smoke — no default; export it, or let the scripts source it from `~/.ragnarok/deploy-<host>.env` (written by a prior `deploy-prod.sh`/`deploy-all-remote.sh` run) |
 | `API_PORT` | `30062` | Backend NodePort |
 | `UI_PORT` | `30061` | Frontend NodePort |
 | `USE_GHCR_IMAGES` | (unset) | Pass through to deploy when set |
@@ -71,7 +71,7 @@ Deploy phase 7 runs **minimal** smoke (UI + health + login + vms + matrix).
 | Symptom | Action |
 |---------|--------|
 | Smoke `000` / connection refused | `kubectl get pods -n ragnarok`; wait for rollout |
-| Login 401 | Confirm secret `ragnarok-secrets` and password `Admin@321` |
+| Login 401 | Confirm secret `ragnarok-secrets` and that `ADMIN_PASS` matches the password saved in `~/.ragnarok/deploy-<host>.env` from the deploy |
 | 403 on `/settings/security` | Expected for non-admin; smoke uses admin login |
 | MFA `mfa_required` on admin | Disable org require-MFA or enable MFA on admin in Settings |
 

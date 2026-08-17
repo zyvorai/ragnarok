@@ -38,7 +38,9 @@ New columns (e.g. `extra_permissions`) apply automatically via `008_user_extra_p
 ```bash
 curl -sf http://<host>:30062/health
 curl -sf -X POST http://<host>:30062/api/v1/auth/login -H 'Content-Type: application/json' \
-  -d '{"username":"admin","password":"Admin@321"}'
+  -d "{\"username\":\"admin\",\"password\":\"${ADMIN_PASS}\"}"
 ```
+
+`ADMIN_PASS` is the password generated (and printed once) by the original `deploy-prod.sh`/`deploy-all-remote.sh` run, also saved to `~/.ragnarok/deploy-<host>.env`. An upgrade does not rotate it.
 
 Open UI at `http://<host>:30061` and confirm `/roles`, `/observability` cluster cards.

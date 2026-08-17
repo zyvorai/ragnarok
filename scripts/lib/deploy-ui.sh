@@ -95,6 +95,7 @@ deploy_ui_error() {
 deploy_ui_success_box() {
     local total="$1"
     local host="$2"
+    local admin_pass="${3:?deploy_ui_success_box requires the generated admin password as \$3}"
     echo ""
     echo -e "${DEPLOY_UI_GREEN}${DEPLOY_UI_BOLD}"
     echo "  ╔════════════════════════════════════════════════════════╗"
@@ -104,7 +105,7 @@ deploy_ui_success_box() {
     echo -e "  ${DEPLOY_UI_MAGENTA}⏱️  Total${DEPLOY_UI_RESET}      ${DEPLOY_UI_WHITE}${total}${DEPLOY_UI_RESET}"
     echo -e "  ${DEPLOY_UI_CYAN}🌐 UI${DEPLOY_UI_RESET}         ${DEPLOY_UI_BOLD}http://${host}:30061${DEPLOY_UI_RESET}"
     echo -e "  ${DEPLOY_UI_CYAN}🔌 API${DEPLOY_UI_RESET}        ${DEPLOY_UI_BOLD}http://${host}:30062${DEPLOY_UI_RESET}"
-    echo -e "  ${DEPLOY_UI_YELLOW}🔐 Login${DEPLOY_UI_RESET}      ${DEPLOY_UI_BOLD}admin${DEPLOY_UI_RESET} ${DEPLOY_UI_DIM}/${DEPLOY_UI_RESET} ${DEPLOY_UI_BOLD}Admin@321${DEPLOY_UI_RESET}"
+    echo -e "  ${DEPLOY_UI_YELLOW}🔐 Login${DEPLOY_UI_RESET}      ${DEPLOY_UI_BOLD}admin${DEPLOY_UI_RESET} ${DEPLOY_UI_DIM}/${DEPLOY_UI_RESET} ${DEPLOY_UI_BOLD}${admin_pass}${DEPLOY_UI_RESET}  ${DEPLOY_UI_DIM}(save this — not shown again)${DEPLOY_UI_RESET}"
     echo -e "  ${DEPLOY_UI_DIM}📊 kubectl${DEPLOY_UI_RESET}   kubectl get pods -n ragnarok"
     echo -e "  ${DEPLOY_UI_DIM}💡 Ingress${DEPLOY_UI_RESET}   kubectl get ingress -n ragnarok"
     echo ""

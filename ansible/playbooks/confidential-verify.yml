@@ -7,8 +7,8 @@
   vars:
     ragnarok_repo_root: "{{ playbook_dir | dirname | dirname }}"
     api_base: "{{ lookup('env', 'API_BASE') | default('http://127.0.0.1:30062', true) }}"
-    admin_user: admin
-    admin_pass: Admin@321
+    admin_user: "{{ lookup('env', 'ADMIN_USER') | default('admin', true) }}"
+    admin_pass: "{{ lookup('env', 'ADMIN_PASS') | mandatory('ADMIN_PASS env var must be set — no hardcoded default. Export it, or source ~/.ragnarok/deploy-<host>.env from a prior deploy run.') }}"
   tasks:
     - name: Run confidential-platform-verify.sh
       ansible.builtin.command:

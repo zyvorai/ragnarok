@@ -182,6 +182,17 @@ remote_ssh_init
 [ -d "$REPO_DIR/backend" ]  || error "Not in ragnarok repo: $REPO_DIR"
 [ -d "$REPO_DIR/frontend" ] || error "Not in ragnarok repo: $REPO_DIR"
 
+# Admin login password: explicit override via RAGNAROK_ADMIN_PASSWORD, else
+# generated fresh for this deploy. Never a fixed/shared default.
+gen_admin_password() {
+    if command -v openssl >/dev/null 2>&1; then
+        openssl rand -base64 24
+    else
+        python3 -c "import secrets; print(secrets.token_urlsafe(24))"
+    fi
+}
+ADMIN_PASS="${RAGNAROK_ADMIN_PASSWORD:-$(gen_admin_password)}"
+
 if [ -n "$PASS" ] && ! command -v sshpass &>/dev/null; then
     error "sshpass required for password auth (or omit password for SSH keys)"
 fi
@@ -593,7 +604,7 @@ _ssh "
     echo '    • KubeVirt extras (k8s/extras): set APPLY_KUBEVIRT_EXTRAS=false on this machine to skip; default is apply.'
     echo ''
 
-    export ADMIN_PASS='Admin@321'
+    export ADMIN_PASS='${ADMIN_PASS}'
     ${SUDO} kubectl delete secret ragnarok-secrets -n ragnarok 2>/dev/null || true
     JWT_SECRET=\$(openssl rand -base64 32)
     if command -v htpasswd &>/dev/null; then
@@ -666,7 +677,7 @@ _ssh "
 " 2>&1 | sed -e 's/^/  [verify] /'
 
 if [ -f "$SMOKE_LIB" ]; then
-    if ! _ssh "SMOKE_MODE=minimal API_BASE=http://127.0.0.1:30062 UI_BASE=http://127.0.0.1:30061 ADMIN_PASS='Admin@321' bash -s" < "$SMOKE_LIB" 2>&1 | sed -e 's/^/  [verify] /'; then
+    if ! _ssh "SMOKE_MODE=minimal API_BASE=http://127.0.0.1:30062 UI_BASE=http://127.0.0.1:30061 ADMIN_PASS='${ADMIN_PASS}' bash -s" < "$SMOKE_LIB" 2>&1 | sed -e 's/^/  [verify] /'; then
         error "Remote API smoke failed (see [verify] lines above)"
     fi
 else
@@ -674,9 +685,16 @@ else
 fi
 end_phase
 
+# Save the generated password locally so verify/smoke scripts (and you,
+# next week) don't need to re-derive or re-hardcode it.
+mkdir -p "$HOME/.ragnarok"
+DEPLOY_SECRET_FILE="$HOME/.ragnarok/deploy-${HOST}.env"
+(umask 077; printf 'RAGNAROK_ADMIN_PASSWORD=%s\n' "$ADMIN_PASS" > "$DEPLOY_SECRET_FILE")
+
 TOTAL_DUR="$(format_duration "$(( $(now_epoch) - RUN_STARTED_AT ))")"
 if [ "${DEPLOY_UI_ACTIVE:-}" = "1" ]; then
-    deploy_ui_success_box "${TOTAL_DUR}" "${HOST}"
+    deploy_ui_success_box "${TOTAL_DUR}" "${HOST}" "${ADMIN_PASS}"
+    echo "  💾 Password also saved to: ${DEPLOY_SECRET_FILE} (mode 600)"
 else
     echo ""
     echo "════════════════════════════════════════"
@@ -685,7 +703,8 @@ else
     echo "  ⏱️  Total: ${TOTAL_DUR}"
     echo "  🌐 UI:      http://${HOST}:30061"
     echo "  🔌 API:     http://${HOST}:30062"
-    echo "  🔐 Login:   admin / Admin@321"
+    echo "  🔐 Login:   admin / ${ADMIN_PASS}   (SAVE THIS — not shown again)"
+    echo "  💾 Saved:   ${DEPLOY_SECRET_FILE} (mode 600)"
     echo "  📊 kubectl: kubectl get pods -n ragnarok"
     echo "  💡 Ingress: kubectl get ingress -n ragnarok  (if configured)"
     echo "  🐳 Images:  build+import on node, or set global.imageRegistry=ghcr.io/ssahani in Helm"

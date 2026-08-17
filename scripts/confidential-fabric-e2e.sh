@@ -24,7 +24,7 @@ run_remote_api_smoke || exit 1
 
 token=$(curl -sf -X POST "${API_BASE}/api/v1/auth/login" \
   -H 'Content-Type: application/json' \
-  -d "{\"username\":\"${ADMIN_USER:-admin}\",\"password\":\"${ADMIN_PASS:-Admin@321}\"}" \
+  -d "{\"username\":\"${ADMIN_USER:-admin}\",\"password\":\"${ADMIN_PASS}\"}" \
   | python3 -c "import sys,json; print(json.load(sys.stdin)['token'])")
 
 composite=$(curl -sf "${API_BASE}/api/v1/confidential/composite/status")

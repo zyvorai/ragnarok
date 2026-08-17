@@ -15,7 +15,7 @@ HOST="${1:-${DEPLOY_HOST:-212.8.252.194}}"
 USER="${2:-${DEPLOY_USER:-sus}}"
 API_PORT="${API_PORT:-30062}"
 ADMIN_USER="${ADMIN_USER:-admin}"
-ADMIN_PASS="${ADMIN_PASS:-Admin@321}"
+: "${ADMIN_PASS:?ADMIN_PASS not set. Export it, or ensure ~/.ragnarok/deploy-${HOST}.env exists from a prior deploy-prod.sh/deploy-all-remote.sh run.}"
 REMOTE="${USER}@${HOST}"
 remote_ssh_init
 

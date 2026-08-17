@@ -17,7 +17,7 @@ set -euo pipefail
 
 API_BASE="${API_BASE:-http://127.0.0.1:30062}"
 UI_BASE="${UI_BASE:-http://127.0.0.1:30061}"
-ADMIN_PASS="${ADMIN_PASS:-Admin@321}"
+: "${ADMIN_PASS:?ADMIN_PASS not set. Export it, or ensure ~/.ragnarok/deploy-<host>.env exists from a prior deploy-prod.sh/deploy-all-remote.sh run.}"
 ADMIN_USER="${ADMIN_USER:-admin}"
 SMOKE_LOGIN_JSON="${SMOKE_LOGIN_JSON:-/tmp/ragnarok-smoke-login.json}"
 

@@ -10,7 +10,7 @@ Ragnarok runs exclusively on Kubernetes with KubeVirt. No systemd or standalone 
 ./scripts/deploy-prod.sh 185.165.240.5 sus
 ```
 
-**Credentials**: `admin / Admin@321`
+**Credentials**: `admin` / a randomly generated password, printed once at the end of the deploy and saved to `~/.ragnarok/deploy-<host>.env` (never a fixed default — see [`scripts/deploy-prod.sh`](../scripts/deploy-prod.sh))
 
 ## Manual Kubernetes Deployment
 
@@ -45,10 +45,12 @@ podman save ragnarok-frontend:0.2.0 | sudo k3s ctr -n k8s.io images import -
 kubectl apply -f k8s/base/namespace.yaml
 kubectl apply -f k8s/base/rbac.yaml
 
-# Create secrets
+# Create secrets — generate a real admin password, don't hardcode one
+ADMIN_PASS="$(openssl rand -base64 24)"
+echo "Save this admin password now: ${ADMIN_PASS}"
 kubectl create secret generic ragnarok-secrets \
   --from-literal=jwt-secret="$(openssl rand -base64 32)" \
-  --from-literal=admin-password-hash="$(htpasswd -nbBC 12 '' 'Admin@321' | cut -d: -f2)" \
+  --from-literal=admin-password-hash="$(htpasswd -nbBC 12 '' "${ADMIN_PASS}" | cut -d: -f2)" \
   --from-literal=database-url="sqlite:/app/data/ragnarok.db?mode=rwc" \
   -n ragnarok
 
@@ -67,7 +69,7 @@ kubectl get pods -n ragnarok
 ```
 Frontend: http://<node-ip>:30061
 Backend:  http://<node-ip>:30062
-Login:    admin / Admin@321
+Login:    admin / <the ADMIN_PASS generated above — save it, it's not shown again>
 ```
 
 ## Deployment Scripts

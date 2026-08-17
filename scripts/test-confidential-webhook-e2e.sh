@@ -4,11 +4,13 @@ set -euo pipefail
 
 API_BASE="${API_BASE:-http://127.0.0.1:30062}"
 ENFORCE_NS="${ENFORCE_NAMESPACE:-ragnarok-vms-test}"
+ADMIN_USER="${ADMIN_USER:-admin}"
+: "${ADMIN_PASS:?ADMIN_PASS not set. Export it, or ensure ~/.ragnarok/deploy-<host>.env exists from a prior deploy-prod.sh/deploy-all-remote.sh run.}"
 
 echo "==> Advisory admit API"
 token=$(curl -sf -X POST "${API_BASE}/api/v1/auth/login" \
   -H 'Content-Type: application/json' \
-  -d '{"username":"admin","password":"Admin@321"}' | python3 -c "import sys,json; print(json.load(sys.stdin)['token'])")
+  -d "{\"username\":\"${ADMIN_USER}\",\"password\":\"${ADMIN_PASS}\"}" | python3 -c "import sys,json; print(json.load(sys.stdin)['token'])")
 
 code=$(curl -s -o /tmp/admit.json -w '%{http_code}' \
   -X POST "${API_BASE}/api/v1/confidential/scheduler/admit" \

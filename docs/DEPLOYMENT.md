@@ -98,7 +98,9 @@ kubectl apply -f k8s/base/ingress.yaml
 
 # Example: NLDW3 k3s node (SSH key; no password arg)
 ./scripts/deploy-remote.sh 212.8.252.194 sus
-# UI http://212.8.252.194:30061  API http://212.8.252.194:30062  login admin / Admin@321
+# UI http://212.8.252.194:30061  API http://212.8.252.194:30062
+# Login: admin / <randomly generated password, printed once at the end of the
+# deploy and saved to ~/.ragnarok/deploy-212.8.252.194.env — save it now>
 
 # Confidential fabric: Kata via Helm + Aether composite hub (see docs/CONFIDENTIAL.md)
 ./scripts/install-confidential-kata.sh

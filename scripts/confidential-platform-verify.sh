@@ -4,7 +4,7 @@ set -euo pipefail
 
 API_BASE="${API_BASE:-http://127.0.0.1:30062}"
 ADMIN_USER="${ADMIN_USER:-admin}"
-ADMIN_PASS="${ADMIN_PASS:-Admin@321}"
+: "${ADMIN_PASS:?ADMIN_PASS not set. Export it, or ensure ~/.ragnarok/deploy-<host>.env exists from a prior deploy-prod.sh/deploy-all-remote.sh run.}"
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 ok() { echo "  OK: $*"; }

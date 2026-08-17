@@ -22,11 +22,24 @@ HOST="${1:-}"
 USER="${2:-sus}"
 PASS="${3:-}"
 
-[ -z "$HOST" ] && error "Usage: $0 <host> [user] [password]"
+[ -z "$HOST" ] && error "Usage: $0 <host> [user] [ssh_password]"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 DEPLOY_DIR="/home/${USER}/.deployments/ragnarok"
+
+# Admin login password: explicit override via RAGNAROK_ADMIN_PASSWORD, else
+# generated fresh for this deploy. Never a fixed/shared default -- a known
+# published password on every install this script produces is a real
+# admin-takeover risk, not a convenience.
+gen_password() {
+    if command -v openssl >/dev/null 2>&1; then
+        openssl rand -base64 24
+    else
+        python3 -c "import secrets; print(secrets.token_urlsafe(24))"
+    fi
+}
+ADMIN_PASS="${RAGNAROK_ADMIN_PASSWORD:-$(gen_password)}"
 
 [ -d "$REPO_DIR/backend" ] || error "Not in ragnarok repo"
 
@@ -182,8 +195,9 @@ DEOF
     \$KUBECTL apply -f ${DEPLOY_DIR}/k8s/base/namespace.yaml
     \$KUBECTL apply -f ${DEPLOY_DIR}/k8s/base/rbac.yaml
 
-    # Credentials — fixed password
-    ADMIN_PASS='Admin@321'
+    # Admin password generated (or overridden) locally above -- interpolated
+    # here as a literal so it never needs to round-trip back out of SSH.
+    ADMIN_PASS='${ADMIN_PASS}'
 
     # Always recreate secret to ensure password matches
     \$KUBECTL delete secret ragnarok-secrets -n ragnarok 2>/dev/null || true
@@ -221,7 +235,11 @@ _ssh "
     echo \"Backend:  HTTP \$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 3 http://localhost:30062/health)\"
 " 2>&1
 
-SAVED_PASS="Admin@321"
+# Save the generated password locally so verify/smoke scripts (and you,
+# next week) don't need to re-derive or re-hardcode it.
+mkdir -p "$HOME/.ragnarok"
+DEPLOY_SECRET_FILE="$HOME/.ragnarok/deploy-${HOST}.env"
+(umask 077; printf 'RAGNAROK_ADMIN_PASSWORD=%s\n' "$ADMIN_PASS" > "$DEPLOY_SECRET_FILE")
 
 echo ""
 echo "  ════════════════════════════════════════════════════"
@@ -230,7 +248,10 @@ echo "  ════════════════════════
 echo ""
 echo "  🌐 http://${HOST}:30061"
 echo "  🔌 http://${HOST}:30062"
-echo "  🔐 admin / ${SAVED_PASS}"
+echo "  🔐 admin / ${ADMIN_PASS}"
+echo ""
+echo "  ⚠️  SAVE THIS PASSWORD NOW — it will not be shown again."
+echo "     Also saved to: ${DEPLOY_SECRET_FILE} (mode 600)"
 echo ""
 echo "  📁 ${DEPLOY_DIR}/"
 echo "     bin/ragnarok, frontend/dist/, k8s/, migrations/, data/"

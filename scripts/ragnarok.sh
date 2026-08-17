@@ -15,7 +15,15 @@ set -euo pipefail
 NAMESPACE="ragnarok"
 BACKEND_IMAGE="ragnarok-backend:0.2.0"
 FRONTEND_IMAGE="ragnarok-frontend:0.2.0"
-ADMIN_PASS="${ADMIN_PASS:-Admin@321}"
+# Explicit override via ADMIN_PASS, else generated fresh for this run.
+# Never a fixed/shared default.
+if [ -z "${ADMIN_PASS:-}" ]; then
+    if command -v openssl >/dev/null 2>&1; then
+        ADMIN_PASS="$(openssl rand -base64 24)"
+    else
+        ADMIN_PASS="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
+    fi
+fi
 K3D_CLUSTER="${K3D_CLUSTER:-}"
 
 # Colors
@@ -443,7 +451,7 @@ case "${1:-help}" in
         echo "  logs          Tail logs from all pods"
         echo ""
         echo "Environment variables:"
-        echo "  ADMIN_PASS    Admin password (default: admin123)"
+        echo "  ADMIN_PASS    Admin password (default: randomly generated each run)"
         echo "  K3D_CLUSTER   k3d cluster name (auto-detected)"
         ;;
 esac
