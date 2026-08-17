@@ -18,7 +18,9 @@ interface FinderState {
 export const useFinderStore = create<FinderState>()(
   persist(
     (set, get) => ({
-      collapsed: false,
+      // Opt-in: the finder rail is new UI for existing sessions, so it
+      // starts hidden until a user explicitly toggles it on.
+      collapsed: true,
       favorites: ["/", "/vms", "/intelligence"],
       pinned: [],
       toggleCollapsed: () => set({ collapsed: !get().collapsed }),

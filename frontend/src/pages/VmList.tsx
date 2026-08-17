@@ -2,8 +2,8 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useState, useMemo, useCallback } from "react";
-import { Link } from "react-router-dom";
+import { useState, useMemo, useCallback, useEffect } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { Play, Square, Trash2, Search, Server, Cpu, Activity } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/ui/SectionCard";
@@ -30,7 +30,11 @@ export default function VmList() {
   const { vms, total, page, totalPages, loading, error: storeError, fetchVms } = useVmStore();
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  // Deep-link from CommandPalette's namespace results: /vms?namespace=foo
+  // pre-fills the search box, reusing the existing name/namespace/ip/image
+  // substring filter rather than a separate scoping mechanism.
+  const [search, setSearch] = useState(() => searchParams.get("namespace") ?? "");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(() => {
     const saved = localStorage.getItem("ragnarok-vm-status-filter");
     return STATUS_FILTERS.includes(saved as StatusFilter) ? (saved as StatusFilter) : "all";
@@ -45,32 +49,37 @@ export default function VmList() {
   const { canDeleteVm, canWriteVm } = usePermissions();
   const error = actionError || storeError;
 
+  // Debounced server-side search (backend/src/routes/vms.rs::list_vms) --
+  // searches the whole scoped fleet, not just whichever page is loaded.
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(id);
+  }, [search]);
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch]);
+
   const pollVms = useCallback(() => {
-    return fetchVms({ page: currentPage, per_page: perPage }).then(() => {
+    return fetchVms({
+      page: currentPage,
+      per_page: perPage,
+      search: debouncedSearch || undefined,
+    }).then(() => {
       setSelectedVms(prev => {
         const currentIds = new Set(useVmStore.getState().vms.map((vm) => vm.id));
         const filtered = new Set([...prev].filter(id => currentIds.has(id)));
         return filtered.size === prev.size ? prev : filtered;
       });
     });
-  }, [fetchVms, currentPage]);
+  }, [fetchVms, currentPage, debouncedSearch]);
   usePolling(pollVms, 10000);
 
   const filteredVms = useMemo(() => {
-    return vms.filter((vm) => {
-      const matchesSearch =
-        !search ||
-        vm.name.toLowerCase().includes(search.toLowerCase()) ||
-        vm.namespace.toLowerCase().includes(search.toLowerCase()) ||
-        vm.ip_address?.includes(search) ||
-        vm.image.toLowerCase().includes(search.toLowerCase());
-
-      const matchesStatus =
-        statusFilter === "all" || vm.status.toLowerCase() === statusFilter;
-
-      return matchesSearch && matchesStatus;
-    });
-  }, [vms, search, statusFilter]);
+    return vms.filter(
+      (vm) => statusFilter === "all" || vm.status.toLowerCase() === statusFilter,
+    );
+  }, [vms, statusFilter]);
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = { all: vms.length };
@@ -247,7 +256,7 @@ export default function VmList() {
         </div>
       )}
 
-      {vms.length === 0 ? (
+      {vms.length === 0 && !debouncedSearch && statusFilter === "all" ? (
         <EmptyState
           icon={Server}
           title="No virtual machines found"

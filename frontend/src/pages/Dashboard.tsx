@@ -117,7 +117,7 @@ export default function Dashboard() {
     loadDashboard();
   }, [loadDashboard]);
 
-  usePolling(loadDashboard, 15000);
+  const pollStatus = usePolling(loadDashboard, 15000);
 
   const healthScore = useMemo(() => {
     let score = 100;
@@ -201,6 +201,8 @@ export default function Dashboard() {
             onRefresh={loadDashboard}
             refreshing={refreshing}
             canWriteVm={canWriteVm}
+            lastUpdatedAt={pollStatus.lastUpdatedAt}
+            pollError={pollStatus.error}
           />
         </div>
         <PriorityPanel items={priorityItems} />

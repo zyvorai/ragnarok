@@ -5,7 +5,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { Server, Plus, LogOut, User, ChevronDown, X, Menu, Sparkles, Shield } from "lucide-react";
+import { Server, Plus, LogOut, User, ChevronDown, X, Menu, Sparkles, Shield, PanelLeft } from "lucide-react";
 import CommandPalette from "@/components/CommandPalette";
 import ConnectionStatus from "@/components/ConnectionStatus";
 import HelpMenu from "@/components/HelpMenu";
@@ -13,6 +13,10 @@ import AboutDialog from "@/components/AboutDialog";
 import KeyboardShortcuts from "@/components/KeyboardShortcuts";
 import SubnavTabs from "@/components/SubnavTabs";
 import BrowseMegaMenu from "@/components/shell/BrowseMegaMenu";
+import FinderSidebar from "@/components/shell/FinderSidebar";
+import ClusterSwitcher from "@/components/shell/ClusterSwitcher";
+import NotificationBell from "@/components/shell/NotificationBell";
+import { useFinderStore } from "@/stores/finder";
 import PageContextBar from "@/components/shell/PageContextBar";
 import ZeusRail from "@/components/zeus/ZeusRail";
 import { ZeusContextProvider } from "@/contexts/ZeusContext";
@@ -41,7 +45,7 @@ import { useSSE } from "@/hooks/useSSE";
 import IncidentBanner from "@/components/IncidentBanner";
 import SessionExpiryBanner from "@/components/auth/SessionExpiryBanner";
 import SessionFocusRefresh from "@/components/auth/SessionFocusRefresh";
-import { navbarShellClass, themeSelectClass } from "@/utils/themeSurface";
+import { navbarShellClass } from "@/utils/themeSurface";
 import type { VmStatus, SseEvent } from "@/types";
 
 function LayoutShell() {
@@ -89,11 +93,11 @@ function LayoutShell() {
   const { browseOpen, setBrowseOpen, setZeusRailOpen, openBrowse, openZeus, pendingActionsCount } = useShellUi();
   const pageTitle = resolvePageTitle(location.pathname);
   const theme = useThemeStore((s) => s.theme);
-  const cycleTheme = useThemeStore((s) => s.cycleTheme);
   const steel = theme === "steel";
   const aurora = theme === "aurora";
-  const selectedClusterId = useClusterStore((s) => s.selectedClusterId);
-  const setSelectedClusterId = useClusterStore((s) => s.setSelectedClusterId);
+  const setClusterStore = useClusterStore((s) => s.setClusters);
+  const finderCollapsed = useFinderStore((s) => s.collapsed);
+  const toggleFinderCollapsed = useFinderStore((s) => s.toggleCollapsed);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -106,6 +110,57 @@ function LayoutShell() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  // "g d/v/a/s" go-to sequences, bare "c" for Create VM, and "⌘\" to
+  // toggle the finder rail — matches what KeyboardShortcuts.tsx has always
+  // advertised but, until now, none of this actually existed.
+  const pendingGRef = useRef(false);
+  const pendingGTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey) return;
+      const tag = (e.target as HTMLElement)?.tagName;
+      const typing =
+        tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target as HTMLElement)?.isContentEditable;
+      if (typing || browseOpen || shortcutsOpen || aboutOpen) return;
+
+      if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
+        e.preventDefault();
+        toggleFinderCollapsed();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey) return;
+
+      if (pendingGRef.current) {
+        pendingGRef.current = false;
+        if (pendingGTimerRef.current) clearTimeout(pendingGTimerRef.current);
+        const dest: Record<string, string> = { d: "/", v: "/vms", a: "/intelligence", s: "/settings" };
+        const to = dest[e.key];
+        if (to) {
+          e.preventDefault();
+          navigate(to);
+        }
+        return;
+      }
+      if (e.key === "g") {
+        pendingGRef.current = true;
+        pendingGTimerRef.current = setTimeout(() => {
+          pendingGRef.current = false;
+        }, 600);
+        return;
+      }
+      if (e.key === "c") {
+        if (!canWriteVm) return;
+        e.preventDefault();
+        navigate("/vms/create");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (pendingGTimerRef.current) clearTimeout(pendingGTimerRef.current);
+    };
+  }, [navigate, canWriteVm, browseOpen, shortcutsOpen, aboutOpen, toggleFinderCollapsed]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -130,9 +185,15 @@ function LayoutShell() {
 
   useEffect(() => {
     getClusters()
-      .then(setClusters)
-      .catch(() => setClusters([]));
-  }, []);
+      .then((c) => {
+        setClusters(c);
+        setClusterStore(c);
+      })
+      .catch(() => {
+        setClusters([]);
+        setClusterStore([]);
+      });
+  }, [setClusterStore]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -301,25 +362,12 @@ function LayoutShell() {
             <div className="shrink-0">
               <ConnectionStatus />
             </div>
+            <NotificationBell />
             <HelpMenu
               onOpenShortcuts={() => setShortcutsOpen(true)}
               onOpenAbout={() => setAboutOpen(true)}
             />
-            {clusters.length > 0 && (
-              <select
-                value={selectedClusterId ?? ""}
-                onChange={(e) => setSelectedClusterId(e.target.value || null)}
-                className={`shrink-0 text-xs border rounded-md px-2 py-1.5 text-slate-200 max-w-[140px] ${themeSelectClass(theme)}`}
-                title="Target cluster"
-              >
-                <option value="">Default cluster</option>
-                {clusters.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            )}
+            <ClusterSwitcher />
             {canWriteVm ? (
               <Link to="/vms/create" className={`${createVmButtonClass(theme)} shrink-0`}>
                 <Plus className="h-3.5 w-3.5" />
@@ -330,18 +378,19 @@ function LayoutShell() {
             <ThemePicker />
             <button
               type="button"
-              onClick={cycleTheme}
-              className={`nav-icon-glass h-8 w-8 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
+              onClick={toggleFinderCollapsed}
+              className={`nav-icon-glass h-8 w-8 rounded-lg hidden md:flex items-center justify-center transition-colors shrink-0 ${
                 steel
                   ? "text-[#9aa8b8] hover:text-white hover:bg-white/5"
                   : aurora
                     ? "text-[#a89ec8] hover:text-[#f5f3ff] hover:bg-white/5"
                     : "hover:bg-slate-700/50 text-slate-400 hover:text-slate-200"
               }`}
-              title="Cycle theme (dark → steel → aurora)"
-              aria-label="Cycle theme"
+              title="Toggle finder sidebar (⌘\\)"
+              aria-label="Toggle finder sidebar"
+              aria-pressed={!finderCollapsed}
             >
-              <Sparkles className={`w-4 h-4 ${aurora ? "text-cyan-300" : ""}`} />
+              <PanelLeft className="w-4 h-4" />
             </button>
             {/* User / Logout */}
             {user && (
@@ -501,6 +550,7 @@ function LayoutShell() {
       <IncidentBanner />
 
       <div className="cloudos-body-row">
+        <FinderSidebar clusters={clusters} />
         <div className={`cloudos-main flex flex-col ${contentClass}`}>
           <main className="flex-1 overflow-auto animate-fade-in app-shell py-6 lg:py-8">
             <NamespaceScopeBanner />

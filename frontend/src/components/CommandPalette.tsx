@@ -4,15 +4,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useTranslation } from "react-i18next";
-import { Command, Play, Search, Server, Square, Monitor } from "lucide-react";
+import { Cloud, Command, FolderOpen, Play, Search, Server, Square, Monitor } from "lucide-react";
 import { useVmStore } from "@/stores/vm";
-import { startVm, stopVm } from "@/services/api";
+import { startVm, stopVm, listNamespaces } from "@/services/api";
 import { useToastStore } from "@/stores/toast";
 import { usePermissions } from "@/hooks/usePermissions";
-import { navItemAllowed } from "@/utils/navPermissions";
-import { allNavItems } from "@/utils/navGroups";
 import { useShellUi } from "@/contexts/ShellUiContext";
+import { useClusterStore } from "@/stores/cluster";
+import { useNavSearch } from "@/hooks/useNavSearch";
+import { useOnboardingStore } from "@/stores/onboarding";
 
 type PaletteItem = {
   id: string;
@@ -20,20 +20,40 @@ type PaletteItem = {
   href?: string;
   icon: typeof Server;
   meta?: string;
-  kind: "nav" | "vm" | "action";
+  kind: "nav" | "vm" | "action" | "cluster" | "namespace";
   vmId?: string;
   action?: "start" | "stop" | "console";
+  clusterId?: string | null;
 };
+
+const NAMESPACE_CACHE_MS = 60_000;
+let namespaceCache: { at: number; names: string[] } | null = null;
 
 export default function CommandPalette() {
   const { spotlightOpen, setSpotlightOpen, openSpotlight } = useShellUi();
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
-  const { t } = useTranslation();
   const vms = useVmStore((s) => s.vms);
   const addToast = useToastStore((s) => s.addToast);
-  const { can, canWriteVm } = usePermissions();
+  const { canWriteVm } = usePermissions();
   const panelRef = useRef<HTMLDivElement>(null);
+  const { flatItems: navFlatItems, label: navLabel } = useNavSearch(query);
+  const clusters = useClusterStore((s) => s.clusters);
+  const selectedClusterId = useClusterStore((s) => s.selectedClusterId);
+  const setSelectedClusterId = useClusterStore((s) => s.setSelectedClusterId);
+  const [namespaces, setNamespaces] = useState<string[]>(namespaceCache?.names ?? []);
+
+  useEffect(() => {
+    if (!spotlightOpen) return;
+    if (namespaceCache && Date.now() - namespaceCache.at < NAMESPACE_CACHE_MS) return;
+    listNamespaces()
+      .then((r) => {
+        const names = r.items.map((n) => n.name);
+        namespaceCache = { at: Date.now(), names };
+        setNamespaces(names);
+      })
+      .catch(() => {});
+  }, [spotlightOpen]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -74,6 +94,7 @@ export default function CommandPalette() {
     if (!spotlightOpen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    useOnboardingStore.getState().markSpotlightOpened();
     return () => {
       document.body.style.overflow = prevOverflow;
     };
@@ -81,21 +102,11 @@ export default function CommandPalette() {
 
   const items = useMemo((): PaletteItem[] => {
     const q = query.trim().toLowerCase();
-    const pageHits: PaletteItem[] = allNavItems()
-      .filter((p) => {
-        if (!navItemAllowed(p.href, can)) return false;
-        if (p.href === "/vms/create" && !canWriteVm) return false;
-        const label = p.i18nKey ? t(p.i18nKey) : p.name;
-        if (!q) return true;
-        return (
-          label.toLowerCase().includes(q) ||
-          p.href.toLowerCase().includes(q) ||
-          p.groupLabel.toLowerCase().includes(q)
-        );
-      })
+    const pageHits: PaletteItem[] = navFlatItems
+      .filter((p) => !(p.href === "/vms/create" && !canWriteVm))
       .map((p) => ({
         id: p.href,
-        label: p.i18nKey ? t(p.i18nKey) : p.name,
+        label: navLabel(p),
         href: p.href,
         icon: p.icon,
         meta: p.groupLabel,
@@ -151,11 +162,42 @@ export default function CommandPalette() {
         return base;
       });
 
-    return [...pageHits, ...vmHits];
-  }, [query, vms, can, canWriteVm, t]);
+    const clusterHits: PaletteItem[] = clusters
+      .filter((c) => !q || c.name.toLowerCase().includes(q))
+      .filter((c) => c.id !== selectedClusterId)
+      .map((c) => ({
+        id: `cluster-${c.id}`,
+        label: `Switch to ${c.name}`,
+        icon: Cloud,
+        meta: "cluster",
+        kind: "cluster" as const,
+        clusterId: c.id,
+      }));
+
+    const namespaceHits: PaletteItem[] = namespaces
+      .filter((n) => q && n.toLowerCase().includes(q))
+      .slice(0, 6)
+      .map((n) => ({
+        id: `ns-${n}`,
+        label: n,
+        href: `/vms?namespace=${encodeURIComponent(n)}`,
+        icon: FolderOpen,
+        meta: "namespace",
+        kind: "namespace" as const,
+      }));
+
+    return [...pageHits, ...vmHits, ...clusterHits, ...namespaceHits];
+  }, [query, vms, canWriteVm, clusters, selectedClusterId, namespaces, navFlatItems, navLabel]);
 
   const run = useCallback(
     async (item: PaletteItem) => {
+      if (item.kind === "cluster") {
+        setSelectedClusterId(item.clusterId ?? null);
+        addToast(`Switched to ${item.label.replace(/^Switch to /, "")}`, "success");
+        setSpotlightOpen(false);
+        setQuery("");
+        return;
+      }
       if (item.kind === "action" && item.vmId) {
         try {
           if (item.action === "start") {
@@ -183,7 +225,7 @@ export default function CommandPalette() {
         setQuery("");
       }
     },
-    [navigate, addToast, setSpotlightOpen],
+    [navigate, addToast, setSpotlightOpen, setSelectedClusterId],
   );
 
   return (

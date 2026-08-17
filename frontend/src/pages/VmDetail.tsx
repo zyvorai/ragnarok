@@ -7,6 +7,7 @@ import { useState, useEffect, useCallback } from "react";
 import PageHeader from "@/components/PageHeader";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { SkeletonPage } from "@/components/ui/Skeleton";
+import LastUpdated from "@/components/ui/LastUpdated";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import VmActions from "@/components/vm/VmActions";
 import VmOverviewTab from "@/components/vm/VmOverviewTab";
@@ -152,17 +153,19 @@ export default function VmDetail() {
   }, [id, fetchVm]);
 
   const pollVm = useCallback(() => {
-    if (id) {
-      getVm(id).then((data) => {
-        setVm(data);
-        checkMigration();
-      }).catch((err) => {
-        console.warn("VM polling failed:", err?.message || err);
-      });
-    }
+    if (!id) return Promise.resolve();
+    return getVm(id).then((data) => {
+      setVm(data);
+      checkMigration();
+    }).catch((err) => {
+      // Re-thrown (not just logged) so usePolling's returned `error` can
+      // surface this instead of it vanishing into the console only.
+      console.warn("VM polling failed:", err?.message || err);
+      throw err;
+    });
   }, [id, checkMigration]);
 
-  usePolling(pollVm, 10000, !!id);
+  const vmPollStatus = usePolling(pollVm, 10000, !!id);
 
   // Fetch metrics data point and append to chart
   const fetchMetrics = useCallback(() => {
@@ -278,6 +281,8 @@ export default function VmDetail() {
             {id && <DriftIndicator vmId={id} />}
             <span className="text-slate-600">|</span>
             <span>{vm.namespace}</span>
+            <span className="text-slate-600">|</span>
+            <LastUpdated lastUpdatedAt={vmPollStatus.lastUpdatedAt} error={vmPollStatus.error} />
           </span>
         }
         onRefresh={id ? () => fetchVm(id) : undefined}

@@ -2,8 +2,10 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Brain, Lock, Plus, RefreshCw, Server } from "lucide-react";
+import { findNavGroup } from "@/utils/navGroups";
+import LastUpdated from "@/components/ui/LastUpdated";
 
 type Props = {
   username?: string;
@@ -12,6 +14,8 @@ type Props = {
   onRefresh?: () => void;
   refreshing?: boolean;
   canWriteVm?: boolean;
+  lastUpdatedAt?: number | null;
+  pollError?: unknown;
 };
 
 export default function CommandHero({
@@ -21,11 +25,19 @@ export default function CommandHero({
   onRefresh,
   refreshing,
   canWriteVm,
+  lastUpdatedAt,
+  pollError,
 }: Props) {
   const greeting = username ? `Welcome back, ${username}` : "Command center";
+  const { pathname } = useLocation();
+  const group = findNavGroup(pathname);
+  const sectionClass = group ? `section-${group.sectionId}` : "";
 
   return (
-    <section className="command-hero" data-testid="command-hero">
+    <section
+      className={`overview-section-shell command-hero mb-6 ${sectionClass}`}
+      data-testid="command-hero"
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="command-kicker">Operations briefing</p>
@@ -63,6 +75,9 @@ export default function CommandHero({
               <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
               Refresh
             </button>
+          )}
+          {lastUpdatedAt !== undefined && (
+            <LastUpdated lastUpdatedAt={lastUpdatedAt} error={pollError} />
           )}
           <div className="context-chip">
             Health score <span className="text-white ml-1">{healthScore}/100</span>

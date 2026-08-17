@@ -2,20 +2,34 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+
+export interface PollingStatus {
+  /** Timestamp (Date.now()) of the last *successful* poll, or null before
+   * the first one completes. */
+  lastUpdatedAt: number | null;
+  /** The error from the most recent failed poll, or null. Cleared on the
+   * next successful poll -- a transient blip doesn't stay flagged forever. */
+  error: unknown;
+}
 
 /**
  * Custom hook that polls at a given interval, pausing when the tab is not visible.
  * @param callback - async function to call on each interval
  * @param intervalMs - polling interval in milliseconds
  * @param enabled - whether polling should be active
+ * @returns { lastUpdatedAt, error } -- previously polling failures were
+ * silently swallowed with no way for a caller to notice; this still never
+ * lets a failure kill the loop, but now surfaces it instead of discarding
+ * it. Callers that don't need this can ignore the return value as before.
  */
 export function usePolling(
   callback: () => void | Promise<void>,
   intervalMs: number,
   enabled = true,
-) {
+): PollingStatus {
   const savedCallback = useRef(callback);
+  const [status, setStatus] = useState<PollingStatus>({ lastUpdatedAt: null, error: null });
 
   // Keep the callback ref up to date
   useEffect(() => {
@@ -28,12 +42,17 @@ export function usePolling(
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     let cancelled = false;
 
-    const poll = async () => {
+    const runOnce = async () => {
       try {
         await savedCallback.current();
-      } catch {
-        // Swallow polling errors
+        if (!cancelled) setStatus({ lastUpdatedAt: Date.now(), error: null });
+      } catch (err) {
+        if (!cancelled) setStatus((prev) => ({ ...prev, error: err }));
       }
+    };
+
+    const poll = async () => {
+      await runOnce();
       if (!cancelled) {
         timeoutId = setTimeout(poll, intervalMs);
       }
@@ -58,7 +77,7 @@ export function usePolling(
         // Fetch on return, then restart polling chain after completion
         stop();
         const run = async () => {
-          try { await savedCallback.current(); } catch { /* swallow */ }
+          await runOnce();
           if (!cancelled) {
             timeoutId = setTimeout(poll, intervalMs);
           }
@@ -80,4 +99,6 @@ export function usePolling(
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [intervalMs, enabled]);
+
+  return status;
 }

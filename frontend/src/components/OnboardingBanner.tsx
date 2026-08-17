@@ -4,14 +4,16 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { X, Rocket, Server, Boxes } from "lucide-react";
+import { X, Rocket, Check, Circle } from "lucide-react";
 import { getClusters, getClusterMetrics } from "@/services/api";
 import { useVmStore } from "@/stores/vm";
-
-const STORAGE_KEY = "ragnarok-onboarding-dismissed";
+import { useOnboardingStore } from "@/stores/onboarding";
 
 export default function OnboardingBanner() {
-  const [dismissed, setDismissed] = useState(() => localStorage.getItem(STORAGE_KEY) === "1");
+  const dismissed = useOnboardingStore((s) => s.dismissed);
+  const dismiss = useOnboardingStore((s) => s.dismiss);
+  const spotlightOpened = useOnboardingStore((s) => s.spotlightOpened);
+  const shortcutsViewed = useOnboardingStore((s) => s.shortcutsViewed);
   const [clusterOk, setClusterOk] = useState<boolean | null>(null);
   const { vms, fetchVms } = useVmStore();
 
@@ -25,12 +27,15 @@ export default function OnboardingBanner() {
   }, [dismissed, fetchVms]);
 
   if (dismissed) return null;
-  if (clusterOk && vms.length > 0) return null;
 
-  const dismiss = () => {
-    localStorage.setItem(STORAGE_KEY, "1");
-    setDismissed(true);
-  };
+  const steps = [
+    { done: !!clusterOk, label: "Cluster connected" },
+    { done: vms.length > 0, label: "First VM created" },
+    { done: spotlightOpened, label: "Explored ⌘K search" },
+    { done: shortcutsViewed, label: "Reviewed keyboard shortcuts" },
+  ];
+  const completeCount = steps.filter((s) => s.done).length;
+  if (completeCount === steps.length) return null;
 
   return (
     <div className="mb-6 glass-context-banner p-5 relative">
@@ -49,22 +54,36 @@ export default function OnboardingBanner() {
         <div className="flex-1 min-w-0">
           <h2 className="text-lg font-semibold text-white mb-1">Welcome to Ragnarok</h2>
           <p className="text-sm text-slate-400 mb-4">
-            Get your control plane ready in three steps: confirm the cluster, register multi-cluster
-            targets if needed, then create your first VM.
+            {completeCount}/{steps.length} done — get set up, then explore the essentials.
           </p>
-          <div className="flex flex-wrap gap-3">
-            <Link
-              to="/platform/clusters"
-              className="btn-secondary text-sm"
-            >
-              <Boxes className="h-4 w-4" /> Clusters
-            </Link>
-            <Link
-              to="/vms/create"
-              className="inline-flex items-center gap-2 px-3 py-1.5 text-sm bg-primary-500 hover:bg-primary-600 text-white rounded-lg"
-            >
-              <Server className="h-4 w-4" /> Create VM
-            </Link>
+          <ul className="space-y-2">
+            {steps.map((s) => (
+              <li key={s.label} className="flex items-center gap-2 text-sm">
+                {s.done ? (
+                  <Check className="h-4 w-4 text-success shrink-0" />
+                ) : (
+                  <Circle className="h-4 w-4 text-slate-600 shrink-0" />
+                )}
+                <span className={s.done ? "text-slate-500 line-through" : "text-slate-300"}>
+                  {s.label}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap gap-3 mt-4">
+            {!clusterOk && (
+              <Link to="/platform/clusters" className="btn-secondary text-sm">
+                Set up cluster
+              </Link>
+            )}
+            {vms.length === 0 && (
+              <Link
+                to="/vms/create"
+                className="inline-flex items-center gap-2 px-3 py-1.5 text-sm bg-primary-500 hover:bg-primary-600 text-white rounded-lg"
+              >
+                Create VM
+              </Link>
+            )}
           </div>
         </div>
       </div>

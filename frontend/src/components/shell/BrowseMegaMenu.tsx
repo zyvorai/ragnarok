@@ -2,43 +2,19 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useTranslation } from "react-i18next";
 import { Pin, X } from "lucide-react";
-import { navGroups } from "@/utils/navGroups";
-import { usePermissions } from "@/hooks/usePermissions";
-import { navItemAllowed } from "@/utils/navPermissions";
 import { useShellUi } from "@/contexts/ShellUiContext";
 import { useFinderStore } from "@/stores/finder";
+import { useNavSearch } from "@/hooks/useNavSearch";
 
 export default function BrowseMegaMenu() {
   const { browseOpen, setBrowseOpen } = useShellUi();
   const [filter, setFilter] = useState("");
-  const { t } = useTranslation();
-  const { can } = usePermissions();
   const togglePinned = useFinderStore((s) => s.togglePinned);
   const pinned = useFinderStore((s) => s.pinned);
-
-  const q = filter.trim().toLowerCase();
-
-  const filteredGroups = useMemo(() => {
-    return navGroups
-      .map((group) => ({
-        ...group,
-        items: group.items.filter((item) => {
-          if (!navItemAllowed(item.href, can)) return false;
-          if (!q) return true;
-          const label = item.i18nKey ? t(item.i18nKey) : item.name;
-          return (
-            label.toLowerCase().includes(q) ||
-            item.href.toLowerCase().includes(q) ||
-            group.label.toLowerCase().includes(q)
-          );
-        }),
-      }))
-      .filter((g) => g.items.length > 0);
-  }, [can, q, t]);
+  const { groups: filteredGroups, label } = useNavSearch(filter);
 
   if (!browseOpen) return null;
 
@@ -72,7 +48,6 @@ export default function BrowseMegaMenu() {
               <div className="space-y-0.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const label = item.i18nKey ? t(item.i18nKey) : item.name;
                   const isPinned = pinned.includes(item.href);
                   return (
                     <div key={item.href} className="flex items-center gap-1">
@@ -82,7 +57,7 @@ export default function BrowseMegaMenu() {
                         onClick={() => setBrowseOpen(false)}
                       >
                         <Icon className="h-4 w-4 shrink-0" />
-                        <span>{label}</span>
+                        <span>{label(item)}</span>
                       </Link>
                       <button
                         type="button"

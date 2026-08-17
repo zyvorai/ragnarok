@@ -789,12 +789,11 @@
   max-width: 12rem;
 }
 
+/* Border/background/radius/blur/shadow/section-accent now come from
+   .overview-section-shell (see PageHeader.tsx for the same pattern) --
+   this just adds the padding CommandHero needs beyond that shell. */
 .command-hero {
   padding: 1.5rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--secure-border);
-  background: var(--secure-surface);
-  margin-bottom: 1.5rem;
 }
 
 .command-kicker {

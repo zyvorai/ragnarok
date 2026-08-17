@@ -587,6 +587,9 @@ export interface PreflightResult {
 export interface PaginationParams {
   page?: number;
   per_page?: number;
+  /** VM list only today (backend/src/routes/vms.rs) -- harmless no-op
+   * query param on endpoints that don't read it. */
+  search?: string;
 }
 
 export interface PaginatedResponse<T> {

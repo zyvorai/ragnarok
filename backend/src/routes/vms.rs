@@ -11,6 +11,7 @@ use axum::{
 use k8s_openapi::api::core::v1::Pod;
 use kube::api::ListParams;
 use kube::Api;
+use serde::Deserialize;
 use serde_json::{json, Value};
 
 use crate::error::AppError;
@@ -49,20 +50,40 @@ async fn apply_vm_template_if_requested(
     ))
 }
 
+#[derive(Debug, Deserialize)]
+pub struct VmListQuery {
+    #[serde(flatten)]
+    pub pagination: PaginationParams,
+    /// Case-insensitive substring match against name/namespace/ip/image,
+    /// applied before pagination so it searches the whole scoped fleet
+    /// rather than just whichever page happens to be loaded.
+    pub search: Option<String>,
+}
+
 /// List all VMs with pagination
 pub async fn list_vms(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
     Extension(cluster): Extension<ClusterContext>,
-    Query(pagination): Query<PaginationParams>,
+    Query(query): Query<VmListQuery>,
 ) -> Result<Json<PaginatedResponse<VirtualMachine>>, AppError> {
     let scope = vm_list_scope_for_claims(&claims, &state.config.default_namespace);
-    let vms = state
+    let mut vms = state
         .vm_service
         .list_vms_with_scope(cluster_opt(&cluster), scope)
         .await?;
 
-    Ok(Json(PaginatedResponse::from_vec(vms, &pagination)))
+    if let Some(search) = query.search.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        let needle = search.to_lowercase();
+        vms.retain(|vm| {
+            vm.name.to_lowercase().contains(&needle)
+                || vm.namespace.to_lowercase().contains(&needle)
+                || vm.image.to_lowercase().contains(&needle)
+                || vm.ip_address.as_deref().is_some_and(|ip| ip.to_lowercase().contains(&needle))
+        });
+    }
+
+    Ok(Json(PaginatedResponse::from_vec(vms, &query.pagination)))
 }
 
 /// Get a specific VM

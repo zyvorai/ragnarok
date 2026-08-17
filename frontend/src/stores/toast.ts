@@ -8,15 +8,23 @@ export interface Toast {
   id: string;
   message: string;
   type: "success" | "error" | "info";
+  createdAt: number;
 }
 
 interface ToastState {
   toasts: Toast[];
+  /** Every toast ever raised this session, capped -- independent of the
+   * visible 5-slot `toasts` stack, which auto-dismisses/timeouts on its
+   * own schedule. Powers NotificationBell. */
+  history: Toast[];
+  lastSeenAt: number;
   addToast: (message: string, type?: Toast["type"]) => void;
   removeToast: (id: string) => void;
+  markSeen: () => void;
 }
 
 const MAX_TOASTS = 5;
+const MAX_HISTORY = 20;
 const toastTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
 // crypto.randomUUID() requires a secure context (HTTPS/localhost); fall back
@@ -30,10 +38,13 @@ function generateToastId(): string {
 
 export const useToastStore = create<ToastState>((set) => ({
   toasts: [],
+  history: [],
+  lastSeenAt: 0,
   addToast: (message, type = "info") => {
     const id = generateToastId();
+    const toast: Toast = { id, message, type, createdAt: Date.now() };
     set((state) => {
-      let toasts = [...state.toasts, { id, message, type }];
+      let toasts = [...state.toasts, toast];
       // Remove oldest toasts if we exceed the maximum
       while (toasts.length > MAX_TOASTS) {
         const oldest = toasts[0];
@@ -44,7 +55,8 @@ export const useToastStore = create<ToastState>((set) => ({
         }
         toasts = toasts.slice(1);
       }
-      return { toasts };
+      const history = [toast, ...state.history].slice(0, MAX_HISTORY);
+      return { toasts, history };
     });
     const timer = setTimeout(() => {
       toastTimers.delete(id);
@@ -64,4 +76,5 @@ export const useToastStore = create<ToastState>((set) => ({
       toasts: state.toasts.filter((t) => t.id !== id),
     }));
   },
+  markSeen: () => set({ lastSeenAt: Date.now() }),
 }));

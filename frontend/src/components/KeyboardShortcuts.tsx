@@ -2,8 +2,10 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
+import { useEffect } from "react";
 import { X } from "lucide-react";
 import Modal from "@/components/ui/Modal";
+import { useOnboardingStore } from "@/stores/onboarding";
 
 interface KeyboardShortcutsProps {
   open: boolean;
@@ -23,6 +25,10 @@ const shortcuts = [
 ];
 
 export default function KeyboardShortcuts({ open, onClose }: KeyboardShortcutsProps) {
+  useEffect(() => {
+    if (open) useOnboardingStore.getState().markShortcutsViewed();
+  }, [open]);
+
   return (
     <Modal open={open} onClose={onClose} titleId="keyboard-shortcuts-title" zIndex={70}>
       <div className="flex items-center justify-between px-4 py-3 border-b border-primary-700/20">
