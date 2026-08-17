@@ -15,9 +15,9 @@ function timeAgo(ts: number): string {
   return `${h}h ago`;
 }
 
-/** v1: toast history only (capped 20, see stores/toast.ts). Merging in
- * IncidentBanner's feed is a natural follow-up once this pattern proves
- * out -- not done here to keep this a dropdown, not a notification center. */
+/** Toast history (capped 20, see stores/toast.ts) — IncidentBanner feeds into the same
+ * history/badge on genuine incident transitions (see its lastSignature tracking), so this
+ * and the banner are one underlying notification feed rather than two disconnected ones. */
 export default function NotificationBell() {
   const history = useToastStore((s) => s.history);
   const lastSeenAt = useToastStore((s) => s.lastSeenAt);
