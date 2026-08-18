@@ -25,10 +25,10 @@ import DashboardHero from "@/components/shell/DashboardHero";
 import PriorityPanel, { type PriorityItem } from "@/components/shell/PriorityPanel";
 import { getClusterMetrics, getCapacityForecast, getIncidents } from "@/services/api";
 import { usePermissions } from "@/hooks/usePermissions";
-import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
 import { useVmStore } from "@/stores/vm";
 import { useAuthStore } from "@/stores/auth";
+import { useToastStore } from "@/stores/toast";
 import { getStatusColor } from "@/utils/vm";
 import { TABLE_TH_CLASS } from "@/utils/formClasses";
 import { computeHealthScore, computeHealthSummary, computePriorityItems } from "@/utils/dashboardHealth";
@@ -76,8 +76,9 @@ export default function Dashboard() {
   const [metrics, setMetrics] = useState<ClusterMetrics | null>(null);
   const [capacity, setCapacity] = useState<CapacityForecast | null>(null);
   const [incidents, setIncidents] = useState<IncidentReport | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const addToast = useToastStore((s) => s.addToast);
   const { vms, fetchVms } = useVmStore();
   const recentVms = vms.slice(0, 8);
 
@@ -107,12 +108,17 @@ export default function Dashboard() {
       setIncidents(incidentsResult.value);
     }
     if (clusterMetrics.status === "rejected" && vmResult.status === "rejected") {
-      setError("Failed to load dashboard data");
+      setError((prev) => {
+        if (!prev) {
+          addToast("Failed to load dashboard data — see Incidents for details", "error");
+        }
+        return "Failed to load dashboard data";
+      });
     } else {
       setError(null);
     }
     setRefreshing(false);
-  }, [fetchVms]);
+  }, [fetchVms, addToast]);
 
   useEffect(() => {
     loadDashboard();
@@ -166,7 +172,6 @@ export default function Dashboard() {
 
       <OnboardingBanner />
 
-      {error && <ErrorAlert message={error} />}
       {metrics?.is_estimated && <EstimatedWarning />}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
