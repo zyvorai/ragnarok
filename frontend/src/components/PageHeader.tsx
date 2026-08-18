@@ -39,7 +39,7 @@ export default function PageHeader({
           </h1>
           {subtitle && <p className="section-subtitle max-w-2xl">{subtitle}</p>}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap shrink-0 items-center gap-2">
           {onRefresh && (
             <button
               type="button"

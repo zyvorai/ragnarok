@@ -56,11 +56,6 @@ export default function VmActions({
   const isPaused = vm.status === "paused";
   const isStopped = vm.status === "stopped";
 
-  const handleDelete = () => {
-    if (!confirm(`Delete VM ${vm.name}? This cannot be undone.`)) return;
-    onDelete();
-  };
-
   if (!canWrite && !canDelete) {
     return (
       <p className="text-sm text-slate-500" title="Requires vm_write or vm_delete">
@@ -170,10 +165,9 @@ export default function VmActions({
       )}
       {canDelete && (
         <button
-          onClick={handleDelete}
+          onClick={onDelete}
           disabled={actionLoading}
           className="flex items-center gap-2 px-4 py-2 bg-danger text-white rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors"
-          title="Requires vm_delete"
         >
           <Trash2 className="h-4 w-4" />
           Delete
