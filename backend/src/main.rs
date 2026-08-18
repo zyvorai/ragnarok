@@ -73,7 +73,12 @@ async fn main() -> Result<()> {
     // Initialize services
     tracing::info!("Initializing cluster manager and core services...");
     let cluster_manager = Arc::new(ClusterManager::new(db.clone(), &config));
-    let vm_service = VmService::new(cluster_manager.clone(), config.vm_initial_password.clone());
+    let vm_service = VmService::new(
+        cluster_manager.clone(),
+        config.vm_initial_password.clone(),
+        config.guestkit_agent_base_url.clone(),
+        config.guestkit_bootstrap_token.clone(),
+    );
     let network_service = NetworkService::new(cluster_manager.clone());
     let storage_service = StorageService::new(cluster_manager.clone());
     let metrics_service = MetricsService::new(config.prometheus_url.clone());
@@ -436,6 +441,22 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             "/migrations/{id}",
             delete(routes::migrations::cancel_migration),
         )
+        .route(
+            "/guestkit/agents/{agent_id}/actions/restart-unit",
+            post(routes::guestkit_agent::request_restart_unit),
+        )
+        .route(
+            "/guestkit/agents/{agent_id}/actions/support-bundle",
+            post(routes::guestkit_agent::request_support_bundle),
+        )
+        .route(
+            "/guestkit/actions/{id}/approve",
+            post(routes::guestkit_agent::approve_action),
+        )
+        .route(
+            "/guestkit/actions/{id}/reject",
+            post(routes::guestkit_agent::reject_action),
+        )
         .route("/plugins", post(routes::plugins::register_plugin))
         .route("/plugins/{id}/toggle", post(routes::plugins::toggle_plugin))
         .route("/templates", post(routes::templates::create_template))
@@ -607,6 +628,14 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         )
         .route("/incidents", get(routes::metrics::get_incidents))
         .route("/vms/{id}/guest", get(routes::vms::get_vm_guest_info))
+        .route(
+            "/vms/{id}/guestkit",
+            get(routes::guestkit_agent::get_agent_state),
+        )
+        .route(
+            "/guestkit/actions/audit",
+            get(routes::guestkit_agent::list_action_audit),
+        )
         .route(
             "/vms/{id}/network-debug",
             get(routes::vms::get_vm_network_debug),
@@ -894,6 +923,30 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route(
             "/confidential/scheduler/admit-webhook",
             post(routes::confidential::post_scheduler_admit_webhook),
+        )
+        // GuestKit agent push routes: paths and auth model are dictated by the shipped
+        // `zyvor-guest-agent` binary (register checks a bootstrap token in-body; heartbeat/
+        // report are unauthenticated beyond an unguessable agent_id) -- see
+        // routes/guestkit_agent.rs.
+        .route(
+            "/guest-agents/register",
+            post(routes::guestkit_agent::register),
+        )
+        .route(
+            "/guest-agents/bootstrap-info",
+            get(routes::guestkit_agent::bootstrap_info),
+        )
+        .route(
+            "/guest-agents/{agent_id}/heartbeat",
+            post(routes::guestkit_agent::heartbeat),
+        )
+        .route(
+            "/guest-agents/{agent_id}/report",
+            post(routes::guestkit_agent::report),
+        )
+        .route(
+            "/guestkit/agent-binary/linux/amd64",
+            get(routes::guestkit_agent::agent_binary),
         );
 
     Router::new()

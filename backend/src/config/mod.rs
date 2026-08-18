@@ -70,6 +70,16 @@ pub struct Config {
     pub vm_initial_password: Option<String>,
     /// Optional Aether dashboard URL for composite mode links (`AETHER_DASHBOARD_URL`).
     pub aether_dashboard_url: Option<String>,
+    /// Shared secret the in-guest GuestKit agent must present on `/api/v1/guest-agents/register`.
+    /// `None` (default) means registration is unauthenticated -- fine for a closed test cluster,
+    /// but should be set in production. Env: `RAGNAROK_GUESTKIT_BOOTSTRAP_TOKEN`.
+    pub guestkit_bootstrap_token: Option<String>,
+    /// Cluster-internal base URL the guest agent pushes register/heartbeat/report to, baked
+    /// into every VM's cloud-init. Env: `RAGNAROK_GUESTKIT_AGENT_BASE_URL`.
+    pub guestkit_agent_base_url: String,
+    /// Path to the baked-in `zyvor-guest-agent` Linux binary served at
+    /// `/api/v1/guestkit/agent-binary/linux/amd64`. Env: `RAGNAROK_GUESTKIT_AGENT_BINARY_PATH`.
+    pub guestkit_agent_binary_path: String,
 }
 
 // Custom Debug that redacts secrets
@@ -117,6 +127,15 @@ impl std::fmt::Debug for Config {
                     .map(|_| "[REDACTED]")
                     .unwrap_or("[disabled]"),
             )
+            .field(
+                "guestkit_bootstrap_token",
+                &self
+                    .guestkit_bootstrap_token
+                    .as_ref()
+                    .map(|_| "[REDACTED]")
+                    .unwrap_or("[disabled]"),
+            )
+            .field("guestkit_agent_base_url", &self.guestkit_agent_base_url)
             .finish()
     }
 }
@@ -271,6 +290,23 @@ impl Config {
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty());
 
+        let guestkit_bootstrap_token = env::var("RAGNAROK_GUESTKIT_BOOTSTRAP_TOKEN")
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        let guestkit_agent_base_url = env::var("RAGNAROK_GUESTKIT_AGENT_BASE_URL")
+            .ok()
+            .map(|s| s.trim().trim_end_matches('/').to_string())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| {
+                "http://ragnarok-backend.ragnarok.svc.cluster.local:5010".to_string()
+            });
+        let guestkit_agent_binary_path = env::var("RAGNAROK_GUESTKIT_AGENT_BINARY_PATH")
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "/opt/ragnarok/bin/zyvor-guest-agent".to_string());
+
         Ok(Config {
             environment,
             port,
@@ -313,6 +349,9 @@ impl Config {
             webhook_tls_port,
             vm_initial_password,
             aether_dashboard_url,
+            guestkit_bootstrap_token,
+            guestkit_agent_base_url,
+            guestkit_agent_binary_path,
         })
     }
 

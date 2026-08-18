@@ -135,6 +135,7 @@ impl StorageService {
             disk: virt::DiskTarget {
                 bus: "virtio".to_string(),
             },
+            serial: None,
         });
 
         let api: Api<virt::VirtualMachine> = Api::namespaced(client, namespace);

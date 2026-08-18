@@ -25,6 +25,7 @@ pub mod ephemera;
 pub mod events;
 pub mod gitops;
 pub mod governance;
+pub mod guestkit_agent;
 pub mod hardware;
 pub mod hotplug;
 pub mod import;

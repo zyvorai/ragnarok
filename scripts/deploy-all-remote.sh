@@ -314,6 +314,24 @@ _ssh "mkdir -p '${CHECKOUT_DIR}'"
 _rsync "$REPO_DIR/" "${REMOTE}:${CHECKOUT_DIR}/" 2>&1 | sed -e 's/^/  [rsync] /'
 end_phase
 
+# ── GuestKit agent source (optional, best-effort) ──
+# The Ephemera/GuestKit guest agent binary baked into the backend image comes from the
+# sibling GuestKit checkout, not this repo. If it's present locally (default sibling path,
+# override with GUESTKIT_SRC_DIR), sync it over so [4/7] can build+bake the real binary;
+# otherwise VM cloud-init's curl for it just no-ops (`|| true`) and the rest of Ragnarok
+# deploys normally.
+GUESTKIT_SRC_DIR="${GUESTKIT_SRC_DIR:-$(cd "$REPO_DIR/../guestkit" 2>/dev/null && pwd || true)}"
+GUESTKIT_REMOTE_DIR="${REMOTE_HOME}/guestkit-agent-src"
+if [ -n "$GUESTKIT_SRC_DIR" ] && [ -f "$GUESTKIT_SRC_DIR/Cargo.toml" ] && ! $QUICK; then
+    start_phase "📦 [1b/7] Syncing GuestKit agent source to ${HOST}"
+    _ssh "mkdir -p '${GUESTKIT_REMOTE_DIR}'"
+    # shellcheck disable=SC2086
+    _rsync "$GUESTKIT_SRC_DIR/" "${REMOTE}:${GUESTKIT_REMOTE_DIR}/" 2>&1 | sed -e 's/^/  [rsync] /'
+    end_phase
+else
+    log_step "⏭️  [1b/7] Skipping GuestKit agent sync (no local checkout found — set GUESTKIT_SRC_DIR to override)"
+fi
+
 # ── Bootstrap deps ──
 run_bootstrap() {
     log_step "  Installing build deps / node / kubectl (root or ${SUDO})"
@@ -449,6 +467,33 @@ else
         exit 1
     "
     end_phase
+
+    if _ssh "[ -f '${GUESTKIT_REMOTE_DIR}/Cargo.toml' ]"; then
+        stream_remote "guestkit-agent" "
+            set -e
+            source \"\$HOME/.cargo/env\" 2>/dev/null || true
+            cd '${GUESTKIT_REMOTE_DIR}'
+            LOG=/tmp/guestkit-agent-build.log
+            rm -f \"\$LOG\"
+            nohup cargo build --release --no-default-features --features agent --bin zyvor-guest-agent >\"\$LOG\" 2>&1 &
+            CPID=\$!
+            for i in \$(seq 1 120); do
+              if [ -f target/release/zyvor-guest-agent ] && ! kill -0 \$CPID 2>/dev/null; then
+                tail -12 \"\$LOG\"
+                ls -lh target/release/zyvor-guest-agent
+                exit 0
+              fi
+              if ! kill -0 \$CPID 2>/dev/null; then
+                tail -40 \"\$LOG\"
+                echo 'guestkit agent build failed -- deploy continues without it'
+                exit 0
+              fi
+              sleep 15
+            done
+            tail -40 \"\$LOG\"
+            echo 'guestkit agent build timed out after 30m -- deploy continues without it'
+        " || warn "GuestKit agent build had errors — deploy continues without the baked-in binary"
+    fi
 fi
 
 if $BUILD_ONLY; then
@@ -481,6 +526,8 @@ else
         cp '${CHECKOUT_DIR}/backend/target/release/ragnarok' /tmp/ragnarok-build-backend/ragnarok-backend
         VIRTCTL_BIN=\$(command -v virtctl 2>/dev/null || true)
         [ -n \"\$VIRTCTL_BIN\" ] && cp \"\$VIRTCTL_BIN\" /tmp/ragnarok-build-backend/virtctl
+        [ -f '${GUESTKIT_REMOTE_DIR}/target/release/zyvor-guest-agent' ] && \
+            cp '${GUESTKIT_REMOTE_DIR}/target/release/zyvor-guest-agent' /tmp/ragnarok-build-backend/zyvor-guest-agent
         cat > /tmp/ragnarok-build-backend/Dockerfile <<'IMGEOF'
 FROM docker.io/library/ubuntu:24.04
 WORKDIR /app
@@ -493,6 +540,13 @@ IMGEOF
         else
             echo '[img] virtctl not found on PATH — building backend image without it' >&2
             echo 'RUN chmod +x /app/ragnarok-backend && chown -R ubuntu:ubuntu /app' >> /tmp/ragnarok-build-backend/Dockerfile
+        fi
+        if [ -f /tmp/ragnarok-build-backend/zyvor-guest-agent ]; then
+            echo 'RUN mkdir -p /opt/ragnarok/bin' >> /tmp/ragnarok-build-backend/Dockerfile
+            echo 'COPY zyvor-guest-agent /opt/ragnarok/bin/zyvor-guest-agent' >> /tmp/ragnarok-build-backend/Dockerfile
+            echo 'RUN chmod +x /opt/ragnarok/bin/zyvor-guest-agent && chown -R ubuntu:ubuntu /opt/ragnarok' >> /tmp/ragnarok-build-backend/Dockerfile
+        else
+            echo '[img] zyvor-guest-agent binary not found — building backend image without it' >&2
         fi
         cat >> /tmp/ragnarok-build-backend/Dockerfile <<'IMGEOF2'
 USER ubuntu

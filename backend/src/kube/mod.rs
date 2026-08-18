@@ -3,6 +3,7 @@
 // https://zyvor.dev · info@zyvor.dev
 
 pub mod client;
+pub mod guestkit_cr;
 pub mod scoped_list;
 pub mod virt;
 

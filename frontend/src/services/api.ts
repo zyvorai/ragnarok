@@ -49,6 +49,9 @@ import type {
   MigrationRiskAssessment,
   TwinSimulationResult,
   GuestInfo,
+  GuestkitAgentState,
+  GuestkitActionRequest,
+  GuestkitActionAuditEntry,
   NetworkDiagnostics,
   StorageIntelligence,
   Plugin,
@@ -559,6 +562,52 @@ export const getIncidents = async (): Promise<IncidentReport> => {
 // Guest Agent
 export const getVmGuestInfo = async (id: string): Promise<GuestInfo> => {
   const response = await api.get(`/vms/${encodeURIComponent(id)}/guest`);
+  return response.data;
+};
+
+// GuestKit push-based guest agent (Ephemera guest agent)
+export const getGuestkitAgentState = async (
+  id: string,
+): Promise<GuestkitAgentState | null> => {
+  const response = await api.get(`/vms/${encodeURIComponent(id)}/guestkit`);
+  return response.data;
+};
+
+export const requestGuestkitRestartUnit = async (
+  agentId: string,
+  unitName: string,
+  requiresApproval: boolean,
+): Promise<GuestkitActionRequest> => {
+  const response = await api.post(
+    `/guestkit/agents/${encodeURIComponent(agentId)}/actions/restart-unit`,
+    { unit_name: unitName, requires_approval: requiresApproval },
+  );
+  return response.data;
+};
+
+export const requestGuestkitSupportBundle = async (
+  agentId: string,
+  requiresApproval: boolean,
+): Promise<GuestkitActionRequest> => {
+  const response = await api.post(
+    `/guestkit/agents/${encodeURIComponent(agentId)}/actions/support-bundle`,
+    { requires_approval: requiresApproval },
+  );
+  return response.data;
+};
+
+export const approveGuestkitAction = async (id: string): Promise<void> => {
+  await api.post(`/guestkit/actions/${encodeURIComponent(id)}/approve`);
+};
+
+export const rejectGuestkitAction = async (id: string): Promise<void> => {
+  await api.post(`/guestkit/actions/${encodeURIComponent(id)}/reject`);
+};
+
+export const listGuestkitActionAudit = async (): Promise<
+  GuestkitActionAuditEntry[]
+> => {
+  const response = await api.get(`/guestkit/actions/audit`);
   return response.data;
 };
 

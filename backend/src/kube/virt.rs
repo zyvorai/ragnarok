@@ -110,6 +110,9 @@ pub struct DevicesSpec {
 pub struct Disk {
     pub name: String,
     pub disk: DiskTarget,
+    /// virtio-serial channel name (e.g. `org.qemu.guest_agent.0`) for the QEMU guest agent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub serial: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

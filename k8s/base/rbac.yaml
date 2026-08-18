@@ -120,6 +120,17 @@ rules:
 - apiGroups: ["ephemera.zyvor.io"]
   resources: ["disposablevms"]
   verbs: ["get", "list", "watch", "create", "delete"]
+# GuestKit guest agent: VMGuestAgent status is patched on every heartbeat/report push
+# (routes/guestkit_agent.rs); GuestActionPolicy is read-only (remediation-approval gating).
+- apiGroups: ["guestkit.ragnarok.zyvor.dev"]
+  resources: ["vmguestagents"]
+  verbs: ["get", "list", "watch", "create", "patch"]
+- apiGroups: ["guestkit.ragnarok.zyvor.dev"]
+  resources: ["vmguestagents/status"]
+  verbs: ["get", "patch"]
+- apiGroups: ["guestkit.ragnarok.zyvor.dev"]
+  resources: ["guestactionpolicies"]
+  verbs: ["get", "list", "watch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding

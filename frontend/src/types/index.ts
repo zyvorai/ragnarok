@@ -1041,6 +1041,71 @@ export interface GuestInterface {
   mac?: string;
 }
 
+// GuestKit push-based guest agent (Ephemera guest agent) -- distinct from the
+// pull-based QEMU guest agent above (GuestInfo/getVmGuestInfo).
+export interface GuestkitCriticalService {
+  name: string;
+  state: string;
+  sub_state: string;
+  reason: string;
+  suggested_action: string;
+}
+
+export interface GuestkitHeartbeat {
+  agent_state?: string;
+  timestamp?: string;
+  pending_reboot?: boolean;
+  migration_ready?: boolean;
+  fs_frozen?: boolean;
+  critical_services_failed?: string[];
+  cpu_usage_percent?: number;
+  memory_usage_percent?: number;
+  root_disk_usage_percent?: number;
+}
+
+export interface GuestkitHealthReport {
+  guest_health?: {
+    vm_hostname?: string;
+    guest_health?: "unknown" | "healthy" | "degraded" | "unhealthy";
+    systemd_state?: string;
+    score?: number;
+    critical_services?: GuestkitCriticalService[];
+  };
+}
+
+export interface GuestkitAgentState {
+  agent_id: string;
+  hostname: string;
+  agent_version: string;
+  registered_at: string;
+  last_seen_at?: string;
+  heartbeat?: GuestkitHeartbeat;
+  report?: GuestkitHealthReport;
+}
+
+export interface GuestkitActionRequest {
+  id: string;
+  agent_id: string;
+  action: string;
+  params: Record<string, unknown>;
+  status: "pending" | "approved" | "rejected" | "completed" | "failed";
+  requested_by: string;
+  decided_by?: string;
+}
+
+export interface GuestkitActionAuditEntry {
+  id: string;
+  agent_id: string;
+  namespace: string;
+  vm_name: string;
+  action: string;
+  status: string;
+  requested_by: string;
+  requested_at: string;
+  decided_by?: string;
+  decided_at?: string;
+}
+
 // Network debug types
 export interface NetworkDiagnostics {
   vm_name: string;

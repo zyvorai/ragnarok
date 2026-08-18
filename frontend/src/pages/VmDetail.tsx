@@ -27,6 +27,7 @@ import ZeusPanel from "@/components/zeus/ZeusPanel";
 import ZeusProactiveCard from "@/components/zeus/ZeusProactiveCard";
 import DevModePanel from "@/components/vm/DevModePanel";
 import GuestInfoPanel from "@/components/vm/GuestInfoPanel";
+import GuestkitAgentCard from "@/components/vm/GuestkitAgentCard";
 import NetworkDebugPanel from "@/components/vm/NetworkDebugPanel";
 import StorageIntelligencePanel from "@/components/vm/StorageIntelligencePanel";
 import VmEventsTab from "@/components/vm/VmEventsTab";
@@ -483,6 +484,7 @@ export default function VmDetail() {
             <div className="mb-4" />
             <VmOverviewTab vm={vm} />
             {id && <div className="mt-6"><GuestInfoPanel vmId={id} /></div>}
+            {id && <div className="mt-6"><GuestkitAgentCard vmId={id} /></div>}
           </>
         )}
         {activeTab === "console" && id && <VmConsole vmId={id} vmName={vm?.name} />}

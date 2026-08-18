@@ -126,17 +126,38 @@ fn effective_password(req_password: Option<&str>, server_default: Option<&str>) 
         .or_else(|| server_default.map(str::to_string))
 }
 
+/// systemd unit for the baked-in `zyvor-guest-agent` binary, verbatim from GuestKit's own
+/// reference cloud-init snippet (`kubevirt_guest_agent.rs::ZYVOR_AGENT_UNIT`).
+const ZYVOR_AGENT_UNIT: &str = "[Unit]
+Description=Zyvor VM Tools Guest Agent
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/dev/virtio-ports/org.qemu.guest_agent.0
+
+[Service]
+ExecStart=/usr/local/bin/zyvor-guest-agent
+Restart=always
+RestartSec=5
+User=root
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target";
+
 /// Builds `#cloud-config` user-data: optional root password (server, per-VM, or freshly
-/// generated) plus optional SSH keys.
+/// generated) plus optional SSH keys, and -- unconditionally, on every VM -- installation of
+/// the Ephemera/GuestKit guest agent (`zyvor-guest-agent`), pointed at this backend's own
+/// push endpoints (see routes/guestkit_agent.rs). `namespace`/`vm_name` let the agent
+/// self-identify on `/api/v1/guest-agents/register`.
 fn compose_cloud_init_user_data(
     req: &CreateVmRequest,
     pwd: Option<&str>,
+    namespace: &str,
+    guestkit_base_url: &str,
+    guestkit_bootstrap_token: Option<&str>,
 ) -> Result<Option<String>> {
     let keys = req.ssh_keys.as_ref().filter(|v| !v.is_empty());
-
-    if pwd.is_none() && keys.is_none() {
-        return Ok(None);
-    }
 
     let mut lines = vec!["#cloud-config".to_string()];
 
@@ -166,6 +187,33 @@ fn compose_cloud_init_user_data(
         }
     }
 
+    lines.push("packages:".to_string());
+    lines.push("  - qemu-guest-agent".to_string());
+    lines.push("write_files:".to_string());
+    lines.push("  - path: /etc/systemd/system/zyvor-guest-agent.service".to_string());
+    lines.push("    permissions: '0644'".to_string());
+    lines.push("    content: |".to_string());
+    for unit_line in ZYVOR_AGENT_UNIT.lines() {
+        lines.push(format!("      {unit_line}"));
+    }
+    lines.push("  - path: /etc/zyvor/guest-agent.toml".to_string());
+    lines.push("    permissions: '0600'".to_string());
+    lines.push("    content: |".to_string());
+    lines.push(format!("      zeus_url = \"{guestkit_base_url}\""));
+    lines.push(format!("      namespace = \"{namespace}\""));
+    lines.push(format!("      vm_name = \"{}\"", req.name));
+    if let Some(token) = guestkit_bootstrap_token {
+        lines.push(format!("      bootstrap_token = \"{token}\""));
+    }
+    lines.push("runcmd:".to_string());
+    lines.push(format!(
+        "  - curl -fsSL -o /usr/local/bin/zyvor-guest-agent '{guestkit_base_url}/api/v1/guestkit/agent-binary/linux/amd64' || true"
+    ));
+    lines.push("  - chmod 755 /usr/local/bin/zyvor-guest-agent".to_string());
+    lines.push("  - systemctl daemon-reload".to_string());
+    lines.push("  - systemctl enable --now zyvor-guest-agent".to_string());
+    lines.push("  - systemctl enable --now qemu-guest-agent || true".to_string());
+
     Ok(Some(lines.join("\n")))
 }
 
@@ -180,16 +228,24 @@ pub struct VmService {
     clusters: std::sync::Arc<ClusterManager>,
     /// Injected into new VMs via cloud-init (`root` + `chpasswd`) when `Some`.
     vm_initial_password: Option<String>,
+    /// Base URL for the GuestKit agent's push endpoints, baked into every VM's cloud-init.
+    guestkit_agent_base_url: String,
+    /// Shared secret the guest agent presents on register; `None` disables the check.
+    guestkit_bootstrap_token: Option<String>,
 }
 
 impl VmService {
     pub fn new(
         clusters: std::sync::Arc<ClusterManager>,
         vm_initial_password: Option<String>,
+        guestkit_agent_base_url: String,
+        guestkit_bootstrap_token: Option<String>,
     ) -> Self {
         Self {
             clusters,
             vm_initial_password,
+            guestkit_agent_base_url,
+            guestkit_bootstrap_token,
         }
     }
 
@@ -287,7 +343,13 @@ impl VmService {
             Some(p)
         });
 
-        let userdata = compose_cloud_init_user_data(&req, effective_password.as_deref())?;
+        let userdata = compose_cloud_init_user_data(
+            &req,
+            effective_password.as_deref(),
+            &namespace,
+            &self.guestkit_agent_base_url,
+            self.guestkit_bootstrap_token.as_deref(),
+        )?;
         let confidential_vm = req
             .confidential
             .as_ref()
@@ -665,6 +727,7 @@ impl VmService {
             disk: virt::DiskTarget {
                 bus: "virtio".to_string(),
             },
+            serial: None,
         }];
 
         if let Some(ci) = cloud_init {
@@ -697,8 +760,29 @@ impl VmService {
                 disk: virt::DiskTarget {
                     bus: "virtio".to_string(),
                 },
+                serial: None,
             });
         }
+
+        // QEMU guest agent virtio-serial channel — attached to every VM by default so the
+        // Ephemera guest agent (installed via cloud-init below) and KubeVirt's own
+        // AgentConnected condition both have a transport, regardless of source_type/cloud-init use.
+        volumes.push(virt::Volume {
+            name: "guestagent".to_string(),
+            container_disk: None,
+            persistent_volume_claim: None,
+            data_volume: None,
+            cloud_init_no_cloud: None,
+            cloud_init_config_drive: None,
+            empty_disk: Some(serde_json::json!({ "capacity": "1Mi" })),
+        });
+        disks.push(virt::Disk {
+            name: "guestagent".to_string(),
+            disk: virt::DiskTarget {
+                bus: "virtio".to_string(),
+            },
+            serial: Some("org.qemu.guest_agent.0".to_string()),
+        });
 
         let mut labels = std::collections::BTreeMap::from([
             ("app".to_string(), req.name.clone()),
@@ -1243,17 +1327,49 @@ mod tests {
 
     // ── compose_cloud_init_user_data ─────────────────────────────────────
 
+    const TEST_GUESTKIT_URL: &str = "http://ragnarok-backend.ragnarok.svc.cluster.local:5010";
+
     #[test]
-    fn compose_cloud_init_returns_none_without_password_or_keys() {
-        let result = compose_cloud_init_user_data(&base_req(), None).unwrap();
-        assert!(result.is_none());
+    fn compose_cloud_init_installs_guest_agent_without_password_or_keys() {
+        let userdata =
+            compose_cloud_init_user_data(&base_req(), None, "default", TEST_GUESTKIT_URL, None)
+                .unwrap()
+                .unwrap();
+        assert!(userdata.starts_with("#cloud-config"));
+        assert!(userdata.contains("qemu-guest-agent"));
+        assert!(userdata.contains("zyvor-guest-agent.service"));
+        assert!(userdata
+            .contains("zeus_url = \"http://ragnarok-backend.ragnarok.svc.cluster.local:5010\""));
+        assert!(userdata.contains("namespace = \"default\""));
+        assert!(!userdata.contains("chpasswd:"));
+        assert!(!userdata.contains("ssh_authorized_keys"));
+    }
+
+    #[test]
+    fn compose_cloud_init_includes_bootstrap_token_when_configured() {
+        let userdata = compose_cloud_init_user_data(
+            &base_req(),
+            None,
+            "default",
+            TEST_GUESTKIT_URL,
+            Some("s3cr3t-token"),
+        )
+        .unwrap()
+        .unwrap();
+        assert!(userdata.contains("bootstrap_token = \"s3cr3t-token\""));
     }
 
     #[test]
     fn compose_cloud_init_includes_chpasswd_block_for_password() {
-        let userdata = compose_cloud_init_user_data(&base_req(), Some("s3cret"))
-            .unwrap()
-            .unwrap();
+        let userdata = compose_cloud_init_user_data(
+            &base_req(),
+            Some("s3cret"),
+            "default",
+            TEST_GUESTKIT_URL,
+            None,
+        )
+        .unwrap()
+        .unwrap();
         assert!(userdata.starts_with("#cloud-config"));
         assert!(userdata.contains("chpasswd:"));
         assert!(userdata.contains("root:s3cret"));
@@ -1266,7 +1382,9 @@ mod tests {
             ssh_keys: Some(vec!["ssh-ed25519 AAAAC3abc user@host".to_string()]),
             ..base_req()
         };
-        let userdata = compose_cloud_init_user_data(&req, None).unwrap().unwrap();
+        let userdata = compose_cloud_init_user_data(&req, None, "default", TEST_GUESTKIT_URL, None)
+            .unwrap()
+            .unwrap();
         assert!(!userdata.contains("chpasswd:"));
         assert!(userdata.contains("ssh_authorized_keys:"));
         assert!(userdata.contains("ssh-ed25519 AAAAC3abc user@host"));
@@ -1278,7 +1396,9 @@ mod tests {
             ssh_keys: Some(vec!["not-a-valid-key".to_string()]),
             ..base_req()
         };
-        assert!(compose_cloud_init_user_data(&req, None).is_err());
+        assert!(
+            compose_cloud_init_user_data(&req, None, "default", TEST_GUESTKIT_URL, None).is_err()
+        );
     }
 
     #[test]
@@ -1287,9 +1407,10 @@ mod tests {
             ssh_keys: Some(vec!["ssh-rsa AAAAB3abc user@host".to_string()]),
             ..base_req()
         };
-        let userdata = compose_cloud_init_user_data(&req, Some("s3cret"))
-            .unwrap()
-            .unwrap();
+        let userdata =
+            compose_cloud_init_user_data(&req, Some("s3cret"), "default", TEST_GUESTKIT_URL, None)
+                .unwrap()
+                .unwrap();
         assert!(userdata.contains("chpasswd:"));
         assert!(userdata.contains("ssh_authorized_keys:"));
     }
