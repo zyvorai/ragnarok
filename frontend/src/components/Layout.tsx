@@ -5,7 +5,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { Server, Plus, LogOut, User, ChevronDown, X, Menu, Sparkles, Shield, PanelLeft } from "lucide-react";
+import { Server, Plus, LogOut, User, ChevronDown, X, Menu, Sparkles, Shield, PanelLeft, LayoutGrid } from "lucide-react";
 import CommandPalette from "@/components/CommandPalette";
 import ConnectionStatus from "@/components/ConnectionStatus";
 import HelpMenu from "@/components/HelpMenu";
@@ -345,20 +345,23 @@ function LayoutShell() {
             <button
               type="button"
               onClick={openBrowse}
-              className="nav-icon-glass inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-400 rounded-lg border border-[#1F2937] hover:border-primary-500/30 hover:text-slate-200 transition-colors shrink-0"
+              className="nav-icon-glass relative h-8 w-8 inline-flex items-center justify-center text-slate-400 rounded-lg border border-[#1F2937] hover:border-primary-500/30 hover:text-slate-200 transition-colors shrink-0"
               aria-expanded={browseOpen}
+              title="Browse all pages"
+              aria-label="Browse all pages"
             >
-              Browse
+              <LayoutGrid className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={openZeus}
-              className="nav-icon-glass inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-400 rounded-lg border border-[#1F2937] hover:border-primary-500/30 hover:text-slate-200 transition-colors shrink-0"
+              className="nav-icon-glass relative h-8 w-8 inline-flex items-center justify-center text-slate-400 rounded-lg border border-[#1F2937] hover:border-primary-500/30 hover:text-slate-200 transition-colors shrink-0"
+              title="Ask Zeus"
+              aria-label="Ask Zeus"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              Zeus
               {pendingActionsCount > 0 && (
-                <span className="bg-warning/30 text-warning text-[10px] px-1 rounded-full">
+                <span className="absolute -top-1 -right-1 bg-warning/30 text-warning text-[10px] px-1 rounded-full leading-tight">
                   {pendingActionsCount}
                 </span>
               )}
