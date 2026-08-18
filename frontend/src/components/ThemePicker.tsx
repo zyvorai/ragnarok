@@ -93,6 +93,8 @@ export function themeSwatchClass(id: ThemeId): string {
       return "bg-[#5d90f7]";
     case "classic":
       return "bg-zinc-400";
+    case "tahoe":
+      return "bg-[#4F3FD6]";
     default:
       return "bg-blue-600";
   }

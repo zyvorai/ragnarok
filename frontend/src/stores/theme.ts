@@ -5,32 +5,37 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
-export type ThemeId = "dark" | "steel" | "aurora" | "classic";
+export type ThemeId = "dark" | "steel" | "aurora" | "classic" | "tahoe";
 
-export const THEME_CYCLE: ThemeId[] = ["dark", "steel", "aurora", "classic"];
+export const THEME_CYCLE: ThemeId[] = ["dark", "steel", "aurora", "classic", "tahoe"];
 
 export const THEME_OPTIONS: { id: ThemeId; label: string; description: string }[] = [
   { id: "dark", label: "Dark", description: "Default slate shell" },
   { id: "steel", label: "Steel", description: "Machina steel dashboard" },
   { id: "aurora", label: "Aurora", description: "Prismatic northern lights" },
   { id: "classic", label: "Classic", description: "Zinc & iron, hyper2kvm style" },
+  { id: "tahoe", label: "Tahoe Light", description: "macOS-Tahoe-style light theme" },
 ];
 
-/** Map legacy persisted themes to the 4-theme set. */
+/** Map legacy persisted themes to the 5-theme set. */
 export function migrateTheme(raw: unknown): ThemeId {
   if (raw === "light") return "dark";
   if (raw === "midnight" || raw === "obsidian") return "steel";
-  if (raw === "steel" || raw === "aurora" || raw === "dark" || raw === "classic") return raw;
-  return "dark";
+  if (raw === "steel" || raw === "aurora" || raw === "dark" || raw === "classic" || raw === "tahoe") return raw;
+  return "tahoe";
 }
 
 export function applyThemeToDocument(theme: ThemeId) {
   const root = document.documentElement;
-  root.classList.remove("steel-theme", "aurora-theme", "classic-theme", "light");
-  root.classList.add("dark");
-  if (theme === "steel") root.classList.add("steel-theme");
-  else if (theme === "aurora") root.classList.add("aurora-theme");
-  else if (theme === "classic") root.classList.add("classic-theme");
+  root.classList.remove("steel-theme", "aurora-theme", "classic-theme", "tahoe-theme", "light", "dark");
+  if (theme === "tahoe") {
+    root.classList.add("tahoe-theme");
+  } else {
+    root.classList.add("dark");
+    if (theme === "steel") root.classList.add("steel-theme");
+    else if (theme === "aurora") root.classList.add("aurora-theme");
+    else if (theme === "classic") root.classList.add("classic-theme");
+  }
   root.setAttribute("data-theme", theme);
 }
 
@@ -43,7 +48,7 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set, get) => ({
-      theme: "dark",
+      theme: "tahoe",
       setTheme: (theme) => {
         applyThemeToDocument(theme);
         set({ theme });

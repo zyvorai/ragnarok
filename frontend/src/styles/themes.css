@@ -1,7 +1,7 @@
 /* Theme tokens — Secure Dark Professional palette */
 
 html.dark:not(.classic-theme),
-html:not(.steel-theme):not(.aurora-theme):not(.classic-theme) {
+html:not(.steel-theme):not(.aurora-theme):not(.classic-theme):not(.tahoe-theme) {
   --secure-bg: #0a0c11;
   --secure-surface: rgb(17 21 28 / 0.9);
   --secure-surface-elevated: rgb(22 27 36 / 0.92);
@@ -116,6 +116,44 @@ html.classic-theme {
   color-scheme: dark;
 }
 html.classic-theme body {
+  color: var(--color-text-body);
+  background-color: var(--color-surface-300);
+}
+
+/* Tahoe Light — macOS-Tahoe-style light theme, tokens ported from
+   zeus-os (index.css, "tahoe-light" data-ui-shell block). */
+html.tahoe-theme {
+  --secure-bg: #edeff3;
+  --secure-surface: rgb(255 255 255 / 0.9);
+  --secure-surface-elevated: rgb(247 248 250 / 0.95);
+  --secure-border: #e2e6ec;
+  --secure-border-strong: #cbd2dc;
+  --secure-surface-1: rgb(255 255 255 / 0.9);
+  --secure-surface-2: rgb(247 248 250 / 0.95);
+  --secure-hairline-1: #e2e6ec;
+  --secure-hairline-2: #cbd2dc;
+  --color-surface-50: #ffffff;
+  --color-surface-100: #f7f8fa;
+  --color-surface-200: #f1f2f5;
+  --color-surface-300: #edeff3;
+  --color-surface-400: #e2e6ec;
+  --color-primary-400: #7c70e0;
+  --color-primary-500: #4f3fd6;
+  --color-primary-600: #3f2fb0;
+  --color-primary-700: #33268c;
+  --color-text-muted: #5e6674;
+  --color-text-body: #14181f;
+  /* success/warning/danger stay the app's global Tailwind status colors
+     (tailwind.config.js) — no theme varies them today, tahoe included;
+     the light-bg-tuned values zeus-os documents (#0B6E4C/#96540A/#B42318)
+     aren't wired up since that would require converting those from
+     static Tailwind colors to CSS-variable-driven ones app-wide. */
+  --color-accent-glow: rgba(79, 63, 214, 0.1);
+  --gradient-brand: linear-gradient(135deg, #7c70e0 0%, #4f3fd6 50%, #33268c 100%);
+  --gradient-page: #edeff3;
+  color-scheme: light;
+}
+html.tahoe-theme body {
   color: var(--color-text-body);
   background-color: var(--color-surface-300);
 }

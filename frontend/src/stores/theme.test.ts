@@ -26,9 +26,9 @@ describe("migrateTheme", () => {
     expect(migrateTheme("aurora")).toBe("aurora");
   });
 
-  it("defaults unknown values to dark", () => {
-    expect(migrateTheme("not-a-theme")).toBe("dark");
-    expect(migrateTheme(null)).toBe("dark");
+  it("defaults unknown values to tahoe", () => {
+    expect(migrateTheme("not-a-theme")).toBe("tahoe");
+    expect(migrateTheme(null)).toBe("tahoe");
   });
 });
 
@@ -58,10 +58,17 @@ describe("applyThemeToDocument", () => {
     expect(document.documentElement.classList.contains("aurora-theme")).toBe(false);
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
+
+  it("applies tahoe-theme class without dark", () => {
+    applyThemeToDocument("tahoe");
+    expect(document.documentElement.classList.contains("tahoe-theme")).toBe(true);
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("tahoe");
+  });
 });
 
 describe("THEME_CYCLE", () => {
-  it("has dark → steel → aurora → classic order", () => {
-    expect(THEME_CYCLE).toEqual(["dark", "steel", "aurora", "classic"] satisfies ThemeId[]);
+  it("has dark → steel → aurora → classic → tahoe order", () => {
+    expect(THEME_CYCLE).toEqual(["dark", "steel", "aurora", "classic", "tahoe"] satisfies ThemeId[]);
   });
 });
