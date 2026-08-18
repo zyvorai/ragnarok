@@ -261,7 +261,7 @@ function LayoutShell() {
             <h1 className="text-xl font-bold text-gradient hidden sm:block">Ragnarok</h1>
           </Link>
           <div className="flex items-center gap-2 flex-1 min-w-0 overflow-x-auto scrollbar-none">
-          <span className="navbar-page-title hidden lg:inline shrink-0" title={pageTitle}>
+          <span className="navbar-page-title hidden 2xl:inline shrink-0" title={pageTitle}>
             {pageTitle}
           </span>
 
@@ -297,9 +297,11 @@ function LayoutShell() {
                   }}
                   className={`nav-icon-glass ${navGroupButtonClass(isGroupActive(group), theme)}`}
                   data-active={isGroupActive(group)}
+                  title={group.label}
+                  aria-label={group.label}
                 >
                   {GroupIcon && <GroupIcon className="h-3.5 w-3.5" />}
-                  {group.label}
+                  <span className="hidden 2xl:inline">{group.label}</span>
                   <ChevronDown className="h-3.5 w-3.5" />
                 </button>
 
