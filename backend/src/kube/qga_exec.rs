@@ -70,13 +70,22 @@ async fn find_virt_launcher_pod(client: &Client, namespace: &str, vm_name: &str)
 }
 
 async fn virsh_qga_raw(
-    client: &Client,
+    _client: &Client,
     namespace: &str,
     pod: &str,
     domain: &str,
     json_cmd: &str,
 ) -> Result<String> {
-    let pods: Api<Pod> = Api::namespaced(client.clone(), namespace);
+    // Deliberately NOT `client.clone()`: the passed-in client's connection pool is shared with
+    // every other REST call this process makes (VM CRUD, CR patches, ...), and kube-rs's
+    // exec() was observed to reuse an already-warm pooled HTTP/1.1 keep-alive connection for
+    // the WebSocket upgrade -- which this cluster's API server (K8s 1.35.5) rejects with a 403
+    // at the protocol-switch step, while a fresh dedicated connection (what kubectl/client-go
+    // always uses for exec) succeeds. A brand-new Client per exec call sidesteps that entirely.
+    let exec_client = Client::try_default()
+        .await
+        .map_err(|e| AppError::Internal(format!("build dedicated exec client: {e}")))?;
+    let pods: Api<Pod> = Api::namespaced(exec_client, namespace);
     let ap = AttachParams {
         container: Some(VIRT_LAUNCHER_CONTAINER.into()),
         stdout: true,
