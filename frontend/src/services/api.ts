@@ -573,25 +573,27 @@ export const getGuestkitAgentState = async (
   return response.data;
 };
 
+interface GuestkitDispatchResponse {
+  request: GuestkitActionRequest;
+  result: unknown;
+}
+
 export const requestGuestkitRestartUnit = async (
   agentId: string,
   unitName: string,
-  requiresApproval: boolean,
-): Promise<GuestkitActionRequest> => {
+): Promise<GuestkitDispatchResponse> => {
   const response = await api.post(
     `/guestkit/agents/${encodeURIComponent(agentId)}/actions/restart-unit`,
-    { unit_name: unitName, requires_approval: requiresApproval },
+    { unit_name: unitName },
   );
   return response.data;
 };
 
 export const requestGuestkitSupportBundle = async (
   agentId: string,
-  requiresApproval: boolean,
-): Promise<GuestkitActionRequest> => {
+): Promise<GuestkitDispatchResponse> => {
   const response = await api.post(
     `/guestkit/agents/${encodeURIComponent(agentId)}/actions/support-bundle`,
-    { requires_approval: requiresApproval },
   );
   return response.data;
 };

@@ -252,6 +252,38 @@ impl GuestkitAgentService {
         Ok(())
     }
 
+    /// Full detail for one action request, plus its target VM's namespace/name, for dispatch.
+    pub async fn get_action_request(&self, id: &str) -> Result<Option<DispatchableAction>> {
+        let row: Option<DispatchableAction> = sqlx::query_as(
+            "SELECT r.id, r.agent_id, a.namespace, a.vm_name, r.action, r.params_json, r.status
+             FROM guestkit_action_requests r
+             JOIN guestkit_agents a ON a.id = r.agent_id
+             WHERE r.id = ?",
+        )
+        .bind(id)
+        .fetch_optional(&self.db)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to load action request: {e}")))?;
+        Ok(row)
+    }
+
+    /// Record the outcome of an actually-dispatched action (`completed` or `failed`).
+    pub async fn mark_action_result(
+        &self,
+        id: &str,
+        status: &str,
+        result: &serde_json::Value,
+    ) -> Result<()> {
+        sqlx::query("UPDATE guestkit_action_requests SET status = ?, result_json = ? WHERE id = ?")
+            .bind(status)
+            .bind(result.to_string())
+            .bind(id)
+            .execute(&self.db)
+            .await
+            .map_err(|e| AppError::Internal(format!("Failed to record action result: {e}")))?;
+        Ok(())
+    }
+
     pub async fn list_action_audit(&self, limit: i64) -> Result<Vec<ActionAuditEntry>> {
         let rows: Vec<ActionAuditEntry> = sqlx::query_as(
             "SELECT r.id, r.agent_id, a.namespace, a.vm_name, r.action, r.status,
@@ -300,6 +332,18 @@ pub struct ActionRequest {
     pub status: String,
     pub requested_by: String,
     pub decided_by: Option<String>,
+}
+
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct DispatchableAction {
+    pub id: String,
+    pub agent_id: String,
+    pub namespace: String,
+    pub vm_name: String,
+    pub action: String,
+    #[sqlx(rename = "params_json")]
+    pub params_json: String,
+    pub status: String,
 }
 
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]

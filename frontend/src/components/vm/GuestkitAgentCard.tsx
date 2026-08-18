@@ -7,6 +7,7 @@ import { Activity, AlertTriangle, RotateCw, FileDown, ShieldCheck } from "lucide
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useToastStore } from "@/stores/toast";
+import { getApiErrorMessage } from "@/utils/apiError";
 import {
   getGuestkitAgentState,
   requestGuestkitRestartUnit,
@@ -84,15 +85,17 @@ export default function GuestkitAgentCard({ vmId }: GuestkitAgentCardProps) {
     if (!ok) return;
     setBusyUnit(unitName);
     try {
-      const req = await requestGuestkitRestartUnit(state.agent_id, unitName, false);
-      addToast(
-        req.status === "pending"
-          ? `Restart of ${unitName} queued for approval`
-          : `Restart of ${unitName} requested`,
-        "success",
-      );
-    } catch {
-      addToast(`Failed to request restart of ${unitName}`, "error");
+      const { request } = await requestGuestkitRestartUnit(state.agent_id, unitName);
+      if (request.status === "pending") {
+        addToast(`Restart of ${unitName} queued for approval`, "success");
+      } else if (request.status === "completed") {
+        addToast(`${unitName} restarted`, "success");
+        load();
+      } else {
+        addToast(`Restart of ${unitName} failed`, "error");
+      }
+    } catch (err) {
+      addToast(getApiErrorMessage(err, `Failed to request restart of ${unitName}`), "error");
     } finally {
       setBusyUnit(null);
     }
@@ -101,15 +104,16 @@ export default function GuestkitAgentCard({ vmId }: GuestkitAgentCardProps) {
   const collectBundle = async () => {
     setBusyBundle(true);
     try {
-      const req = await requestGuestkitSupportBundle(state.agent_id, false);
-      addToast(
-        req.status === "pending"
-          ? "Support bundle collection queued for approval"
-          : "Support bundle collection requested",
-        "success",
-      );
-    } catch {
-      addToast("Failed to request support bundle", "error");
+      const { request } = await requestGuestkitSupportBundle(state.agent_id);
+      if (request.status === "pending") {
+        addToast("Support bundle collection queued for approval", "success");
+      } else if (request.status === "completed") {
+        addToast("Support bundle collected", "success");
+      } else {
+        addToast("Support bundle collection failed", "error");
+      }
+    } catch (err) {
+      addToast(getApiErrorMessage(err, "Failed to request support bundle"), "error");
     } finally {
       setBusyBundle(false);
     }

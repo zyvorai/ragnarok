@@ -4,6 +4,7 @@
 
 pub mod client;
 pub mod guestkit_cr;
+pub mod qga_exec;
 pub mod scoped_list;
 pub mod virt;
 

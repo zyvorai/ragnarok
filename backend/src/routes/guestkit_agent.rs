@@ -203,11 +203,93 @@ pub async fn get_agent_state(
 pub struct ActionRequestBody {
     #[serde(default)]
     pub unit_name: Option<String>,
-    /// Whether a `GuestActionPolicy` requires admin approval before dispatch. The caller
-    /// (frontend) supplies this today from the policy it already fetched; a future pass
-    /// can move policy evaluation server-side once GuestActionPolicy CRs are in real use.
-    #[serde(default)]
-    pub requires_approval: bool,
+}
+
+/// Resolve the target VM's labels for an agent_id, then evaluate every matching
+/// `GuestActionPolicy` (server-side -- the client no longer decides `requires_approval`).
+/// Returns `(namespace, vm_name, decision)`. No policy at all matching the VM is open/ungated,
+/// matching pre-policy behavior; a matching policy that doesn't list the action, or (for
+/// restart_unit) doesn't allowlist the unit, is a hard 403.
+async fn evaluate_action_for_agent(
+    state: &AppState,
+    svc: &GuestkitAgentService,
+    agent_id: &str,
+    action: &str,
+    unit_name: Option<&str>,
+) -> Result<(String, String, crate::kube::guestkit_cr::PolicyDecision)> {
+    let (namespace, vm_name, _) = svc
+        .agent_vm(agent_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Unknown guest agent".to_string()))?;
+
+    let client = state
+        .cluster_manager
+        .get_client(None)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to reach cluster: {e}")))?;
+    let vm = crate::kube::virt::get_vm(client.clone(), &namespace, &vm_name).await?;
+    let labels = vm.metadata.labels.unwrap_or_default();
+
+    let decision =
+        crate::kube::guestkit_cr::evaluate_policy(client, &labels, action, unit_name).await;
+    if !decision.allowed {
+        return Err(AppError::Forbidden(decision.reason.unwrap_or_else(|| {
+            "action not permitted by GuestActionPolicy".to_string()
+        })));
+    }
+    Ok((namespace, vm_name, decision))
+}
+
+/// Actually execute an approved action inside the guest (over the KubeVirt `pods/exec` ->
+/// `virsh qemu-agent-command` -> QGA `guest-exec` -> `zyvor-guest-agent rpc` path -- see
+/// `kube::qga_exec`), and record the outcome. Dispatch failure is recorded on the row and
+/// returned in the body, not as an HTTP error: the *request* (create/approve) already
+/// succeeded; guest-side execution is a separate, independently-reportable outcome.
+async fn dispatch_action(
+    state: &AppState,
+    svc: &GuestkitAgentService,
+    id: &str,
+) -> Result<(String, Value)> {
+    let action = svc
+        .get_action_request(id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Action request not found".to_string()))?;
+    let params: Value = serde_json::from_str(&action.params_json).unwrap_or(json!({}));
+
+    let (method, rpc_params): (&str, Value) = match action.action.as_str() {
+        "restart_unit" => (
+            "guestkit.restartUnit",
+            json!({ "unit": params.get("unit_name").and_then(Value::as_str).unwrap_or("") }),
+        ),
+        "collect_support_bundle" => ("guestkit.collectSupportBundle", json!({})),
+        other => {
+            return Err(AppError::Internal(format!(
+                "no dispatcher for action '{other}'"
+            )))
+        }
+    };
+
+    let client = state
+        .cluster_manager
+        .get_client(None)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to reach cluster: {e}")))?;
+
+    let (status, result) = match crate::kube::qga_exec::dispatch_guestkit_rpc(
+        &client,
+        &action.namespace,
+        &action.vm_name,
+        method,
+        rpc_params,
+        &action.id,
+    )
+    .await
+    {
+        Ok(result) => ("completed", result),
+        Err(e) => ("failed", json!({ "error": e.to_string() })),
+    };
+    svc.mark_action_result(id, status, &result).await?;
+    Ok((status.to_string(), result))
 }
 
 pub async fn request_restart_unit(
@@ -222,36 +304,52 @@ pub async fn request_restart_unit(
         .filter(|s| !s.is_empty())
         .ok_or_else(|| AppError::ValidationError("unit_name is required".to_string()))?;
     let svc = GuestkitAgentService::new(state.db.clone());
-    let req = svc
+    let (_, _, decision) =
+        evaluate_action_for_agent(&state, &svc, &agent_id, "restart_unit", Some(&unit_name))
+            .await?;
+    let mut req = svc
         .create_action_request(
             &agent_id,
             "restart_unit",
             &json!({ "unit_name": unit_name }),
             &claims.sub,
-            body.requires_approval,
+            decision.requires_approval,
         )
         .await?;
-    Ok(Json(json!(req)))
+    let mut result = None;
+    if req.status == "approved" {
+        let (status, dispatch_result) = dispatch_action(&state, &svc, &req.id).await?;
+        req.status = status;
+        result = Some(dispatch_result);
+    }
+    Ok(Json(json!({ "request": req, "result": result })))
 }
 
 pub async fn request_support_bundle(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
     Path(agent_id): Path<String>,
-    Json(body): Json<ActionRequestBody>,
 ) -> Result<Json<Value>> {
     check_permission(&claims, Permission::VmWrite)?;
     let svc = GuestkitAgentService::new(state.db.clone());
-    let req = svc
+    let (_, _, decision) =
+        evaluate_action_for_agent(&state, &svc, &agent_id, "collect_support_bundle", None).await?;
+    let mut req = svc
         .create_action_request(
             &agent_id,
             "collect_support_bundle",
             &json!({}),
             &claims.sub,
-            body.requires_approval,
+            decision.requires_approval,
         )
         .await?;
-    Ok(Json(json!(req)))
+    let mut result = None;
+    if req.status == "approved" {
+        let (status, dispatch_result) = dispatch_action(&state, &svc, &req.id).await?;
+        req.status = status;
+        result = Some(dispatch_result);
+    }
+    Ok(Json(json!({ "request": req, "result": result })))
 }
 
 pub async fn approve_action(
@@ -262,7 +360,8 @@ pub async fn approve_action(
     check_permission(&claims, Permission::VmWrite)?;
     let svc = GuestkitAgentService::new(state.db.clone());
     svc.decide_action_request(&id, true, &claims.sub).await?;
-    Ok(Json(json!({ "status": "approved" })))
+    let (status, result) = dispatch_action(&state, &svc, &id).await?;
+    Ok(Json(json!({ "status": status, "result": result })))
 }
 
 pub async fn reject_action(
