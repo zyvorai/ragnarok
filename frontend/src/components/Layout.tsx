@@ -415,9 +415,9 @@ function LayoutShell() {
               >
                 <span className="text-xs text-slate-400 flex items-center gap-1.5">
                   <User className="h-3.5 w-3.5" />
-                  <span className="hidden lg:inline">{user.username}</span>
+                  <span className="hidden 2xl:inline">{user.username}</span>
                 </span>
-                <span className="hidden lg:flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded bg-primary-700/30 text-primary-300 font-medium uppercase tracking-wider border border-primary-600/20">
+                <span className="hidden 2xl:flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded bg-primary-700/30 text-primary-300 font-medium uppercase tracking-wider border border-primary-600/20">
                   <Shield className="h-2.5 w-2.5" />
                   {user.role}
                 </span>
@@ -427,7 +427,7 @@ function LayoutShell() {
                   title="Sign out"
                 >
                   <LogOut className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Logout</span>
+                  <span className="hidden 2xl:inline">Logout</span>
                 </button>
               </div>
             )}
