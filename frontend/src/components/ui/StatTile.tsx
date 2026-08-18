@@ -43,7 +43,7 @@ export default function StatTile({
           {label}
         </p>
         {Icon && (
-          <div className="glass-metric-icon-wrap">
+          <div className="glass-metric-icon-wrap icon-tile-md">
             <Icon className={`h-4 w-4 ${toneClasses[tone]}`} />
           </div>
         )}

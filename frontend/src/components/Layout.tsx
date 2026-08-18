@@ -255,7 +255,7 @@ function LayoutShell() {
       <header id="app-topnav" className={headerClass}>
         <div className="app-shell flex items-center h-14 gap-2">
           <Link to="/" className="flex items-center gap-2 mr-4 shrink-0 group">
-            <div className="w-8 h-8 rounded-lg bg-primary-600 border border-primary-500/30 flex items-center justify-center shadow-sm">
+            <div className="icon-tile-sm bg-primary-600 border border-primary-500/30 shadow-sm">
               <Server className="h-4 w-4 text-white" />
             </div>
             <h1 className="text-xl font-bold text-gradient hidden sm:block">Ragnarok</h1>

@@ -24,7 +24,7 @@ export default function EmptyState({
 }: EmptyStateProps) {
   return (
     <div className="empty-state-surface flex flex-col items-center justify-center py-16 px-6 text-center rounded-xl animate-fade-in">
-      <div className="w-14 h-14 rounded-2xl bg-slate-800/50 border border-slate-700/50 flex items-center justify-center mb-4">
+      <div className="icon-tile-lg bg-slate-800/50 border border-slate-700/50 mb-4">
         <Icon className="h-7 w-7 text-primary-400/80" />
       </div>
       <h3 className="text-lg font-semibold text-white mb-2">{title}</h3>

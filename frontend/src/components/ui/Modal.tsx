@@ -106,6 +106,16 @@ export default function Modal({
         className={`dash-card rounded-2xl shadow-2xl w-full animate-fade-in overflow-hidden ${SIZE_CLASS[size]} ${className}`}
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="modal-traffic-lights">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="modal-traffic-dot modal-traffic-close"
+          />
+          <span className="modal-traffic-dot modal-traffic-inert" aria-hidden="true" data-tone="amber" />
+          <span className="modal-traffic-dot modal-traffic-inert" aria-hidden="true" data-tone="green" />
+        </div>
         {children}
       </div>
     </div>
