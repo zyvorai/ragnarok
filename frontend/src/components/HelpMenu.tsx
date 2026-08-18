@@ -71,7 +71,7 @@ export default function HelpMenu({ onOpenShortcuts, onOpenAbout }: HelpMenuProps
         ref={btnRef}
         type="button"
         onClick={toggleOpen}
-        className={`h-8 w-8 rounded-lg flex items-center justify-center transition-colors ${btnClass}`}
+        className={`nav-icon-glass h-8 w-8 rounded-lg border border-[#1F2937] hover:border-primary-500/30 flex items-center justify-center transition-colors ${btnClass}`}
         title="Help"
         aria-label="Help menu"
         aria-expanded={open}

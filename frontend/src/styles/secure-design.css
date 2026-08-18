@@ -14,7 +14,22 @@
   --secure-text-secondary: #94a3b8;
   --secure-text-muted: #64748b;
   --secure-accent: #3b82f6;
-  --secure-blur: blur(16px);
+
+  /* Tiered glass-vibrancy scale — content (cards/alerts), panel
+     (dropdowns/toasts/modals/login), chrome (navbar). Values match
+     what each tier already used before this token existed. */
+  --glass-vibrancy-content: blur(16px);
+  --glass-vibrancy-panel: blur(20px) saturate(1.08);
+  --glass-vibrancy-chrome: blur(24px) saturate(1.15);
+  --glass-surface-content: var(--secure-surface);
+  --glass-surface-panel: var(--secure-surface-elevated);
+  --glass-surface-chrome: rgba(17, 21, 28, 0.72);
+  --shadow-glass-xs: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-glass-sm: 0 4px 12px -6px rgb(0 0 0 / 0.35);
+  --shadow-glass-md: 0 12px 24px -12px rgb(0 0 0 / 0.5);
+  --shadow-glass-lg: 0 10px 30px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.25);
+
+  --secure-blur: var(--glass-vibrancy-content);
 }
 
 @keyframes page-rise {
@@ -373,9 +388,9 @@
 
 .nav-dropdown-surface {
   border: 1px solid var(--secure-border);
-  background: var(--secure-surface-elevated);
-  backdrop-filter: var(--secure-blur);
-  -webkit-backdrop-filter: var(--secure-blur);
+  background: var(--glass-surface-panel);
+  backdrop-filter: var(--glass-vibrancy-panel);
+  -webkit-backdrop-filter: var(--glass-vibrancy-panel);
   box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
 }
 
@@ -467,12 +482,11 @@
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
 }
 
-/* Toast surface — the highest-traffic still-flat panel before this pass. */
 .toast-surface {
-  background: var(--secure-surface-elevated);
-  backdrop-filter: var(--secure-blur);
-  -webkit-backdrop-filter: var(--secure-blur);
-  box-shadow: 0 12px 24px -12px rgb(0 0 0 / 0.5);
+  background: var(--glass-surface-panel);
+  backdrop-filter: var(--glass-vibrancy-panel);
+  -webkit-backdrop-filter: var(--glass-vibrancy-panel);
+  box-shadow: var(--shadow-glass-md);
 }
 .toast-exiting {
   animation: toast-exit 180ms ease-in forwards;

@@ -351,8 +351,8 @@
   position: relative;
   overflow: hidden;
   background: linear-gradient(180deg, rgb(22 27 36 / 0.9) 0%, rgb(17 21 28 / 0.95) 100%);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: var(--glass-vibrancy-panel);
+  -webkit-backdrop-filter: var(--glass-vibrancy-panel);
   border: 1px solid #1f2937;
   border-radius: 1rem;
   box-shadow:

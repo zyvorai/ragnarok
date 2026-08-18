@@ -7,6 +7,10 @@ html:not(.steel-theme):not(.aurora-theme):not(.classic-theme) {
   --secure-surface-elevated: rgb(22 27 36 / 0.92);
   --secure-border: #1f2937;
   --secure-border-strong: #374151;
+  --secure-surface-1: rgb(17 21 28 / 0.9);
+  --secure-surface-2: rgb(22 27 36 / 0.92);
+  --secure-hairline-1: #1f2937;
+  --secure-hairline-2: #374151;
   --color-surface-50: #161b24;
   --color-surface-100: #11151c;
   --color-surface-200: #161b24;
@@ -30,6 +34,10 @@ html.steel-theme {
   --secure-surface-elevated: rgb(22 27 36 / 0.92);
   --secure-border: #1f2937;
   --secure-border-strong: #374151;
+  --secure-surface-1: rgb(17 21 28 / 0.9);
+  --secure-surface-2: rgb(22 27 36 / 0.92);
+  --secure-hairline-1: #1f2937;
+  --secure-hairline-2: #374151;
   --color-surface-50: #161b24;
   --color-surface-100: #11151c;
   --color-surface-200: #141920;
@@ -53,6 +61,10 @@ html.aurora-theme {
   --secure-surface-elevated: rgb(22 27 36 / 0.92);
   --secure-border: #1f2937;
   --secure-border-strong: #374151;
+  --secure-surface-1: rgb(17 21 28 / 0.9);
+  --secure-surface-2: rgb(22 27 36 / 0.92);
+  --secure-hairline-1: #1f2937;
+  --secure-hairline-2: #374151;
   --color-surface-50: #161b24;
   --color-surface-100: #11151c;
   --color-surface-200: #161b24;
@@ -83,6 +95,10 @@ html.classic-theme {
   --secure-surface-elevated: rgb(39 39 42 / 0.92);
   --secure-border: #3f3f46;
   --secure-border-strong: #52525b;
+  --secure-surface-1: rgb(24 24 27 / 0.9);
+  --secure-surface-2: rgb(39 39 42 / 0.92);
+  --secure-hairline-1: #3f3f46;
+  --secure-hairline-2: #52525b;
   --color-surface-50: #27272a;
   --color-surface-100: #18181b;
   --color-surface-200: #1c1c1f;

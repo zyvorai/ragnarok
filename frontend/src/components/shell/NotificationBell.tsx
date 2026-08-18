@@ -55,7 +55,7 @@ export default function NotificationBell() {
         ref={btnRef}
         type="button"
         onClick={toggleOpen}
-        className="h-8 w-8 rounded-lg hover:bg-slate-700/50 flex items-center justify-center transition-colors text-slate-400 hover:text-slate-200 relative"
+        className="nav-icon-glass h-8 w-8 rounded-lg border border-[#1F2937] hover:border-primary-500/30 flex items-center justify-center transition-colors text-slate-400 hover:text-slate-200 relative"
         title="Notifications"
         aria-label="Notifications"
         aria-expanded={open}

@@ -19,17 +19,6 @@
 
 .animate-pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
 
-/* Glass card — solid surface */
-.glass-card {
-  background: var(--secure-surface, #11151c);
-  border: 1px solid var(--secure-border, #1f2937);
-  border-radius: 0.75rem;
-}
-
-.glass-card:hover {
-  border-color: var(--secure-border-strong, #374151);
-}
-
 /* Flat stat card bases (tone via secure-design.css left border) */
 .stat-card-blue,
 .stat-card-green,
@@ -288,11 +277,6 @@
   background: linear-gradient(180deg, #5b4a8a, #2563eb);
 }
 
-.aurora-theme .glass-card {
-  background: var(--secure-surface, #11151c);
-  border-color: rgb(167 139 250 / 0.2);
-}
-
 .aurora-theme .text-gradient {
   color: #e9d5ff;
   background: none;
@@ -394,11 +378,6 @@
 }
 .steel-theme ::-webkit-scrollbar-thumb:hover {
   background: #556274;
-}
-
-.steel-theme .glass-card {
-  background: var(--secure-surface, #11151c);
-  border-color: rgb(140 160 190 / 0.22);
 }
 
 .aurora-theme .btn-primary {
@@ -543,11 +522,11 @@
 /* ── macOS-style glass navbar (dark/steel/aurora only, not classic) ── */
 .navbar-glass {
   position: relative;
-  background-color: rgba(17, 21, 28, 0.72) !important;
-  backdrop-filter: blur(24px) saturate(1.15);
-  -webkit-backdrop-filter: blur(24px) saturate(1.15);
+  background-color: var(--glass-surface-chrome) !important;
+  backdrop-filter: var(--glass-vibrancy-chrome);
+  -webkit-backdrop-filter: var(--glass-vibrancy-chrome);
   border-color: rgba(255, 255, 255, 0.08) !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.25) !important;
+  box-shadow: var(--shadow-glass-lg) !important;
 }
 .navbar-glass::before {
   content: "";
@@ -565,6 +544,15 @@
 .nav-icon-glass:hover {
   background: rgba(255, 255, 255, 0.08);
   transform: translateY(-2px) scale(1.06);
+}
+.nav-icon-glass:active {
+  transform: translateY(0) scale(0.96);
+}
+/* Dock-style neighbor magnify: a hovered icon gently lifts its
+   immediate siblings too, matching zeus-os's dock feel. */
+.nav-icon-glass:hover + .nav-icon-glass,
+.nav-icon-glass:has(+ .nav-icon-glass:hover) {
+  transform: translateY(-1px) scale(1.03);
 }
 .nav-icon-glass[data-active="true"]::after {
   content: "";
@@ -586,3 +574,6 @@
 }
 .classic-theme .navbar-glass::before { display: none; }
 .classic-theme .nav-icon-glass:hover { transform: none; background: rgba(255, 255, 255, 0.04); }
+.classic-theme .nav-icon-glass:active,
+.classic-theme .nav-icon-glass:hover + .nav-icon-glass,
+.classic-theme .nav-icon-glass:has(+ .nav-icon-glass:hover) { transform: none; }
