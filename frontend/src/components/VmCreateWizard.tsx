@@ -626,8 +626,8 @@ export default function VmCreateWizard() {
                   <p className="text-xs text-slate-500 mt-1">
                     Turn this on only if you want key-based login for the image default user (e.g.{" "}
                     <span className="text-slate-400">ubuntu</span>). The server still sets a root
-                    password from config (default{" "}
-                    <code className="text-slate-400">changeme</code>).
+                    password — a random one is generated and shown once after creation unless you
+                    set an override below.
                     {templateId ? (
                       <>
                         {" "}
@@ -676,7 +676,7 @@ export default function VmCreateWizard() {
                   value={config.optionalRootPassword}
                   onChange={(e) => updateConfig({ optionalRootPassword: e.target.value })}
                   className="input-field w-full text-sm"
-                  placeholder="Empty = use server default (e.g. changeme)"
+                  placeholder="Empty = randomly generated and shown once after creation"
                 />
                 <p className="text-xs text-slate-500 mt-1">
                   Must not contain <code className="text-slate-400">:</code>. Sent only on create.
@@ -746,7 +746,7 @@ export default function VmCreateWizard() {
                   "Root password",
                   config.optionalRootPassword.trim()
                     ? "Custom override (sent on create)"
-                    : "Server default",
+                    : "Randomly generated (shown once after creation)",
                 ],
                 [
                   "Cloud-init in Secret",

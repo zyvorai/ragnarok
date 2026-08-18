@@ -673,7 +673,13 @@ impl VmService {
                     serde_json::json!({ "userData": user_data })
                 }
                 CloudInitAttachment::Secret(secret_name) => {
-                    serde_json::json!({ "userDataSecretRef": { "name": secret_name } })
+                    // KubeVirt's CloudInitNoCloudSource field for a Secret-backed userdata
+                    // reference is `secretRef`, not `userDataSecretRef` (verified against the
+                    // live cluster's VirtualMachine CRD schema) -- the wrong key name was
+                    // silently dropped by the API server, producing an empty cloudInitNoCloud
+                    // block and a KubeVirt admission rejection on every VM create that took
+                    // this (default) code path.
+                    serde_json::json!({ "secretRef": { "name": secret_name } })
                 }
             };
             let ci_volume = virt::Volume {
