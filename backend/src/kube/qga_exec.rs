@@ -138,10 +138,14 @@ async fn virsh_qga_json(
 
 async fn qga_available(client: &Client, namespace: &str, name: &str) -> bool {
     let domain = libvirt_domain(namespace, name);
-    let Ok(pod) = find_virt_launcher_pod(client, namespace, name).await else {
-        return false;
+    let pod = match find_virt_launcher_pod(client, namespace, name).await {
+        Ok(pod) => pod,
+        Err(e) => {
+            tracing::warn!("guestkit qga_available: find_virt_launcher_pod failed: {e}");
+            return false;
+        }
     };
-    let Ok(out) = virsh_qga_json(
+    let out = match virsh_qga_json(
         client,
         namespace,
         &pod,
@@ -149,8 +153,12 @@ async fn qga_available(client: &Client, namespace: &str, name: &str) -> bool {
         json!({"execute": "guest-ping"}),
     )
     .await
-    else {
-        return false;
+    {
+        Ok(out) => out,
+        Err(e) => {
+            tracing::warn!("guestkit qga_available: virsh_qga_json failed: {e}");
+            return false;
+        }
     };
     out.get("return").is_some()
 }

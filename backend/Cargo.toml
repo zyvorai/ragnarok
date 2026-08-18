@@ -81,7 +81,8 @@ prost = "0.13"
 # TLS
 axum-server = { version = "0.7", features = ["tls-rustls"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
-rcgen = "0.13"
+rustls-pemfile = "2"
+rcgen = { version = "0.13", features = ["pem", "x509-parser"] }
 
 # Prometheus metrics
 prometheus = { version = "0.13", features = ["process"] }

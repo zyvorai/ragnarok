@@ -39,6 +39,11 @@ pub fn cloud_init_secret_name(vm_name: &str) -> String {
     format!("{vm_name}-ragnarok-ci")
 }
 
+/// Kubernetes Secret name holding the sysprep `autounattend.xml` for a Windows VM.
+pub fn sysprep_secret_name(vm_name: &str) -> String {
+    format!("{vm_name}-ragnarok-sysprep")
+}
+
 fn validate_create_request(req: &CreateVmRequest) -> Result<()> {
     if req.name.is_empty() {
         return Err(AppError::ValidationError(
@@ -222,6 +227,91 @@ enum CloudInitAttachment {
     Secret(String),
 }
 
+/// Heuristic Windows-guest detection from the requested container-disk/PVC/DataVolume image
+/// reference (no OS field exists on `CreateVmRequest` today). Deliberately conservative --
+/// false negatives just mean a Windows VM gets the (harmless, no-op) Linux cloud-init path
+/// instead; false positives would attach an unattend.xml sysprep drive to a Linux VM, which
+/// Linux images simply ignore (no cloud-init consumer for the `sysprep` CD-ROM).
+fn is_windows_image(image: &str) -> bool {
+    let lower = image.to_lowercase();
+    lower.contains("windows") || lower.contains("win-server") || lower.contains("winserver")
+}
+
+/// UNVERIFIED -- ported from GuestKit's own Windows install script
+/// (`kubevirt_guest_agent.rs::windows_install_script`) and never booted against a real Windows
+/// guest in this session (no Windows VM image was available to test with; see the plan's
+/// Windows-support item). Windows KubeVirt guests use a `sysprep` (autounattend.xml) CD-ROM
+/// for first-boot provisioning instead of cloud-init; this composes that XML with a
+/// `specialize`-pass `RunSynchronousCommand` (runs as SYSTEM, before any user session, so it
+/// doesn't depend on autologon config) invoking a `-EncodedCommand` PowerShell block that
+/// writes `guest-agent.toml` and installs `zyvor-guest-agent.exe` as a Windows service --
+/// the exact same config format and install shape the real agent binary already expects on
+/// Windows (see GuestKit's `templates/agent/guest-agent-windows.toml`). No baked-in Windows
+/// binary ships yet (only the Linux target is cross-built by the deploy pipeline), so
+/// `agent-binary/windows/amd64` 404s until that's built separately -- the `Invoke-WebRequest`
+/// step below fails soft in that case (caught, doesn't block boot) exactly like the Linux
+/// `curl ... || true`.
+fn compose_windows_unattend(
+    namespace: &str,
+    vm_name: &str,
+    guestkit_base_url: &str,
+    guestkit_bootstrap_token: Option<&str>,
+) -> String {
+    let bootstrap_line = guestkit_bootstrap_token
+        .map(|t| format!("\nbootstrap_token = \"{t}\""))
+        .unwrap_or_default();
+    let config_toml = format!(
+        "zeus_url = \"{guestkit_base_url}\"\nnamespace = \"{namespace}\"\nvm_name = \"{vm_name}\"{bootstrap_line}"
+    );
+    let script = format!(
+        r#"$ErrorActionPreference='Stop'
+New-Item -ItemType Directory -Force -Path 'C:\ProgramData\zyvor' | Out-Null
+Set-Content -Path 'C:\ProgramData\zyvor\guest-agent.toml' -Value @'
+{config_toml}
+'@
+try {{
+$InstallDir = "$env:ProgramFiles\Zyvor\VM Tools"
+New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
+$agentPath = Join-Path $InstallDir 'zyvor-guest-agent.exe'
+Invoke-WebRequest -Uri '{guestkit_base_url}/api/v1/guestkit/agent-binary/windows/amd64' -OutFile $agentPath -UseBasicParsing
+$svcName = 'ZyvorGuestAgent'
+if (Get-Service -Name $svcName -ErrorAction SilentlyContinue) {{ Stop-Service -Name $svcName -Force -ErrorAction SilentlyContinue; sc.exe delete $svcName | Out-Null; Start-Sleep -Seconds 2 }}
+New-Service -Name $svcName -BinaryPathName "`"$agentPath`" --service" -DisplayName 'Zyvor VM Tools Guest Agent' -StartupType Automatic | Out-Null
+Start-Service -Name $svcName
+}} catch {{ }}
+"#
+    );
+    let encoded = powershell_encoded_command(&script);
+    format!(
+        r#"<?xml version="1.0" encoding="utf-8"?>
+<unattend xmlns="urn:schemas-microsoft-com:unattend">
+  <settings pass="specialize">
+    <component name="Microsoft-Windows-Deployment" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+      <RunSynchronous>
+        <RunSynchronousCommand wcm:action="add">
+          <Order>1</Order>
+          <Path>powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand {encoded}</Path>
+        </RunSynchronousCommand>
+      </RunSynchronous>
+    </component>
+  </settings>
+</unattend>
+"#
+    )
+}
+
+/// `powershell.exe -EncodedCommand` expects base64 of the script in UTF-16LE -- PowerShell's
+/// own recommended way to pass a multi-line/quoted script through a single command-line
+/// argument without fighting XML/shell escaping.
+fn powershell_encoded_command(script: &str) -> String {
+    use base64::Engine;
+    let utf16le: Vec<u8> = script
+        .encode_utf16()
+        .flat_map(|u| u.to_le_bytes())
+        .collect();
+    base64::engine::general_purpose::STANDARD.encode(utf16le)
+}
+
 pub use crate::namespace_scope::{NamespaceScope, VmListScope};
 
 pub struct VmService {
@@ -343,43 +433,61 @@ impl VmService {
             Some(p)
         });
 
-        let userdata = compose_cloud_init_user_data(
-            &req,
-            effective_password.as_deref(),
-            &namespace,
-            &self.guestkit_agent_base_url,
-            self.guestkit_bootstrap_token.as_deref(),
-        )?;
-        let confidential_vm = req
-            .confidential
-            .as_ref()
-            .map(|c| c.enabled)
-            .unwrap_or(false);
-        // KubeVirt admission validates userData inline more reliably than Secret refs for TEE VMs.
-        let use_secret = req.cloud_init_use_secret.unwrap_or(true) && !confidential_vm;
-        let cloud_init = match userdata {
-            None => None,
-            Some(ud) if use_secret => {
-                let secret_name = cloud_init_secret_name(&req.name);
-                match self
-                    .put_cloud_init_secret(&client, &namespace, &secret_name, &req.name, &ud)
-                    .await
-                {
-                    Ok(()) => Some(CloudInitAttachment::Secret(secret_name)),
-                    Err(crate::error::AppError::Forbidden(_)) => {
-                        tracing::warn!(
-                            "cloud-init Secret denied in namespace {namespace}; embedding userData inline"
-                        );
-                        Some(CloudInitAttachment::Inline(ud))
+        let is_windows = is_windows_image(&req.image);
+
+        let (cloud_init, sysprep_secret) = if is_windows {
+            // Windows guests use a sysprep (autounattend.xml) CD-ROM instead of cloud-init --
+            // see compose_windows_unattend's doc comment for the unverified caveat.
+            let xml = compose_windows_unattend(
+                &namespace,
+                &req.name,
+                &self.guestkit_agent_base_url,
+                self.guestkit_bootstrap_token.as_deref(),
+            );
+            let secret_name = sysprep_secret_name(&req.name);
+            self.put_sysprep_secret(&client, &namespace, &secret_name, &req.name, &xml)
+                .await?;
+            (None, Some(secret_name))
+        } else {
+            let userdata = compose_cloud_init_user_data(
+                &req,
+                effective_password.as_deref(),
+                &namespace,
+                &self.guestkit_agent_base_url,
+                self.guestkit_bootstrap_token.as_deref(),
+            )?;
+            let confidential_vm = req
+                .confidential
+                .as_ref()
+                .map(|c| c.enabled)
+                .unwrap_or(false);
+            // KubeVirt admission validates userData inline more reliably than Secret refs for TEE VMs.
+            let use_secret = req.cloud_init_use_secret.unwrap_or(true) && !confidential_vm;
+            let cloud_init = match userdata {
+                None => None,
+                Some(ud) if use_secret => {
+                    let secret_name = cloud_init_secret_name(&req.name);
+                    match self
+                        .put_cloud_init_secret(&client, &namespace, &secret_name, &req.name, &ud)
+                        .await
+                    {
+                        Ok(()) => Some(CloudInitAttachment::Secret(secret_name)),
+                        Err(crate::error::AppError::Forbidden(_)) => {
+                            tracing::warn!(
+                                "cloud-init Secret denied in namespace {namespace}; embedding userData inline"
+                            );
+                            Some(CloudInitAttachment::Inline(ud))
+                        }
+                        Err(e) => return Err(e),
                     }
-                    Err(e) => return Err(e),
                 }
-            }
-            Some(ud) => Some(CloudInitAttachment::Inline(ud)),
+                Some(ud) => Some(CloudInitAttachment::Inline(ud)),
+            };
+            (cloud_init, None)
         };
 
         // Build KubeVirt VM spec
-        let kube_vm = self.build_kubevirt_vm(req, cloud_init)?;
+        let kube_vm = self.build_kubevirt_vm(req, cloud_init, sysprep_secret)?;
 
         // Create in Kubernetes
         let created = virt::create_vm(client.clone(), &namespace, kube_vm)
@@ -660,10 +768,60 @@ impl VmService {
         Ok(())
     }
 
+    /// Windows sysprep secret -- unverified, see `compose_windows_unattend`'s doc comment.
+    /// KubeVirt's sysprep volume mounts this Secret's data as a CD-ROM and requires the
+    /// unattend file at exactly the key `autounattend.xml`.
+    async fn put_sysprep_secret(
+        &self,
+        client: &Client,
+        namespace: &str,
+        secret_name: &str,
+        vm_name: &str,
+        unattend_xml: &str,
+    ) -> Result<()> {
+        let secret = Secret {
+            metadata: ObjectMeta {
+                name: Some(secret_name.to_string()),
+                namespace: Some(namespace.to_string()),
+                labels: Some(BTreeMap::from([
+                    ("managed-by".to_string(), "ragnarok".to_string()),
+                    ("ragnarok.io/vm-sysprep".to_string(), vm_name.to_string()),
+                ])),
+                ..Default::default()
+            },
+            string_data: Some(BTreeMap::from([(
+                "autounattend.xml".to_string(),
+                unattend_xml.to_string(),
+            )])),
+            type_: Some("Opaque".to_string()),
+            ..Default::default()
+        };
+
+        let api: Api<Secret> = Api::namespaced(client.clone(), namespace);
+        match api.delete(secret_name, &DeleteParams::default()).await {
+            Ok(_) => {}
+            Err(kube::Error::Api(e)) if e.code == 404 => {}
+            Err(e) => tracing::warn!("Pre-delete sysprep secret {}: {}", secret_name, e),
+        }
+        api.create(&PostParams::default(), &secret)
+            .await
+            .map_err(|e| match &e {
+                kube::Error::Api(resp) if resp.code == 403 => AppError::Forbidden(format!(
+                    "cannot create sysprep Secret {secret_name} in namespace {namespace}: {}",
+                    resp.message
+                )),
+                _ => AppError::Internal(format!(
+                    "Failed to create sysprep Secret {secret_name}: {e}"
+                )),
+            })?;
+        Ok(())
+    }
+
     fn build_kubevirt_vm(
         &self,
         req: CreateVmRequest,
         cloud_init: Option<CloudInitAttachment>,
+        sysprep_secret: Option<String>,
     ) -> Result<virt::VirtualMachine> {
         use k8s_openapi::apimachinery::pkg::apis::meta::v1::ObjectMeta;
 
@@ -753,12 +911,34 @@ impl VmService {
                 cloud_init_no_cloud: Some(cloud_init_no_cloud),
                 cloud_init_config_drive: None,
                 empty_disk: None,
+                sysprep: None,
             };
             volumes.push(ci_volume);
             disks.push(virt::Disk {
                 name: "cloudinitdisk".to_string(),
                 disk: virt::DiskTarget {
                     bus: "virtio".to_string(),
+                },
+                serial: None,
+            });
+        }
+
+        // Windows first-boot provisioning (unverified -- see compose_windows_unattend).
+        if let Some(secret_name) = sysprep_secret {
+            volumes.push(virt::Volume {
+                name: "sysprep".to_string(),
+                container_disk: None,
+                persistent_volume_claim: None,
+                data_volume: None,
+                cloud_init_no_cloud: None,
+                cloud_init_config_drive: None,
+                empty_disk: None,
+                sysprep: Some(serde_json::json!({ "secret": { "name": secret_name } })),
+            });
+            disks.push(virt::Disk {
+                name: "sysprep".to_string(),
+                disk: virt::DiskTarget {
+                    bus: "sata".to_string(),
                 },
                 serial: None,
             });
@@ -775,6 +955,7 @@ impl VmService {
             cloud_init_no_cloud: None,
             cloud_init_config_drive: None,
             empty_disk: Some(serde_json::json!({ "capacity": "1Mi" })),
+            sysprep: None,
         });
         disks.push(virt::Disk {
             name: "guestagent".to_string(),
@@ -1413,5 +1594,53 @@ mod tests {
                 .unwrap();
         assert!(userdata.contains("chpasswd:"));
         assert!(userdata.contains("ssh_authorized_keys:"));
+    }
+
+    // ── Windows support (unverified against a real guest -- see compose_windows_unattend) ──
+
+    #[test]
+    fn is_windows_image_detects_common_windows_refs() {
+        assert!(is_windows_image(
+            "registry.example/windows-server-2022:latest"
+        ));
+        assert!(is_windows_image("Registry.Example/WINDOWS-10:latest"));
+        assert!(is_windows_image("registry.example/win-server-2019:latest"));
+        assert!(!is_windows_image("quay.io/containerdisks/fedora:latest"));
+        assert!(!is_windows_image("quay.io/containerdisks/ubuntu:22.04"));
+    }
+
+    #[test]
+    fn powershell_encoded_command_round_trips_utf16le() {
+        use base64::Engine;
+        let script = "Write-Output 'hello world'";
+        let encoded = powershell_encoded_command(script);
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(&encoded)
+            .unwrap();
+        let utf16: Vec<u16> = bytes
+            .chunks_exact(2)
+            .map(|c| u16::from_le_bytes([c[0], c[1]]))
+            .collect();
+        let decoded = String::from_utf16(&utf16).unwrap();
+        assert_eq!(decoded, script);
+    }
+
+    #[test]
+    fn compose_windows_unattend_produces_well_formed_specialize_pass() {
+        let xml = compose_windows_unattend(
+            "ragnarok-vms",
+            "win-test",
+            "http://ragnarok-backend.ragnarok.svc.cluster.local:5010",
+            Some("s3cr3t-token"),
+        );
+        assert!(xml.starts_with("<?xml version=\"1.0\" encoding=\"utf-8\"?>"));
+        assert!(xml.contains("<unattend xmlns=\"urn:schemas-microsoft-com:unattend\">"));
+        assert!(xml.contains("pass=\"specialize\""));
+        assert!(xml.contains("Microsoft-Windows-Deployment"));
+        assert!(xml.contains("powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand "));
+        // No raw script content should leak into the XML outside the encoded command --
+        // everything sensitive/complex is base64, avoiding all XML-escaping risk.
+        assert!(!xml.contains("guest-agent.toml"));
+        assert!(!xml.contains("bootstrap_token"));
     }
 }

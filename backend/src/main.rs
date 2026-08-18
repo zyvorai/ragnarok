@@ -208,6 +208,7 @@ async fn main() -> Result<()> {
         .with_state(app_state.clone());
 
     spawn_scheduler_webhook_listener(&config, app_state.clone());
+    spawn_guestkit_mtls_listener(&config, app_state.clone());
 
     let shutdown_timeout = config.shutdown_timeout_secs;
 
@@ -937,6 +938,10 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             get(routes::guestkit_agent::bootstrap_info),
         )
         .route(
+            "/guest-agents/bootstrap",
+            post(routes::guestkit_agent::bootstrap_cert),
+        )
+        .route(
             "/guest-agents/{agent_id}/heartbeat",
             post(routes::guestkit_agent::heartbeat),
         )
@@ -945,7 +950,7 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             post(routes::guestkit_agent::report),
         )
         .route(
-            "/guestkit/agent-binary/linux/amd64",
+            "/guestkit/agent-binary/{os}/{arch}",
             get(routes::guestkit_agent::agent_binary),
         );
 
@@ -1115,6 +1120,111 @@ fn spawn_scheduler_webhook_listener(config: &Arc<Config>, state: AppState) {
             Err(e) => tracing::error!("Webhook TLS config failed: {}", e),
         }
     });
+}
+
+/// Dedicated mTLS listener for GuestKit agents that upgraded past bootstrap-token auth: the
+/// agent binary calls `/api/v1/guest-agents/bootstrap` automatically after register and, if it
+/// succeeds, switches its heartbeat/report client to present the issued cert -- reachable only
+/// here, not the plain-HTTP `/api/v1` router, since this listener REQUIRES a client cert
+/// signed by our own CA. Agents that never bootstrap mTLS keep using the plain listener.
+fn spawn_guestkit_mtls_listener(config: &Arc<Config>, state: AppState) {
+    if !config.guestkit_mtls_enabled {
+        return;
+    }
+    let config = config.clone();
+    tokio::spawn(async move {
+        let ca = services::guestkit_ca::GuestkitCa::new(config.guestkit_ca_dir.clone().into());
+        let sans = vec![
+            "ragnarok-backend".to_string(),
+            "ragnarok-backend.ragnarok".to_string(),
+            "ragnarok-backend.ragnarok.svc.cluster.local".to_string(),
+            "localhost".to_string(),
+        ];
+        if let Err(e) = ca.ensure_server_tls(&sans) {
+            tracing::error!("guestkit mTLS: failed to prepare server certificate: {}", e);
+            return;
+        }
+        let (ca_pem, server_cert_pem, server_key_pem) = match (
+            ca.ca_pem(),
+            std::fs::read_to_string(ca.server_cert_path()),
+            std::fs::read_to_string(ca.server_key_path()),
+        ) {
+            (Ok(a), Ok(b), Ok(c)) => (a, b, c),
+            _ => {
+                tracing::error!("guestkit mTLS: failed to read CA/server cert material");
+                return;
+            }
+        };
+        let server_config =
+            match build_mtls_server_config(&ca_pem, &server_cert_pem, &server_key_pem) {
+                Ok(c) => c,
+                Err(e) => {
+                    tracing::error!("guestkit mTLS: {}", e);
+                    return;
+                }
+            };
+        let mtls_app = Router::new()
+            .route(
+                "/api/v1/guest-agents/{agent_id}/heartbeat",
+                post(routes::guestkit_agent::heartbeat),
+            )
+            .route(
+                "/api/v1/guest-agents/{agent_id}/report",
+                post(routes::guestkit_agent::report),
+            )
+            .with_state(state);
+        let addr = SocketAddr::from(([0, 0, 0, 0], config.guestkit_mtls_port));
+        tracing::info!(
+            "GuestKit mTLS listening on https://{} (heartbeat/report only, client cert required)",
+            addr
+        );
+        let tls_config =
+            axum_server::tls_rustls::RustlsConfig::from_config(std::sync::Arc::new(server_config));
+        if let Err(e) = axum_server::bind_rustls(addr, tls_config)
+            .serve(mtls_app.into_make_service())
+            .await
+        {
+            tracing::error!("GuestKit mTLS server error: {}", e);
+        }
+    });
+}
+
+/// Builds a `rustls::ServerConfig` that REQUIRES the client to present a cert signed by our
+/// own CA -- the actual mutual-auth check the plain webhook TLS listener above doesn't do.
+fn build_mtls_server_config(
+    ca_pem: &str,
+    server_cert_pem: &str,
+    server_key_pem: &str,
+) -> Result<rustls::ServerConfig> {
+    use rustls::server::WebPkiClientVerifier;
+    use rustls::RootCertStore;
+    use rustls_pemfile::{certs, private_key};
+    use std::io::BufReader;
+
+    let ca_certs: Vec<_> = certs(&mut BufReader::new(ca_pem.as_bytes()))
+        .collect::<std::result::Result<_, _>>()
+        .map_err(|e| error::AppError::ConfigError(format!("parse CA cert: {e}")))?;
+    let mut roots = RootCertStore::empty();
+    for c in ca_certs {
+        roots
+            .add(c)
+            .map_err(|e| error::AppError::ConfigError(format!("add CA to root store: {e}")))?;
+    }
+    let client_verifier = WebPkiClientVerifier::builder(std::sync::Arc::new(roots))
+        .build()
+        .map_err(|e| error::AppError::ConfigError(format!("build client verifier: {e}")))?;
+
+    let server_certs: Vec<_> = certs(&mut BufReader::new(server_cert_pem.as_bytes()))
+        .collect::<std::result::Result<_, _>>()
+        .map_err(|e| error::AppError::ConfigError(format!("parse server cert: {e}")))?;
+    let server_key = private_key(&mut BufReader::new(server_key_pem.as_bytes()))
+        .map_err(|e| error::AppError::ConfigError(format!("parse server key: {e}")))?
+        .ok_or_else(|| error::AppError::ConfigError("no private key found".to_string()))?;
+
+    rustls::ServerConfig::builder()
+        .with_client_cert_verifier(client_verifier)
+        .with_single_cert(server_certs, server_key)
+        .map_err(|e| error::AppError::ConfigError(format!("build TLS server config: {e}")))
 }
 
 async fn build_tls_config_from_paths(

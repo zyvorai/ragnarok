@@ -64,19 +64,55 @@ pub async fn register(
 }
 
 pub async fn bootstrap_info(State(state): State<AppState>) -> Json<Value> {
+    let mtls_ready = state.config.guestkit_mtls_enabled;
+    let mtls_push_url = mtls_ready.then(|| {
+        format!(
+            "https://ragnarok-backend.ragnarok.svc.cluster.local:{}",
+            state.config.guestkit_mtls_port
+        )
+    });
     Json(json!({
         "success": true,
         "data": {
             "token_required": state.config.guestkit_bootstrap_token.is_some(),
-            // mTLS bootstrap is out of v1 scope -- agent falls back to plain push, matching
-            // its own soft-fail handling when `/bootstrap` 404s.
-            "mtls_ready": false,
-            "mtls_push_url": Value::Null,
+            "mtls_ready": mtls_ready,
+            "mtls_push_url": mtls_push_url,
             "register_path": "/api/v1/guest-agents/register",
             "bootstrap_path": "/api/v1/guest-agents/bootstrap",
             "protocol_version": "1.2",
         }
     }))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct BootstrapCertRequest {
+    pub hostname: String,
+    #[serde(default)]
+    pub bootstrap_token: Option<String>,
+}
+
+/// Issues an mTLS client cert for the calling agent, matching the real binary's own
+/// `try_bootstrap_mtls` request/response shape exactly (it deserializes
+/// `ApiEnvelope<BootstrapCertData { cert_pem, key_pem, ca_pem }>` and installs the material
+/// under `/var/lib/zyvor/` -- no agent-side changes needed, this is the missing server half).
+pub async fn bootstrap_cert(
+    State(state): State<AppState>,
+    Json(body): Json<BootstrapCertRequest>,
+) -> Result<Json<Value>> {
+    if !state.config.guestkit_mtls_enabled {
+        return Err(AppError::NotFound("mTLS bootstrap is disabled".to_string()));
+    }
+    GuestkitAgentService::check_bootstrap_token(&state.config, body.bootstrap_token.as_deref())?;
+    let ca =
+        crate::services::guestkit_ca::GuestkitCa::new(state.config.guestkit_ca_dir.clone().into());
+    let issued = ca.issue_client_cert(&body.hostname)?;
+    Ok(envelope(json!({
+        "cert_pem": issued.cert_pem,
+        "key_pem": issued.key_pem,
+        "ca_pem": issued.ca_pem,
+        "expires_at": issued.expires_at,
+        "mtls_ready": true,
+    })))
 }
 
 pub async fn heartbeat(
@@ -156,29 +192,41 @@ pub async fn report(
     Ok(envelope(json!({ "accepted": true })))
 }
 
-/// Serves the baked-in Linux `zyvor-guest-agent` binary that every VM's cloud-init curls
-/// on first boot. Public, unauthenticated -- it's just a binary, matching the plain `curl`
-/// (no auth header) in the cloud-init `runcmd` that fetches it.
-pub async fn agent_binary(State(state): State<AppState>) -> Response {
-    match tokio::fs::read(&state.config.guestkit_agent_binary_path).await {
-        Ok(bytes) => (
-            StatusCode::OK,
-            [
-                (header::CONTENT_TYPE, "application/octet-stream"),
-                (
-                    header::CONTENT_DISPOSITION,
-                    "attachment; filename=\"zyvor-guest-agent\"",
-                ),
-            ],
-            Body::from(bytes),
-        )
-            .into_response(),
+/// Serves the baked-in `zyvor-guest-agent` binary that every VM's cloud-init (Linux) or
+/// unattend.xml (Windows, unverified) fetches on first boot. Public, unauthenticated -- it's
+/// just a binary, matching the plain `curl`/`Invoke-WebRequest` (no auth header) that fetches
+/// it. Only `linux/amd64` (baked in by the deploy pipeline) and `windows/amd64` (not baked in
+/// by anything yet -- 404s until a `.exe` is separately built and configured) are recognized.
+pub async fn agent_binary(
+    State(state): State<AppState>,
+    Path((os, arch)): Path<(String, String)>,
+) -> Response {
+    let (path, filename) = match (os.as_str(), arch.as_str()) {
+        ("linux", "amd64") => (
+            &state.config.guestkit_agent_binary_path,
+            "zyvor-guest-agent",
+        ),
+        ("windows", "amd64") => (
+            &state.config.guestkit_agent_binary_path_windows,
+            "zyvor-guest-agent.exe",
+        ),
+        _ => return StatusCode::NOT_FOUND.into_response(),
+    };
+    match tokio::fs::read(path).await {
+        Ok(bytes) => {
+            let disposition = format!("attachment; filename=\"{filename}\"");
+            (
+                StatusCode::OK,
+                [
+                    (header::CONTENT_TYPE, "application/octet-stream".to_string()),
+                    (header::CONTENT_DISPOSITION, disposition),
+                ],
+                Body::from(bytes),
+            )
+                .into_response()
+        }
         Err(e) => {
-            tracing::warn!(
-                "guestkit: agent binary not found at {}: {}",
-                state.config.guestkit_agent_binary_path,
-                e
-            );
+            tracing::warn!("guestkit: agent binary not found at {}: {}", path, e);
             StatusCode::NOT_FOUND.into_response()
         }
     }

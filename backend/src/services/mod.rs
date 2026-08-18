@@ -17,6 +17,7 @@ pub mod gitops_sync_service;
 pub mod gitops_vm_sync_service;
 pub mod guest_agent_service;
 pub mod guestkit_agent_service;
+pub mod guestkit_ca;
 pub mod incident_service;
 pub mod ldap_auth;
 pub mod leader_election;

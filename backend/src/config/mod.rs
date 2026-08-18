@@ -80,6 +80,24 @@ pub struct Config {
     /// Path to the baked-in `zyvor-guest-agent` Linux binary served at
     /// `/api/v1/guestkit/agent-binary/linux/amd64`. Env: `RAGNAROK_GUESTKIT_AGENT_BINARY_PATH`.
     pub guestkit_agent_binary_path: String,
+    /// Path to a `zyvor-guest-agent.exe` Windows binary, if one has been separately built and
+    /// baked in (unlike the Linux target, the deploy pipeline doesn't cross-build this) --
+    /// served at `/api/v1/guestkit/agent-binary/windows/amd64`, 404s until provided. Env:
+    /// `RAGNAROK_GUESTKIT_AGENT_BINARY_PATH_WINDOWS`.
+    pub guestkit_agent_binary_path_windows: String,
+    /// Whether `/api/v1/guest-agents/bootstrap` issues mTLS client certs (the agent binary
+    /// calls this automatically after register; a `false` here just makes the endpoint
+    /// unavailable, which the agent already treats as a soft-fail). Env:
+    /// `RAGNAROK_GUESTKIT_MTLS_ENABLED` (default true).
+    pub guestkit_mtls_enabled: bool,
+    /// Directory holding the self-signed guest-agent CA + issued server cert (created on
+    /// first use). Same ephemeral volume as the SQLite DB is fine -- losing it just means
+    /// previously-issued agent certs stop verifying and those agents fall back to plain
+    /// HTTP push automatically. Env: `RAGNAROK_GUESTKIT_CA_DIR`.
+    pub guestkit_ca_dir: String,
+    /// Port for the mTLS-only listener serving heartbeat/report once an agent has a client
+    /// cert. Env: `RAGNAROK_GUESTKIT_MTLS_PORT`.
+    pub guestkit_mtls_port: u16,
 }
 
 // Custom Debug that redacts secrets
@@ -306,6 +324,24 @@ impl Config {
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| "/opt/ragnarok/bin/zyvor-guest-agent".to_string());
+        let guestkit_agent_binary_path_windows =
+            env::var("RAGNAROK_GUESTKIT_AGENT_BINARY_PATH_WINDOWS")
+                .ok()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| "/opt/ragnarok/bin/zyvor-guest-agent.exe".to_string());
+        let guestkit_mtls_enabled = env::var("RAGNAROK_GUESTKIT_MTLS_ENABLED")
+            .map(|s| s.trim() != "false" && s.trim() != "0")
+            .unwrap_or(true);
+        let guestkit_ca_dir = env::var("RAGNAROK_GUESTKIT_CA_DIR")
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "/app/data/guestkit-ca".to_string());
+        let guestkit_mtls_port = env::var("RAGNAROK_GUESTKIT_MTLS_PORT")
+            .ok()
+            .and_then(|s| s.trim().parse().ok())
+            .unwrap_or(5011);
 
         Ok(Config {
             environment,
@@ -352,6 +388,10 @@ impl Config {
             guestkit_bootstrap_token,
             guestkit_agent_base_url,
             guestkit_agent_binary_path,
+            guestkit_agent_binary_path_windows,
+            guestkit_mtls_enabled,
+            guestkit_ca_dir,
+            guestkit_mtls_port,
         })
     }
 

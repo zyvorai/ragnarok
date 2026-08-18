@@ -145,6 +145,11 @@ pub struct Volume {
     pub cloud_init_config_drive: Option<serde_json::Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub empty_disk: Option<serde_json::Value>,
+    /// Windows first-boot provisioning (mounted as a CD-ROM containing `autounattend.xml`),
+    /// the Windows analogue of `cloud_init_no_cloud`. Unverified -- see `vm_service.rs`'s
+    /// `compose_windows_unattend` for why.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sysprep: Option<serde_json::Value>,
 }
 
 /// Helper enum for creating volumes with typed sources
@@ -165,6 +170,7 @@ impl Volume {
             cloud_init_no_cloud: None,
             cloud_init_config_drive: None,
             empty_disk: None,
+            sysprep: None,
         };
         match source {
             VolumeSource::ContainerDisk(cd) => vol.container_disk = Some(cd),
