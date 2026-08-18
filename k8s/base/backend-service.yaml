@@ -13,5 +13,9 @@ spec:
     nodePort: 30062
     protocol: TCP
     name: http
+  - port: 5011
+    targetPort: 5011
+    protocol: TCP
+    name: guestkit-mtls
   selector:
     app: ragnarok-backend
