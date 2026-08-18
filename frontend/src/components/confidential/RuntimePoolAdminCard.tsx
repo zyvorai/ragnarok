@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Layers, Plus, Trash2 } from "lucide-react";
 import { createRuntimePool, deleteRuntimePool } from "@/services/api";
 import type { RuntimePoolEntry } from "@/types";
+import { useConfirm } from "@/hooks/useConfirm";
 
 interface Props {
   pools: RuntimePoolEntry[];
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export default function RuntimePoolAdminCard({ pools, onChanged }: Props) {
+  const { confirm, confirmDialog } = useConfirm();
   const [name, setName] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -45,7 +47,7 @@ export default function RuntimePoolAdminCard({ pools, onChanged }: Props) {
   };
 
   const handleDelete = async (poolName: string) => {
-    if (!window.confirm(`Delete runtime pool CRD ${poolName}?`)) return;
+    if (!(await confirm(`Delete runtime pool CRD ${poolName}?`, { destructive: true }))) return;
     setBusy(true);
     setError(null);
     try {
@@ -108,6 +110,7 @@ export default function RuntimePoolAdminCard({ pools, onChanged }: Props) {
           ))
         )}
       </ul>
+      {confirmDialog}
     </div>
   );
 }

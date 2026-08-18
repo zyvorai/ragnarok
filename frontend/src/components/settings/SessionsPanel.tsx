@@ -5,9 +5,11 @@
 import { useEffect, useState } from "react";
 import { listSessions, revokeSession, type SessionRecord } from "@/services/api";
 import { useToastStore } from "@/stores/toast";
+import { useConfirm } from "@/hooks/useConfirm";
 
 export default function SessionsPanel() {
   const addToast = useToastStore((s) => s.addToast);
+  const { confirm, confirmDialog } = useConfirm();
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -36,7 +38,7 @@ export default function SessionsPanel() {
   };
 
   const revokeAll = async () => {
-    if (!confirm("Revoke all other sessions?")) return;
+    if (!(await confirm("Revoke all other sessions?"))) return;
     try {
       await revokeSession({ revoke_all: true });
       addToast("All sessions revoked", "success");
@@ -86,6 +88,7 @@ export default function SessionsPanel() {
           ))}
         </ul>
       )}
+      {confirmDialog}
     </div>
   );
 }

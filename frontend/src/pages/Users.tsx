@@ -15,6 +15,7 @@ import {
   type UserRecord,
 } from "@/services/api";
 import { useToastStore } from "@/stores/toast";
+import { useConfirm } from "@/hooks/useConfirm";
 import ExtraPermissionsPicker from "@/components/rbac/ExtraPermissionsPicker";
 import CustomRoleSelect from "@/components/rbac/CustomRoleSelect";
 import NamespaceMultiSelect from "@/components/rbac/NamespaceMultiSelect";
@@ -27,6 +28,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 export default function Users() {
   const { canManageUsers } = usePermissions();
   const addToast = useToastStore((s) => s.addToast);
+  const { confirm, confirmDialog } = useConfirm();
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [customRoles, setCustomRoles] = useState<CustomRoleRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -105,7 +107,7 @@ export default function Users() {
   };
 
   const revokeAllSessions = async (u: UserRecord) => {
-    if (!confirm(`Revoke all active sessions for ${u.username}?`)) return;
+    if (!(await confirm(`Revoke all active sessions for ${u.username}?`))) return;
     try {
       await revokeSession({ username: u.username, revoke_all: true });
       addToast(`Revoked sessions for ${u.username}`, "success");
@@ -291,7 +293,7 @@ export default function Users() {
                   <button
                     type="button"
                     onClick={async () => {
-                      if (!confirm(`Delete user ${u.username}?`)) return;
+                      if (!(await confirm(`Delete user ${u.username}?`, { destructive: true }))) return;
                       await deleteUser(u.id);
                       await load();
                     }}
@@ -305,6 +307,7 @@ export default function Users() {
           )}
         </div>
       </SectionCard>
+      {confirmDialog}
     </div>
   );
 }

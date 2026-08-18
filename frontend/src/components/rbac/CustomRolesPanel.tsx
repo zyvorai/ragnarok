@@ -13,9 +13,11 @@ import {
 } from "@/services/api";
 import ExtraPermissionsPicker from "@/components/rbac/ExtraPermissionsPicker";
 import { useToastStore } from "@/stores/toast";
+import { useConfirm } from "@/hooks/useConfirm";
 
 export default function CustomRolesPanel() {
   const addToast = useToastStore((s) => s.addToast);
+  const { confirm, confirmDialog } = useConfirm();
   const [roles, setRoles] = useState<CustomRoleRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -169,7 +171,7 @@ export default function CustomRolesPanel() {
                 <button
                   type="button"
                   onClick={async () => {
-                    if (!confirm(`Delete custom role "${r.name}"?`)) return;
+                    if (!(await confirm(`Delete custom role "${r.name}"?`, { destructive: true }))) return;
                     try {
                       await deleteCustomRole(r.id);
                       addToast("Custom role deleted", "success");
@@ -189,6 +191,7 @@ export default function CustomRolesPanel() {
           ))
         )}
       </div>
+      {confirmDialog}
     </div>
   );
 }

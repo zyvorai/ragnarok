@@ -13,6 +13,7 @@ import {
   replaceNetworkPolicy,
 } from "@/services/api";
 import { useToastStore } from "@/stores/toast";
+import { useConfirm } from "@/hooks/useConfirm";
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
@@ -23,6 +24,7 @@ import type { NetworkPolicySummary } from "@/types";
 
 export default function NetworkPolicies() {
   const addToast = useToastStore((s) => s.addToast);
+  const { confirm, confirmDialog } = useConfirm();
   const [ns, setNs] = useState("default");
   const [policies, setPolicies] = useState<NetworkPolicySummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -188,7 +190,7 @@ export default function NetworkPolicies() {
                           type="button"
                           className="text-red-400"
                           onClick={async () => {
-                            if (!confirm(`Delete ${p.name}?`)) return;
+                            if (!(await confirm(`Delete ${p.name}?`, { destructive: true }))) return;
                             await deleteNetworkPolicy(p.name, ns);
                             addToast("Deleted", "success");
                             await load();
@@ -252,6 +254,7 @@ export default function NetworkPolicies() {
           )}
         </SectionCard>
       </div>
+      {confirmDialog}
     </div>
   );
 }

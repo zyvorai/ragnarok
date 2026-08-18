@@ -34,6 +34,7 @@ import {
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { useAuthStore } from "@/stores/auth";
 import { useToastStore } from "@/stores/toast";
+import { useConfirm } from "@/hooks/useConfirm";
 import {
   getAuthConfig,
   getBackupPolicies,
@@ -116,6 +117,7 @@ export default function Platform() {
   const canWrite = canWriteRole(role);
   const canEditGitops = canWrite && canGitopsWrite;
   const addToast = useToastStore((s) => s.addToast);
+  const { confirm, confirmDialog } = useConfirm();
 
   const [tab, setTab] = useState<TabId>("templates");
   const [clusterHealth, setClusterHealth] = useState<Record<string, import("@/types").ClusterHealth>>({});
@@ -976,7 +978,7 @@ export default function Platform() {
                       type="button"
                       className="inline-flex items-center gap-1 text-xs text-red-400 hover:text-red-300"
                       onClick={async () => {
-                        if (!confirm(`Delete cluster registration ${c.name}?`)) return;
+                        if (!(await confirm(`Delete cluster registration ${c.name}?`, { destructive: true }))) return;
                         try {
                           await deleteCluster(c.id);
                           setClusters(await getClusters());
@@ -1267,7 +1269,7 @@ export default function Platform() {
                         type="button"
                         className="text-xs text-red-400 hover:text-red-300 inline-flex items-center gap-1"
                         onClick={async () => {
-                          if (!confirm(`Delete backup policy ${b.name}?`)) return;
+                          if (!(await confirm(`Delete backup policy ${b.name}?`, { destructive: true }))) return;
                           try {
                             await deleteBackupPolicy(b.id);
                             setBackups(await getBackupPolicies());
@@ -1305,7 +1307,7 @@ export default function Platform() {
                           type="button"
                           className="text-xs text-primary-400 hover:text-primary-300"
                           onClick={async () => {
-                            if (!confirm(`Restore from Velero backup ${v.name}?`)) return;
+                            if (!(await confirm(`Restore from Velero backup ${v.name}?`))) return;
                             try {
                               const res = await restoreVeleroBackup({ backup_name: v.name });
                               addToast(`Restore started: ${res.restore_name}`, "success");
@@ -1410,7 +1412,7 @@ export default function Platform() {
                       type="button"
                       className="text-xs text-red-400 hover:text-red-300 inline-flex items-center gap-1"
                       onClick={async () => {
-                        if (!confirm(`Delete schedule for ${s.vm_name}?`)) return;
+                        if (!(await confirm(`Delete schedule for ${s.vm_name}?`, { destructive: true }))) return;
                         try {
                           await deleteSnapshotSchedule(s.id);
                           setSchedules(await getSnapshotSchedules());
@@ -1551,7 +1553,7 @@ export default function Platform() {
                       type="button"
                       className="text-xs text-red-400 hover:text-red-300 inline-flex items-center gap-1"
                       onClick={async () => {
-                        if (!confirm(`Delete quota for ${q.scope_value}?`)) return;
+                        if (!(await confirm(`Delete quota for ${q.scope_value}?`, { destructive: true }))) return;
                         try {
                           await deleteQuota(q.id);
                           setQuotas(await listQuotas());
@@ -1722,7 +1724,7 @@ export default function Platform() {
                         type="button"
                         className="text-xs text-green-400 hover:text-green-300"
                         onClick={async () => {
-                          if (!confirm(`Reconcile VMs from Git for ${g.name}?`)) return;
+                          if (!(await confirm(`Reconcile VMs from Git for ${g.name}?`))) return;
                           try {
                             const r = await reconcileGitopsRepository(g.id, false);
                             addToast(
@@ -1742,7 +1744,7 @@ export default function Platform() {
                         type="button"
                         className="text-xs text-red-400 hover:text-red-300 inline-flex items-center gap-1"
                         onClick={async () => {
-                          if (!confirm(`Delete GitOps repo ${g.name}?`)) return;
+                          if (!(await confirm(`Delete GitOps repo ${g.name}?`, { destructive: true }))) return;
                           try {
                             await deleteGitopsRepository(g.id);
                             setGitops(await getGitopsRepositories());
@@ -1791,6 +1793,7 @@ export default function Platform() {
         </div>
         </SectionCard>
       )}
+      {confirmDialog}
     </div>
   );
 }

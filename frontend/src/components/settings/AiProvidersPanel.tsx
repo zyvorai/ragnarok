@@ -14,6 +14,7 @@ import {
 import type { CreateZeusProviderRequest, RoutingRulePreview, ZeusProvider } from "@/types";
 import { INPUT_FIELD_CLASS } from "@/utils/formClasses";
 import { useToastStore } from "@/stores/toast";
+import { useConfirm } from "@/hooks/useConfirm";
 
 const PROVIDER_KINDS = [
   { value: "openai", label: "OpenAI" },
@@ -37,6 +38,7 @@ const DEFAULT_MODELS: Record<string, { modelName: string; displayName: string }[
 
 export default function AiProvidersPanel() {
   const addToast = useToastStore((s) => s.addToast);
+  const { confirm, confirmDialog } = useConfirm();
   const [providers, setProviders] = useState<ZeusProvider[]>([]);
   const [rules, setRules] = useState<RoutingRulePreview[]>([]);
   const [loading, setLoading] = useState(true);
@@ -121,7 +123,7 @@ export default function AiProvidersPanel() {
   };
 
   const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Remove provider "${name}"?`)) return;
+    if (!(await confirm(`Remove provider "${name}"?`, { destructive: true }))) return;
     try {
       await deleteZeusProvider(id);
       addToast("Provider removed", "success");
@@ -292,6 +294,7 @@ export default function AiProvidersPanel() {
           </div>
         </div>
       )}
+      {confirmDialog}
     </div>
   );
 }
