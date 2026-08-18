@@ -18,7 +18,7 @@ pub async fn get_ldap_settings(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
 ) -> Result<Json<LdapSettingsResponse>, AppError> {
-    require_admin_claim(&claims)?;
+    check_permission(&claims, Permission::SettingsAdmin)?;
     let resp = SettingsService::get_ldap_settings(&state.db, &state.config).await?;
     Ok(Json(resp))
 }
@@ -28,7 +28,7 @@ pub async fn test_ldap_settings(
     State(state): State<AppState>,
     Extension(claims): Extension<Claims>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    require_admin_claim(&claims)?;
+    check_permission(&claims, Permission::SettingsAdmin)?;
     let msg = SettingsService::test_ldap(&state.db, &state.config).await?;
     Ok(Json(serde_json::json!({ "status": "ok", "message": msg })))
 }
@@ -39,16 +39,9 @@ pub async fn update_ldap_settings(
     Extension(claims): Extension<Claims>,
     Json(req): Json<UpdateLdapSettingsRequest>,
 ) -> Result<Json<LdapSettingsResponse>, AppError> {
-    require_admin_claim(&claims)?;
+    check_permission(&claims, Permission::SettingsAdmin)?;
     let resp = SettingsService::update_ldap_settings(&state.db, &state.config, req).await?;
     Ok(Json(resp))
-}
-
-fn require_admin_claim(claims: &Claims) -> Result<(), AppError> {
-    if claims.role != "Admin" {
-        return Err(AppError::Forbidden("Admin access required".to_string()));
-    }
-    Ok(())
 }
 
 /// GET /settings/security — org security policy (require MFA).

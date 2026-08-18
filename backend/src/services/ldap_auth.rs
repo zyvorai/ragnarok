@@ -35,6 +35,21 @@ pub fn authenticate_ldap(
     let mut ldap = LdapConn::new(url)
         .map_err(|e| AppError::AuthError(format!("LDAP connection failed: {}", e)))?;
 
+    // Directory servers that disable anonymous search (the default for Active
+    // Directory and most hardened LDAP setups) require an authenticated
+    // service-account bind before the user-lookup search below; skipping this
+    // made every real-directory login fail with a generic "Invalid
+    // credentials" even though `test_ldap` (which does bind first) reported
+    // the connection healthy.
+    if let (Some(bind_dn), Some(bind_password)) =
+        (cfg.bind_dn.as_deref(), cfg.bind_password.as_deref())
+    {
+        ldap.simple_bind(bind_dn, bind_password)
+            .map_err(|e| AppError::AuthError(format!("LDAP service bind failed: {}", e)))?
+            .success()
+            .map_err(|e| AppError::AuthError(format!("LDAP service bind failed: {}", e)))?;
+    }
+
     let rs = ldap
         .search(base_dn, Scope::Subtree, &filter, vec!["mail", "cn", "uid"])
         .map_err(|e| AppError::AuthError(format!("LDAP search failed: {}", e)))?;

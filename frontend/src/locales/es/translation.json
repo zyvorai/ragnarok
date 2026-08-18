@@ -64,7 +64,7 @@
     "welcomeBack": "Bienvenido de nuevo",
     "panelSubtitle": "Inicia sesión para continuar",
     "productSubtitle": "Hub de computación confidencial para Kubernetes y VMs",
-    "heroSubheadline": "Ragnarok orquesta KubeVirt e IA. Aether atestigua, identifica y libera secretos solo a cargas de confianza.",
+    "heroSubheadline": "Ragnarok orquesta Ephemera e IA. Aether atestigua, identifica y libera secretos solo a cargas de confianza.",
     "heroTitleLine1": "Infraestructura confidencial",
     "heroTitleLine2": "con atestación hardware",
     "panelHintOidc": "Usa tu cuenta local o el SSO de la organización, según la configuración del servidor.",
@@ -102,7 +102,7 @@
     "themeCycle": "Alternar tema (oscuro → acero → aurora)",
     "languageLabel": "Idioma",
     "pills": {
-      "kubevirt": "KubeVirt",
+      "kubevirt": "Ephemera",
       "confidential": "SEV-SNP / TDX",
       "aether": "Confianza Aether",
       "attestation": "Atestación",
@@ -119,7 +119,7 @@
       "vm": {
         "title": "Máquinas virtuales",
         "tag": "Consola en vivo",
-        "description": "Inicia, detén y accede por consola a VMs KubeVirt con operaciones masivas y perfiles Linux o Windows."
+        "description": "Inicia, detén y accede por consola a VMs Ephemera con operaciones masivas y perfiles Linux o Windows."
       },
       "storage": {
         "title": "Volúmenes e instantáneas",
