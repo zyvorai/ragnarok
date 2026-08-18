@@ -568,6 +568,32 @@
     animation: none !important;
     opacity: 0 !important;
   }
+  .nav-icon-glass,
+  .nav-icon-glass:hover,
+  .nav-icon-glass:active,
+  .nav-icon-glass:hover + .nav-icon-glass,
+  .nav-icon-glass:has(+ .nav-icon-glass:hover),
+  .glass-metric-card,
+  .glass-metric-card:hover {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* High-contrast mode hook (zeus-os model: html[data-zeus-contrast]).
+   No UI toggle yet — Settings.tsx has no accessibility section to wire
+   one into — but the attribute is live: set
+   document.documentElement.dataset.contrast = "high" to flatten every
+   surface's blur and strengthen its border in one place, since both
+   the new tiered tokens and the legacy --secure-blur alias resolve
+   through these same custom properties. */
+html[data-contrast="high"] {
+  --secure-blur: none;
+  --glass-vibrancy-content: none;
+  --glass-vibrancy-panel: none;
+  --glass-vibrancy-chrome: none;
+  --glass-surface-chrome: rgba(0, 0, 0, 0.9);
+  --secure-border: var(--secure-border-strong);
 }
 
 .card-surface {
