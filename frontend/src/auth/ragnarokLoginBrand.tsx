@@ -4,7 +4,6 @@
 
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Server } from "lucide-react";
 import {
   PremiumLoginShell,
   type LoginAccent,
@@ -53,15 +52,76 @@ export function resolveLoginAccent(): LoginAccent {
   return "steel";
 }
 
+/**
+ * Custom gradient-ring mark (server rack on an attested-trust ring),
+ * same construction as zeus-os's ZeusOsLoginLogo — radial core +
+ * gradient ring + feGaussianBlur glow — but Ragnarok's own blue accent
+ * and server-rack glyph, not zeus's lightning bolt. Colors are
+ * hardcoded (not theme CSS vars) to match `.login-page`'s own
+ * always-dark background, independent of the app-wide theme.
+ */
 export function RagnarokLogo({ accent = resolveLoginAccent() }: { accent?: LoginAccent }) {
+  const ringStart = accent === "steel" ? "#8ea0b5" : "#93c5fd";
+  const ringEnd = accent === "steel" ? "#3d6fd0" : "#1d4ed8";
   return (
-    <div
-      className={`w-14 h-14 rounded-xl flex items-center justify-center bg-[#161B24] border border-[#1F2937] ${
-        accent === "steel" ? "text-slate-300" : "text-blue-400"
-      }`}
+    <svg
+      viewBox="0 0 512 512"
+      width={56}
+      height={56}
+      fill="none"
+      role="img"
+      aria-label="Ragnarok"
     >
-      <Server className="h-7 w-7 text-white drop-shadow" />
-    </div>
+      <defs>
+        <linearGradient id="ragnarok-login-ring" x1="64" y1="48" x2="448" y2="464" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={ringStart} />
+          <stop offset="50%" stopColor="#3b82f6" />
+          <stop offset="100%" stopColor={ringEnd} />
+        </linearGradient>
+        <radialGradient
+          id="ragnarok-login-core"
+          cx="0"
+          cy="0"
+          r="1"
+          gradientUnits="userSpaceOnUse"
+          gradientTransform="translate(256 256) rotate(90) scale(220)"
+        >
+          <stop offset="0%" stopColor="#161b24" />
+          <stop offset="100%" stopColor="#0a0c11" />
+        </radialGradient>
+        <filter id="ragnarok-login-glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="10" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      <circle cx="256" cy="256" r="240" fill="url(#ragnarok-login-core)" />
+      <circle cx="256" cy="256" r="240" stroke="url(#ragnarok-login-ring)" strokeWidth="6" opacity={0.85} />
+      <circle cx="256" cy="256" r="208" stroke="url(#ragnarok-login-ring)" strokeWidth="1.5" opacity={0.25} />
+      <path
+        d="M120 160 A136 136 0 0 1 392 160"
+        stroke="url(#ragnarok-login-ring)"
+        strokeWidth="3"
+        strokeLinecap="round"
+        opacity={0.35}
+      />
+      <g
+        filter="url(#ragnarok-login-glow)"
+        transform="translate(166 166) scale(7.5)"
+        stroke="url(#ragnarok-login-ring)"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      >
+        <rect width="20" height="8" x="2" y="2" rx="2" ry="2" />
+        <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />
+        <line x1="6" x2="6.01" y1="6" y2="6" />
+        <line x1="6" x2="6.01" y1="18" y2="18" />
+      </g>
+    </svg>
   );
 }
 
