@@ -60,7 +60,7 @@ impl LeaderElector {
 
         let leases: Api<Lease> = Api::namespaced(client.clone(), &self.namespace);
         let now = Utc::now();
-        let renew = MicroTime(now);
+        let renew = MicroTime(crate::kube::jiff_compat::chrono_to_jiff(now));
         let lease = match leases.get(&self.lease_name).await {
             Ok(l) => l,
             Err(kube::Error::Api(e)) if e.code == 404 => {
@@ -99,7 +99,8 @@ impl LeaderElector {
 
         let expired = match renew_time {
             Some(rt) => {
-                let elapsed = now.signed_duration_since(rt.0);
+                let elapsed =
+                    now.signed_duration_since(crate::kube::jiff_compat::jiff_to_chrono(&rt.0));
                 elapsed.num_seconds() >= duration
             }
             None => true,

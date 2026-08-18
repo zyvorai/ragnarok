@@ -650,10 +650,11 @@ pub async fn get_vm_pod(
                     .collect()
             })
             .unwrap_or_default();
-        let start_time = pod
-            .status
-            .as_ref()
-            .and_then(|s| s.start_time.as_ref().map(|t| t.0.to_rfc3339()));
+        let start_time = pod.status.as_ref().and_then(|s| {
+            s.start_time
+                .as_ref()
+                .map(|t| crate::kube::jiff_compat::jiff_to_rfc3339(&t.0))
+        });
 
         Ok(Json(serde_json::json!({
             "pod_name": pod_name,
@@ -713,7 +714,10 @@ pub async fn list_vm_snapshots(
                 }
                 .to_string(),
             );
-            let created_at = s.metadata.creation_timestamp.map(|t| t.0.to_rfc3339());
+            let created_at = s
+                .metadata
+                .creation_timestamp
+                .map(|t| crate::kube::jiff_compat::jiff_to_rfc3339(&t.0));
             Some(json!({
                 "name": snap_name,
                 "namespace": namespace,

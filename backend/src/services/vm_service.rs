@@ -1248,7 +1248,7 @@ impl VmService {
             created_at: kube_vm
                 .metadata
                 .creation_timestamp
-                .map(|ts| ts.0)
+                .map(|ts| crate::kube::jiff_compat::jiff_to_chrono(&ts.0))
                 .unwrap_or_else(chrono::Utc::now),
             updated_at: chrono::Utc::now(),
             state_intelligence,

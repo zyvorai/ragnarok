@@ -410,7 +410,7 @@ impl StorageIntelligenceService {
                         s.metadata
                             .creation_timestamp
                             .as_ref()
-                            .map(|t| t.0.to_rfc3339())
+                            .map(|t| crate::kube::jiff_compat::jiff_to_rfc3339(&t.0))
                     });
                 let ready = s
                     .status

@@ -147,7 +147,7 @@ fn object_to_response(obj: &DynamicObject) -> DisposableVmResponse {
             .metadata
             .creation_timestamp
             .as_ref()
-            .map(|t| t.0.to_rfc3339()),
+            .map(|t| crate::kube::jiff_compat::jiff_to_rfc3339(&t.0)),
     }
 }
 

@@ -423,7 +423,7 @@ impl IncidentService {
                 let ts = event
                     .last_timestamp
                     .as_ref()
-                    .map(|t| t.0)
+                    .map(|t| crate::kube::jiff_compat::jiff_to_chrono(&t.0))
                     .unwrap_or_else(Utc::now);
 
                 network_warnings.push(IncidentEvent {

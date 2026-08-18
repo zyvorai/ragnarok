@@ -62,7 +62,10 @@ impl VeleroService {
                     .and_then(|s| s.get("phase"))
                     .and_then(|p| p.as_str())
                     .map(String::from);
-                let created_at = obj.metadata.creation_timestamp.map(|t| t.0.to_rfc3339());
+                let created_at = obj
+                    .metadata
+                    .creation_timestamp
+                    .map(|t| crate::kube::jiff_compat::jiff_to_rfc3339(&t.0));
                 Some(VeleroBackupSummary {
                     name,
                     namespace: velero_ns.to_string(),
@@ -212,7 +215,10 @@ impl VeleroService {
                     .and_then(|s| s.get("phase"))
                     .and_then(|p| p.as_str())
                     .map(String::from);
-                let created_at = obj.metadata.creation_timestamp.map(|t| t.0.to_rfc3339());
+                let created_at = obj
+                    .metadata
+                    .creation_timestamp
+                    .map(|t| crate::kube::jiff_compat::jiff_to_rfc3339(&t.0));
                 Some(VeleroBackupSummary {
                     name,
                     namespace: velero_ns.to_string(),

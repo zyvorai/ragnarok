@@ -43,8 +43,12 @@ impl From<Event> for K8sEvent {
             involved_object_name: obj.name.clone().unwrap_or_default(),
             involved_object_kind: obj.kind.clone().unwrap_or_default(),
             count: e.count,
-            first_timestamp: e.first_timestamp.map(|t| t.0),
-            last_timestamp: e.last_timestamp.map(|t| t.0),
+            first_timestamp: e
+                .first_timestamp
+                .map(|t| crate::kube::jiff_compat::jiff_to_chrono(&t.0)),
+            last_timestamp: e
+                .last_timestamp
+                .map(|t| crate::kube::jiff_compat::jiff_to_chrono(&t.0)),
         }
     }
 }
