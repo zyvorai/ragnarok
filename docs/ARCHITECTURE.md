@@ -138,9 +138,64 @@ backend/src/
 │   └── prometheus.rs    # Request count/duration/error metrics
 ├── services/
 │   ├── audit_service.rs # In-memory audit log (ring buffer)
-│   └── ...              # 20 services total
+│   └── ...              # 34 services total
 └── config/        # Configuration
 ```
+
+> The list above covers the core VM/network/storage/auth surface. The subsystems below
+> have grown large enough to warrant their own sections.
+
+### Confidential Computing (`confidential/`)
+
+~36 files covering TEE attestation (SEV-SNP/TDX), trust scoring and enforcement, Kata
+Containers catalog/hotplug/init-data, SPIRE/KBS/Vault secret brokering, sovereign mode
+(BYOK, offline attestation, region lock), and pre-migration attestation gating. Exposes
+its own HTTP API surface (`routes/confidential.rs`) that an external Aether control
+plane can also call. See [docs/CONFIDENTIAL.md](CONFIDENTIAL.md) for the full story.
+
+### Zeus AI Copilot (`zeus/`)
+
+The conversational AI orchestrator behind the in-app copilot. `router.rs` picks a
+specialist agent per query, `providers/` holds pluggable LLM backends (Anthropic,
+OpenAI, Ollama — falls back to built-in heuristics with no key configured), `memory.rs`
+persists chat sessions to the database, and `orchestrator.rs` ties context resolution,
+agent routing, and provider calls together, calling into `intelligence::copilot` for
+evidence-backed recommendations.
+
+### AI Heuristics (`ai/`)
+
+Rule-based, deterministic VM management helpers — **not ML models**: auto-healer
+(detects crashed/OOM/high-CPU VMs, applies restart/scale actions with a confidence
+score), anomaly detector, cost optimizer, NL provisioner (parses plain-English prompts
+into `CreateVmRequest`), and predictive scaler.
+
+### Intelligence Engine (`intelligence/`)
+
+Deeper cross-signal analysis, distinct from `ai/`'s per-VM heuristics and `zeus/`'s chat
+layer: collectors and engines for capacity planning, digital twin modeling, drift
+remediation, forecasting, hypothesis generation, incident graphs, and placement, plus a
+background baseline worker and an explainability layer.
+
+### Ephemera (`ephemera/`)
+
+Disposable QEMU/Cloud Hypervisor/Firecracker VMs, provisioned by a separate sibling
+`ephemera-kube` operator (not part of this repo). This module only creates/reads/deletes
+`DisposableVm` custom resources and reports `status.phase` — it degrades gracefully to
+an "operator not detected" banner when the sibling operator isn't installed.
+
+### Multi-Cluster Support (`services/cluster_manager.rs`)
+
+`ClusterManager` resolves and TTL-caches a `kube::Client` per registered cluster; the
+`X-Cluster-Id` header is resolved per-request by `middleware/cluster.rs` and threaded
+through nearly every cluster-aware service (VM, network, storage, console, migration,
+topology, etc.). Full CRUD for the cluster registry is exposed at `routes/clusters.rs`
+(list, register, health-check, delete).
+
+### gRPC API (`grpc/`)
+
+A `tonic`-based `PlatformService` (health, phase_catalog, list_vms) runs alongside the
+Axum HTTP server for programmatic/external clients, with optional bearer-token auth via
+`RAGNAROK_GRPC_AUTH_TOKEN`.
 
 ### 3. Kubernetes Layer
 
@@ -454,17 +509,22 @@ User → JWT Token → Rate Limiter → Auth Middleware → Role Guard → Names
 
 ## Future Architecture Enhancements
 
-1. **Multi-Cluster Support**
-   - Cluster registry
-   - Cross-cluster VM migration
-   - Federated metrics
+Cluster registry and per-request cluster resolution are implemented — see
+[Multi-Cluster Support](#multi-cluster-support-servicescluster_managerrs) above. Still
+outstanding:
 
-2. **GitOps Integration**
+1. **Cross-Cluster VM Migration**
+   - Migrate a VM's definition and disks between registered clusters
+
+2. **Federated Metrics**
+   - Aggregate Prometheus queries across the cluster registry
+
+3. **GitOps Integration**
    - ArgoCD/Flux for VM definitions
    - Git as source of truth
    - Automated reconciliation
 
-3. **Advanced Networking**
+4. **Advanced Networking**
    - Service mesh integration
    - Traffic mirroring
    - Network observability (partially done via NetworkDebugService)
