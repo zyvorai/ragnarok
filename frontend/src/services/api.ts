@@ -2647,6 +2647,15 @@ export const getPlatformSummary = async (): Promise<import("@/types").PlatformSu
   return unwrapConfidential(response.data);
 };
 
+export const getConfidentialHubBundle = async (): Promise<
+  import("@/types").ConfidentialHubBundle
+> => {
+  const response = await api.get<ConfidentialEnvelope<import("@/types").ConfidentialHubBundle>>(
+    "/confidential/hub/bundle",
+  );
+  return unwrapConfidential(response.data);
+};
+
 export const validateTrustPolicy = async (body: {
   policy?: string | Record<string, unknown>;
   vmSpec?: Record<string, unknown>;

@@ -1,9 +1,10 @@
 // Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Box, Layers, Play, Plus, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { createKataWorkload, getKataTemplates } from "@/services/api";
+import { createKataWorkload } from "@/services/api";
+import type { KataWorkloadTemplate } from "@/types";
 
 interface SidecarRow {
   name: string;
@@ -11,6 +12,7 @@ interface SidecarRow {
 }
 
 interface Props {
+  templates: KataWorkloadTemplate[];
   defaultPool?: string;
   defaultNamespace?: string;
 }
@@ -34,6 +36,7 @@ const ANNOTATION_PRESETS: { label: string; key: string; value: string }[] = [
 ];
 
 export default function KataWorkloadCard({
+  templates,
   defaultPool = "pool-ai-gpu-snp",
   defaultNamespace = "ragnarok-vms",
 }: Props) {
@@ -45,25 +48,9 @@ export default function KataWorkloadCard({
   const [multiMode, setMultiMode] = useState(false);
   const [sidecars, setSidecars] = useState<SidecarRow[]>([]);
   const [annotations, setAnnotations] = useState<Record<string, string>>({});
-  const [templates, setTemplates] = useState<
-    Awaited<ReturnType<typeof getKataTemplates>>
-  >([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-
-  const loadTemplates = useCallback(async () => {
-    try {
-      const rows = await getKataTemplates();
-      setTemplates(rows);
-    } catch {
-      setTemplates([]);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadTemplates();
-  }, [loadTemplates]);
 
   const applyTemplate = (id: string) => {
     const t = templates.find((x) => x.id === id);

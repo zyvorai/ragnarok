@@ -2,30 +2,15 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useEffect, useState } from "react";
 import { ShieldOff } from "lucide-react";
 import { Link } from "react-router-dom";
-import api from "@/services/api";
+import type { QuarantineRecord } from "@/types";
 
-interface QuarantineRecord {
-  vm_id: string;
-  action: string;
-  reason: string;
-  enforced_at: string;
+interface Props {
+  records: QuarantineRecord[];
 }
 
-export default function QuarantineFleetCard() {
-  const [records, setRecords] = useState<QuarantineRecord[]>([]);
-
-  useEffect(() => {
-    api
-      .get<{ success: boolean; data: QuarantineRecord[] }>(
-        "/confidential/trust/quarantine",
-      )
-      .then((r) => setRecords(r.data.data ?? []))
-      .catch(() => setRecords([]));
-  }, []);
-
+export default function QuarantineFleetCard({ records }: Props) {
   if (records.length === 0) {
     return (
       <div className="card-surface p-4">

@@ -411,6 +411,42 @@ export interface KataPreflight {
   notes: string[];
 }
 
+export interface KataWorkloadTemplate {
+  id: string;
+  name: string;
+  description: string;
+  tee: string;
+  runtimePoolRef: string;
+  runtimeClass: string;
+  gpuCount: number;
+  image: string;
+  containers: { name: string; image: string; command?: string[] }[];
+  annotations: Record<string, string>;
+  command: string[];
+}
+
+export interface GpuQuotaUsage {
+  namespace: string;
+  gpuPoolWorkloads: number;
+  maxGpuConfidentialPods?: number;
+  maxSnpVms?: number;
+  maxConfidentialVcpu?: number;
+  atLimit: boolean;
+}
+
+export interface QuarantineRecord {
+  vm_id: string;
+  action: string;
+  reason: string;
+  enforced_at: string;
+}
+
+export interface FeatureStatus {
+  feature: string;
+  status: string;
+  message: string;
+}
+
 // Ephemera disposable VMs — a parallel workload type, not Pod/CRI-native
 // like Kata above. A DisposableVm CR maps directly to a raw VM process on
 // the node named `node`, driven by a per-node ephemera-kube operator.
@@ -1566,6 +1602,31 @@ export interface DashboardCatalogEntry {
 export interface MonitoringDashboardList {
   grafanaUrl: string | null;
   dashboards: DashboardCatalogEntry[];
+}
+
+/** GET /confidential/hub/bundle -- everything the Confidential Hub page and its cards
+ * need in one response, replacing ~24 independent round trips with one. */
+export interface ConfidentialHubBundle {
+  capabilities: TeeCapabilities;
+  fleetTrustScores: NetworkTrustScore[];
+  sovereign: SovereignConfig;
+  images: MeasuredImageManifest[];
+  runtimePools: RuntimePoolEntry[];
+  fabricReadiness: FabricReadiness;
+  platformSummary: PlatformSummary;
+  firmwareInventory: FirmwareInventory | null;
+  gpuQuotaUsage: GpuQuotaUsage | null;
+  kataTemplates: KataWorkloadTemplate[];
+  kataCatalog: KataCatalog;
+  kataInventory: KataInventory;
+  kataPreflight: KataPreflight;
+  fabricFeatureStatus: Record<string, FeatureStatus>;
+  monitoringDashboards: MonitoringDashboardList;
+  trustDomains: TrustDomain[];
+  confidentialAudit: ConfidentialAuditEvent[];
+  spireStatus: SpireStatus;
+  quarantine: QuarantineRecord[];
+  compositeStatus: CompositeStatus;
 }
 
 export interface TwinSimulationResult {

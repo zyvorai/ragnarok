@@ -1,6 +1,6 @@
 // Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Box, RefreshCw, Trash2 } from "lucide-react";
 import {
   deleteKataWorkload,
@@ -10,11 +10,24 @@ import {
 } from "@/services/api";
 import type { KataCatalog, KataInventory, KataPreflight, KataPodRow } from "@/types";
 
-export default function KataInventoryCard() {
-  const [catalog, setCatalog] = useState<KataCatalog | null>(null);
-  const [inventory, setInventory] = useState<KataInventory | null>(null);
-  const [preflight, setPreflight] = useState<KataPreflight | null>(null);
-  const [loading, setLoading] = useState(true);
+interface Props {
+  catalog: KataCatalog | null;
+  inventory: KataInventory | null;
+  preflight: KataPreflight | null;
+}
+
+export default function KataInventoryCard({
+  catalog: initialCatalog,
+  inventory: initialInventory,
+  preflight: initialPreflight,
+}: Props) {
+  // Initialized from the page's bundle load; the refresh button and post-delete
+  // refetch below re-fetch just these three (not the whole page bundle) and
+  // override locally, same as before this card stopped self-fetching on mount.
+  const [catalog, setCatalog] = useState<KataCatalog | null>(initialCatalog);
+  const [inventory, setInventory] = useState<KataInventory | null>(initialInventory);
+  const [preflight, setPreflight] = useState<KataPreflight | null>(initialPreflight);
+  const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -31,10 +44,6 @@ export default function KataInventoryCard() {
       setLoading(false);
     }
   }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const remove = async (row: KataPodRow) => {
     await deleteKataWorkload(row.namespace, row.name);

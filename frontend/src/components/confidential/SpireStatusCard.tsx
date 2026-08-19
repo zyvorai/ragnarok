@@ -2,21 +2,14 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useEffect, useState } from "react";
 import { Fingerprint } from "lucide-react";
-import api from "@/services/api";
 import type { SpireStatus } from "@/types";
 
-export default function SpireStatusCard() {
-  const [status, setStatus] = useState<SpireStatus | null>(null);
+interface Props {
+  status: SpireStatus | null;
+}
 
-  useEffect(() => {
-    api
-      .get<{ success: boolean; data: SpireStatus }>("/confidential/spire/status")
-      .then((r) => setStatus(r.data.data))
-      .catch(() => setStatus(null));
-  }, []);
-
+export default function SpireStatusCard({ status }: Props) {
   if (!status) return null;
 
   return (

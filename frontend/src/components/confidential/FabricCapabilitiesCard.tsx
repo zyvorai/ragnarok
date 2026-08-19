@@ -2,15 +2,8 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
-import api from "@/services/api";
-
-interface FeatureStatus {
-  feature: string;
-  status: string;
-  message: string;
-}
+import type { FeatureStatus } from "@/types";
 
 const FABRIC_FEATURES = [
   "unified-preflight",
@@ -25,25 +18,14 @@ const FABRIC_FEATURES = [
   "self-tuning",
 ] as const;
 
-export default function FabricCapabilitiesCard() {
-  const [features, setFeatures] = useState<FeatureStatus[]>([]);
-  const [loading, setLoading] = useState(true);
+interface Props {
+  features: Record<string, FeatureStatus>;
+}
 
-  useEffect(() => {
-    Promise.all(
-      FABRIC_FEATURES.map(async (f) => {
-        try {
-          const res = await api.get<FeatureStatus>(`/intelligence/features/${f}`);
-          return res.data;
-        } catch {
-          return { feature: f, status: "unknown", message: "Could not load status" };
-        }
-      }),
-    ).then((list) => {
-      setFeatures(list);
-      setLoading(false);
-    });
-  }, []);
+export default function FabricCapabilitiesCard({ features }: Props) {
+  const list = FABRIC_FEATURES.map(
+    (f) => features[f] ?? { feature: f, status: "unknown", message: "Could not load status" },
+  );
 
   return (
     <div className="rounded-lg border border-violet-500/20 bg-violet-500/5 p-4">
@@ -51,31 +33,27 @@ export default function FabricCapabilitiesCard() {
         <Sparkles className="h-4 w-4" />
         Fabric capabilities
       </h3>
-      {loading ? (
-        <p className="text-xs text-slate-500 animate-pulse">Loading feature status…</p>
-      ) : (
-        <ul className="space-y-2">
-          {features.map((f) => (
-            <li key={f.feature} className="text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-300 font-mono">{f.feature}</span>
-                <span
-                  className={`px-1.5 py-0.5 rounded ${
-                    f.status === "available"
-                      ? "bg-emerald-500/20 text-emerald-300"
-                      : f.status === "preview"
-                        ? "bg-amber-500/20 text-amber-300"
-                        : "bg-slate-800/60 text-slate-500"
-                  }`}
-                >
-                  {f.status}
-                </span>
-              </div>
-              <p className="text-slate-500 mt-0.5">{f.message}</p>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="space-y-2">
+        {list.map((f) => (
+          <li key={f.feature} className="text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-300 font-mono">{f.feature}</span>
+              <span
+                className={`px-1.5 py-0.5 rounded ${
+                  f.status === "available"
+                    ? "bg-emerald-500/20 text-emerald-300"
+                    : f.status === "preview"
+                      ? "bg-amber-500/20 text-amber-300"
+                      : "bg-slate-800/60 text-slate-500"
+                }`}
+              >
+                {f.status}
+              </span>
+            </div>
+            <p className="text-slate-500 mt-0.5">{f.message}</p>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

@@ -6,22 +6,35 @@ import { getMonitoringDashboards } from "@/services/api";
 import type { DashboardCatalogEntry } from "@/types";
 import GrafanaPanel from "@/components/GrafanaPanel";
 
-export default function MonitoringDashboardsCard({ embedGrafana = true }: { embedGrafana?: boolean }) {
-  const [dashboards, setDashboards] = useState<DashboardCatalogEntry[]>([]);
-  const [grafanaUrl, setGrafanaUrl] = useState<string | null>(null);
+interface Props {
+  /** Omit to self-fetch (e.g. standalone use on Intelligence.tsx); pass when the
+   * parent already has this from a bundle load (e.g. ConfidentialHub.tsx). */
+  dashboards?: DashboardCatalogEntry[];
+  grafanaUrl?: string | null;
+  embedGrafana?: boolean;
+}
+
+export default function MonitoringDashboardsCard({
+  dashboards: dashboardsProp,
+  grafanaUrl: grafanaUrlProp,
+  embedGrafana = true,
+}: Props) {
+  const selfFetch = dashboardsProp === undefined;
+  const [fetched, setFetched] = useState<{
+    dashboards: DashboardCatalogEntry[];
+    grafanaUrl: string | null;
+  }>({ dashboards: [], grafanaUrl: null });
   const [selected, setSelected] = useState<string>("confidential-fabric");
 
   useEffect(() => {
+    if (!selfFetch) return;
     getMonitoringDashboards()
-      .then((r) => {
-        setDashboards(r.dashboards ?? []);
-        setGrafanaUrl(r.grafanaUrl ?? null);
-      })
-      .catch(() => {
-        setDashboards([]);
-        setGrafanaUrl(null);
-      });
-  }, []);
+      .then((r) => setFetched({ dashboards: r.dashboards ?? [], grafanaUrl: r.grafanaUrl ?? null }))
+      .catch(() => setFetched({ dashboards: [], grafanaUrl: null }));
+  }, [selfFetch]);
+
+  const dashboards = dashboardsProp ?? fetched.dashboards;
+  const grafanaUrl = grafanaUrlProp ?? fetched.grafanaUrl;
 
   const active = dashboards.find((d) => d.id === selected) ?? dashboards[0];
   const embedUrl =

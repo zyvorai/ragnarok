@@ -2,29 +2,17 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useEffect, useState } from "react";
 import { Cpu, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
-import { getGpuQuotaUsage } from "@/services/api";
-import type { RuntimePoolEntry } from "@/types";
+import type { GpuQuotaUsage, RuntimePoolEntry } from "@/types";
 
 interface Props {
   pools: RuntimePoolEntry[];
+  quota: GpuQuotaUsage | null;
 }
 
-export default function AiGpuPoolCard({ pools }: Props) {
+export default function AiGpuPoolCard({ pools, quota }: Props) {
   const aiPool = pools.find((p) => p.spec.name === "pool-ai-gpu-snp");
-  const [quota, setQuota] = useState<{
-    gpuPoolWorkloads: number;
-    maxGpuConfidentialPods?: number;
-    atLimit?: boolean;
-  } | null>(null);
-
-  useEffect(() => {
-    getGpuQuotaUsage()
-      .then(setQuota)
-      .catch(() => setQuota(null));
-  }, []);
 
   if (!aiPool) return null;
 

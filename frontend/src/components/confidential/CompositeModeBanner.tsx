@@ -2,25 +2,16 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useEffect, useState } from "react";
 import { ExternalLink, Link2 } from "lucide-react";
-import { getCompositeStatus } from "@/services/api";
 import type { CompositeStatus } from "@/types";
 
 interface Props {
+  status: CompositeStatus | null;
   className?: string;
   compact?: boolean;
 }
 
-export default function CompositeModeBanner({ className = "", compact = false }: Props) {
-  const [status, setStatus] = useState<CompositeStatus | null>(null);
-
-  useEffect(() => {
-    getCompositeStatus()
-      .then(setStatus)
-      .catch(() => setStatus(null));
-  }, []);
-
+export default function CompositeModeBanner({ status, className = "", compact = false }: Props) {
   if (!status?.aether_url_configured) {
     return null;
   }

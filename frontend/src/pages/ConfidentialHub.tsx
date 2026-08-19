@@ -8,15 +8,7 @@ import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import { INPUT_FIELD_CLASS } from "@/utils/formClasses";
-import {
-  getConfidentialCapabilities,
-  getConfidentialImages,
-  getConfidentialTrustScoresFleet,
-  getFabricReadiness,
-  getPlatformSummary,
-  getRuntimePools,
-  getSovereignStatus,
-} from "@/services/api";
+import { getConfidentialHubBundle } from "@/services/api";
 import PlatformSummaryCard from "@/components/confidential/PlatformSummaryCard";
 import TrustPolicyValidateCard from "@/components/confidential/TrustPolicyValidateCard";
 import FabricReadinessPanel from "@/components/confidential/FabricReadinessPanel";
@@ -37,17 +29,27 @@ import CompositeModeBanner from "@/components/confidential/CompositeModeBanner";
 import TeeInventoryCard from "@/components/confidential/TeeInventoryCard";
 import SovereignStatusCard from "@/components/confidential/SovereignStatusCard";
 import FleetTrustTable from "@/components/confidential/FleetTrustTable";
-import type { MeasuredImageManifest, NetworkTrustScore, SovereignConfig, TeeCapabilities } from "@/types";
+import type {
+  ConfidentialAuditEvent,
+  ConfidentialHubBundle,
+  FirmwareInventory,
+  GpuQuotaUsage,
+  KataCatalog,
+  KataInventory,
+  KataPreflight,
+  KataWorkloadTemplate,
+  MeasuredImageManifest,
+  NetworkTrustScore,
+  QuarantineRecord,
+  SovereignConfig,
+  SpireStatus,
+  TeeCapabilities,
+  TrustDomain,
+} from "@/types";
 
 export default function ConfidentialHub() {
   const [loading, setLoading] = useState(true);
-  const [caps, setCaps] = useState<TeeCapabilities | null>(null);
-  const [fleet, setFleet] = useState<NetworkTrustScore[]>([]);
-  const [sovereign, setSovereign] = useState<SovereignConfig | null>(null);
-  const [images, setImages] = useState<MeasuredImageManifest[]>([]);
-  const [pools, setPools] = useState<import("@/types").RuntimePoolEntry[]>([]);
-  const [readiness, setReadiness] = useState<import("@/types").FabricReadiness | null>(null);
-  const [platformSummary, setPlatformSummary] = useState<import("@/types").PlatformSummary | null>(null);
+  const [bundle, setBundle] = useState<ConfidentialHubBundle | null>(null);
   const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -55,28 +57,37 @@ export default function ConfidentialHub() {
     setLoading(true);
     setError(null);
     try {
-      const [c, f, s, i, p, r, ps] = await Promise.all([
-        getConfidentialCapabilities(),
-        getConfidentialTrustScoresFleet().catch(() => []),
-        getSovereignStatus().catch(() => null),
-        getConfidentialImages().catch(() => []),
-        getRuntimePools().catch(() => []),
-        getFabricReadiness().catch(() => null),
-        getPlatformSummary().catch(() => null),
-      ]);
-      setCaps(c);
-      setFleet(f);
-      setSovereign(s);
-      setImages(i);
-      setPools(p);
-      setReadiness(r);
-      setPlatformSummary(ps);
+      setBundle(await getConfidentialHubBundle());
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load confidential APIs");
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const caps: TeeCapabilities | null = bundle?.capabilities ?? null;
+  const fleet: NetworkTrustScore[] = bundle?.fleetTrustScores ?? [];
+  const sovereign: SovereignConfig | null = bundle?.sovereign ?? null;
+  const images: MeasuredImageManifest[] = bundle?.images ?? [];
+  const pools: import("@/types").RuntimePoolEntry[] = bundle?.runtimePools ?? [];
+  const readiness: import("@/types").FabricReadiness | null = bundle?.fabricReadiness ?? null;
+  const platformSummary: import("@/types").PlatformSummary | null = bundle?.platformSummary ?? null;
+  const firmwareInventory: FirmwareInventory | null = bundle?.firmwareInventory ?? null;
+  const gpuQuotaUsage: GpuQuotaUsage | null = bundle?.gpuQuotaUsage ?? null;
+  const kataTemplates: KataWorkloadTemplate[] = bundle?.kataTemplates ?? [];
+  const kataCatalog: KataCatalog | null = bundle?.kataCatalog ?? null;
+  const kataInventory: KataInventory | null = bundle?.kataInventory ?? null;
+  const kataPreflight: KataPreflight | null = bundle?.kataPreflight ?? null;
+  const fabricFeatureStatus: Record<string, import("@/types").FeatureStatus> =
+    bundle?.fabricFeatureStatus ?? {};
+  const monitoringDashboards: import("@/types").DashboardCatalogEntry[] =
+    bundle?.monitoringDashboards.dashboards ?? [];
+  const grafanaUrl: string | null = bundle?.monitoringDashboards.grafanaUrl ?? null;
+  const trustDomains: TrustDomain[] = bundle?.trustDomains ?? [];
+  const confidentialAudit: ConfidentialAuditEvent[] = bundle?.confidentialAudit ?? [];
+  const spireStatus: SpireStatus | null = bundle?.spireStatus ?? null;
+  const quarantine: QuarantineRecord[] = bundle?.quarantine ?? [];
+  const compositeStatus: import("@/types").CompositeStatus | null = bundle?.compositeStatus ?? null;
 
   useEffect(() => {
     void load();
@@ -103,7 +114,7 @@ export default function ConfidentialHub() {
         refreshing={loading}
       />
 
-      <CompositeModeBanner />
+      <CompositeModeBanner status={compositeStatus} />
 
       {noTeeHardware && (
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100 flex items-start gap-2">
@@ -194,8 +205,8 @@ export default function ConfidentialHub() {
         icon={<Server className="h-4 w-4" />}
       >
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <KataInventoryCard />
-          <KataWorkloadCard />
+          <KataInventoryCard catalog={kataCatalog} inventory={kataInventory} preflight={kataPreflight} />
+          <KataWorkloadCard templates={kataTemplates} />
         </div>
       </SectionCard>
 
@@ -205,8 +216,8 @@ export default function ConfidentialHub() {
         icon={<Activity className="h-4 w-4" />}
       >
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <AiGpuPoolCard pools={pools} />
-          <ConfidentialGovernanceCard />
+          <AiGpuPoolCard pools={pools} quota={gpuQuotaUsage} />
+          <ConfidentialGovernanceCard domains={trustDomains} audit={confidentialAudit} />
         </div>
       </SectionCard>
 
@@ -252,7 +263,7 @@ export default function ConfidentialHub() {
       >
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <RuntimePoolAdminCard pools={pools} onChanged={() => void load()} />
-          <FirmwareInventoryCard />
+          <FirmwareInventoryCard inv={firmwareInventory} loading={loading} />
         </div>
       </SectionCard>
 
@@ -262,8 +273,8 @@ export default function ConfidentialHub() {
         icon={<ShieldCheck className="h-4 w-4" />}
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <SpireStatusCard />
-          <QuarantineFleetCard />
+          <SpireStatusCard status={spireStatus} />
+          <QuarantineFleetCard records={quarantine} />
         </div>
       </SectionCard>
 
@@ -273,8 +284,12 @@ export default function ConfidentialHub() {
         icon={<Activity className="h-4 w-4" />}
       >
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <MonitoringDashboardsCard embedGrafana={false} />
-          <FabricCapabilitiesCard />
+          <MonitoringDashboardsCard
+            dashboards={monitoringDashboards}
+            grafanaUrl={grafanaUrl}
+            embedGrafana={false}
+          />
+          <FabricCapabilitiesCard features={fabricFeatureStatus} />
         </div>
       </SectionCard>
 

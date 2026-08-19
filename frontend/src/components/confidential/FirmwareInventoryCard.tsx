@@ -1,29 +1,16 @@
 // Copyright (c) 2026 ZyvorAI Labs Private Limited. All rights reserved.
 
-import { useEffect, useState } from "react";
 import { Cpu } from "lucide-react";
-import { getFirmwareInventory } from "@/services/api";
 import type { FirmwareInventory } from "@/types";
 import DataTableShell from "@/components/ui/DataTableShell";
 import { CARD_SURFACE_CLASS } from "@/utils/formClasses";
 
-export default function FirmwareInventoryCard() {
-  const [inv, setInv] = useState<FirmwareInventory | null>(null);
-  const [loading, setLoading] = useState(true);
+interface Props {
+  inv: FirmwareInventory | null;
+  loading: boolean;
+}
 
-  useEffect(() => {
-    void (async () => {
-      setLoading(true);
-      try {
-        setInv(await getFirmwareInventory());
-      } catch {
-        setInv(null);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
-
+export default function FirmwareInventoryCard({ inv, loading }: Props) {
   return (
     <div className={CARD_SURFACE_CLASS}>
       <div className="overview-section-header mb-3">
