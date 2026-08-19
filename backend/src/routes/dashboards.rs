@@ -29,7 +29,7 @@ pub struct DashboardDetailResponse {
     pub sample_json: Option<serde_json::Value>,
 }
 
-fn catalog() -> Vec<DashboardCatalogEntry> {
+pub(crate) fn catalog() -> Vec<DashboardCatalogEntry> {
     vec![
         DashboardCatalogEntry {
             id: "cluster-capacity".into(),

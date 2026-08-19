@@ -887,6 +887,10 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             get(routes::confidential::get_platform_summary),
         )
         .route(
+            "/confidential/hub/bundle",
+            get(routes::confidential::get_confidential_hub_bundle),
+        )
+        .route(
             "/confidential/trust-policy/validate",
             post(routes::confidential::post_trust_policy_validate),
         );

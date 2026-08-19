@@ -355,7 +355,14 @@ fn parse_memory_gi(mem: &str) -> f64 {
 async fn preview_feature(
     Path(feature): Path<String>,
 ) -> Json<crate::intelligence::types::PreviewFeatureResponse> {
-    let (status, message) = match feature.as_str() {
+    Json(feature_status(&feature))
+}
+
+/// Pure lookup backing `GET /intelligence/features/{feature}` -- no I/O, so it's cheap
+/// to call in bulk (e.g. from the confidential hub bundle endpoint) without a network
+/// round trip per feature.
+pub(crate) fn feature_status(feature: &str) -> crate::intelligence::types::PreviewFeatureResponse {
+    let (status, message) = match feature {
         "spiffe" | "spire" => (
             "available",
             "SPIRE install path: deploy/confidential/spire/ — GET /confidential/spire/status",
@@ -457,9 +464,9 @@ async fn preview_feature(
             "Feature not recognized. Try: spiffe, gpu-snp, side-channel, ai-trust-engine, unified-preflight.",
         ),
     };
-    Json(crate::intelligence::types::PreviewFeatureResponse {
-        feature,
+    crate::intelligence::types::PreviewFeatureResponse {
+        feature: feature.to_string(),
         status: status.to_string(),
         message: message.to_string(),
-    })
+    }
 }

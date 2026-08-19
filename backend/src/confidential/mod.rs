@@ -16,6 +16,7 @@ pub mod fabric_probes;
 pub mod firmware_inventory;
 pub mod governance;
 pub mod guestkit;
+pub mod hub_bundle;
 pub mod image;
 pub mod isolation;
 pub mod kata_catalog;

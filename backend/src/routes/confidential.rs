@@ -64,7 +64,7 @@ pub async fn get_capabilities(
     Ok(ok_json(enriched))
 }
 
-fn scheduler_webhook_status() -> serde_json::Value {
+pub(crate) fn scheduler_webhook_status() -> serde_json::Value {
     let enforced = std::env::var("RAGNAROK_SCHEDULER_WEBHOOK_ENFORCED")
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false);
@@ -699,6 +699,31 @@ pub async fn get_fabric_readiness(
             &probes,
         ),
     ))
+}
+
+/// GET /confidential/hub/bundle — everything the Confidential Hub page and its cards
+/// need in one response, replacing ~24 independent round trips (page-level Promise.all
+/// plus each card's own mount-time fetch) with one in-process fan-out. Every individual
+/// route this folds together is left in place for manual refresh actions.
+pub async fn get_confidential_hub_bundle(
+    State(state): State<AppState>,
+    Extension(ctx): Extension<ClusterContext>,
+) -> Result<Json<serde_json::Value>, AppError> {
+    let client = state
+        .cluster_manager
+        .get_client(cluster_opt(&ctx))
+        .await
+        .ok();
+    let cluster_name = cluster_opt(&ctx).unwrap_or("default").to_string();
+    let bundle = crate::confidential::hub_bundle::build_hub_bundle(
+        &state.db,
+        client,
+        &state.config,
+        &cluster_name,
+        &state.config.default_namespace,
+    )
+    .await?;
+    Ok(ok_json(bundle))
 }
 
 /// GET /confidential/platform/summary
