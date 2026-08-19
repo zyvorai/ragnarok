@@ -112,6 +112,49 @@ pub fn classify_risk(
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn failed_attestation_is_always_critical() {
+        let (level, _) = classify_risk(0.99, false, false, 1.0);
+        assert_eq!(level, TrustRiskLevel::Critical);
+    }
+
+    #[test]
+    fn debug_or_low_side_channel_is_high_even_with_good_composite() {
+        let (level, _) = classify_risk(0.95, true, true, 1.0);
+        assert_eq!(level, TrustRiskLevel::High);
+
+        let (level, _) = classify_risk(0.95, true, false, 0.2);
+        assert_eq!(level, TrustRiskLevel::High);
+    }
+
+    #[test]
+    fn composite_thresholds_map_to_risk_levels() {
+        let (level, _) = classify_risk(0.9, true, false, 0.9);
+        assert_eq!(level, TrustRiskLevel::Low);
+
+        let (level, _) = classify_risk(0.7, true, false, 0.9);
+        assert_eq!(level, TrustRiskLevel::Medium);
+
+        let (level, _) = classify_risk(0.5, true, false, 0.9);
+        assert_eq!(level, TrustRiskLevel::High);
+    }
+
+    #[test]
+    fn compute_trust_score_rewards_attestation_and_policy() {
+        let good = compute_trust_score("vm-good", true, 2, false, Some("digest-1"));
+        let bad = compute_trust_score("vm-bad", false, 0, true, None);
+
+        assert!(good.composite > bad.composite);
+        assert_eq!(good.risk_level, TrustRiskLevel::Low);
+        assert_eq!(bad.risk_level, TrustRiskLevel::Critical);
+        assert!(good.spiffe_id.is_some());
+    }
+}
+
 pub fn packetwolf_policy_hints() -> HashMap<String, String> {
     let mut m = HashMap::new();
     m.insert(

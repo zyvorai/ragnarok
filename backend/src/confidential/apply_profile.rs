@@ -105,3 +105,47 @@ pub fn fabric_readiness(
         }
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::confidential::fabric_probes::{CocoProbe, FabricProbeResult, RuntimeClassProbe};
+
+    fn probes(rc_present: bool) -> crate::confidential::fabric_probes::FabricProbeResult {
+        FabricProbeResult {
+            coco: CocoProbe {
+                status: "ready".into(),
+                namespace_exists: true,
+                hint: "".into(),
+            },
+            runtime_classes: vec![RuntimeClassProbe {
+                name: "kata-clh-snp".into(),
+                present: rc_present,
+                handler: Some("kata-qemu-snp".into()),
+            }],
+        }
+    }
+
+    #[test]
+    fn ready_when_pools_and_runtime_classes_present() {
+        let result = fabric_readiness(true, true, true, 2, 1, &probes(true));
+        assert_eq!(result["runtimePools"]["status"], "ready");
+        assert_eq!(result["runtimeClasses"]["status"], "ready");
+        assert_eq!(result["spire"]["status"], "ready");
+    }
+
+    #[test]
+    fn no_capacity_and_not_installed_when_nothing_ready() {
+        let result = fabric_readiness(false, false, false, 0, 0, &probes(false));
+        assert_eq!(result["runtimePools"]["status"], "no_capacity");
+        assert_eq!(result["runtimeClasses"]["status"], "not_installed");
+        assert_eq!(result["spire"]["status"], "optional");
+        assert_eq!(result["aether"]["compositeLinked"], false);
+    }
+
+    #[test]
+    fn spire_degraded_when_enabled_but_agent_unreachable() {
+        let result = fabric_readiness(true, true, false, 1, 1, &probes(true));
+        assert_eq!(result["spire"]["status"], "degraded");
+    }
+}

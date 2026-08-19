@@ -192,3 +192,57 @@ impl GuestkitCa {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn ensure_ca_creates_and_reuses_files() {
+        let dir = tempdir().unwrap();
+        let ca = GuestkitCa::new(dir.path().to_path_buf());
+        assert!(!ca.is_ready());
+
+        ca.ensure_ca().unwrap();
+        assert!(ca.is_ready());
+        let first_pem = ca.ca_pem().unwrap();
+
+        // Second call must load the existing CA, not regenerate it.
+        ca.ensure_ca().unwrap();
+        let second_pem = ca.ca_pem().unwrap();
+        assert_eq!(first_pem, second_pem);
+    }
+
+    #[test]
+    fn issue_client_cert_has_correct_cn_and_expiry() {
+        let dir = tempdir().unwrap();
+        let ca = GuestkitCa::new(dir.path().to_path_buf());
+        let issued = ca.issue_client_cert("test-host-123").unwrap();
+
+        assert!(issued.cert_pem.contains("BEGIN CERTIFICATE"));
+        assert!(issued.key_pem.contains("BEGIN PRIVATE KEY") || issued.key_pem.contains("BEGIN EC PRIVATE KEY"));
+        assert!(!issued.ca_pem.is_empty());
+
+        let expires_at = chrono::DateTime::parse_from_rfc3339(&issued.expires_at).unwrap();
+        let days_out = (expires_at.with_timezone(&chrono::Utc) - chrono::Utc::now()).num_days();
+        assert!((88..=90).contains(&days_out), "expected ~90 day validity, got {days_out}");
+    }
+
+    #[test]
+    fn ensure_server_tls_creates_files_once() {
+        let dir = tempdir().unwrap();
+        let ca = GuestkitCa::new(dir.path().to_path_buf());
+        let sans = vec!["ragnarok-backend.ragnarok.svc.cluster.local".to_string()];
+
+        ca.ensure_server_tls(&sans).unwrap();
+        assert!(ca.server_cert_path().exists());
+        assert!(ca.server_key_path().exists());
+
+        let cert_bytes_first = fs::read(ca.server_cert_path()).unwrap();
+        // Calling again must be a no-op (reuse existing server cert).
+        ca.ensure_server_tls(&sans).unwrap();
+        let cert_bytes_second = fs::read(ca.server_cert_path()).unwrap();
+        assert_eq!(cert_bytes_first, cert_bytes_second);
+    }
+}

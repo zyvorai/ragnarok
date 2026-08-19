@@ -384,3 +384,52 @@ pub fn build_templates() -> Vec<KataWorkloadTemplate> {
 
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn catalog_has_all_four_hypervisors() {
+        let catalog = build_catalog();
+        let ids: Vec<&str> = catalog.hypervisors.iter().map(|h| h.id.as_str()).collect();
+        assert_eq!(catalog.hypervisors.len(), 4);
+        for expected in ["dragonball", "qemu", "cloud-hypervisor", "firecracker"] {
+            assert!(ids.contains(&expected), "missing hypervisor {expected}");
+        }
+    }
+
+    #[test]
+    fn gpu_confidential_runtimes_map_to_ai_gpu_pool() {
+        let catalog = build_catalog();
+        let gpu_runtimes: Vec<_> = catalog.confidential.iter().filter(|rc| rc.gpu).collect();
+        assert!(!gpu_runtimes.is_empty());
+        for rc in gpu_runtimes {
+            assert_eq!(rc.ragnarok_pool.as_deref(), Some("pool-ai-gpu-snp"));
+        }
+    }
+
+    #[test]
+    fn build_templates_covers_every_confidential_runtime() {
+        let catalog = build_catalog();
+        let templates = build_templates();
+        assert_eq!(templates.len(), catalog.confidential.len());
+        assert!(templates.iter().any(|t| t.gpu_count > 0));
+        assert!(templates.iter().any(|t| t.gpu_count == 0));
+    }
+
+    #[test]
+    fn gpu_templates_request_more_resources_than_non_gpu() {
+        let templates = build_templates();
+        let gpu = templates.iter().find(|t| t.gpu_count > 0).unwrap();
+        let non_gpu = templates.iter().find(|t| t.gpu_count == 0).unwrap();
+        let vcpus = |t: &KataWorkloadTemplate| {
+            t.annotations
+                .get("io.katacontainers.config.hypervisor.default_vcpus")
+                .unwrap()
+                .clone()
+        };
+        assert_ne!(vcpus(gpu), vcpus(non_gpu));
+        assert!(!gpu.containers.is_empty());
+    }
+}

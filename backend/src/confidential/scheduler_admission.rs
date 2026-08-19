@@ -260,3 +260,131 @@ fn check_node_requirements(
     }
     ok
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::confidential::runtime_pool::RuntimePoolStatus;
+
+    fn node_with_labels(labels: &[(&str, &str)]) -> Node {
+        let mut map = std::collections::BTreeMap::new();
+        for (k, v) in labels {
+            map.insert((*k).to_string(), (*v).to_string());
+        }
+        Node {
+            metadata: k8s_openapi::apimachinery::pkg::apis::meta::v1::ObjectMeta {
+                labels: Some(map),
+                ..Default::default()
+            },
+            ..Default::default()
+        }
+    }
+
+    fn pool_entry(name: &str, gpu: bool, profiles: &[&str]) -> RuntimePoolEntry {
+        RuntimePoolEntry {
+            spec: super::super::runtime_pool::RuntimePoolSpec {
+                name: name.into(),
+                display_name: name.into(),
+                tee: "sev-snp".into(),
+                runtime_class: "kata-clh-snp".into(),
+                workload_kind: "both".into(),
+                region: None,
+                tenant_refs: vec![],
+                gpu,
+                firmware_policy: "measured-boot".into(),
+                security_profiles: profiles.iter().map(|s| s.to_string()).collect(),
+                node_selector: Default::default(),
+            },
+            status: RuntimePoolStatus {
+                phase: "Ready".into(),
+                node_count: 1,
+                ready_nodes: 1,
+                message: None,
+                nodes: vec![],
+            },
+            source: "builtin".into(),
+        }
+    }
+
+    #[test]
+    fn check_node_requirements_passes_when_labels_present() {
+        let node = node_with_labels(&[(LABEL_SNP, "true")]);
+        let mut reasons = Vec::new();
+        assert!(check_node_requirements(
+            &node,
+            &["confidential".to_string()],
+            &mut reasons
+        ));
+        assert!(reasons.is_empty());
+    }
+
+    #[test]
+    fn check_node_requirements_fails_without_labels() {
+        let node = node_with_labels(&[]);
+        let mut reasons = Vec::new();
+        assert!(!check_node_requirements(
+            &node,
+            &["confidential".to_string()],
+            &mut reasons
+        ));
+        assert_eq!(reasons.len(), 1);
+    }
+
+    #[test]
+    fn check_node_requirements_unknown_requirement_is_advisory_pass() {
+        let node = node_with_labels(&[]);
+        let mut reasons = Vec::new();
+        assert!(check_node_requirements(
+            &node,
+            &["made-up-req".to_string()],
+            &mut reasons
+        ));
+        assert_eq!(reasons.len(), 1);
+        assert!(reasons[0].contains("Unknown placement requirement"));
+    }
+
+    #[test]
+    fn resolve_request_by_pool_ref_adds_gpu_requirement() {
+        let pools = vec![pool_entry("pool-gpu", true, &["sovereign-high"])];
+        let req = SchedulerAdmitRequest {
+            security_profile: None,
+            runtime_pool_ref: Some("pool-gpu".into()),
+            namespace: None,
+            node_name: None,
+            placement_require: None,
+        };
+        let (profile, pool_ref, reqs) = resolve_request(&req, &pools).unwrap();
+        assert!(profile.is_none());
+        assert_eq!(pool_ref, Some("pool-gpu".to_string()));
+        assert!(reqs.contains(&"gpu".to_string()));
+        assert!(reqs.contains(&"confidential".to_string()));
+    }
+
+    #[test]
+    fn resolve_request_unknown_pool_ref_errors() {
+        let pools = vec![pool_entry("pool-a", false, &["sandbox"])];
+        let req = SchedulerAdmitRequest {
+            security_profile: None,
+            runtime_pool_ref: Some("does-not-exist".into()),
+            namespace: None,
+            node_name: None,
+            placement_require: None,
+        };
+        assert!(resolve_request(&req, &pools).is_err());
+    }
+
+    #[test]
+    fn resolve_request_with_no_selectors_is_a_noop() {
+        let req = SchedulerAdmitRequest {
+            security_profile: None,
+            runtime_pool_ref: None,
+            namespace: None,
+            node_name: None,
+            placement_require: None,
+        };
+        let (profile, pool_ref, reqs) = resolve_request(&req, &[]).unwrap();
+        assert!(profile.is_none());
+        assert!(pool_ref.is_none());
+        assert!(reqs.is_empty());
+    }
+}

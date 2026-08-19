@@ -90,3 +90,67 @@ pub fn scheduler_annotations(conf: &ConfidentialVmSpec) -> HashMap<String, Strin
     }
     ann
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn disabled_spec_is_always_compliant() {
+        let conf = ConfidentialVmSpec {
+            enabled: false,
+            ..Default::default()
+        };
+        let verdict = evaluate(&conf, &IsolationPolicy::default());
+        assert!(verdict.compliant);
+        assert!(verdict.violations.is_empty());
+    }
+
+    #[test]
+    fn missing_vtpm_or_encrypted_state_is_a_violation() {
+        let mut conf = ConfidentialVmSpec {
+            enabled: true,
+            ..Default::default()
+        };
+        conf.isolation.vtpm = false;
+        conf.isolation.encrypted_state = false;
+
+        let verdict = evaluate(&conf, &IsolationPolicy::default());
+        assert!(!verdict.compliant);
+        assert_eq!(verdict.violations.len(), 2);
+    }
+
+    #[test]
+    fn compliant_spec_still_gets_numa_and_cpu_hints() {
+        let conf = ConfidentialVmSpec {
+            enabled: true,
+            ..Default::default()
+        };
+        let verdict = evaluate(&conf, &IsolationPolicy::default());
+        assert!(verdict.compliant);
+        assert!(!verdict.node_taints.is_empty());
+        assert_eq!(
+            verdict.scheduler_hints.get("cpu-manager-policy"),
+            Some(&"static".to_string())
+        );
+    }
+
+    #[test]
+    fn scheduler_annotations_include_encrypted_pvc_when_required() {
+        let conf = ConfidentialVmSpec {
+            enabled: true,
+            ..Default::default()
+        };
+        let ann = scheduler_annotations(&conf);
+        assert_eq!(
+            ann.get("ragnarok.zyvor.dev/encrypted-pvc"),
+            Some(&"required".to_string())
+        );
+
+        let disabled = ConfidentialVmSpec {
+            enabled: false,
+            ..Default::default()
+        };
+        assert!(scheduler_annotations(&disabled).is_empty());
+    }
+}

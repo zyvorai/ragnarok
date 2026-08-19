@@ -131,3 +131,77 @@ impl SecurityProfileId {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_pool(tee: &str) -> RuntimePoolSpec {
+        RuntimePoolSpec {
+            name: "pool-test".into(),
+            display_name: "Test pool".into(),
+            tee: tee.into(),
+            runtime_class: "kata-clh-snp".into(),
+            workload_kind: "both".into(),
+            region: None,
+            tenant_refs: vec![],
+            gpu: false,
+            firmware_policy: "measured-boot".into(),
+            security_profiles: vec![],
+            node_selector: Default::default(),
+        }
+    }
+
+    #[test]
+    fn parse_and_as_str_round_trip() {
+        for id in [
+            SecurityProfileId::SovereignHigh,
+            SecurityProfileId::StandardConfidential,
+            SecurityProfileId::Sandbox,
+        ] {
+            assert_eq!(SecurityProfileId::parse(id.as_str()), Some(id));
+        }
+        assert_eq!(SecurityProfileId::parse("not-a-profile"), None);
+    }
+
+    #[test]
+    fn sovereign_high_requires_strict_attestation_and_boot_placement() {
+        let pool = test_pool("sev-snp");
+        let resolved = resolve_profile("sovereign-high", &pool).unwrap();
+        assert!(resolved.confidential.enabled);
+        assert!(resolved.confidential.attestation.required);
+        assert_eq!(resolved.confidential.attestation.policy, AttestationPolicy::Strict);
+        assert!(resolved.confidential.isolation.vtpm);
+        assert!(resolved.placement_require.contains(&"secureBoot".to_string()));
+        assert!(resolved.placement_require.contains(&"measuredBoot".to_string()));
+    }
+
+    #[test]
+    fn sandbox_disables_confidential_and_allows_debug() {
+        let pool = test_pool("sev-snp");
+        let resolved = resolve_profile("sandbox", &pool).unwrap();
+        assert!(!resolved.confidential.enabled);
+        assert!(!resolved.confidential.attestation.required);
+        assert!(resolved.confidential.isolation.debug_allowed);
+        assert!(!resolved.placement_require.contains(&"secureBoot".to_string()));
+    }
+
+    #[test]
+    fn tee_maps_from_pool() {
+        let pool = test_pool("tdx");
+        let resolved = resolve_profile("standard-confidential", &pool).unwrap();
+        assert_eq!(resolved.confidential.tee, ConfidentialTee::Tdx);
+    }
+
+    #[test]
+    fn unknown_profile_resolves_to_none() {
+        let pool = test_pool("sev-snp");
+        assert!(resolve_profile("not-a-real-profile", &pool).is_none());
+    }
+
+    #[test]
+    fn builtin_profiles_lists_all_three() {
+        let profiles = builtin_profiles();
+        assert_eq!(profiles.len(), 3);
+    }
+}
