@@ -13,7 +13,9 @@ import {
 } from "react";
 import { useLocation } from "react-router-dom";
 import { useClusterStore } from "@/stores/cluster";
-import type { ZeusAgentId, ZeusContext, ZeusMessage } from "@/types";
+import { useShellUi } from "@/contexts/ShellUiContext";
+import { approveZeusAction, getZeusActions, rejectZeusAction } from "@/services/api";
+import type { ZeusAction, ZeusAgentId, ZeusContext, ZeusMessage } from "@/types";
 
 type ZeusContextValue = {
   context: ZeusContext;
@@ -26,6 +28,11 @@ type ZeusContextValue = {
   setMessages: React.Dispatch<React.SetStateAction<ZeusMessage[]>>;
   pendingQuestion: string | null;
   setPendingQuestion: (q: string | null) => void;
+  /** Shared across ZeusPanel/ZeusActionQueue -- polled once here, not per-consumer. */
+  actions: ZeusAction[];
+  refreshActions: () => Promise<void>;
+  approveAction: (id: string) => Promise<void>;
+  rejectAction: (id: string) => Promise<void>;
 };
 
 const ZeusCtx = createContext<ZeusContextValue | null>(null);
@@ -33,11 +40,45 @@ const ZeusCtx = createContext<ZeusContextValue | null>(null);
 export function ZeusContextProvider({ children }: { children: ReactNode }) {
   const location = useLocation();
   const selectedClusterId = useClusterStore((s) => s.selectedClusterId);
+  const { setPendingActionsCount } = useShellUi();
   const [override, setOverride] = useState<Partial<ZeusContext>>({});
   const [selectedAgent, setSelectedAgent] = useState<ZeusAgentId>("auto");
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ZeusMessage[]>([]);
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
+  const [actions, setActions] = useState<ZeusAction[]>([]);
+
+  const refreshActions = useCallback(async () => {
+    try {
+      const list = await getZeusActions();
+      setActions(list);
+      setPendingActionsCount(list.filter((a) => a.status === "pending").length);
+    } catch {
+      /* ignore */
+    }
+  }, [setPendingActionsCount]);
+
+  useEffect(() => {
+    void refreshActions();
+    const t = setInterval(() => void refreshActions(), 30000);
+    return () => clearInterval(t);
+  }, [refreshActions]);
+
+  const approveAction = useCallback(
+    async (id: string) => {
+      await approveZeusAction(id);
+      await refreshActions();
+    },
+    [refreshActions],
+  );
+
+  const rejectAction = useCallback(
+    async (id: string) => {
+      await rejectZeusAction(id);
+      await refreshActions();
+    },
+    [refreshActions],
+  );
 
   const routeContext = useMemo((): ZeusContext => {
     const path = location.pathname;
@@ -91,6 +132,10 @@ export function ZeusContextProvider({ children }: { children: ReactNode }) {
       setMessages,
       pendingQuestion,
       setPendingQuestion,
+      actions,
+      refreshActions,
+      approveAction,
+      rejectAction,
     }),
     [
       context,
@@ -99,6 +144,10 @@ export function ZeusContextProvider({ children }: { children: ReactNode }) {
       sessionId,
       messages,
       pendingQuestion,
+      actions,
+      refreshActions,
+      approveAction,
+      rejectAction,
     ],
   );
 

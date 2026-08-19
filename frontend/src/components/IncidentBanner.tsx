@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useRef } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, AlertCircle, X } from "lucide-react";
 import { getIncidents } from "@/services/api";
@@ -43,10 +43,7 @@ export default function IncidentBanner() {
     }
   }, [addToast]);
 
-  useEffect(() => {
-    fetchIncidents();
-  }, [fetchIncidents]);
-
+  // usePolling already fetches immediately on mount -- no separate effect needed.
   usePolling(fetchIncidents, 30000);
 
   if (!report || report.severity === "normal" || dismissed) return null;

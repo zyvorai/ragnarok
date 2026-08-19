@@ -5,26 +5,30 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { X, Rocket, Check, Circle } from "lucide-react";
-import { getClusters, getClusterMetrics } from "@/services/api";
+import { getClusterMetrics } from "@/services/api";
 import { useVmStore } from "@/stores/vm";
 import { useOnboardingStore } from "@/stores/onboarding";
+import { useClusterStore } from "@/stores/cluster";
 
 export default function OnboardingBanner() {
   const dismissed = useOnboardingStore((s) => s.dismissed);
   const dismiss = useOnboardingStore((s) => s.dismiss);
   const spotlightOpened = useOnboardingStore((s) => s.spotlightOpened);
   const shortcutsViewed = useOnboardingStore((s) => s.shortcutsViewed);
-  const [clusterOk, setClusterOk] = useState<boolean | null>(null);
+  // Read from the store Layout already populates instead of re-fetching clusters here.
+  const hasCluster = useClusterStore((s) => s.clusters.length > 0);
+  const [metricsOk, setMetricsOk] = useState<boolean | null>(null);
   const { vms, fetchVms } = useVmStore();
 
   useEffect(() => {
     if (dismissed) return;
     fetchVms({ per_page: 5 }).catch(() => {});
-    Promise.all([
-      getClusters().then((c) => c.length > 0).catch(() => false),
-      getClusterMetrics().then(() => true).catch(() => false),
-    ]).then(([hasCluster, metrics]) => setClusterOk(hasCluster && metrics));
+    getClusterMetrics()
+      .then(() => setMetricsOk(true))
+      .catch(() => setMetricsOk(false));
   }, [dismissed, fetchVms]);
+
+  const clusterOk = hasCluster && !!metricsOk;
 
   if (dismissed) return null;
 

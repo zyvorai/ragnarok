@@ -3,15 +3,8 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  approveZeusAction,
-  askZeus,
-  getZeusActions,
-  getZeusMessages,
-  rejectZeusAction,
-} from "@/services/api";
+import { askZeus, getZeusMessages } from "@/services/api";
 import { useZeusContext } from "@/contexts/ZeusContext";
-import { useShellUi } from "@/contexts/ShellUiContext";
 import type { ZeusAction, ZeusAskResponse } from "@/types";
 
 import { useAuthStore } from "@/stores/auth";
@@ -31,28 +24,17 @@ export function useZeus() {
     setMessages,
     pendingQuestion,
     setPendingQuestion,
+    // actions/refreshActions/approveAction/rejectAction are polled once here in
+    // ZeusContext (shared across every useZeus() consumer -- ZeusPanel AND
+    // ZeusActionQueue used to each poll /zeus/actions independently).
+    actions,
+    refreshActions,
+    approveAction,
+    rejectAction,
   } = useZeusContext();
-  const { setPendingActionsCount } = useShellUi();
   const [loading, setLoading] = useState(false);
   const [streamingText, setStreamingText] = useState("");
-  const [actions, setActions] = useState<ZeusAction[]>([]);
   const [error, setError] = useState<string | null>(null);
-
-  const refreshActions = useCallback(async () => {
-    try {
-      const list = await getZeusActions();
-      setActions(list);
-      setPendingActionsCount(list.filter((a) => a.status === "pending").length);
-    } catch {
-      /* ignore */
-    }
-  }, [setPendingActionsCount]);
-
-  useEffect(() => {
-    void refreshActions();
-    const t = setInterval(() => void refreshActions(), 30000);
-    return () => clearInterval(t);
-  }, [refreshActions]);
 
   const loadSession = useCallback(
     async (sid: string) => {
@@ -218,16 +200,6 @@ export function useZeus() {
       void ask(q);
     }
   }, [pendingQuestion, ask, setPendingQuestion]);
-
-  const approveAction = async (id: string) => {
-    await approveZeusAction(id);
-    await refreshActions();
-  };
-
-  const rejectAction = async (id: string) => {
-    await rejectZeusAction(id);
-    await refreshActions();
-  };
 
   return {
     ask,
