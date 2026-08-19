@@ -6,16 +6,17 @@
 //! plus human-facing state and remediation-request routes for the frontend.
 //!
 //! The `/api/v1/guest-agents/*` route paths and request/response shapes are dictated by
-//! the shipped agent binary (`guestkit/src/agent/transport/zeus_push.rs`) and must not
-//! change independently of it -- see `services/guestkit_agent_service.rs` for detail.
-//! These routes are registered in the `public` router group in `main.rs` (no JWT):
-//! `register` checks a configured bootstrap token itself; `heartbeat`/`report` are
-//! unauthenticated beyond knowing an unguessable `agent_id`, matching upstream exactly.
+//! the shipped agent binary (`guestkit/src/agent/transport/zeus_push.rs`) -- see
+//! `services/guestkit_agent_service.rs` for detail. These routes are registered in the
+//! `public` router group in `main.rs` (no JWT): `register` checks a configured bootstrap
+//! token itself; `heartbeat`/`report` require an `X-Agent-Secret` header matching the
+//! secret issued at `register` (a protocol addition on top of upstream -- older agent
+//! binaries that don't send it get a 401 until they re-register and upgrade).
 
 use axum::{
     body::Body,
     extract::{Path, State},
-    http::{header, StatusCode},
+    http::{header, HeaderMap, StatusCode},
     response::{IntoResponse, Json, Response},
     Extension,
 };
@@ -27,6 +28,25 @@ use crate::middleware::permissions::{check_permission, Permission};
 use crate::services::auth_service::Claims;
 use crate::services::guestkit_agent_service::GuestkitAgentService;
 use crate::AppState;
+
+const AGENT_SECRET_HEADER: &str = "x-agent-secret";
+
+async fn require_agent_secret(
+    svc: &GuestkitAgentService,
+    agent_id: &str,
+    headers: &HeaderMap,
+) -> Result<()> {
+    let provided = headers
+        .get(AGENT_SECRET_HEADER)
+        .and_then(|v| v.to_str().ok());
+    if svc.verify_agent_secret(agent_id, provided).await? {
+        Ok(())
+    } else {
+        Err(AppError::AuthError(
+            "missing or invalid X-Agent-Secret".to_string(),
+        ))
+    }
+}
 
 fn envelope(data: Value) -> Json<Value> {
     Json(json!({ "success": true, "data": data }))
@@ -52,7 +72,7 @@ pub async fn register(
 ) -> Result<Json<Value>> {
     GuestkitAgentService::check_bootstrap_token(&state.config, body.bootstrap_token.as_deref())?;
     let svc = GuestkitAgentService::new(state.db.clone());
-    let agent_id = svc
+    let result = svc
         .register(
             &body.hostname,
             &body.agent_version,
@@ -60,7 +80,10 @@ pub async fn register(
             body.vm_name.as_deref(),
         )
         .await?;
-    Ok(envelope(json!({ "agent_id": agent_id })))
+    Ok(envelope(json!({
+        "agent_id": result.agent_id,
+        "agent_secret": result.agent_secret,
+    })))
 }
 
 pub async fn bootstrap_info(State(state): State<AppState>) -> Json<Value> {
@@ -118,9 +141,11 @@ pub async fn bootstrap_cert(
 pub async fn heartbeat(
     State(state): State<AppState>,
     Path(agent_id): Path<String>,
+    headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Result<Json<Value>> {
     let svc = GuestkitAgentService::new(state.db.clone());
+    require_agent_secret(&svc, &agent_id, &headers).await?;
     svc.store_heartbeat(&agent_id, &body).await?;
 
     if let Some((namespace, vm_name, _)) = svc.agent_vm(&agent_id).await? {
@@ -152,9 +177,11 @@ pub async fn heartbeat(
 pub async fn report(
     State(state): State<AppState>,
     Path(agent_id): Path<String>,
+    headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Result<Json<Value>> {
     let svc = GuestkitAgentService::new(state.db.clone());
+    require_agent_secret(&svc, &agent_id, &headers).await?;
     svc.store_report(&agent_id, &body).await?;
 
     if let Some((namespace, vm_name, agent_version)) = svc.agent_vm(&agent_id).await? {

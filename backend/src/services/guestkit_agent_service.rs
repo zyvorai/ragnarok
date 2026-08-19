@@ -12,6 +12,7 @@
 //! -- this service exists to be a compatible server for that exact client,
 //! not to define its own contract.
 
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use crate::config::Config;
 use crate::db::DbPool;
 use crate::error::{AppError, Result};
@@ -19,6 +20,22 @@ use serde::{Deserialize, Serialize};
 
 pub struct GuestkitAgentService {
     db: DbPool,
+}
+
+/// Result of a successful `register()` call.
+pub struct RegisterResult {
+    pub agent_id: String,
+    /// Shown to the caller once, same UX as the bootstrap token -- the agent must
+    /// persist it locally and send it as `X-Agent-Secret` on every subsequent
+    /// heartbeat/report call.
+    pub agent_secret: String,
+}
+
+fn generate_agent_secret() -> String {
+    let mut bytes = [0u8; 32];
+    bytes[..16].copy_from_slice(uuid::Uuid::new_v4().as_bytes());
+    bytes[16..].copy_from_slice(uuid::Uuid::new_v4().as_bytes());
+    URL_SAFE_NO_PAD.encode(bytes)
 }
 
 impl GuestkitAgentService {
@@ -52,7 +69,7 @@ impl GuestkitAgentService {
         agent_version: &str,
         namespace: Option<&str>,
         vm_name: Option<&str>,
-    ) -> Result<String> {
+    ) -> Result<RegisterResult> {
         let ns = namespace.unwrap_or("");
         let vm = vm_name.unwrap_or("");
 
@@ -76,7 +93,11 @@ impl GuestkitAgentService {
                 .execute(&self.db)
                 .await
                 .map_err(|e| AppError::Internal(format!("Failed to update guest agent: {e}")))?;
-                return Ok(existing_id);
+                let agent_secret = self.ensure_agent_secret(&existing_id).await?;
+                return Ok(RegisterResult {
+                    agent_id: existing_id,
+                    agent_secret,
+                });
             }
         }
 
@@ -93,21 +114,66 @@ impl GuestkitAgentService {
                     .unwrap_or("id")
             )
         };
+        let agent_secret = generate_agent_secret();
 
         sqlx::query(
-            "INSERT INTO guestkit_agents (id, namespace, vm_name, hostname, agent_version, registered_at, last_seen_at)
-             VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))",
+            "INSERT INTO guestkit_agents (id, namespace, vm_name, hostname, agent_version, agent_secret, registered_at, last_seen_at)
+             VALUES (?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))",
         )
         .bind(&agent_id)
         .bind(ns)
         .bind(vm)
         .bind(hostname)
         .bind(agent_version)
+        .bind(&agent_secret)
         .execute(&self.db)
         .await
         .map_err(|e| AppError::Internal(format!("Failed to register guest agent: {e}")))?;
 
-        Ok(agent_id)
+        Ok(RegisterResult {
+            agent_id,
+            agent_secret,
+        })
+    }
+
+    /// Fetch the stored secret for `agent_id`, generating and persisting one if the row
+    /// predates this feature (re-registration of an already-known agent).
+    async fn ensure_agent_secret(&self, agent_id: &str) -> Result<String> {
+        let existing: Option<String> =
+            sqlx::query_scalar("SELECT agent_secret FROM guestkit_agents WHERE id = ?")
+                .bind(agent_id)
+                .fetch_optional(&self.db)
+                .await
+                .map_err(|e| AppError::Internal(format!("Failed to look up agent secret: {e}")))?
+                .flatten();
+        if let Some(secret) = existing {
+            return Ok(secret);
+        }
+        let secret = generate_agent_secret();
+        sqlx::query("UPDATE guestkit_agents SET agent_secret = ? WHERE id = ?")
+            .bind(&secret)
+            .bind(agent_id)
+            .execute(&self.db)
+            .await
+            .map_err(|e| AppError::Internal(format!("Failed to store agent secret: {e}")))?;
+        Ok(secret)
+    }
+
+    /// Verify the `X-Agent-Secret` header on a heartbeat/report call. Agents with no stored
+    /// secret (registered before this feature shipped) are rejected -- secure by default,
+    /// forces re-registration rather than grandfathering in the previously-open behavior.
+    pub async fn verify_agent_secret(&self, agent_id: &str, provided: Option<&str>) -> Result<bool> {
+        let stored: Option<String> =
+            sqlx::query_scalar("SELECT agent_secret FROM guestkit_agents WHERE id = ?")
+                .bind(agent_id)
+                .fetch_optional(&self.db)
+                .await
+                .map_err(|e| AppError::Internal(format!("Failed to look up agent secret: {e}")))?
+                .flatten();
+        Ok(match (stored, provided) {
+            (Some(expected), Some(given)) => expected == given,
+            _ => false,
+        })
     }
 
     /// `(namespace, vm_name, agent_version)` for a known agent_id, if any.

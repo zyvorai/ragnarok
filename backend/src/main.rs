@@ -925,10 +925,10 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             "/confidential/scheduler/admit-webhook",
             post(routes::confidential::post_scheduler_admit_webhook),
         )
-        // GuestKit agent push routes: paths and auth model are dictated by the shipped
-        // `zyvor-guest-agent` binary (register checks a bootstrap token in-body; heartbeat/
-        // report are unauthenticated beyond an unguessable agent_id) -- see
-        // routes/guestkit_agent.rs.
+        // GuestKit agent push routes: paths are dictated by the shipped `zyvor-guest-agent`
+        // binary -- see routes/guestkit_agent.rs. `register` checks a bootstrap token
+        // in-body; `heartbeat`/`report` require an `X-Agent-Secret` header (issued at
+        // register) matching the stored per-agent secret.
         .route(
             "/guest-agents/register",
             post(routes::guestkit_agent::register),
