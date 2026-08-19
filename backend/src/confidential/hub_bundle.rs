@@ -174,6 +174,7 @@ pub async fn build_hub_bundle(
     config: &crate::config::Config,
     cluster_name: &str,
     default_namespace: &str,
+    is_admin: bool,
 ) -> Result<ConfidentialHubBundle> {
     let composite = super::aether_client::composite_status(config).await;
     let spire = super::spire::status();
@@ -219,8 +220,17 @@ pub async fn build_hub_bundle(
         .map(|f| (f.to_string(), crate::routes::intelligence::feature_status(f)))
         .collect();
 
-    let trust_domains = super::governance::list_trust_domains(db).await?;
-    let confidential_audit = super::governance::list_audit(db, 100).await?;
+    // GET /governance/trust-domains and GET /governance/confidential-audit are
+    // admin_routes-only; since we call the service functions directly rather than
+    // through those routes' require_admin layer, re-enforce it here.
+    let (trust_domains, confidential_audit) = if is_admin {
+        (
+            super::governance::list_trust_domains(db).await?,
+            super::governance::list_audit(db, 100).await?,
+        )
+    } else {
+        (Vec::new(), Vec::new())
+    };
 
     let quarantine = super::trust_enforcement::QuarantineStore::load(&super::data_dir()).list();
 

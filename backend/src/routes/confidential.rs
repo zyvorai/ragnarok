@@ -705,9 +705,16 @@ pub async fn get_fabric_readiness(
 /// need in one response, replacing ~24 independent round trips (page-level Promise.all
 /// plus each card's own mount-time fetch) with one in-process fan-out. Every individual
 /// route this folds together is left in place for manual refresh actions.
+///
+/// Mounted under `read_routes` (any authenticated user), unlike GET /governance/
+/// trust-domains and GET /governance/confidential-audit, which are admin_routes-only.
+/// Since this handler calls those same service functions directly rather than going
+/// through their route's `require_admin` layer, it must re-check the role itself --
+/// trust_domains/confidential_audit come back empty for non-admin callers.
 pub async fn get_confidential_hub_bundle(
     State(state): State<AppState>,
     Extension(ctx): Extension<ClusterContext>,
+    Extension(claims): Extension<Claims>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let client = state
         .cluster_manager
@@ -715,12 +722,14 @@ pub async fn get_confidential_hub_bundle(
         .await
         .ok();
     let cluster_name = cluster_opt(&ctx).unwrap_or("default").to_string();
+    let is_admin = claims.role.eq_ignore_ascii_case("admin");
     let bundle = crate::confidential::hub_bundle::build_hub_bundle(
         &state.db,
         client,
         &state.config,
         &cluster_name,
         &state.config.default_namespace,
+        is_admin,
     )
     .await?;
     Ok(ok_json(bundle))
