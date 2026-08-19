@@ -730,7 +730,7 @@ export default function VmCreateWizard() {
                 ["Name", config.name],
                 ["Namespace", config.namespace],
                 ["OS", osImages.find((os) => os.value === config.image)?.label],
-                ["CPU", `${config.cpu} cores`],
+                ["CPU", `${config.cpu} core${config.cpu !== 1 ? "s" : ""}`],
                 ["Memory", config.memory],
                 ["Disk", config.disk],
                 ["Network", config.network],

@@ -40,7 +40,7 @@ export default function VmOverviewTab({ vm }: VmOverviewTabProps) {
           {[
             { label: "Status", value: vm.status, capitalize: true },
             { label: "Namespace", value: vm.namespace },
-            { label: "CPU", value: `${vm.cpu} cores` },
+            { label: "CPU", value: `${vm.cpu} core${vm.cpu !== 1 ? "s" : ""}` },
             { label: "Memory", value: vm.memory },
             { label: "Disk", value: vm.disk },
             { label: "Image", value: vm.image, small: true },

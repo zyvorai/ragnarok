@@ -453,7 +453,7 @@ export default function VmList() {
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-cpu">
-                      {vm.cpu} cores
+                      {vm.cpu} core{vm.cpu !== 1 ? "s" : ""}
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-memory">
                       {vm.memory}

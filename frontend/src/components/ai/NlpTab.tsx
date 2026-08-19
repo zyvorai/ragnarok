@@ -214,7 +214,7 @@ export default function NlpTab({
                 </p>
                 <p className="text-slate-300">
                   <span className="font-medium text-white">CPU:</span>{" "}
-                  {nlpResponse.parsed_request.cpu} cores
+                  {nlpResponse.parsed_request.cpu} core{nlpResponse.parsed_request.cpu !== 1 ? "s" : ""}
                 </p>
                 <p className="text-slate-300">
                   <span className="font-medium text-white">Memory:</span>{" "}

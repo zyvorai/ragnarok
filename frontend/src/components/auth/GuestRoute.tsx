@@ -22,9 +22,17 @@ export default function GuestRoute({ children }: { children: ReactNode }) {
   const location = useLocation();
   const addToast = useToastStore((s) => s.addToast);
   const toastedRef = useRef(false);
+  const wasHydratedRef = useRef(false);
 
   useEffect(() => {
-    if (!hydrated || !isAuthenticated || toastedRef.current) return;
+    // Only toast when hydration *just* completed and the restored session was
+    // already authenticated -- i.e. the user navigated here with an existing
+    // session. A live login (submitted while already mounted here, hydrated
+    // long ago) flips isAuthenticated without a hydration transition, so it's
+    // excluded -- the login form already shows its own "Welcome back" toast.
+    const justHydrated = hydrated && !wasHydratedRef.current;
+    wasHydratedRef.current = hydrated;
+    if (!justHydrated || !isAuthenticated || toastedRef.current) return;
     toastedRef.current = true;
     addToast(t("login.alreadySignedIn"), "info");
   }, [hydrated, isAuthenticated, addToast, t]);
