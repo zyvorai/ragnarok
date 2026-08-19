@@ -82,6 +82,21 @@ make dev
 | AI features | [docs/AI_NL.md](docs/AI_NL.md) |
 | Production | [docs/PRODUCTION.md](docs/PRODUCTION.md) |
 | Helm | [docs/HELM.md](docs/HELM.md) |
+| Licensing & trial | [docs/LICENSING.md](docs/LICENSING.md) |
+
+No license key needed to start — Ragnarok runs fully for **30 days** from first
+startup. Install a key any time after (see [docs/LICENSING.md](docs/LICENSING.md)) to
+keep going past the trial:
+
+```bash
+# bare binary / Docker
+export RAGNAROK_LICENSE_KEY="<key from sales@zyvor.dev>"
+
+# Helm
+helm upgrade --install ragnarok ./charts/ragnarok \
+  --namespace ragnarok-system --create-namespace \
+  --set license.key="<key from sales@zyvor.dev>"
+```
 
 ---
 
@@ -93,6 +108,7 @@ make dev
 | User stories | [docs/USER_STORIES.md](docs/USER_STORIES.md) |
 | User guide | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) |
 | API reference | [docs/API_REFERENCE.md](docs/API_REFERENCE.md) |
+| Licensing & trial | [docs/LICENSING.md](docs/LICENSING.md) |
 
 ## Zyvor Platform Stack
 

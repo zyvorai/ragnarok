@@ -904,10 +904,17 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             middleware::audit::audit_log,
         ));
 
-    // All protected routes require authentication
+    // All protected routes require authentication, and -- once authenticated -- an
+    // active license (or an unexpired keyless trial). require_active_license is layered
+    // before require_auth here so require_auth ends up outermost and runs first: an
+    // unauthenticated caller gets 401, not a 402 about trial state.
     let protected = Router::new()
         .merge(mutations)
         .merge(read_routes)
+        .route_layer(axum_mw::from_fn_with_state(
+            app_state.clone(),
+            middleware::require_active_license,
+        ))
         .route_layer(axum_mw::from_fn_with_state(
             app_state.clone(),
             middleware::require_auth,
@@ -915,6 +922,7 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
 
     // Public routes - no authentication required
     let public = Router::new()
+        .route("/license/status", get(routes::license::get_license_status))
         .route("/auth/login", post(routes::auth::login))
         .route("/auth/refresh", post(routes::auth::refresh_token))
         .route("/auth/config", get(routes::auth::auth_config))

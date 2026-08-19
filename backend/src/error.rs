@@ -35,6 +35,8 @@ pub enum AppError {
     Internal(String),
     /// Configuration errors
     ConfigError(String),
+    /// Keyless trial elapsed with no license key configured
+    LicenseExpired(String),
 }
 
 impl fmt::Display for AppError {
@@ -51,6 +53,7 @@ impl fmt::Display for AppError {
             AppError::TooManyRequests(msg) => write!(f, "Rate limited: {}", msg),
             AppError::Internal(msg) => write!(f, "Internal error: {}", msg),
             AppError::ConfigError(msg) => write!(f, "Configuration error: {}", msg),
+            AppError::LicenseExpired(msg) => write!(f, "License expired: {}", msg),
         }
     }
 }
@@ -101,6 +104,9 @@ impl IntoResponse for AppError {
                 "Service configuration error".to_string(),
                 "CONFIG_ERROR",
             ),
+            AppError::LicenseExpired(msg) => {
+                (StatusCode::PAYMENT_REQUIRED, msg.clone(), "LICENSE_EXPIRED")
+            }
         };
 
         let body = Json(json!({

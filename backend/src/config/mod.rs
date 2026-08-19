@@ -98,6 +98,10 @@ pub struct Config {
     /// Port for the mTLS-only listener serving heartbeat/report once an agent has a client
     /// cert. Env: `RAGNAROK_GUESTKIT_MTLS_PORT`.
     pub guestkit_mtls_port: u16,
+    /// License key unlocking the deployment past the keyless 30-day trial (see
+    /// `crate::licensing`). Unset means the trial clock applies. Env: `RAGNAROK_LICENSE_KEY`
+    /// (Helm: `license.key` / `license.existingSecret`).
+    pub license_key: Option<String>,
 }
 
 // Custom Debug that redacts secrets
@@ -154,6 +158,12 @@ impl std::fmt::Debug for Config {
                     .unwrap_or("[disabled]"),
             )
             .field("guestkit_agent_base_url", &self.guestkit_agent_base_url)
+            .field(
+                "license_key",
+                &self.license_key.as_ref().map(|_| "[REDACTED]").unwrap_or(
+                    "[unset -- keyless trial]",
+                ),
+            )
             .finish()
     }
 }
@@ -343,6 +353,11 @@ impl Config {
             .and_then(|s| s.trim().parse().ok())
             .unwrap_or(5011);
 
+        let license_key = env::var("RAGNAROK_LICENSE_KEY")
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+
         Ok(Config {
             environment,
             port,
@@ -392,6 +407,7 @@ impl Config {
             guestkit_mtls_enabled,
             guestkit_ca_dir,
             guestkit_mtls_port,
+            license_key,
         })
     }
 

@@ -12,6 +12,7 @@ pub mod error;
 pub mod grpc;
 pub mod intelligence;
 pub mod kube;
+pub mod licensing;
 pub mod middleware;
 pub mod models;
 pub mod namespace_scope;

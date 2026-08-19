@@ -24,10 +24,10 @@ resources:
 images:
   - name: ragnarok-backend
     newName: ghcr.io/ssahani/ragnarok-backend
-    newTag: "0.5.0"
+    newTag: "0.5.1"
   - name: ragnarok-frontend
     newName: ghcr.io/ssahani/ragnarok-frontend
-    newTag: "0.5.0"
+    newTag: "0.5.1"
 
 patches:
   - path: replicas-patch.yaml

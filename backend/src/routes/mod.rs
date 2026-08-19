@@ -30,6 +30,7 @@ pub mod hardware;
 pub mod hotplug;
 pub mod import;
 pub mod ipam;
+pub mod license;
 pub mod metrics;
 pub mod mfa;
 pub mod migrations;
