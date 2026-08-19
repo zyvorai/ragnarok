@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { Globe, Network as NetworkIcon } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/ui/SectionCard";
@@ -30,10 +30,7 @@ export default function Networks() {
     }
   }, []);
 
-  useEffect(() => {
-    fetchNetworks();
-  }, [fetchNetworks]);
-
+  // usePolling already fetches immediately on mount -- no separate effect needed.
   usePolling(fetchNetworks, 15000);
 
   const namespaces = useMemo(

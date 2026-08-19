@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
   Server,
@@ -120,10 +120,7 @@ export default function Dashboard() {
     setRefreshing(false);
   }, [fetchVms, addToast]);
 
-  useEffect(() => {
-    loadDashboard();
-  }, [loadDashboard]);
-
+  // usePolling already fetches immediately on mount -- no separate effect needed.
   const pollStatus = usePolling(loadDashboard, 15000);
 
   const healthScore = useMemo(

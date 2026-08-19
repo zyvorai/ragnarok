@@ -48,15 +48,12 @@ export default function Metrics() {
   }, [fetchVms]);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  useEffect(() => {
     if (!selectedVm && vms.length > 0) {
       setSelectedVm(vms[0].id);
     }
   }, [vms, selectedVm]);
 
+  // usePolling already fetches immediately on mount -- no separate effect needed.
   usePolling(fetchData, 30000);
 
   useEffect(() => {
@@ -85,10 +82,8 @@ export default function Metrics() {
     }
   }, [selectedVm]);
 
-  useEffect(() => {
-    loadVmMetrics();
-  }, [loadVmMetrics]);
-
+  // usePolling already fetches immediately once enabled (selectedVm set) -- no
+  // separate effect needed.
   usePolling(loadVmMetrics, 15000, !!selectedVm);
 
   if (loading) {

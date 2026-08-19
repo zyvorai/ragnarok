@@ -186,9 +186,10 @@ export default function VmDetail() {
     }).catch(() => setMetricsError("Failed to load metrics"));
   }, [id]);
 
-  // Load tab-specific data on tab change
+  // Load tab-specific data on tab change. Metrics isn't fetched here -- the
+  // usePolling call below already fetches immediately whenever it's enabled,
+  // which includes the moment activeTab flips to "metrics".
   useEffect(() => {
-    if (activeTab === "metrics") fetchMetrics();
     if (activeTab === "network") {
       setTabLoading(true);
       getNetworks({ per_page: 200 }).then((r) => setNetworks(r.items)).catch(() => setNetworks([])).finally(() => setTabLoading(false));
@@ -197,7 +198,7 @@ export default function VmDetail() {
       setTabLoading(true);
       getVolumes({ per_page: 200 }).then((r) => setVolumes(r.items)).catch(() => setVolumes([])).finally(() => setTabLoading(false));
     }
-  }, [activeTab, fetchMetrics]);
+  }, [activeTab]);
 
   // Auto-refresh metrics every 15s, tab-visibility aware
   usePolling(fetchMetrics, 15000, activeTab === "metrics" && !!id);

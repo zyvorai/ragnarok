@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { getVmEvents } from "@/services/api";
 import { usePolling } from "@/hooks/usePolling";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
@@ -30,10 +30,7 @@ export default function VmEventsTab({ vmId }: Props) {
     }
   }, [vmId]);
 
-  useEffect(() => {
-    fetchEvents();
-  }, [fetchEvents]);
-
+  // usePolling already fetches immediately on mount -- no separate effect needed.
   usePolling(fetchEvents, 30000);
 
   if (loading) return <LoadingSpinner message="Loading events..." />;

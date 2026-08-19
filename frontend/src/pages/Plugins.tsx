@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import {
   Puzzle,
   Plus,
@@ -110,10 +110,7 @@ export default function Plugins() {
     }
   }, []);
 
-  useEffect(() => {
-    fetchPlugins();
-  }, [fetchPlugins]);
-
+  // usePolling already fetches immediately on mount -- no separate effect needed.
   usePolling(fetchPlugins, 30000);
 
   const handleToggle = async (plugin: Plugin) => {

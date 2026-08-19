@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import {
   ShieldCheck,
   AlertTriangle,
@@ -66,10 +66,7 @@ export default function Security() {
     }
   }, []);
 
-  useEffect(() => {
-    fetchReport();
-  }, [fetchReport]);
-
+  // usePolling already fetches immediately on mount -- no separate effect needed.
   usePolling(fetchReport, 30000);
 
   const toggleVm = (vmKey: string) => {

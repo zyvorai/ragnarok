@@ -47,11 +47,12 @@ export default function Storage() {
   }, []);
 
   useEffect(() => {
-    fetchVolumes();
+    // fetchVolumes is not called here -- usePolling below already fetches it
+    // immediately on mount; this effect only owns the one-time recs load.
     getStorageClassRecommendations()
       .then(setClassRecs)
       .catch(() => setClassRecs([]));
-  }, [fetchVolumes]);
+  }, []);
 
   usePolling(fetchVolumes, 15000);
 

@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import IncidentGraphView from "@/components/intelligence/IncidentGraphView";
 import ZeusProactiveCard from "@/components/zeus/ZeusProactiveCard";
 import { useShellUi } from "@/contexts/ShellUiContext";
@@ -193,10 +193,7 @@ export default function Incidents() {
     }
   }, []);
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
+  // usePolling already fetches immediately on mount -- no separate effect needed.
   usePolling(fetchData, 15000);
 
   const activeCount = report?.active_incidents.length ?? 0;
