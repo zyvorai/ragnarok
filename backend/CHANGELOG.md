@@ -5,6 +5,22 @@ All notable changes to the Ragnarok Backend project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - 2026-08-19
+
+### Added
+- **`GET /confidential/hub/bundle`** (`confidential/hub_bundle.rs`) - single aggregate response for the Confidential Hub page, calling the same service functions ~15 individual routes already call (capabilities, fleet trust scores, sovereign status, images, runtime pools, fabric readiness, platform summary, firmware inventory, GPU quota usage, Kata catalog/inventory/preflight/templates, fabric feature status, monitoring dashboards, trust domains, confidential audit, SPIRE status, quarantine, composite status) and folding them into one struct, following the fan-out-then-fold pattern already established by `platform_summary::build_platform_summary`. Every individual route is unchanged and still in place.
+- `routes/intelligence.rs::feature_status()` - extracted the pure, I/O-free lookup backing `GET /intelligence/features/{feature}` so it can be called in bulk without a network round trip per feature.
+- `routes/dashboards.rs::catalog()` made `pub(crate)` for reuse by the hub bundle.
+- Unit tests for `confidential/trust.rs`, `network.rs`, `isolation.rs`, `security_profile.rs`, `apply_profile.rs`, `scheduler_admission.rs`, `kata_catalog.rs`, and `services/guestkit_ca.rs`.
+- `backend/tests/guestkit_test.rs` - integration coverage for GuestKit agent registration, secret issuance/verification, heartbeat/report, and the remediation action-request state machine.
+
+### Changed
+- **GuestKit `heartbeat`/`report` now require `X-Agent-Secret`** - a per-agent secret is generated and stored at `register()` (new nullable `guestkit_agents.agent_secret` column, migration `028_guestkit_agent_secret.sql`) and returned once in the register response. Agents with no stored secret (registered before this change) are rejected rather than grandfathered in. Closes a previously-unauthenticated surface on the plain-HTTP API listener (the mTLS listener on port 5011 already enforced client-cert auth for the same routes, but didn't supersede the plain copies).
+
+### Fixed
+- nginx: `/api/v1/events/stream` (SSE) is no longer subject to response buffering or the generic 30s API timeout — dedicated proxy block with `proxy_buffering off` and a long timeout, matching the precedent already set for the WebSocket console route.
+- nginx: `index.html` now sent with `Cache-Control: no-cache` so browsers always revalidate the entry point after a deploy instead of potentially reusing a stale bundle reference.
+
 ## [0.4.0] - 2026-04-15
 
 ### Added

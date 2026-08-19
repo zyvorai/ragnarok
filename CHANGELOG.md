@@ -5,6 +5,21 @@ All notable changes to the Ragnarok project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - 2026-08-19
+
+### Added
+- **Confidential Hub aggregate endpoint** - `GET /confidential/hub/bundle` returns everything the Confidential Hub page and its ~15 cards need in one response. Replaces ~24 independent round trips (page-level batch + each card fetching its own data on mount) with one in-process fan-out on the backend, fixing several seconds of visible loading caused by the browser's HTTP/1.1 six-connections-per-origin cap. Every individual route stays in place for manual refresh actions.
+- Documented `confidential/`, `zeus/`, `ai/`, `intelligence/`, `ephemera/`, and `grpc/` backend modules in `docs/ARCHITECTURE.md`; moved multi-cluster support out of "Future Enhancements" since it's implemented.
+- Unit test coverage for `confidential/` trust scoring, isolation policy, security profiles, scheduler admission, and the Kata feature catalog; integration tests for the GuestKit agent service and its mTLS CA.
+
+### Fixed
+- **Security**: GuestKit's `heartbeat`/`report` routes were reachable on the main API port with no authentication beyond an agent ID. They now require an `X-Agent-Secret` header issued once at registration. This is a wire-protocol addition the sibling GuestKit agent binary must also adopt — already-registered agents will 401 until updated.
+- **SSE connection dropping every ~30s** - nginx was buffering the `/api/v1/events/stream` response and applying the generic 30s API timeout to it; gave it a dedicated unbuffered, long-timeout proxy block.
+- **Stale post-deploy caching** - `index.html` had no cache directive, so browsers could keep serving the previous release's JS bundle after a deploy until a hard refresh. Now `Cache-Control: no-cache` on `index.html` only; hashed assets still cache aggressively.
+- **Duplicate "already signed in" toast** on every login, stacking on top of the genuine welcome toast.
+- **"1 cores" grammar bug** in 6 places (VM list, VM detail, create wizard, NL provisioner, cost recommendations).
+- **Redundant mount-time API calls** doubling `/zeus/actions`, `/incidents`, `/clusters`, and several Dashboard/VM-detail fetches — an explicit fetch-on-mount effect stacked on top of a polling hook that already fetches on mount, found across 11 components.
+
 ## [0.4.1] - 2026-04-16
 
 ### HTTPS & Deployment Fixes

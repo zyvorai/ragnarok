@@ -176,6 +176,7 @@ Install pool CRD + defaults:
 See [KATA-INTEGRATION-PLAN.md](./KATA-INTEGRATION-PLAN.md) for the full Kata Containers roadmap.
 
 | `GET /confidential/platform/summary` | Single-pane platform health rollup |
+| `GET /confidential/hub/bundle` | Everything the Confidential Hub page needs in one response (capabilities, trust scores, sovereign, images, pools, readiness, platform summary, firmware, GPU quota, Kata catalog/inventory/preflight/templates, fabric feature status, monitoring dashboards, trust domains, audit, SPIRE, quarantine, composite status) — replaces ~24 individual round trips with one |
 | `POST /confidential/trust-policy/validate` | Dry-run trust policy JSON against a VM spec |
 
 See [SECURITY-PROFILES.md](./SECURITY-PROFILES.md).
