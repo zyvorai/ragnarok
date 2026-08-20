@@ -244,7 +244,7 @@ export default function Settings() {
             <Row label="OIDC" value={String(authConfig?.oidc_enabled ?? false)} />
             <Row label="LDAP" value={String(authConfig?.ldap_enabled ?? false)} />
             <Row
-              label="Zeus AI"
+              label="Zyra AI"
               value={authConfig?.openai_configured ? "LLM configured" : "Heuristic mode"}
             />
           </SectionCard>

@@ -12,7 +12,7 @@ This is the customer-facing onboarding guide — how to access the product, your
 
 0. [Getting started — access & first workflows](#getting-started)
 1. [Virtual Machine Lifecycle](#1-virtual-machine-lifecycle)
-2. [Zeus AI Assistant](#2-zeus-ai-assistant)
+2. [Zyra AI Assistant](#2-zeus-ai-assistant)
 3. [Operational Intelligence & Healing](#3-operational-intelligence-healing)
 4. [Cost & FinOps](#4-cost-finops)
 5. [Storage & Networking](#5-storage-networking)
@@ -29,7 +29,7 @@ This is the customer-facing onboarding guide — how to access the product, your
 
 **How to access it**
 
-- **Web:** React dashboard served by the frontend service. Reach it by port-forwarding: `kubectl port-forward -n ragnarok svc/ragnarok-frontend 3000:80`, then open http://localhost:3000. Key routes: `/vms` (list), `/vms/create` (wizard), `/platform` (templates, clusters, backups, quotas, GitOps), `/security`, `/incidents`, `/playground`, and the persistent Zeus Rail + AI dashboard for natural-language ops.
+- **Web:** React dashboard served by the frontend service. Reach it by port-forwarding: `kubectl port-forward -n ragnarok svc/ragnarok-frontend 3000:80`, then open http://localhost:3000. Key routes: `/vms` (list), `/vms/create` (wizard), `/platform` (templates, clusters, backups, quotas, GitOps), `/security`, `/incidents`, `/playground`, and the persistent Zyra Rail + AI dashboard for natural-language ops.
 - **CLI:** `rgn` Rust CLI (export `RAGNAROK_TOKEN=` first), e.g. `rgn vms create web-01 --cpu 2 --memory 4Gi`; subcommands: `vms`, `clusters`, `templates`, `gitops`, `quotas`, `users`, `snapshots`, `nlp`, `confidential`, `audit`. Cluster-native alternative: manage KubeVirt CRDs directly with `kubectl` (`VirtualMachine`, `VirtualMachineSnapshot`, `DataVolume`, plus Ragnarok's `RagnarokInstance`/`RuntimePool` operator CRs). Natural-language interface: `rgn nlp "Create a 2 core 8Gi VM named app-1"` or `POST /api/v1/ai/nlp/parse` (see docs/AI_NL.md).
 - **API:** REST API under base `https:///api/v1` (dev: `http://localhost:5010/api/v1`). Authenticate with `Authorization: Bearer `; optional `X-Cluster-Id` targets a registered cluster and every response echoes `X-Request-Id`. List endpoints paginate with `?page=1&per_page=50` (max 200). Full reference: docs/API_REFERENCE.md and docs/API.md; live probing via the in-app Playground at `/playground`.
 - **Login:** JWT login: `POST /api/v1/auth/login` with `{"username","password"}` returns a `token` (bearer) + `refresh_token` (`POST /api/v1/auth/refresh`). Admin credentials come from the deployment secret (`RAGNAROK_ADMIN_PASSWORD_HASH`, a bcrypt hash you set at install). Local bcrypt users, LDAP, and OIDC SSO are all supported; TOTP MFA can be required org-wide.
@@ -52,10 +52,10 @@ This is the customer-facing onboarding guide — how to access the product, your
   1. Watch the Metrics tab (Prometheus) and the Diagnosis tab for root-cause reasoning when a VM is unhealthy (`GET /api/v1/vms/{id}/root-cause`).
   1. Select several VMs in the list and use the multi-select bar for bulk start/stop/restart/migrate (`POST /api/v1/vms/bulk`).
   1. Review the Events, Topology, and Changes tabs to see Kubernetes events, dependency graph, and drift from baseline.
-- **Enable Zeus AI and approve a fix**
+- **Enable Zyra AI and approve a fix**
   1. In Settings -> Admin -> AI Providers add an OpenAI, Anthropic Claude, or local Ollama endpoint and run the health test (`POST /api/v1/zeus/providers/{id}/test`).
-  1. Ask a question in the Zeus Rail (`POST /api/v1/zeus/ask`, streaming via `GET /api/v1/zeus/ask/stream`); it auto-routes to a specialist agent.
-  1. When Zeus proposes a remediation, open the action queue (`GET /api/v1/zeus/actions`) and approve or reject it (`POST /api/v1/zeus/actions/{id}/approve`).
+  1. Ask a question in the Zyra Rail (`POST /api/v1/zeus/ask`, streaming via `GET /api/v1/zeus/ask/stream`); it auto-routes to a specialist agent.
+  1. When Zyra proposes a remediation, open the action queue (`GET /api/v1/zeus/actions`) and approve or reject it (`POST /api/v1/zeus/actions/{id}/approve`).
   1. Heuristics work with no provider configured; the LLM only synthesizes the narrative on top of deterministic facts.
 - **Protect VMs with snapshots and backups**
   1. Snapshot a VM on demand from the VM detail page or `POST /api/v1/vms/{id}/snapshot` (backed by KubeVirt `VirtualMachineSnapshot`).
@@ -95,22 +95,22 @@ _Full KubeVirt VM management — create, run, edit, and console into machines wi
 
 > VMs are addressed as namespace/name and every action respects your Kubernetes RBAC scope.
 
-## 2. Zeus AI Assistant
+## 2. Zyra AI Assistant
 
 _A context-aware, multi-agent infrastructure copilot with approval-gated actions._
 
-- **Ask Zeus** — Chat with a persistent, context-aware assistant in a threaded session, with streaming token responses over SSE. — _Get grounded answers about your infrastructure in plain language._
-  - **How:** Web: Zeus Rail (persistent right sidebar) or Intelligence -> Zeus tab. REST: `POST /api/v1/zeus/ask` (threaded session), streaming tokens via SSE `GET /api/v1/zeus/ask/stream`; history at `GET /api/v1/zeus/sessions/{id}/messages`.
+- **Ask Zyra** — Chat with a persistent, context-aware assistant in a threaded session, with streaming token responses over SSE. — _Get grounded answers about your infrastructure in plain language._
+  - **How:** Web: Zyra Rail (persistent right sidebar) or Intelligence -> Zyra tab. REST: `POST /api/v1/zeus/ask` (threaded session), streaming tokens via SSE `GET /api/v1/zeus/ask/stream`; history at `GET /api/v1/zeus/sessions/{id}/messages`.
 - **Specialist Agent Routing** — Questions auto-route to one of seven specialists — Architect, DevOps, Kubernetes, Security, SRE, Cost Optimizer, or AI Engineer — with manual override. — _Every question is answered with the right expertise._
-  - **How:** Web: agent selector in the Zeus Rail (manual override wins). REST: `GET /api/v1/zeus/agents` lists specialists, `GET /api/v1/zeus/routing` previews the auto-routing rule applied to a prompt.
+  - **How:** Web: agent selector in the Zyra Rail (manual override wins). REST: `GET /api/v1/zeus/agents` lists specialists, `GET /api/v1/zeus/routing` previews the auto-routing rule applied to a prompt.
 - **Bring Your Own LLM** — Configure OpenAI, Azure/OpenAI-compatible, Anthropic Claude, or local Ollama providers, with API keys encrypted at rest and health tests. — _Use the model you trust — cloud or fully local._
   - **How:** Web: Settings -> Admin -> AI Providers (add OpenAI/Azure, Anthropic Claude, or local Ollama; keys encrypted at rest). REST: `GET/POST /api/v1/zeus/providers`, `PUT/DELETE /api/v1/zeus/providers/{id}`, health test `POST /api/v1/zeus/providers/{id}/test`, `GET /api/v1/zeus/models`. `OPENAI_API_KEY` auto-seeds a default provider on first boot.
-- **Approval-Gated Actions** — Zeus proposes remediations to an action queue that a human must approve before it executes VM start/stop/restart. — _Keep humans in control of every change AI suggests._
-  - **How:** Web: action queue in the Zeus Rail. REST: `GET /api/v1/zeus/actions` (pending queue), `POST /api/v1/zeus/actions/{id}/approve` (executes VM start/stop/restart), `POST /api/v1/zeus/actions/{id}/reject`.
+- **Approval-Gated Actions** — Zyra proposes remediations to an action queue that a human must approve before it executes VM start/stop/restart. — _Keep humans in control of every change AI suggests._
+  - **How:** Web: action queue in the Zyra Rail. REST: `GET /api/v1/zeus/actions` (pending queue), `POST /api/v1/zeus/actions/{id}/approve` (executes VM start/stop/restart), `POST /api/v1/zeus/actions/{id}/reject`.
 - **Natural-Language Provisioning** — Describe a VM in English ("Ubuntu 22.04, 4GB RAM, 2 cores, named web-01") and get a structured spec back. — _Provision at the speed of thought — or fall back to heuristics offline._
   - **How:** Web: AI Dashboard -> Natural Language tab (also wired into the Create-VM wizard). REST: `POST /api/v1/ai/nlp/parse` with `{"prompt":"..."}` (max 2000 chars). CLI: `rgn nlp "Create a 2 core 8Gi VM named app-1"`. Falls back to Rust heuristics offline; set `OPENAI_API_KEY` for LLM-assisted parsing.
-- **Proactive Insight Cards** — A persistent Zeus Rail and contextual cards surface insights on the dashboard, VM detail, and incident pages. — _See what needs attention before you go looking._
-  - **How:** Web only: the persistent Zeus Rail plus `ZeusProactiveCard` surfaces contextual insights on the Dashboard, VM detail, and Incident pages. No dedicated endpoint — cards are rendered from Zeus session/insight data.
+- **Proactive Insight Cards** — A persistent Zyra Rail and contextual cards surface insights on the dashboard, VM detail, and incident pages. — _See what needs attention before you go looking._
+  - **How:** Web only: the persistent Zyra Rail plus `ZyraProactiveCard` surfaces contextual insights on the Dashboard, VM detail, and Incident pages. No dedicated endpoint — cards are rendered from Zyra session/insight data.
 
 > Deterministic-first: collectors and engines compute the facts; the LLM only synthesizes the narrative and is instructed never to invent metrics.
 
@@ -319,9 +319,9 @@ _A broad catalog of advisory engines and vertical extensions on top of the core 
 2. **Install with Helm** — Run helm install ragnarok ./charts/ragnarok --namespace ragnarok --create-namespace with a generated JWT secret and database URL.
 3. **Open the dashboard** — Port-forward the frontend service and sign in with your deployment's admin credentials.
 4. **Create your first VM** — Use the wizard, describe it in natural language on the AI dashboard, or run rgn vms create web-01 --cpu 2 --memory 4Gi.
-5. **Connect your AI provider** — In Settings, Admin, AI Providers, add OpenAI, Anthropic, or a local Ollama endpoint to unlock full Zeus narratives (heuristics work without one).
+5. **Connect your AI provider** — In Settings, Admin, AI Providers, add OpenAI, Anthropic, or a local Ollama endpoint to unlock full Zyra narratives (heuristics work without one).
 
-> **Good to know:** Ragnarok's AI and intelligence features are deterministic-first: collectors and engines compute facts using heuristics, statistics, and learned baselines, while an optional LLM only synthesizes the narrative. This is not trained/reinforcement-learning ML. Most intelligence outputs are advisory and labeled by how they were derived; only explicit apply/execute/heal actions mutate infrastructure, and Zeus actions require human approval. Some capabilities are advisory or emit manifests you apply yourself (Forklift import, Velero wiring, storage-class hints). Ragnarok requires an existing KubeVirt cluster and external storage/Velero for backups. The 30-day keyless trial runs automatically from first startup (tracked server-side); after it elapses, set a license key (`RAGNAROK_LICENSE_KEY`, or the Helm chart's `license.key` / `license.existingSecret`) to keep using the deployment. Portions of the phase 16–890 ecosystem catalog are scaffold or planned, not fully shipped.
+> **Good to know:** Ragnarok's AI and intelligence features are deterministic-first: collectors and engines compute facts using heuristics, statistics, and learned baselines, while an optional LLM only synthesizes the narrative. This is not trained/reinforcement-learning ML. Most intelligence outputs are advisory and labeled by how they were derived; only explicit apply/execute/heal actions mutate infrastructure, and Zyra actions require human approval. Some capabilities are advisory or emit manifests you apply yourself (Forklift import, Velero wiring, storage-class hints). Ragnarok requires an existing KubeVirt cluster and external storage/Velero for backups. The 30-day keyless trial runs automatically from first startup (tracked server-side); after it elapses, set a license key (`RAGNAROK_LICENSE_KEY`, or the Helm chart's `license.key` / `license.existingSecret`) to keep using the deployment. Portions of the phase 16–890 ecosystem catalog are scaffold or planned, not fully shipped.
 
 ---
 _Ragnarok is developed by ZyvorAI Labs. Contact **info@zyvor.dev** · Proprietary & Confidential._

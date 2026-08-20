@@ -1,18 +1,18 @@
-# Zeus AI Assistant
+# Zyra AI Assistant
 
-Zeus is the intelligent operating layer of Ragnarok — a context-aware infrastructure assistant with multi-provider LLM support, specialist agent routing, and approval-gated actions.
+Zyra is the intelligent operating layer of Ragnarok — a context-aware infrastructure assistant with multi-provider LLM support, specialist agent routing, and approval-gated actions.
 
 ## Principles
 
 1. **Deterministic-first** — collectors and engines produce facts; LLM synthesizes narrative only (`llm_assisted` label).
-2. **Not a chatbot** — persistent Zeus Rail in the shell; proactive insight cards on entity pages.
+2. **Not a chatbot** — persistent Zyra Rail in the shell; proactive insight cards on entity pages.
 3. **Approval required** — all executable actions flow through the action queue.
 
 ## API (`/api/v1/zeus`)
 
 | Method | Path | Description |
 |--------|------|-------------|
-| POST | `/ask` | Ask Zeus (threaded session, agent routing, proposed actions) |
+| POST | `/ask` | Ask Zyra (threaded session, agent routing, proposed actions) |
 | GET | `/ask/stream` | SSE stream (token events + final payload) |
 | GET | `/sessions` | List user sessions |
 | GET | `/sessions/{id}/messages` | Conversation history |
@@ -38,7 +38,7 @@ Configure in **Settings → Admin → AI Providers**. `OPENAI_API_KEY` auto-seed
 
 ## Specialist agents
 
-Auto routing selects: Architect, DevOps, Kubernetes, Security, SRE, Cost Optimizer, AI Engineer. User override via agent selector in Zeus Rail always wins.
+Auto routing selects: Architect, DevOps, Kubernetes, Security, SRE, Cost Optimizer, AI Engineer. User override via agent selector in Zyra Rail always wins.
 
 ## Architecture
 
@@ -52,8 +52,8 @@ collectors/ → engines/ → CopilotOrchestrator (deterministic)
 
 ## UI
 
-- **Zeus Rail** — persistent right sidebar on all authenticated pages
-- **ZeusProactiveCard** — Dashboard, VM Detail, Incidents
-- **Intelligence → Zeus tab** — full-page Zeus panel
+- **Zyra Rail** — persistent right sidebar on all authenticated pages
+- **ZyraProactiveCard** — Dashboard, VM Detail, Incidents
+- **Intelligence → Zyra tab** — full-page Zyra panel
 
 See also [INTELLIGENCE.md](./INTELLIGENCE.md) for the deterministic intelligence core.

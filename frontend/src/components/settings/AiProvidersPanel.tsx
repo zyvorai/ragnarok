@@ -5,13 +5,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { Brain, Plus, RefreshCw, Trash2, Zap } from "lucide-react";
 import {
-  createZeusProvider,
-  deleteZeusProvider,
-  getZeusRoutingRules,
-  listZeusProviders,
-  testZeusProvider,
+  createZyraProvider,
+  deleteZyraProvider,
+  getZyraRoutingRules,
+  listZyraProviders,
+  testZyraProvider,
 } from "@/services/api";
-import type { CreateZeusProviderRequest, RoutingRulePreview, ZeusProvider } from "@/types";
+import type { CreateZyraProviderRequest, RoutingRulePreview, ZyraProvider } from "@/types";
 import { INPUT_FIELD_CLASS } from "@/utils/formClasses";
 import { useToastStore } from "@/stores/toast";
 import { useConfirm } from "@/hooks/useConfirm";
@@ -39,12 +39,12 @@ const DEFAULT_MODELS: Record<string, { modelName: string; displayName: string }[
 export default function AiProvidersPanel() {
   const addToast = useToastStore((s) => s.addToast);
   const { confirm, confirmDialog } = useConfirm();
-  const [providers, setProviders] = useState<ZeusProvider[]>([]);
+  const [providers, setProviders] = useState<ZyraProvider[]>([]);
   const [rules, setRules] = useState<RoutingRulePreview[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [testing, setTesting] = useState<string | null>(null);
-  const [form, setForm] = useState<CreateZeusProviderRequest>({
+  const [form, setForm] = useState<CreateZyraProviderRequest>({
     name: "",
     kind: "openai",
     endpoint: "",
@@ -56,7 +56,7 @@ export default function AiProvidersPanel() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [p, r] = await Promise.all([listZeusProviders(), getZeusRoutingRules()]);
+      const [p, r] = await Promise.all([listZyraProviders(), getZyraRoutingRules()]);
       setProviders(p);
       setRules(r);
     } catch {
@@ -99,7 +99,7 @@ export default function AiProvidersPanel() {
       return;
     }
     try {
-      await createZeusProvider(form);
+      await createZyraProvider(form);
       addToast("AI provider added", "success");
       setShowForm(false);
       setForm({ name: "", kind: "openai", endpoint: "", apiKey: "", enabled: true, models: [] });
@@ -112,7 +112,7 @@ export default function AiProvidersPanel() {
   const handleTest = async (id: string) => {
     setTesting(id);
     try {
-      const health = await testZeusProvider(id);
+      const health = await testZyraProvider(id);
       addToast(health.message, health.status === "healthy" ? "success" : "error");
       void load();
     } catch {
@@ -125,7 +125,7 @@ export default function AiProvidersPanel() {
   const handleDelete = async (id: string, name: string) => {
     if (!(await confirm(`Remove provider "${name}"?`, { destructive: true }))) return;
     try {
-      await deleteZeusProvider(id);
+      await deleteZyraProvider(id);
       addToast("Provider removed", "success");
       void load();
     } catch {
@@ -137,7 +137,7 @@ export default function AiProvidersPanel() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-slate-500">
-          Configure LLM providers for Zeus. API keys are encrypted at rest and never shown in full.
+          Configure LLM providers for Zyra. API keys are encrypted at rest and never shown in full.
         </p>
         <div className="flex gap-2">
           <button type="button" onClick={() => void load()} className="btn-secondary text-xs">

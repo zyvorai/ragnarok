@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-/** @deprecated Replaced by ZeusRail */
+/** @deprecated Replaced by ZyraRail */
 export default function CopilotDrawer() {
   return null;
 }

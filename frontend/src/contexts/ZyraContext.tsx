@@ -14,43 +14,43 @@ import {
 import { useLocation } from "react-router-dom";
 import { useClusterStore } from "@/stores/cluster";
 import { useShellUi } from "@/contexts/ShellUiContext";
-import { approveZeusAction, getZeusActions, rejectZeusAction } from "@/services/api";
-import type { ZeusAction, ZeusAgentId, ZeusContext, ZeusMessage } from "@/types";
+import { approveZyraAction, getZyraActions, rejectZyraAction } from "@/services/api";
+import type { ZyraAction, ZyraAgentId, ZyraContext, ZyraMessage } from "@/types";
 
-type ZeusContextValue = {
-  context: ZeusContext;
-  setContextOverride: (patch: Partial<ZeusContext>) => void;
-  selectedAgent: ZeusAgentId;
-  setSelectedAgent: (agent: ZeusAgentId) => void;
+type ZyraContextValue = {
+  context: ZyraContext;
+  setContextOverride: (patch: Partial<ZyraContext>) => void;
+  selectedAgent: ZyraAgentId;
+  setSelectedAgent: (agent: ZyraAgentId) => void;
   sessionId: string | null;
   setSessionId: (id: string | null) => void;
-  messages: ZeusMessage[];
-  setMessages: React.Dispatch<React.SetStateAction<ZeusMessage[]>>;
+  messages: ZyraMessage[];
+  setMessages: React.Dispatch<React.SetStateAction<ZyraMessage[]>>;
   pendingQuestion: string | null;
   setPendingQuestion: (q: string | null) => void;
-  /** Shared across ZeusPanel/ZeusActionQueue -- polled once here, not per-consumer. */
-  actions: ZeusAction[];
+  /** Shared across ZyraPanel/ZyraActionQueue -- polled once here, not per-consumer. */
+  actions: ZyraAction[];
   refreshActions: () => Promise<void>;
   approveAction: (id: string) => Promise<void>;
   rejectAction: (id: string) => Promise<void>;
 };
 
-const ZeusCtx = createContext<ZeusContextValue | null>(null);
+const ZyraCtx = createContext<ZyraContextValue | null>(null);
 
-export function ZeusContextProvider({ children }: { children: ReactNode }) {
+export function ZyraContextProvider({ children }: { children: ReactNode }) {
   const location = useLocation();
   const selectedClusterId = useClusterStore((s) => s.selectedClusterId);
   const { setPendingActionsCount } = useShellUi();
-  const [override, setOverride] = useState<Partial<ZeusContext>>({});
-  const [selectedAgent, setSelectedAgent] = useState<ZeusAgentId>("auto");
+  const [override, setOverride] = useState<Partial<ZyraContext>>({});
+  const [selectedAgent, setSelectedAgent] = useState<ZyraAgentId>("auto");
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<ZeusMessage[]>([]);
+  const [messages, setMessages] = useState<ZyraMessage[]>([]);
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
-  const [actions, setActions] = useState<ZeusAction[]>([]);
+  const [actions, setActions] = useState<ZyraAction[]>([]);
 
   const refreshActions = useCallback(async () => {
     try {
-      const list = await getZeusActions();
+      const list = await getZyraActions();
       setActions(list);
       setPendingActionsCount(list.filter((a) => a.status === "pending").length);
     } catch {
@@ -66,7 +66,7 @@ export function ZeusContextProvider({ children }: { children: ReactNode }) {
 
   const approveAction = useCallback(
     async (id: string) => {
-      await approveZeusAction(id);
+      await approveZyraAction(id);
       await refreshActions();
     },
     [refreshActions],
@@ -74,15 +74,15 @@ export function ZeusContextProvider({ children }: { children: ReactNode }) {
 
   const rejectAction = useCallback(
     async (id: string) => {
-      await rejectZeusAction(id);
+      await rejectZyraAction(id);
       await refreshActions();
     },
     [refreshActions],
   );
 
-  const routeContext = useMemo((): ZeusContext => {
+  const routeContext = useMemo((): ZyraContext => {
     const path = location.pathname;
-    const ctx: ZeusContext = {
+    const ctx: ZyraContext = {
       pagePath: path,
       clusterId: selectedClusterId ?? undefined,
     };
@@ -116,7 +116,7 @@ export function ZeusContextProvider({ children }: { children: ReactNode }) {
     setOverride({});
   }, [location.pathname]);
 
-  const setContextOverride = useCallback((patch: Partial<ZeusContext>) => {
+  const setContextOverride = useCallback((patch: Partial<ZyraContext>) => {
     setOverride((prev) => ({ ...prev, ...patch }));
   }, []);
 
@@ -151,12 +151,12 @@ export function ZeusContextProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  return <ZeusCtx.Provider value={value}>{children}</ZeusCtx.Provider>;
+  return <ZyraCtx.Provider value={value}>{children}</ZyraCtx.Provider>;
 }
 
-// eslint-disable-next-line react-refresh/only-export-components -- hook colocated with its ZeusContextProvider component; standard context+hook pattern.
-export function useZeusContext() {
-  const ctx = useContext(ZeusCtx);
-  if (!ctx) throw new Error("useZeusContext must be used within ZeusContextProvider");
+// eslint-disable-next-line react-refresh/only-export-components -- hook colocated with its ZyraContextProvider component; standard context+hook pattern.
+export function useZyraContext() {
+  const ctx = useContext(ZyraCtx);
+  if (!ctx) throw new Error("useZyraContext must be used within ZyraContextProvider");
   return ctx;
 }

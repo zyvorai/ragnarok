@@ -346,7 +346,7 @@ async function handleApiV1(route: Route): Promise<void> {
         hypotheses: [],
         recommendations: [],
         trace: [],
-        narrative: "Mock Zeus response for e2e.",
+        narrative: "Mock Zyra response for e2e.",
       },
       proposedActions: [],
     });

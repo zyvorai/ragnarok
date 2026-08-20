@@ -30,7 +30,7 @@ const OPERATIONS_LINKS = [
 
 const AI_LINKS = [
   { href: "/intelligence", label: "Intelligence", icon: Brain, prompt: null },
-  { href: "/intelligence", label: "Zeus", icon: MessageSquare, prompt: "Why is the cluster degraded?" },
+  { href: "/intelligence", label: "Zyra", icon: MessageSquare, prompt: "Why is the cluster degraded?" },
   { href: "/confidential", label: "Confidential Hub", icon: Lock, prompt: null },
   { href: "/ephemera", label: "Ephemera VMs", icon: Timer, prompt: null },
 ];

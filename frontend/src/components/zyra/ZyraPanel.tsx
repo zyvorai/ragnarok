@@ -4,19 +4,19 @@
 
 import { useState } from "react";
 import { Loader2, Send, Sparkles } from "lucide-react";
-import { useZeus } from "@/hooks/useZeus";
+import { useZyra } from "@/hooks/useZyra";
 import ExplainableCard from "@/components/intelligence/ExplainableCard";
 
-interface ZeusPanelProps {
+interface ZyraPanelProps {
   compact?: boolean;
   placeholder?: string;
 }
 
-export default function ZeusPanel({
+export default function ZyraPanel({
   compact,
-  placeholder = "Ask Zeus anything about your infrastructure…",
-}: ZeusPanelProps) {
-  const { ask, loading, streamingText, messages, error } = useZeus();
+  placeholder = "Ask Zyra anything about your infrastructure…",
+}: ZyraPanelProps) {
+  const { ask, loading, streamingText, messages, error } = useZyra();
   const [question, setQuestion] = useState("");
 
   const handleAsk = () => {
@@ -30,10 +30,10 @@ export default function ZeusPanel({
 
   return (
     <div className={`flex flex-col ${compact ? "h-full" : "min-h-[200px]"}`}>
-      <div className="flex-1 overflow-y-auto space-y-3 mb-3 zeus-thread">
+      <div className="flex-1 overflow-y-auto space-y-3 mb-3 zyra-thread">
         {messages.length === 0 && !streamingText && (
           <p className="text-xs text-slate-500 px-1">
-            Zeus understands your current page context automatically.
+            Zyra understands your current page context automatically.
           </p>
         )}
         {messages.map((m) => (
@@ -70,7 +70,7 @@ export default function ZeusPanel({
             placeholder={placeholder}
             className="w-full input-field text-sm pl-9"
             disabled={loading}
-            aria-label="Ask Zeus"
+            aria-label="Ask Zyra"
           />
         </div>
         <button

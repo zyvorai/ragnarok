@@ -2,10 +2,10 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useZeusContext } from "@/contexts/ZeusContext";
-import type { ZeusAgentId } from "@/types";
+import { useZyraContext } from "@/contexts/ZyraContext";
+import type { ZyraAgentId } from "@/types";
 
-const AGENTS: { id: ZeusAgentId; label: string }[] = [
+const AGENTS: { id: ZyraAgentId; label: string }[] = [
   { id: "auto", label: "Auto" },
   { id: "architect", label: "Architect" },
   { id: "devops", label: "DevOps" },
@@ -16,15 +16,15 @@ const AGENTS: { id: ZeusAgentId; label: string }[] = [
   { id: "ai_engineer", label: "AI Engineer" },
 ];
 
-export default function ZeusAgentSelector() {
-  const { selectedAgent, setSelectedAgent } = useZeusContext();
+export default function ZyraAgentSelector() {
+  const { selectedAgent, setSelectedAgent } = useZyraContext();
 
   return (
     <select
       value={selectedAgent}
-      onChange={(e) => setSelectedAgent(e.target.value as ZeusAgentId)}
-      className="zeus-agent-select text-xs"
-      aria-label="Zeus agent"
+      onChange={(e) => setSelectedAgent(e.target.value as ZyraAgentId)}
+      className="zyra-agent-select text-xs"
+      aria-label="Zyra agent"
     >
       {AGENTS.map((a) => (
         <option key={a.id} value={a.id}>

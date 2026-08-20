@@ -19,7 +19,7 @@ import StatTile from "@/components/ui/StatTile";
 import DataTableShell from "@/components/ui/DataTableShell";
 import PanelCard from "@/components/ui/PanelCard";
 import EstimatedWarning from "@/components/ui/EstimatedWarning";
-import ZeusProactiveCard from "@/components/zeus/ZeusProactiveCard";
+import ZyraProactiveCard from "@/components/zyra/ZyraProactiveCard";
 import OnboardingBanner from "@/components/OnboardingBanner";
 import DashboardHero from "@/components/shell/DashboardHero";
 import PriorityPanel, { type PriorityItem } from "@/components/shell/PriorityPanel";
@@ -156,7 +156,7 @@ export default function Dashboard() {
         <PriorityPanel items={priorityItems} />
       </div>
 
-      <ZeusProactiveCard
+      <ZyraProactiveCard
         insight={`Fleet health score ${healthScore}/100 — ${healthSummary}`}
         question={
           failedCount > 0

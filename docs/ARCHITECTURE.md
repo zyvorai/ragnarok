@@ -153,7 +153,7 @@ Containers catalog/hotplug/init-data, SPIRE/KBS/Vault secret brokering, sovereig
 its own HTTP API surface (`routes/confidential.rs`) that an external Aether control
 plane can also call. See [docs/CONFIDENTIAL.md](CONFIDENTIAL.md) for the full story.
 
-### Zeus AI Copilot (`zeus/`)
+### Zyra AI Copilot (`zeus/`)
 
 The conversational AI orchestrator behind the in-app copilot. `router.rs` picks a
 specialist agent per query, `providers/` holds pluggable LLM backends (Anthropic,

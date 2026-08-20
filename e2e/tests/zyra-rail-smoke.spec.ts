@@ -1,26 +1,26 @@
 import { test, expect } from "@playwright/test";
 import { installAuthApiMocks, seedAuthenticatedSession } from "../fixtures/mockApi";
 
-test.describe("Zeus rail smoke", () => {
+test.describe("Zyra rail smoke", () => {
   test.beforeEach(async ({ page }) => {
     await installAuthApiMocks(page);
     await seedAuthenticatedSession(page);
   });
 
-  test("Zeus rail is visible on dashboard", async ({ page }) => {
+  test("Zyra rail is visible on dashboard", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("complementary", { name: "Zeus assistant" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Zeus" })).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "Zyra assistant" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Zyra" })).toBeVisible();
   });
 
-  test("navbar Zeus button opens rail", async ({ page }) => {
+  test("navbar Zyra button opens rail", async ({ page }) => {
     await page.goto("/vms");
-    const collapse = page.getByRole("button", { name: "Collapse Zeus" });
+    const collapse = page.getByRole("button", { name: "Collapse Zyra" });
     if (await collapse.isVisible()) {
       await collapse.click();
     }
-    await page.getByRole("button", { name: "Zeus", exact: true }).click();
-    await expect(page.getByLabel("Ask Zeus")).toBeVisible();
+    await page.getByRole("button", { name: "Zyra", exact: true }).click();
+    await expect(page.getByLabel("Ask Zyra")).toBeVisible();
   });
 
   test("admin settings shows AI Providers", async ({ page }) => {

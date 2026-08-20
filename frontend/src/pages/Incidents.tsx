@@ -4,9 +4,9 @@
 
 import { useState, useCallback } from "react";
 import IncidentGraphView from "@/components/intelligence/IncidentGraphView";
-import ZeusProactiveCard from "@/components/zeus/ZeusProactiveCard";
+import ZyraProactiveCard from "@/components/zyra/ZyraProactiveCard";
 import { useShellUi } from "@/contexts/ShellUiContext";
-import { useZeusContext } from "@/contexts/ZeusContext";
+import { useZyraContext } from "@/contexts/ZyraContext";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
@@ -66,8 +66,8 @@ function severityTone(severity: "normal" | "degraded" | "outage"): "success" | "
 
 function IncidentCard({ incident }: { incident: Incident }) {
   const [showGraph, setShowGraph] = useState(false);
-  const { openZeus } = useShellUi();
-  const { setPendingQuestion } = useZeusContext();
+  const { openZyra } = useShellUi();
+  const { setPendingQuestion } = useZyraContext();
 
   return (
     <article
@@ -136,15 +136,15 @@ function IncidentCard({ incident }: { incident: Incident }) {
           type="button"
           onClick={() => {
             setPendingQuestion(`What caused: ${incident.title}?`);
-            openZeus();
+            openZyra();
           }}
           className="rounded-lg bg-primary-500/20 px-3 py-1.5 text-xs text-primary-300 hover:text-white"
         >
-          Ask Zeus
+          Ask Zyra
         </button>
       </div>
 
-      <ZeusProactiveCard
+      <ZyraProactiveCard
         insight={`${incident.severity} incident: ${incident.title}`}
         question={`What caused: ${incident.title}?`}
       />

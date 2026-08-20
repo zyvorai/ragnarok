@@ -23,8 +23,8 @@ import ChangeHistoryPanel from "@/components/vm/ChangeHistoryPanel";
 import DriftIndicator from "@/components/vm/DriftIndicator";
 import MigrationPanel from "@/components/vm/MigrationPanel";
 import MigrationRiskCard from "@/components/intelligence/MigrationRiskCard";
-import ZeusPanel from "@/components/zeus/ZeusPanel";
-import ZeusProactiveCard from "@/components/zeus/ZeusProactiveCard";
+import ZyraPanel from "@/components/zyra/ZyraPanel";
+import ZyraProactiveCard from "@/components/zyra/ZyraProactiveCard";
 import DevModePanel from "@/components/vm/DevModePanel";
 import GuestInfoPanel from "@/components/vm/GuestInfoPanel";
 import GuestkitAgentCard from "@/components/vm/GuestkitAgentCard";
@@ -76,7 +76,7 @@ const TAB_GROUPS = [
     id: "debug",
     label: "Debug",
     tabs: [
-      { id: "zeus", name: "Zeus" },
+      { id: "zyra", name: "Zyra" },
       { id: "diagnosis", name: "Diagnosis" },
       { id: "topology", name: "Topology" },
       { id: "changes", name: "Changes" },
@@ -472,10 +472,10 @@ export default function VmDetail() {
       >
         {activeTab === "overview" && (
           <>
-            <ZeusProactiveCard
+            <ZyraProactiveCard
               insight={
                 vm.status === "failed"
-                  ? `${vm.name} is in a failed state — Zeus can investigate root cause.`
+                  ? `${vm.name} is in a failed state — Zyra can investigate root cause.`
                   : vm.status !== "running"
                     ? `${vm.name} is ${vm.status}.`
                     : undefined
@@ -522,9 +522,9 @@ export default function VmDetail() {
           )
         )}
         {activeTab === "events" && id && <VmEventsTab vmId={id} />}
-        {(activeTab === "zeus" || activeTab === "copilot") && id && (
+        {(activeTab === "zyra" || activeTab === "copilot") && id && (
           <div className="max-w-2xl min-h-[320px]">
-            <ZeusPanel placeholder={`Why is ${vm.name} slow or unhealthy?`} />
+            <ZyraPanel placeholder={`Why is ${vm.name} slow or unhealthy?`} />
           </div>
         )}
         {activeTab === "diagnosis" && id && <RootCausePanel vmId={id} />}

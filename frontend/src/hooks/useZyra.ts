@@ -3,16 +3,16 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { useCallback, useEffect, useState } from "react";
-import { askZeus, getZeusMessages } from "@/services/api";
-import { useZeusContext } from "@/contexts/ZeusContext";
-import type { ZeusAction, ZeusAskResponse } from "@/types";
+import { askZyra, getZyraMessages } from "@/services/api";
+import { useZyraContext } from "@/contexts/ZyraContext";
+import type { ZyraAction, ZyraAskResponse } from "@/types";
 
 import { useAuthStore } from "@/stores/auth";
 import { useClusterStore } from "@/stores/cluster";
 
 const API_URL = import.meta.env.VITE_API_URL || "";
 
-export function useZeus() {
+export function useZyra() {
   const authToken = useAuthStore((s) => s.token);
   const selectedClusterId = useClusterStore((s) => s.selectedClusterId);
   const {
@@ -25,13 +25,13 @@ export function useZeus() {
     pendingQuestion,
     setPendingQuestion,
     // actions/refreshActions/approveAction/rejectAction are polled once here in
-    // ZeusContext (shared across every useZeus() consumer -- ZeusPanel AND
-    // ZeusActionQueue used to each poll /zeus/actions independently).
+    // ZyraContext (shared across every useZyra() consumer -- ZyraPanel AND
+    // ZyraActionQueue used to each poll /zeus/actions independently).
     actions,
     refreshActions,
     approveAction,
     rejectAction,
-  } = useZeusContext();
+  } = useZyraContext();
   const [loading, setLoading] = useState(false);
   const [streamingText, setStreamingText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +39,7 @@ export function useZeus() {
   const loadSession = useCallback(
     async (sid: string) => {
       try {
-        const msgs = await getZeusMessages(sid);
+        const msgs = await getZyraMessages(sid);
         setMessages(msgs);
         setSessionId(sid);
       } catch {
@@ -50,7 +50,7 @@ export function useZeus() {
   );
 
   const ask = useCallback(
-    async (question: string, useStream = true): Promise<ZeusAskResponse | null> => {
+    async (question: string, useStream = true): Promise<ZyraAskResponse | null> => {
       if (!question.trim()) return null;
       setLoading(true);
       setError(null);
@@ -76,7 +76,7 @@ export function useZeus() {
           const reader = resp.body.getReader();
           const decoder = new TextDecoder();
           let buffer = "";
-          let finalData: ZeusAskResponse | null = null;
+          let finalData: ZyraAskResponse | null = null;
 
           // eslint-disable-next-line no-constant-condition -- SSE reader loop; terminates via the `break` below on `done`.
           while (true) {
@@ -98,8 +98,8 @@ export function useZeus() {
               } else if (event === "done") {
                 const parsed = JSON.parse(data) as {
                   sessionId: string;
-                  copilot: ZeusAskResponse["copilot"];
-                  proposedActions: ZeusAction[];
+                  copilot: ZyraAskResponse["copilot"];
+                  proposedActions: ZyraAction[];
                 };
                 finalData = {
                   sessionId: parsed.sessionId,
@@ -143,7 +143,7 @@ export function useZeus() {
       }
 
       try {
-        const res = await askZeus({
+        const res = await askZyra({
           question: question.trim(),
           sessionId: sessionId ?? undefined,
           agentId: selectedAgent !== "auto" ? selectedAgent : undefined,
@@ -174,7 +174,7 @@ export function useZeus() {
         void refreshActions();
         return res;
       } catch {
-        setError("Zeus request failed");
+        setError("Zyra request failed");
         return null;
       } finally {
         setLoading(false);

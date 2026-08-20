@@ -7,14 +7,14 @@ import { createContext, useCallback, useContext, useMemo, useState, type Dispatc
 type ShellUiContextValue = {
   browseOpen: boolean;
   setBrowseOpen: Dispatch<SetStateAction<boolean>>;
-  zeusRailOpen: boolean;
-  setZeusRailOpen: Dispatch<SetStateAction<boolean>>;
+  zyraRailOpen: boolean;
+  setZyraRailOpen: Dispatch<SetStateAction<boolean>>;
   pendingActionsCount: number;
   setPendingActionsCount: Dispatch<SetStateAction<number>>;
   spotlightOpen: boolean;
   setSpotlightOpen: Dispatch<SetStateAction<boolean>>;
   openBrowse: () => void;
-  openZeus: () => void;
+  openZyra: () => void;
   openSpotlight: () => void;
 };
 
@@ -22,17 +22,17 @@ const ShellUiContext = createContext<ShellUiContextValue | null>(null);
 
 export function ShellUiProvider({ children }: { children: ReactNode }) {
   const [browseOpen, setBrowseOpen] = useState(false);
-  const [zeusRailOpen, setZeusRailOpen] = useState(true);
+  const [zyraRailOpen, setZyraRailOpen] = useState(true);
   const [pendingActionsCount, setPendingActionsCount] = useState(0);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
 
   const openBrowse = useCallback(() => {
     setBrowseOpen(true);
-    setZeusRailOpen(false);
+    setZyraRailOpen(false);
   }, []);
 
-  const openZeus = useCallback(() => {
-    setZeusRailOpen(true);
+  const openZyra = useCallback(() => {
+    setZyraRailOpen(true);
     setBrowseOpen(false);
   }, []);
 
@@ -45,17 +45,17 @@ export function ShellUiProvider({ children }: { children: ReactNode }) {
     () => ({
       browseOpen,
       setBrowseOpen,
-      zeusRailOpen,
-      setZeusRailOpen,
+      zyraRailOpen,
+      setZyraRailOpen,
       pendingActionsCount,
       setPendingActionsCount,
       spotlightOpen,
       setSpotlightOpen,
       openBrowse,
-      openZeus,
+      openZyra,
       openSpotlight,
     }),
-    [browseOpen, zeusRailOpen, pendingActionsCount, spotlightOpen, openBrowse, openZeus, openSpotlight],
+    [browseOpen, zyraRailOpen, pendingActionsCount, spotlightOpen, openBrowse, openZyra, openSpotlight],
   );
 
   return <ShellUiContext.Provider value={value}>{children}</ShellUiContext.Provider>;

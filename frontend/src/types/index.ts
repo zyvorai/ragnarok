@@ -1638,8 +1638,8 @@ export interface TwinSimulationResult {
   feature_status: string;
 }
 
-// Zeus AI assistant
-export type ZeusAgentId =
+// Zyra AI assistant
+export type ZyraAgentId =
   | "auto"
   | "architect"
   | "devops"
@@ -1649,7 +1649,7 @@ export type ZeusAgentId =
   | "cost"
   | "ai_engineer";
 
-export interface ZeusContext {
+export interface ZyraContext {
   clusterId?: string;
   namespace?: string;
   vmId?: string;
@@ -1658,7 +1658,7 @@ export interface ZeusContext {
   pagePath?: string;
 }
 
-export interface ZeusProvider {
+export interface ZyraProvider {
   id: string;
   name: string;
   kind: string;
@@ -1673,7 +1673,7 @@ export interface ZeusProvider {
   health?: string;
 }
 
-export interface ZeusModel {
+export interface ZyraModel {
   id: string;
   providerId: string;
   modelName: string;
@@ -1684,16 +1684,16 @@ export interface ZeusModel {
   createdAt: string;
 }
 
-export interface ZeusSession {
+export interface ZyraSession {
   id: string;
   userId: string;
   agentId: string;
-  context: ZeusContext;
+  context: ZyraContext;
   createdAt: string;
   updatedAt: string;
 }
 
-export interface ZeusMessage {
+export interface ZyraMessage {
   id: string;
   sessionId: string;
   role: string;
@@ -1703,7 +1703,7 @@ export interface ZeusMessage {
   createdAt: string;
 }
 
-export interface ZeusAction {
+export interface ZyraAction {
   id: string;
   sessionId?: string;
   userId: string;
@@ -1719,22 +1719,22 @@ export interface ZeusAction {
   createdAt: string;
 }
 
-export interface ZeusAskResponse {
+export interface ZyraAskResponse {
   sessionId: string;
   agentId: string;
   providerId?: string;
   modelId?: string;
   copilot: CopilotResponse;
-  proposedActions: ZeusAction[];
+  proposedActions: ZyraAction[];
 }
 
-export interface ZeusProviderHealth {
+export interface ZyraProviderHealth {
   status: string;
   message: string;
   latencyMs?: number;
 }
 
-export interface CreateZeusProviderRequest {
+export interface CreateZyraProviderRequest {
   name: string;
   kind: string;
   endpoint?: string;

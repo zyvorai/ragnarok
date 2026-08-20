@@ -1258,15 +1258,15 @@ export const askCopilot = async (body: {
   return response.data;
 };
 
-// Zeus AI assistant
-export const askZeus = async (body: {
+// Zyra AI assistant
+export const askZyra = async (body: {
   question: string;
   sessionId?: string;
   agentId?: string;
   vmId?: string;
   incidentId?: string;
-  context?: import("@/types").ZeusContext;
-}): Promise<import("@/types").ZeusAskResponse> => {
+  context?: import("@/types").ZyraContext;
+}): Promise<import("@/types").ZyraAskResponse> => {
   const response = await api.post("/zeus/ask", {
     question: body.question,
     session_id: body.sessionId,
@@ -1287,73 +1287,73 @@ export const askZeus = async (body: {
   return response.data;
 };
 
-export const getZeusSessions = async (): Promise<import("@/types").ZeusSession[]> => {
+export const getZyraSessions = async (): Promise<import("@/types").ZyraSession[]> => {
   const response = await api.get("/zeus/sessions");
   return response.data;
 };
 
-export const getZeusMessages = async (sessionId: string): Promise<import("@/types").ZeusMessage[]> => {
+export const getZyraMessages = async (sessionId: string): Promise<import("@/types").ZyraMessage[]> => {
   const response = await api.get(`/zeus/sessions/${encodeURIComponent(sessionId)}/messages`);
   return response.data;
 };
 
-export const getZeusActions = async (): Promise<import("@/types").ZeusAction[]> => {
+export const getZyraActions = async (): Promise<import("@/types").ZyraAction[]> => {
   const response = await api.get("/zeus/actions");
   return response.data;
 };
 
-export const approveZeusAction = async (id: string): Promise<import("@/types").ZeusAction> => {
+export const approveZyraAction = async (id: string): Promise<import("@/types").ZyraAction> => {
   const response = await api.post(`/zeus/actions/${encodeURIComponent(id)}/approve`);
   return response.data;
 };
 
-export const rejectZeusAction = async (id: string): Promise<import("@/types").ZeusAction> => {
+export const rejectZyraAction = async (id: string): Promise<import("@/types").ZyraAction> => {
   const response = await api.post(`/zeus/actions/${encodeURIComponent(id)}/reject`);
   return response.data;
 };
 
-export const listZeusProviders = async (): Promise<import("@/types").ZeusProvider[]> => {
+export const listZyraProviders = async (): Promise<import("@/types").ZyraProvider[]> => {
   const response = await api.get("/zeus/providers");
   return response.data;
 };
 
-export const createZeusProvider = async (
-  body: import("@/types").CreateZeusProviderRequest,
-): Promise<import("@/types").ZeusProvider> => {
+export const createZyraProvider = async (
+  body: import("@/types").CreateZyraProviderRequest,
+): Promise<import("@/types").ZyraProvider> => {
   const response = await api.post("/zeus/providers", body);
   return response.data;
 };
 
-export const updateZeusProvider = async (
+export const updateZyraProvider = async (
   id: string,
-  body: Partial<import("@/types").CreateZeusProviderRequest>,
-): Promise<import("@/types").ZeusProvider> => {
+  body: Partial<import("@/types").CreateZyraProviderRequest>,
+): Promise<import("@/types").ZyraProvider> => {
   const response = await api.put(`/zeus/providers/${encodeURIComponent(id)}`, body);
   return response.data;
 };
 
-export const deleteZeusProvider = async (id: string): Promise<void> => {
+export const deleteZyraProvider = async (id: string): Promise<void> => {
   await api.delete(`/zeus/providers/${encodeURIComponent(id)}`);
 };
 
-export const testZeusProvider = async (id: string): Promise<import("@/types").ZeusProviderHealth> => {
+export const testZyraProvider = async (id: string): Promise<import("@/types").ZyraProviderHealth> => {
   const response = await api.post(`/zeus/providers/${encodeURIComponent(id)}/test`);
   return response.data;
 };
 
-export const listZeusModels = async (providerId?: string): Promise<import("@/types").ZeusModel[]> => {
+export const listZyraModels = async (providerId?: string): Promise<import("@/types").ZyraModel[]> => {
   const response = await api.get("/zeus/models", {
     params: providerId ? { provider_id: providerId } : undefined,
   });
   return response.data;
 };
 
-export const getZeusRoutingRules = async (): Promise<import("@/types").RoutingRulePreview[]> => {
+export const getZyraRoutingRules = async (): Promise<import("@/types").RoutingRulePreview[]> => {
   const response = await api.get("/zeus/routing");
   return response.data.rules;
 };
 
-export const getZeusAgents = async (): Promise<{ id: string; label: string }[]> => {
+export const getZyraAgents = async (): Promise<{ id: string; label: string }[]> => {
   const response = await api.get("/zeus/agents");
   return (response.data.agents as [string, string][]).map(([id, label]) => ({ id, label }));
 };

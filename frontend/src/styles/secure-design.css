@@ -1035,8 +1035,8 @@ html[data-contrast="high"] {
   }
 }
 
-/* Zeus AI rail — persistent OS-style assistant */
-.zeus-rail {
+/* Zyra AI rail — persistent OS-style assistant */
+.zyra-rail {
   width: min(380px, 100vw);
   flex-shrink: 0;
   display: flex;
@@ -1049,7 +1049,7 @@ html[data-contrast="high"] {
   z-index: 20;
 }
 
-.zeus-rail-toggle-collapsed {
+.zyra-rail-toggle-collapsed {
   position: fixed;
   right: 0;
   top: 50%;
@@ -1063,7 +1063,7 @@ html[data-contrast="high"] {
   color: #60a5fa;
 }
 
-.zeus-rail-badge {
+.zyra-rail-badge {
   position: absolute;
   top: -4px;
   right: -4px;
@@ -1078,7 +1078,7 @@ html[data-contrast="high"] {
   justify-content: center;
 }
 
-.zeus-rail-header {
+.zyra-rail-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -1087,12 +1087,12 @@ html[data-contrast="high"] {
   border-bottom: 1px solid var(--secure-border, #1f2937);
 }
 
-.zeus-rail-agent-row {
+.zyra-rail-agent-row {
   padding: 0.5rem 1rem;
   border-bottom: 1px solid var(--secure-border, #1f2937);
 }
 
-.zeus-agent-select {
+.zyra-agent-select {
   width: 100%;
   background: #0f1419;
   border: 1px solid #1f2937;
@@ -1101,7 +1101,7 @@ html[data-contrast="high"] {
   padding: 0.375rem 0.5rem;
 }
 
-.zeus-context-chip {
+.zyra-context-chip {
   font-size: 10px;
   padding: 0.125rem 0.375rem;
   border-radius: 0.25rem;
@@ -1109,7 +1109,7 @@ html[data-contrast="high"] {
   color: #93c5fd;
 }
 
-.zeus-rail-body {
+.zyra-rail-body {
   flex: 1;
   overflow: hidden;
   padding: 0.75rem 1rem;
@@ -1118,18 +1118,18 @@ html[data-contrast="high"] {
   min-height: 0;
 }
 
-.zeus-rail-actions {
+.zyra-rail-actions {
   border-top: 1px solid var(--secure-border, #1f2937);
   padding: 0.75rem 1rem;
   max-height: 180px;
 }
 
-.zeus-thread {
+.zyra-thread {
   max-height: 100%;
 }
 
 @media (max-width: 960px) {
-  .zeus-rail {
+  .zyra-rail {
     position: fixed;
     right: 0;
     top: 3.5rem;

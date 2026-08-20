@@ -2,10 +2,10 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useZeusContext } from "@/contexts/ZeusContext";
+import { useZyraContext } from "@/contexts/ZyraContext";
 
-export default function ZeusContextChips() {
-  const { context } = useZeusContext();
+export default function ZyraContextChips() {
+  const { context } = useZyraContext();
   const chips: string[] = [];
   if (context.clusterId) chips.push(context.clusterId);
   if (context.namespace) chips.push(context.namespace);
@@ -13,13 +13,13 @@ export default function ZeusContextChips() {
   if (context.incidentId) chips.push(`incident:${context.incidentId.slice(0, 8)}`);
 
   if (chips.length === 0) {
-    return <span className="zeus-context-chip text-slate-500">Platform scope</span>;
+    return <span className="zyra-context-chip text-slate-500">Platform scope</span>;
   }
 
   return (
     <div className="flex flex-wrap gap-1">
       {chips.map((c) => (
-        <span key={c} className="zeus-context-chip">
+        <span key={c} className="zyra-context-chip">
           {c}
         </span>
       ))}

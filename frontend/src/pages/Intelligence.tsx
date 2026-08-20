@@ -28,7 +28,7 @@ import PageHeader from "@/components/PageHeader";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import AiDashboard from "./AiDashboard";
-import ZeusPanel from "@/components/zeus/ZeusPanel";
+import ZyraPanel from "@/components/zyra/ZyraPanel";
 import ExplainableCard from "@/components/intelligence/ExplainableCard";
 import CapacityMarketplaceCard from "@/components/intelligence/CapacityMarketplaceCard";
 import SelfTuningCard from "@/components/intelligence/SelfTuningCard";
@@ -47,12 +47,12 @@ import PlatformV8Card from "@/components/intelligence/PlatformV8Card";
 import EdgeAiV8Card from "@/components/intelligence/EdgeAiV8Card";
 import MonitoringDashboardsCard from "@/components/confidential/MonitoringDashboardsCard";
 import type { ClusterIntelligenceForecast, FederationSummary } from "@/types";
-import { useZeusContext } from "@/contexts/ZeusContext";
+import { useZyraContext } from "@/contexts/ZyraContext";
 import { useShellUi } from "@/contexts/ShellUiContext";
 
 const TABS = [
   { id: "hub", name: "Operations Hub", icon: Brain },
-  { id: "zeus", name: "Zeus", icon: Sparkles },
+  { id: "zyra", name: "Zyra", icon: Sparkles },
   { id: "forecast", name: "Cluster Forecast", icon: TrendingUp },
   { id: "capacity", name: "Capacity", icon: Store },
   { id: "marketplace", name: "Marketplace", icon: Cloud },
@@ -80,20 +80,20 @@ export default function Intelligence() {
   const [federation, setFederation] = useState<FederationSummary | null>(null);
   const [openaiConfigured, setOpenaiConfigured] = useState<boolean | null>(null);
   const copilotQuestion = searchParams.get("q") ?? undefined;
-  const { setPendingQuestion } = useZeusContext();
-  const { openZeus } = useShellUi();
+  const { setPendingQuestion } = useZyraContext();
+  const { openZyra } = useShellUi();
 
   useEffect(() => {
-    if (copilotQuestion && tab === "zeus") {
+    if (copilotQuestion && tab === "zyra") {
       setPendingQuestion(copilotQuestion);
-      openZeus();
+      openZyra();
     }
-  }, [copilotQuestion, tab, setPendingQuestion, openZeus]);
+  }, [copilotQuestion, tab, setPendingQuestion, openZyra]);
 
   useEffect(() => {
     const tabParam = searchParams.get("tab");
     if (tabParam === "copilot") {
-      setTab("zeus");
+      setTab("zyra");
       return;
     }
     if (tabParam && TABS.some((t) => t.id === tabParam)) {
@@ -130,7 +130,7 @@ export default function Intelligence() {
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatTile
-          label="Zeus"
+          label="Zyra"
           value={
             openaiConfigured === true
               ? "LLM"
@@ -181,7 +181,7 @@ export default function Intelligence() {
 
       {openaiConfigured === false && (
         <p className="text-xs text-amber-200/90 bg-amber-500/10 border border-amber-500/20 rounded px-3 py-2">
-          <strong>Heuristic mode.</strong> Zeus works without an LLM; configure providers in Settings → AI Providers.
+          <strong>Heuristic mode.</strong> Zyra works without an LLM; configure providers in Settings → AI Providers.
         </p>
       )}
       <p className="text-xs text-violet-200/90 bg-violet-500/10 border border-violet-500/20 rounded px-3 py-2 flex flex-wrap items-center gap-2">
@@ -215,14 +215,14 @@ export default function Intelligence() {
           <AiDashboard embedded />
         </SectionCard>
       )}
-      {tab === "zeus" && (
+      {tab === "zyra" && (
         <SectionCard
-          title="Zeus"
+          title="Zyra"
           description="Infrastructure operating assistant — context-aware analysis with specialist agents."
           icon={<Sparkles className="h-4 w-4" />}
         >
           <div className="max-w-2xl min-h-[320px]">
-            <ZeusPanel
+            <ZyraPanel
               placeholder="Why is the cluster degraded? Which VM should I investigate?"
             />
           </div>

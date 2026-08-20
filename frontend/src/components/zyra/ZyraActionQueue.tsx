@@ -3,11 +3,11 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { Check, Shield, X } from "lucide-react";
-import { useZeus } from "@/hooks/useZeus";
+import { useZyra } from "@/hooks/useZyra";
 import { useToastStore } from "@/stores/toast";
 
-export default function ZeusActionQueue() {
-  const { actions, approveAction, rejectAction } = useZeus();
+export default function ZyraActionQueue() {
+  const { actions, approveAction, rejectAction } = useZyra();
   const addToast = useToastStore((s) => s.addToast);
   const pending = actions.filter((a) => a.status === "pending");
 

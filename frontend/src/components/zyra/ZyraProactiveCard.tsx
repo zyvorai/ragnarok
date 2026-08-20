@@ -4,7 +4,7 @@
 
 import { Sparkles, X } from "lucide-react";
 import { useShellUi } from "@/contexts/ShellUiContext";
-import { useZeusContext } from "@/contexts/ZeusContext";
+import { useZyraContext } from "@/contexts/ZyraContext";
 import { CARD_SURFACE_CLASS } from "@/utils/formClasses";
 import { useState } from "react";
 
@@ -15,19 +15,19 @@ interface Props {
   loading?: boolean;
 }
 
-export default function ZeusProactiveCard({
-  title = "Zeus insight",
+export default function ZyraProactiveCard({
+  title = "Zyra insight",
   insight,
   question,
   loading,
 }: Props) {
-  const { openZeus } = useShellUi();
-  const { setPendingQuestion } = useZeusContext();
+  const { openZyra } = useShellUi();
+  const { setPendingQuestion } = useZyraContext();
   const [dismissed, setDismissed] = useState(false);
 
   const ask = (q: string) => {
     setPendingQuestion(q);
-    openZeus();
+    openZyra();
   };
 
   if (loading) {
@@ -65,11 +65,11 @@ export default function ZeusProactiveCard({
       <div className="flex flex-wrap gap-2 mt-3">
         {question && (
           <button type="button" onClick={() => ask(question)} className="quick-link-chip text-xs">
-            Review with Zeus
+            Review with Zyra
           </button>
         )}
-        <button type="button" onClick={() => openZeus()} className="quick-link-chip text-xs">
-          Open Zeus
+        <button type="button" onClick={() => openZyra()} className="quick-link-chip text-xs">
+          Open Zyra
         </button>
       </div>
     </div>

@@ -30,7 +30,7 @@ Cross-reference: [Documentation index](README.md) · [Main README](../README.md)
 
 | Criterion | Notes |
 |-----------|-------|
-| Core capability | docs/AI_NL.md, Zeus integration |
+| Core capability | docs/AI_NL.md, Zyra integration |
 
 ---
 

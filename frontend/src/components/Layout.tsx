@@ -18,8 +18,8 @@ import ClusterSwitcher from "@/components/shell/ClusterSwitcher";
 import NotificationBell from "@/components/shell/NotificationBell";
 import { useFinderStore } from "@/stores/finder";
 import PageContextBar from "@/components/shell/PageContextBar";
-import ZeusRail from "@/components/zeus/ZeusRail";
-import { ZeusContextProvider } from "@/contexts/ZeusContext";
+import ZyraRail from "@/components/zyra/ZyraRail";
+import { ZyraContextProvider } from "@/contexts/ZyraContext";
 import { ShellUiProvider, useShellUi } from "@/contexts/ShellUiContext";
 import { navGroups, isNavItemActive, findNavGroup } from "@/utils/navGroups";
 import { resolvePageTitle } from "@/utils/routeLabels";
@@ -90,7 +90,7 @@ function LayoutShell() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [clusters, setClusters] = useState<ClusterInfo[]>([]);
-  const { browseOpen, setBrowseOpen, setZeusRailOpen, openBrowse, openZeus, pendingActionsCount } = useShellUi();
+  const { browseOpen, setBrowseOpen, setZyraRailOpen, openBrowse, openZyra, pendingActionsCount } = useShellUi();
   const pageTitle = resolvePageTitle(location.pathname);
   const theme = useThemeStore((s) => s.theme);
   const steel = theme === "steel";
@@ -166,12 +166,12 @@ function LayoutShell() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setBrowseOpen(false);
-        setZeusRailOpen(false);
+        setZyraRailOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [setBrowseOpen, setZeusRailOpen]);
+  }, [setBrowseOpen, setZyraRailOpen]);
 
   useEffect(() => {
     const group = findNavGroup(location.pathname);
@@ -356,10 +356,10 @@ function LayoutShell() {
             </button>
             <button
               type="button"
-              onClick={openZeus}
+              onClick={openZyra}
               className="nav-icon-glass relative h-8 w-8 inline-flex items-center justify-center text-slate-400 rounded-lg border border-[#1F2937] hover:border-primary-500/30 hover:text-slate-200 transition-colors shrink-0"
-              title="Ask Zeus"
-              aria-label="Ask Zeus"
+              title="Ask Zyra"
+              aria-label="Ask Zyra"
             >
               <Sparkles className="h-3.5 w-3.5" />
               {pendingActionsCount > 0 && (
@@ -483,12 +483,12 @@ function LayoutShell() {
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  openZeus();
+                  openZyra();
                 }}
                 className="flex-1 px-3 py-2 rounded-lg text-sm text-slate-300 border border-[#1F2937] hover:border-primary-500/30 inline-flex items-center justify-center gap-1.5"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                Zeus
+                Zyra
               </button>
             </div>
             <div
@@ -599,7 +599,7 @@ function LayoutShell() {
             <Outlet />
           </main>
         </div>
-        <ZeusRail />
+        <ZyraRail />
       </div>
       <KeyboardShortcuts open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
@@ -610,9 +610,9 @@ function LayoutShell() {
 export default function Layout() {
   return (
     <ShellUiProvider>
-      <ZeusContextProvider>
+      <ZyraContextProvider>
         <LayoutShell />
-      </ZeusContextProvider>
+      </ZyraContextProvider>
     </ShellUiProvider>
   );
 }
