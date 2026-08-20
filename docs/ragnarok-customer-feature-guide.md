@@ -12,7 +12,7 @@ This is the customer-facing onboarding guide — how to access the product, your
 
 0. [Getting started — access & first workflows](#getting-started)
 1. [Virtual Machine Lifecycle](#1-virtual-machine-lifecycle)
-2. [Zyra AI Assistant](#2-zeus-ai-assistant)
+2. [Zyra AI Assistant](#2-zyra-ai-assistant)
 3. [Operational Intelligence & Healing](#3-operational-intelligence-healing)
 4. [Cost & FinOps](#4-cost-finops)
 5. [Storage & Networking](#5-storage-networking)
