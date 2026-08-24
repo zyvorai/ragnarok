@@ -106,6 +106,29 @@ In the browser:
 
 Admin UI: **Settings** → OIDC status / test discovery (`OidcSettingsPanel`).
 
+### API-level smoke (no browser)
+
+Useful when validating `--with-oidc` on a remote NodePort deploy:
+
+```bash
+# 1) Discovery / SSO button inputs
+curl -sS "http://<api-host>:30062/api/v1/auth/config" \
+  | jq '{oidc_enabled, oidc_authorize_url, local_enabled}'
+
+# 2) After Keycloak login in a browser, exchange the ?code= from the callback:
+curl -sS -X POST "http://<api-host>:30062/api/v1/auth/oidc/token" \
+  -H 'Content-Type: application/json' \
+  -d '{"code":"<auth-code>","redirect_uri":"http://<ui-host>:30061/auth/callback"}' \
+  | jq -r .access_token
+
+# 3) Authenticated API (replace TOKEN)
+curl -sS -H "Authorization: Bearer TOKEN" "http://<api-host>:30062/api/v1/vms" | jq .
+```
+
+Lab reference (verified): UI/API NodePorts `30061` / `30062`, Keycloak
+`http://175.110.122.71:30180/realms/ragnarok`, break-glass `admin` / local password,
+OIDC user in group `ragnarok-admins`.
+
 ## 5. Troubleshooting
 
 | Symptom | Likely cause | Fix |
