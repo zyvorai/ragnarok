@@ -11,6 +11,9 @@ AI-powered VM management on Kubernetes
 | User guide | [USER_GUIDE.md](USER_GUIDE.md) |
 | API reference | [API_REFERENCE.md](API_REFERENCE.md) |
 | Deployment | [DEPLOYMENT.md](DEPLOYMENT.md) |
+| **OIDC / SSO (Keycloak)** | [OIDC.md](OIDC.md) |
+| Configuration | [CONFIGURATION.md](CONFIGURATION.md) |
+| Customer manual | [customer/README.md](customer/README.md) |
 | Licensing & trial | [LICENSING.md](LICENSING.md) |
 | **User journeys & acceptance criteria** | [User Stories](USER_STORIES.md) |
 

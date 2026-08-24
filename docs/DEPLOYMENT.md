@@ -120,9 +120,19 @@ USE_GHCR_IMAGES=1 GHCR_TAG=0.2.0 ./scripts/deploy-remote.sh 212.8.252.194 sus
 
 # Uninstall
 ./scripts/deploy-remote.sh <host> <user> --uninstall
+
+# Enterprise SSO (Keycloak) — provision IdP, then deploy with OIDC + in-cluster IdP proxy
+./scripts/provision-keycloak-ragnarok-oidc.sh
+set -a && source contrib/zyvorai-oidc-keycloak.env.example && set +a
+RAGNAROK_ADMIN_PASSWORD='admin@321' \
+OIDC_CLIENT_SECRET='<from provision>' \
+  ./scripts/deploy-remote.sh <host> <user> --with-oidc
+# See docs/OIDC.md for architecture (browser → public IdP; backend → ragnarok-oidc-idp-proxy)
 ```
 
 Optional **password** is the third positional argument (requires `sshpass` locally). Override checkout directory with env **`DEPLOY_DIR`** (path relative to remote `$HOME`, default `.deployment/ragnarok`).
+
+**OIDC / SSO:** pass `--with-oidc` (or `RAGNAROK_DEPLOY_WITH_OIDC=1`) with `OIDC_ISSUER` / `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` (and usually `OIDC_REDIRECT_URI`). The driver writes `k8s/base/oidc-env.generated.env` and applies the hostNetwork IdP proxy + backend env via `scripts/lib/apply-oidc-remote.sh`. Full guide: [OIDC.md](OIDC.md).
 
 ### Feature verify pipeline
 
@@ -140,6 +150,26 @@ make verify-features-remote DEPLOY_HOST=212.8.252.194
 ```
 
 ## Production Configuration
+
+### Evaluation / license token
+
+Ragnarok is proprietary. Every deployment needs a signed **`trial.token`** (Ed25519 JWT) — typically shipped in the customer tarball or injected at deploy time. There is **no** keyless first-boot clock; expiry is in the JWT.
+
+| Path | How |
+|------|-----|
+| Binary package | Keep `trial.token` beside `./ragnarok` |
+| Kubernetes / Helm | `--set license.key=<jwt>` or `license.existingSecret` (key `license.key`) |
+| Env | `RAGNAROK_TRIAL_TOKEN` or legacy `RAGNAROK_LICENSE_KEY` |
+| Remote deploy | Set `RAGNAROK_TRIAL_TOKEN` on the backend Deployment / Secret after `./scripts/deploy-remote.sh` |
+
+Verify:
+
+```bash
+curl -s http://<api-host>/api/v1/license/status
+# {"licensed":true,"design":"signed-trial-token",...}
+```
+
+Sales mint tokens only from the private repo: `python3 scripts/trial-tool.py issue …`. See [LICENSING.md](LICENSING.md) and [AFTER-TRIAL.md](AFTER-TRIAL.md).
 
 ### 1. Database Setup
 
@@ -516,6 +546,18 @@ Check ingress annotations for WebSocket support:
 ```yaml
 nginx.ingress.kubernetes.io/websocket-services: "ragnarok-backend"
 ```
+
+#### 4. `402 LICENSE_EXPIRED` / unlicensed API
+
+Authenticated routes require a valid signed trial/commercial JWT. Check status first:
+
+```bash
+curl -s http://<api>/api/v1/license/status | jq
+kubectl -n ragnarok get secret ragnarok-trial-token -o jsonpath='{.data.token}' 2>/dev/null | base64 -d | head -c 40; echo
+kubectl -n ragnarok set env deployment/ragnarok-backend --list | grep RAGNAROK_TRIAL
+```
+
+Install or renew `trial.token` / `RAGNAROK_TRIAL_TOKEN` / Helm `license.key`. HMAC-era keys and wrong product tags are rejected. See [LICENSING.md](LICENSING.md).
 
 ### Debugging Commands
 

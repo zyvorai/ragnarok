@@ -33,9 +33,36 @@ Use VM **Diagnosis** tab or State Intelligence API. Typical causes: insufficient
 - Use `dry_run=true` first: `POST /gitops/repositories/{id}/reconcile?dry_run=true`
 - Reconcile clones the repo **once per run** (not per manifest)
 
+## OIDC / SSO hangs or fails
+
+Browser authorize must hit the **public** IdP. Backend token/userinfo should use explicit endpoints (often `ragnarok-oidc-idp-proxy` when pods cannot egress to the IdP). Full matrix: [OIDC.md](OIDC.md).
+
+```bash
+curl -sS http://<api>:30062/api/v1/auth/config | jq .oidc_enabled
+kubectl -n ragnarok-oidc get pods -l app=ragnarok-oidc-idp-proxy
+kubectl -n ragnarok set env deployment/ragnarok-backend --list | grep -E 'OIDC_(TOKEN|USERINFO|ISSUER)'
+```
+
 ## Velero / DR empty
 
 Install [Velero](https://velero.io/) in the cluster; Ragnarok lists CRs but does not install Velero.
+
+## License / trial (`402 LICENSE_EXPIRED`)
+
+Evaluation needs a valid signed `trial.token` (Ed25519 JWT). There is no keyless DB clock.
+
+```bash
+curl -s http://<api>/api/v1/license/status | jq
+# expect: "design": "signed-trial-token", "licensed": true while valid
+```
+
+| Symptom | Fix |
+|---------|-----|
+| `licensed: false`, no token | Install `trial.token` beside the binary or set `RAGNAROK_TRIAL_TOKEN` / Helm `license.key` |
+| Token set but still unlicensed | Wrong product tag, typo, or HMAC-era key — re-issue with `scripts/trial-tool.py` |
+| Expired | Email **sales@zyvor.dev** for a renewed JWT |
+
+After changing the token, restart the backend pod or process. See [LICENSING.md](LICENSING.md).
 
 ## CI / tests locally
 

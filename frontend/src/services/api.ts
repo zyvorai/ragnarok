@@ -1248,6 +1248,11 @@ export const exchangeOidcCode = async (
   return response.data;
 };
 
+export const getOidcDiscovery = async (): Promise<import("@/types").OidcDiscoveryResult> => {
+  const response = await api.get("/auth/oidc/discovery");
+  return response.data;
+};
+
 // Intelligence engine
 export const askCopilot = async (body: {
   question: string;

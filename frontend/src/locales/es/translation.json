@@ -47,6 +47,8 @@
     "loginButton": "Iniciar sesión",
     "signingIn": "Iniciando sesión…",
     "loginWithSSO": "Continuar con OIDC / SSO",
+    "loginLocalAdmin": "Iniciar sesión con admin local",
+    "localAdminBreakGlass": "Admin local (emergencia)",
     "rememberUsername": "Recordar usuario en este dispositivo",
     "rememberHint": "Solo se guarda el usuario localmente, nunca la contraseña.",
     "errorValidation": "Revisa los datos e inténtalo de nuevo.",

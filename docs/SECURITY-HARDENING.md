@@ -6,7 +6,7 @@ Production security checklist for Ragnarok and the confidential fabric.
 
 - [ ] Change default admin password immediately after install
 - [ ] Set strong `JWT_SECRET` (32+ random bytes); rotate via secret + rolling restart
-- [ ] Enable OIDC or LDAP for enterprise SSO (`docs/AUTH.md`)
+- [ ] Enable OIDC or LDAP for enterprise SSO ([OIDC.md](OIDC.md); LDAP via Settings / env)
 - [ ] Restrict `CORS_ORIGINS` to the UI origin only (never `*` in production)
 - [ ] Use namespace ACLs and custom roles for tenant isolation
 - [ ] Disable or firewall NodePort in favor of Ingress + TLS
@@ -30,6 +30,8 @@ Production security checklist for Ragnarok and the confidential fabric.
 ## Secrets
 
 - [ ] Store DB URL and JWT in Kubernetes Secrets (not plain env in manifests)
+- [ ] Store the signed **`trial.token` / `license.key`** in a Kubernetes Secret (`license.existingSecret`); never commit JWTs or `secrets/trial-ed25519-private.pem` to Git
+- [ ] Rsync / deploy scripts exclude `secrets/` — mint tokens only on trusted build hosts ([LICENSING.md](LICENSING.md))
 - [ ] Use Vault/ESO for attest-gated secret release (`docs/guides/confidential/VAULT-ESO-SECRET-RELEASE.md`)
 - [ ] Never commit `.env`, kubeconfigs, or PATs to Git
 

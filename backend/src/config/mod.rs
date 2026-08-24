@@ -168,6 +168,19 @@ impl std::fmt::Debug for Config {
     }
 }
 
+/// First non-empty env among `keys` (trimmed). Used for dual-prefix OIDC vars.
+fn env_first(keys: &[&str]) -> Option<String> {
+    for key in keys {
+        if let Ok(v) = env::var(key) {
+            let t = v.trim();
+            if !t.is_empty() {
+                return Some(t.to_string());
+            }
+        }
+    }
+    None
+}
+
 fn validate_vm_env_password(s: &str) -> anyhow::Result<()> {
     validate_vm_root_password(s).map_err(|e| anyhow::anyhow!("RAGNAROK_VM_INITIAL_PASSWORD: {}", e))
 }
@@ -251,13 +264,18 @@ impl Config {
             .parse()
             .unwrap_or(8443);
 
-        let oidc_issuer = env::var("OIDC_ISSUER").ok();
-        let oidc_client_id = env::var("OIDC_CLIENT_ID").ok();
-        let oidc_redirect_uri = env::var("OIDC_REDIRECT_URI").ok();
-        let oidc_authorization_endpoint = env::var("OIDC_AUTHORIZATION_ENDPOINT").ok();
-        let oidc_token_endpoint = env::var("OIDC_TOKEN_ENDPOINT").ok();
-        let oidc_userinfo_endpoint = env::var("OIDC_USERINFO_ENDPOINT").ok();
-        let oidc_client_secret = env::var("OIDC_CLIENT_SECRET").ok();
+        // Prefer RAGNAROK_OIDC_* (documented); fall back to unprefixed OIDC_* (legacy).
+        let oidc_issuer = env_first(&["RAGNAROK_OIDC_ISSUER", "OIDC_ISSUER"]);
+        let oidc_client_id = env_first(&["RAGNAROK_OIDC_CLIENT_ID", "OIDC_CLIENT_ID"]);
+        let oidc_redirect_uri = env_first(&["RAGNAROK_OIDC_REDIRECT_URI", "OIDC_REDIRECT_URI"]);
+        let oidc_authorization_endpoint =
+            env_first(&["RAGNAROK_OIDC_AUTHORIZATION_ENDPOINT", "OIDC_AUTHORIZATION_ENDPOINT"]);
+        let oidc_token_endpoint =
+            env_first(&["RAGNAROK_OIDC_TOKEN_ENDPOINT", "OIDC_TOKEN_ENDPOINT"]);
+        let oidc_userinfo_endpoint =
+            env_first(&["RAGNAROK_OIDC_USERINFO_ENDPOINT", "OIDC_USERINFO_ENDPOINT"]);
+        let oidc_client_secret =
+            env_first(&["RAGNAROK_OIDC_CLIENT_SECRET", "OIDC_CLIENT_SECRET"]);
         let grafana_url = env::var("GRAFANA_URL").ok();
         let velero_namespace =
             env::var("VELERO_NAMESPACE").unwrap_or_else(|_| "velero".to_string());

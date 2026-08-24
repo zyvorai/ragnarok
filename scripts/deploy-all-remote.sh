@@ -27,6 +27,8 @@
 #   --deps-only     Only bootstrap + verify, then exit
 #   --build-only    Rsync + compile + npm build, no images / no k8s / no cleanup
 #   --uninstall     Remove ragnarok namespace and remote checkout
+#   --with-oidc     Patch backend with OIDC env (Keycloak). Requires OIDC_ISSUER / RAGNAROK_OIDC_ISSUER
+#                   + client id; pass OIDC_CLIENT_SECRET at deploy time. See contrib/zyvorai-oidc-keycloak.env.example
 #
 # Environment:
 #   DEPLOY_HOST, DEPLOY_USER, DEPLOY_PASS, DEPLOY_DIR (relative under remote $HOME, default .deployment/ragnarok)
@@ -38,6 +40,9 @@
 #   ENABLE_GRPC=0     — leave RAGNAROK_GRPC_ENABLED=0 (default manifest); verify-features gRPC check will fail
 #   ENABLE_GRPC=1     — default; set RAGNAROK_GRPC_ENABLED=1 on backend after apply (grpc Service manifest)
 #   GHCR_TAG, GHCR_REGISTRY — image tag/registry when USE_GHCR_IMAGES=1 (see docs/PRODUCTION_GHCR_POSTGRES.md)
+#   RAGNAROK_ADMIN_PASSWORD — local break-glass password (default: random). For OIDC demos use admin@321.
+#   RAGNAROK_DEPLOY_WITH_OIDC=1 — same as --with-oidc
+#   OIDC_* / RAGNAROK_OIDC_* — issuer, client id/secret, redirect URI, admin/developer groups
 # ============================================================================
 
 set -euo pipefail
@@ -139,6 +144,7 @@ UNINSTALL_MODE=false
 DEPS_ONLY=false
 BUILD_ONLY=false
 WITH_DEPS=false
+DEPLOY_WITH_OIDC=false
 POSITIONAL=()
 for arg in "$@"; do
     case "$arg" in
@@ -148,8 +154,9 @@ for arg in "$@"; do
         --deps-only)   DEPS_ONLY=true ;;
         --build-only)  BUILD_ONLY=true ;;
         --with-deps)   WITH_DEPS=true ;;
+        --with-oidc)   DEPLOY_WITH_OIDC=true ;;
         --help|-h)
-            echo "Usage: $0 [host] [user] [password] [--quick|--fast|--with-deps|--deps-only|--build-only|--uninstall]"
+            echo "Usage: $0 [host] [user] [password] [--quick|--fast|--with-deps|--deps-only|--build-only|--with-oidc|--uninstall]"
             echo ""
             echo "  Set host via DEPLOY_HOST=<ip> or first positional arg; DEPLOY_USER=<user> for user."
             echo "  --quick       Skip compile, image build, and import (redeploy manifests only; same idea as VMRogue)"
@@ -157,6 +164,7 @@ for arg in "$@"; do
             echo "  --with-deps   Install OS build deps, Node, kubectl (sudo if not root)"
             echo "  --deps-only   Only --with-deps + verify, then exit"
             echo "  --build-only  Rsync + compile + frontend build; no containers / k8s"
+            echo "  --with-oidc   Enable Keycloak OIDC env on backend (see contrib/zyvorai-oidc-keycloak.env.example)"
             echo "  --uninstall   Delete ragnarok namespace and remote checkout"
             echo ""
             echo "  First-time host: add --with-deps once (needs cargo, node, kubectl, podman|docker)."
@@ -165,6 +173,69 @@ for arg in "$@"; do
         *) POSITIONAL+=("$arg") ;;
     esac
 done
+
+if [ "${RAGNAROK_DEPLOY_WITH_OIDC:-}" = "1" ] || [ "${RAGNAROK_DEPLOY_WITH_OIDC:-}" = "true" ]; then
+    DEPLOY_WITH_OIDC=true
+fi
+
+# Normalize OIDC env (RAGNAROK_OIDC_* preferred; OIDC_* accepted).
+OIDC_ISSUER_EFF="${RAGNAROK_OIDC_ISSUER:-${OIDC_ISSUER:-}}"
+OIDC_CLIENT_ID_EFF="${RAGNAROK_OIDC_CLIENT_ID:-${OIDC_CLIENT_ID:-}}"
+OIDC_CLIENT_SECRET_EFF="${RAGNAROK_OIDC_CLIENT_SECRET:-${OIDC_CLIENT_SECRET:-}}"
+OIDC_REDIRECT_URI_EFF="${RAGNAROK_OIDC_REDIRECT_URI:-${OIDC_REDIRECT_URI:-}}"
+OIDC_ADMIN_GROUPS_EFF="${RAGNAROK_OIDC_ADMIN_GROUPS:-ragnarok-admins}"
+OIDC_DEV_GROUPS_EFF="${RAGNAROK_OIDC_DEVELOPER_GROUPS:-ragnarok-developers}"
+# Public authorize URL (browser → IdP). Token/userinfo go via in-cluster hostNetwork proxy.
+OIDC_PROXY_SVC="http://ragnarok-oidc-idp-proxy.ragnarok-oidc.svc.cluster.local"
+OIDC_PROXY_UPSTREAM=""
+OIDC_AUTH_EP=""
+OIDC_TOKEN_EP=""
+OIDC_USERINFO_EP=""
+
+if $DEPLOY_WITH_OIDC; then
+    if [ -z "${OIDC_ISSUER_EFF}" ] || [ -z "${OIDC_CLIENT_ID_EFF}" ]; then
+        error "--with-oidc requires RAGNAROK_OIDC_ISSUER/OIDC_ISSUER and RAGNAROK_OIDC_CLIENT_ID/OIDC_CLIENT_ID"
+    fi
+    if [ -z "${OIDC_REDIRECT_URI_EFF}" ]; then
+        OIDC_REDIRECT_URI_EFF="http://${POSITIONAL[0]:-${DEPLOY_HOST:-212.8.248.187}}:30061/auth/callback"
+        warn "OIDC redirect URI unset — defaulting to ${OIDC_REDIRECT_URI_EFF}"
+    fi
+    if [ -z "${OIDC_CLIENT_SECRET_EFF}" ]; then
+        warn "OIDC_CLIENT_SECRET unset — confidential Keycloak clients will fail token exchange"
+    fi
+    # Derive Keycloak-style endpoints + proxy upstream from issuer
+    # (http://host:port/realms/name → upstream http://host:port).
+    eval "$(python3 - <<PY
+from urllib.parse import urlparse
+issuer = "${OIDC_ISSUER_EFF}".rstrip("/")
+u = urlparse(issuer)
+upstream = f"{u.scheme}://{u.netloc}"
+proxy = "${OIDC_PROXY_SVC}".rstrip("/")
+realm_path = issuer[len(upstream):]  # e.g. /realms/ragnarok
+print(f"OIDC_PROXY_UPSTREAM={upstream!r}")
+print(f"OIDC_AUTH_EP={(issuer + '/protocol/openid-connect/auth')!r}")
+print(f"OIDC_TOKEN_EP={(proxy + realm_path + '/protocol/openid-connect/token')!r}")
+print(f"OIDC_USERINFO_EP={(proxy + realm_path + '/protocol/openid-connect/userinfo')!r}")
+PY
+)"
+    mkdir -p "${SCRIPT_DIR_EARLY}/../k8s/base"
+    OIDC_GEN="${SCRIPT_DIR_EARLY}/../k8s/base/oidc-env.generated.env"
+    umask 077
+    cat >"${OIDC_GEN}" <<EOF
+# Auto-generated by deploy-all-remote.sh — do not commit
+OIDC_ISSUER=${OIDC_ISSUER_EFF}
+OIDC_CLIENT_ID=${OIDC_CLIENT_ID_EFF}
+OIDC_CLIENT_SECRET=${OIDC_CLIENT_SECRET_EFF}
+OIDC_REDIRECT_URI=${OIDC_REDIRECT_URI_EFF}
+OIDC_AUTHORIZATION_ENDPOINT=${OIDC_AUTH_EP}
+OIDC_TOKEN_ENDPOINT=${OIDC_TOKEN_EP}
+OIDC_USERINFO_ENDPOINT=${OIDC_USERINFO_EP}
+RAGNAROK_OIDC_ADMIN_GROUPS=${OIDC_ADMIN_GROUPS_EFF}
+RAGNAROK_OIDC_DEVELOPER_GROUPS=${OIDC_DEV_GROUPS_EFF}
+RAGNAROK_OIDC_PROXY_UPSTREAM=${OIDC_PROXY_UPSTREAM}
+EOF
+    info "Wrote gitignored OIDC env → k8s/base/oidc-env.generated.env (browser auth @ IdP, token/userinfo via in-cluster proxy)"
+fi
 
 HOST="${POSITIONAL[0]:-${DEPLOY_HOST:-}}"
 USER="${POSITIONAL[1]:-${DEPLOY_USER:-sus}}"
@@ -213,6 +284,9 @@ _rsync() {
         --exclude='dist/' --exclude='build/' \
         --exclude='*.qcow2' --exclude='*.iso' --exclude='*.img' \
         --exclude='.env' \
+        --exclude='secrets/' \
+        --exclude='**/trial-ed25519-private.pem' \
+        --exclude='**/trial-ed25519.pkcs8' \
         -e "$ssh_cmd" \
         "$@"
 }
@@ -265,6 +339,7 @@ if $UNINSTALL_MODE; then
     start_phase "Removing Kubernetes resources + checkout"
     _ssh "
         ${SUDO} kubectl delete namespace ragnarok 2>/dev/null || true
+        ${SUDO} kubectl delete namespace ragnarok-oidc 2>/dev/null || true
         ${SUDO} kubectl delete clusterrole ragnarok 2>/dev/null || true
         ${SUDO} kubectl delete clusterrolebinding ragnarok 2>/dev/null || true
         rm -f /usr/local/bin/ragnarok-backend 2>/dev/null || true
@@ -684,6 +759,14 @@ _ssh "
     ${SUDO} kubectl apply -f k8s/base/frontend-service.yaml
     if [ -f k8s/base/ingress.yaml ]; then
       ${SUDO} kubectl apply -f k8s/base/ingress.yaml 2>/dev/null || echo '  [k8s] Ingress apply skipped (edit host/TLS in k8s/base/ingress.yaml)'
+    fi
+
+    if [ \"${DEPLOY_WITH_OIDC:-}\" = \"true\" ] && [ -f k8s/base/oidc-env.generated.env ]; then
+      if [ -f scripts/lib/apply-oidc-remote.sh ]; then
+        SUDO='${SUDO}' bash scripts/lib/apply-oidc-remote.sh k8s/base/oidc-env.generated.env k8s/base/oidc-idp-proxy.yaml
+      else
+        echo '[k8s] WARN: scripts/lib/apply-oidc-remote.sh missing'
+      fi
     fi
     if [ \"${USE_GHCR_IMAGES:-}\" = \"1\" ]; then
       GHCR_TAG='${GHCR_TAG}'

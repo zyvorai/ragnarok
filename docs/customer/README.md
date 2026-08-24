@@ -9,6 +9,8 @@ AI-powered confidential-computing VM platform on KubeVirt — TEE/attestation, D
 | Follow a page, step by step | [Page-by-page guides](pages/README.md) |
 | Look up any screen | [Complete page index](PAGE_INDEX.md) |
 | Deploy, auth, ports | [Admin basics](admin-basics.md) |
+| Evaluation / `trial.token` | [LICENSING.md](../LICENSING.md) |
+| Wire Keycloak / OIDC SSO | [OIDC.md](../OIDC.md) |
 | Multi-page jobs | [Common workflows](workflows.md) |
 | Capability map | [Feature Guide](../ragnarok-customer-feature-guide.md) |
 

@@ -113,6 +113,18 @@ spec:
     ports:
     - protocol: TCP
       port: 9090
+  # External OIDC IdP (Keycloak / Auth0 / Okta). HTTP NodePort IdPs use 30180;
+  # TLS IdPs use 443. Keep 80 for plain HTTP issuers.
+  - to:
+    - ipBlock:
+        cidr: 0.0.0.0/0
+    ports:
+    - protocol: TCP
+      port: 80
+    - protocol: TCP
+      port: 443
+    - protocol: TCP
+      port: 30180
 ---
 # PostgreSQL: allow ingress from backend only
 apiVersion: networking.k8s.io/v1

@@ -81,21 +81,23 @@ make dev
 | Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | AI features | [docs/AI_NL.md](docs/AI_NL.md) |
 | Production | [docs/PRODUCTION.md](docs/PRODUCTION.md) |
+| **OIDC / SSO** | [docs/OIDC.md](docs/OIDC.md) |
 | Helm | [docs/HELM.md](docs/HELM.md) |
 | Licensing & trial | [docs/LICENSING.md](docs/LICENSING.md) |
 
-No license key needed to start — Ragnarok runs fully for **30 days** from first
-startup. Install a key any time after (see [docs/LICENSING.md](docs/LICENSING.md)) to
-keep going past the trial:
+Evaluation uses a signed `trial.token` (Ed25519 JWT) — see
+[docs/LICENSING.md](docs/LICENSING.md). Place the token beside the binary or set:
 
 ```bash
 # bare binary / Docker
-export RAGNAROK_LICENSE_KEY="<key from sales@zyvor.dev>"
+export RAGNAROK_TRIAL_TOKEN="<jwt from sales@zyvor.dev>"
+# or legacy alias:
+export RAGNAROK_LICENSE_KEY="<jwt>"
 
 # Helm
 helm upgrade --install ragnarok ./charts/ragnarok \
   --namespace ragnarok-system --create-namespace \
-  --set license.key="<key from sales@zyvor.dev>"
+  --set license.key="<jwt from sales@zyvor.dev>"
 ```
 
 ---
@@ -105,6 +107,8 @@ helm upgrade --install ragnarok ./charts/ragnarok \
 | Goal | Document |
 |------|----------|
 | Docs index | [docs/README.md](docs/README.md) |
+| OIDC / SSO | [docs/OIDC.md](docs/OIDC.md) |
+| Customer manual | [docs/customer/README.md](docs/customer/README.md) |
 | User stories | [docs/USER_STORIES.md](docs/USER_STORIES.md) |
 | User guide | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) |
 | API reference | [docs/API_REFERENCE.md](docs/API_REFERENCE.md) |

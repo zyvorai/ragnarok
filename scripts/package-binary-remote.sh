@@ -51,6 +51,9 @@ RSYNC_EXCLUDES=(
     --exclude='backend/target/'
     --exclude='frontend/node_modules/'
     --exclude='frontend/dist/'
+    --exclude='secrets/'
+    --exclude='**/trial-ed25519-private.pem'
+    --exclude='**/trial-ed25519.pkcs8'
 )
 
 # shellcheck source=lib/package-remote-ui.sh
@@ -66,6 +69,18 @@ fi
 
 pkg_remote_phase "Sync source"
 pkg_remote_kv "Build dir" "${BUILD_DIR}"
+
+# Signed evaluation token for the customer tarball (private key never leaves this machine).
+if [[ -f "${REPO_DIR}/secrets/trial-ed25519-private.pem" ]]; then
+    python3 "${REPO_DIR}/scripts/trial-tool.py" issue \
+        --who "Ragnarok evaluation ${VERSION}" \
+        --days 30 \
+        -o "${REPO_DIR}/trial.token"
+    pkg_ok "Issued trial.token"
+else
+    echo "warn: secrets/trial-ed25519-private.pem missing — package will not include trial.token" >&2
+fi
+
 ssh "${REMOTE}" "mkdir -p '${BUILD_DIR}'"
 rsync -az --delete "${RSYNC_EXCLUDES[@]}" \
     -e "ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=15 -o ServerAliveCountMax=120" \
@@ -132,6 +147,16 @@ cp "\${BUILD_DIR}/backend/target/release/ragnarok" "\${STAGE}/ragnarok"
 chmod +x "\${STAGE}/ragnarok"
 cp -a "\${BUILD_DIR}/frontend/dist/." "\${STAGE}/frontend/dist/"
 cp "\${BUILD_DIR}/backend/.env.example" "\${STAGE}/ragnarok.env.example" 2>/dev/null || true
+# Trial / licensing guides (Ragnarok is proprietary; Ephemera is free)
+cp "\${BUILD_DIR}/docs/AFTER-TRIAL.md" "\${STAGE}/AFTER-TRIAL.md" 2>/dev/null || true
+cp "\${BUILD_DIR}/docs/LICENSING.md" "\${STAGE}/LICENSING.md" 2>/dev/null || true
+cp "\${BUILD_DIR}/docs/OIDC.md" "\${STAGE}/OIDC.md" 2>/dev/null || true
+# Signed evaluation token (issue locally before package: scripts/trial-tool.py)
+if [[ -f "\${BUILD_DIR}/trial.token" ]]; then
+  cp "\${BUILD_DIR}/trial.token" "\${STAGE}/trial.token"
+elif [[ -f "\${BUILD_DIR}/dist/trial.token" ]]; then
+  cp "\${BUILD_DIR}/dist/trial.token" "\${STAGE}/trial.token"
+fi
 cp "\${BUILD_DIR}/scripts/install-deps.sh" "\${STAGE}/scripts/" 2>/dev/null || true
 for _cf in install-confidential-kata.sh install-confidential-spire.sh install-confidential-fabric.sh enable-confidential-production.sh; do
   cp "\${BUILD_DIR}/scripts/\${_cf}" "\${STAGE}/scripts/" 2>/dev/null || true
@@ -202,10 +227,14 @@ QEOF
 cp "\${BUILD_DIR}/scripts/zyvor-branding/ZYVOR_INSTALL.txt" "\${STAGE}/ZYVOR_INSTALL.txt" 2>/dev/null || true
 
 cat > "\${STAGE}/README.txt" <<README_EOF
-Ragnarok ${VERSION} — Linux amd64 client bundle
-================================================
+Ragnarok ${VERSION} — Linux amd64 client bundle (proprietary)
+============================================================
 
 START: cat START_HERE.txt  |  full help: cat HELP.txt
+TRIAL:  cat LICENSING.md   |  after 30 days: cat AFTER-TRIAL.md → sales@zyvor.dev
+
+Ephemera (disposable VMs) is a separate Apache-2.0 / free product — this archive is
+Ragnarok only. Download mirrors: GitHub Releases on hypersdk/ephemera tagged ragnarok-v*.
 
 WHAT IS IN THIS ARCHIVE
   ragnarok              API server (port 5010)
@@ -214,23 +243,20 @@ WHAT IS IN THIS ARCHIVE
   install.sh, uninstall.sh
   install-client-deps.sh, test-package.sh, QUICKSTART.txt
   ragnarok.env.example
+  LICENSING.md, AFTER-TRIAL.md, OIDC.md (optional SSO)
 
 REQUIREMENTS: Linux x86_64, Kubernetes + KubeVirt, kubeconfig
-
-CONFIDENTIAL FABRIC (optional, cluster admin + helm)
-  ./scripts/install-confidential-fabric.sh
-  ./scripts/install-confidential-kata.sh
-  ./scripts/install-confidential-spire.sh
-  See deploy/confidential/README.md
 
 CUSTOMER INSTALL
   tar xzf ragnarok-*-linux-amd64.tar.gz && cd ragnarok-*-linux-amd64
   ./install.sh
   Edit ragnarok.env (KUBECONFIG, DATABASE_URL, JWT_SECRET)
+  Optional: RAGNAROK_LICENSE_KEY after trial (sales@zyvor.dev)
   ./ragnarok
   Configure nginx for frontend/dist (example included)
 
 TEST: ./test-package.sh && curl http://127.0.0.1:5010/health
+      curl http://127.0.0.1:5010/api/v1/license/status
 UNINSTALL: ./uninstall.sh --yes [--remove-dir]
 README_EOF
 

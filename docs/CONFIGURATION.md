@@ -21,8 +21,26 @@ Register clusters in the UI (Platform → Clusters) or API. Each entry needs `ku
 
 | Variable | Description |
 |----------|-------------|
-| `RAGNAROK_OIDC_*` | OIDC issuer, client, redirect (see routes/oidc) |
+| `RAGNAROK_OIDC_ISSUER` / `OIDC_ISSUER` | OIDC issuer URL (e.g. `http://host:30180/realms/ragnarok`) |
+| `RAGNAROK_OIDC_CLIENT_ID` / `OIDC_CLIENT_ID` | Confidential client id |
+| `RAGNAROK_OIDC_CLIENT_SECRET` / `OIDC_CLIENT_SECRET` | Client secret (pass at deploy; never commit) |
+| `RAGNAROK_OIDC_REDIRECT_URI` / `OIDC_REDIRECT_URI` | SPA callback, e.g. `http://<ui-host>:30061/auth/callback` |
+| `RAGNAROK_OIDC_ADMIN_GROUPS` | Comma-separated IdP groups → Admin (default unset) |
+| `RAGNAROK_OIDC_DEVELOPER_GROUPS` | Comma-separated IdP groups → Developer |
+| `RAGNAROK_ADMIN_PASSWORD` | Local break-glass password used by deploy (hashed into secret) |
 | LDAP | Configured via Settings API / UI panel |
+
+Also accepted when set by deploy: `OIDC_AUTHORIZATION_ENDPOINT`, `OIDC_TOKEN_ENDPOINT`, `OIDC_USERINFO_ENDPOINT` (prefer these over discovery on the login path).
+
+**Full OIDC wiring guide:** [OIDC.md](OIDC.md) — provision Keycloak, `--with-oidc` deploy, hostNetwork IdP proxy, verify, troubleshoot.
+
+Keycloak notes (same pattern as zeus-os):
+
+- Register the **SPA** redirect URI `/auth/callback` (not a backend-only path).
+- Request scopes `openid profile email` only — put `groups` on the client Group Membership mapper, do not add `groups` as a scope.
+- HTTP-only Keycloak needs realm `sslRequired=NONE` or discovery returns “HTTPS required”.
+- Provision: `./scripts/provision-keycloak-ragnarok-oidc.sh` then deploy with `--with-oidc` (see `contrib/zyvorai-oidc-keycloak.env.example`).
+- `--with-oidc` applies [`k8s/base/oidc-idp-proxy.yaml`](../k8s/base/oidc-idp-proxy.yaml) via [`scripts/lib/apply-oidc-remote.sh`](../scripts/lib/apply-oidc-remote.sh): hostNetwork nginx so the backend can exchange tokens when pod egress to the IdP is blocked. Browser authorize still hits the public issuer. Do not install ad-hoc host proxies by hand.
 
 ## Observability
 
@@ -43,6 +61,21 @@ Register clusters in the UI (Platform → Clusters) or API. Each entry needs `ku
 | `OPENAI_MODEL` | Model name |
 
 Without OpenAI, NLP uses built-in heuristics.
+
+## Licensing / evaluation token
+
+Evaluation requires a signed **`trial.token`** (Ed25519 JWT). Expiry is in the token — wiping the database does not extend a trial.
+
+| Variable | Description |
+|----------|-------------|
+| `RAGNAROK_TRIAL_TOKEN` | JWT string (preferred env name) |
+| `RAGNAROK_LICENSE_KEY` | Legacy alias for the same JWT |
+| `RAGNAROK_TRIAL_TOKEN_FILE` | Path to a token file (default search: `./trial.token`, `/app/trial.token`, `~/.config/ragnarok/trial.token`) |
+| `RAGNAROK_TRIAL_PUBLIC_KEY_B64` | Override embedded public key (tests / key rotation only) |
+
+Helm: `--set license.key=<jwt>` or `license.existingSecret` (data key `license.key`).
+
+Status: `GET /api/v1/license/status` (public). Full guide: [LICENSING.md](LICENSING.md).
 
 ## Velero / backups
 

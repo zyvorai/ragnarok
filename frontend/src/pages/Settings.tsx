@@ -19,6 +19,7 @@ import {
 import api, { getAuthConfig, getComplianceExport } from "@/services/api";
 import NotificationsPanel from "@/components/NotificationsPanel";
 import LdapSettingsPanel from "@/components/LdapSettingsPanel";
+import OidcSettingsPanel from "@/components/OidcSettingsPanel";
 import SessionsPanel from "@/components/settings/SessionsPanel";
 import MfaPanel from "@/components/settings/MfaPanel";
 import SecuritySettingsPanel from "@/components/settings/SecuritySettingsPanel";
@@ -281,6 +282,10 @@ export default function Settings() {
 
           <SectionCard title="Organization security" icon={<Shield className="h-4 w-4" />}>
             <SecuritySettingsPanel />
+          </SectionCard>
+
+          <SectionCard title="OpenID Connect (OIDC)" icon={<Shield className="h-4 w-4" />}>
+            <OidcSettingsPanel />
           </SectionCard>
 
           <SectionCard title="LDAP directory" icon={<Shield className="h-4 w-4" />}>

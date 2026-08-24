@@ -10,6 +10,14 @@ Ragnarok’s sign-in UI is a premium split-panel shell with shared auth utilitie
 | `/auth/callback` | `OidcCallback` | `GuestRoute` (lazy) |
 | `/*` (app) | `Layout` | `ProtectedRoute` |
 
+## OIDC / SSO (SPA)
+
+1. `GET /api/v1/auth/config` → when `oidc_enabled`, login shows **Continue with OIDC / SSO** using `oidc_authorize_url` (public IdP).
+2. IdP redirects to `/auth/callback?code=…`.
+3. SPA `POST /api/v1/auth/oidc/token` with the code; backend exchanges via `OIDC_TOKEN_ENDPOINT` (often the in-cluster IdP proxy) and returns a Ragnarok JWT.
+
+Operator install: [docs/OIDC.md](../../docs/OIDC.md). Do not point the browser at the in-cluster proxy URL.
+
 ## Session storage
 
 - **Access/refresh tokens** and user profile: `sessionStorage` via Zustand (`ragnarok-auth`).

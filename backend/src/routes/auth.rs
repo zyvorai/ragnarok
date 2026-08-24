@@ -203,7 +203,6 @@ pub async fn refresh_token(
 pub async fn auth_config(State(state): State<AppState>) -> Json<Value> {
     let oidc_enabled = state.config.oidc_issuer.is_some() && state.config.oidc_client_id.is_some();
     let oidc_authorize_url = if oidc_enabled {
-        let issuer = state.config.oidc_issuer.as_deref().unwrap_or("");
         let client_id = state.config.oidc_client_id.as_deref().unwrap_or("");
         let redirect_uri = state.config.oidc_redirect_uri.as_deref().unwrap_or("");
 
@@ -218,18 +217,20 @@ pub async fn auth_config(State(state): State<AppState>) -> Json<Value> {
                 .collect()
         }
 
-        let base = state
-            .config
-            .oidc_authorization_endpoint
-            .clone()
-            .unwrap_or_else(|| format!("{}/authorize", issuer.trim_end_matches('/')));
+        let base = crate::routes::oidc::resolve_authorization_endpoint(&state)
+            .await
+            .unwrap_or_default();
 
-        Some(format!(
-            "{}?client_id={}&redirect_uri={}&response_type=code&scope=openid+profile+email",
-            base,
-            url_encode(client_id),
-            url_encode(redirect_uri)
-        ))
+        if base.is_empty() {
+            None
+        } else {
+            Some(format!(
+                "{}?client_id={}&redirect_uri={}&response_type=code&scope=openid+profile+email",
+                base,
+                url_encode(client_id),
+                url_encode(redirect_uri)
+            ))
+        }
     } else {
         None
     };
@@ -241,6 +242,8 @@ pub async fn auth_config(State(state): State<AppState>) -> Json<Value> {
         "openai_configured": state.config.openai_api_key.is_some(),
         "prometheus_url": state.config.prometheus_url,
         "grafana_url": state.config.grafana_url,
+        "local_enabled": true,
+        "local_fallback": oidc_enabled,
     }))
 }
 

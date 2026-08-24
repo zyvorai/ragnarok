@@ -23,6 +23,7 @@ frontend/.env
 
 # Secrets
 k8s/base/secrets.yaml
+k8s/base/oidc-env.generated.env
 **/secrets.yaml
 
 # IDEs
@@ -56,3 +57,7 @@ temp/
 
 # Local presentation exports
 presentations/
+
+# Trial signing private keys (never ship)
+secrets/
+trial.token

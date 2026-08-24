@@ -1297,6 +1297,24 @@ export interface AuthConfig {
   openai_configured?: boolean;
   prometheus_url: string;
   grafana_url: string | null;
+  local_enabled?: boolean;
+  local_fallback?: boolean;
+}
+
+export interface OidcDiscoveryResult {
+  configured: boolean;
+  ok?: boolean;
+  message?: string;
+  source?: string;
+  issuer?: string;
+  authorization_endpoint?: string | null;
+  token_endpoint?: string | null;
+  userinfo_endpoint?: string | null;
+  client_id?: string | null;
+  redirect_uri?: string | null;
+  client_secret_set?: boolean;
+  admin_groups?: string[];
+  developer_groups?: string[];
 }
 
 export interface VmSnapshotInfo {

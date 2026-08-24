@@ -17,12 +17,18 @@ helm install ragnarok ./charts/ragnarok -n ragnarok --create-namespace -f my-val
 | `backend.database.url` | SQLite or PostgreSQL URL |
 | `postgresql.auth.password` | When using bundled Postgres |
 
-## License key
+## License / evaluation token
 
-No key needed to start — the deployment runs fully for 30 days from first startup
-(keyless trial). To install a key after that, either `--set license.key=...` or point
-`license.existingSecret` at a pre-created Secret. See [LICENSING.md](LICENSING.md) for
-all three install methods, checking trial status, and troubleshooting.
+Evaluation needs a signed **`trial.token`** (Ed25519 JWT) shipped in the package or
+set via Helm/env. There is no keyless DB clock.
+
+| Method | How |
+|--------|-----|
+| File | Mount/place `trial.token` next to the binary (or at `/app/trial.token`) |
+| Env | `RAGNAROK_TRIAL_TOKEN=<jwt>` or `RAGNAROK_LICENSE_KEY=<jwt>` |
+| Helm | `--set license.key=<jwt>` or `license.existingSecret` |
+
+See [LICENSING.md](LICENSING.md) for status checks, renewals, and troubleshooting.
 
 ## GHCR images
 

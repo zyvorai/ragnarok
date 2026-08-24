@@ -1,20 +1,23 @@
 # Licensing & the 30-Day Trial
 
-Ragnarok runs fully for **30 days from first startup** with no license key at all.
-After that, a license key is required to keep using it. This page covers both sides:
-running the trial, and installing a key.
+Ragnarok is **proprietary**. Evaluation uses a **signed trial token** (Ed25519 /
+EdDSA JWT) — the same design as Veyron. There is **no** `license_state` /
+`first_seen_at` database clock: expiry lives inside the token.
+
+> **Ephemera is free** (Apache-2.0). Do not apply Ragnarok tokens to Ephemera, and
+> do not copy `scripts/trial-tool.py` or `secrets/` into the public Ephemera
+> repository or customer Ephemera tarballs.
 
 ## How the trial works
 
-- The clock starts the first time the backend connects to its database — recorded once
-  in the `license_state` table, so it survives pod restarts, redeploys, and upgrades.
-  Only pointing at a brand-new (empty) database resets it.
-- While the trial is active, every feature works exactly as licensed — nothing is
-  crippled or watermarked.
-- After 30 days, if no license key is set, the API responds `402 Payment Required`
-  (`code: "LICENSE_EXPIRED"`) to authenticated requests. `/health`, `/ready`,
-  `/api/v1/auth/login`, and `/api/v1/license/status` keep working so you can still sign
-  in and see why.
+- Customer packages ship a `trial.token` beside the binary (typically 30 days),
+  or operators set `RAGNAROK_TRIAL_TOKEN` / `RAGNAROK_LICENSE_KEY`.
+- The binary embeds only the **public** verification key. Forging or extending
+  a token requires Zyvor's private key.
+- While the token is valid, every feature works — nothing is crippled.
+- After `exp`, authenticated API calls return `402 Payment Required`
+  (`code: "LICENSE_EXPIRED"`). `/health`, `/ready`, `/api/v1/auth/login`, and
+  `/api/v1/license/status` keep working.
 
 ## Check trial status
 
@@ -24,66 +27,62 @@ curl -s https://<your-ragnarok-host>/api/v1/license/status | jq
 
 ```json
 {
-  "licensed": false,
+  "licensed": true,
   "trialActive": true,
   "trialExpired": false,
   "trialDaysRemaining": 17,
-  "firstSeenAt": "2026-08-02T14:03:11Z"
+  "licensee": "Acme evaluation",
+  "keyExpiresAt": "2026-09-23",
+  "contact": "sales@zyvor.dev",
+  "design": "signed-trial-token"
 }
 ```
 
-No authentication required — this endpoint is meant to back a "N days left in your
-trial" banner in the UI or CLI.
+## Installing a token
 
-## Installing a license key
+Contact **sales@zyvor.dev**, then set it one of these ways.
 
-Contact **sales@zyvor.dev** to receive a key, then set it one of three ways.
-
-### 1. Environment variable (bare binary / Docker)
+### 1. File (bare binary package)
 
 ```bash
-export RAGNAROK_LICENSE_KEY="<key from sales@zyvor.dev>"
+# next to ./ragnarok
+cp /path/from/sales/trial.token ./trial.token
 ```
 
-### 2. Helm — inline value
+### 2. Environment variable
+
+```bash
+export RAGNAROK_TRIAL_TOKEN="<jwt from sales@zyvor.dev>"
+# or legacy alias:
+export RAGNAROK_LICENSE_KEY="<jwt>"
+```
+
+### 3. Helm
 
 ```bash
 helm upgrade --install ragnarok ./charts/ragnarok \
   --namespace ragnarok-system --create-namespace \
-  --set license.key="<key from sales@zyvor.dev>"
+  --set license.key="<jwt>"
 ```
 
-This renders a `<release>-license` Secret and injects it as `RAGNAROK_LICENSE_KEY` on
-the backend deployment (see `charts/ragnarok/templates/license-secret.yaml`).
+Or use `license.existingSecret` with data key `license.key`.
 
-### 3. Helm — pre-created Secret (preferred for GitOps)
+## Sales tooling (private repo only)
 
 ```bash
-kubectl create secret generic ragnarok-license \
-  --namespace ragnarok-system \
-  --from-literal=license.key="<key from sales@zyvor.dev>"
+python3 scripts/trial-tool.py keygen
+python3 scripts/trial-tool.py issue --who "Acme Corp" --days 30 -o trial.token
 ```
 
-```yaml
-# values.yaml
-license:
-  existingSecret: ragnarok-license
-```
-
-```bash
-helm upgrade --install ragnarok ./charts/ragnarok \
-  --namespace ragnarok-system -f values.yaml
-```
-
-A key takes effect on the next backend restart — no database changes needed, and it
-never expires by itself.
+Product claim: `ragnarok-trial`. Paste a rotated public key into
+`backend/src/licensing.rs` (`TRIAL_PUBLIC_KEY_B64`).
 
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `402 LICENSE_EXPIRED` on every API call | Trial elapsed, no key set | Install a key (above) and restart the backend |
-| Trial "restarted" after an upgrade | Expected — `first_seen_at` lives in the database, not the pod | Only a fresh/empty database resets the clock |
-| `/api/v1/license/status` shows `trialActive: true` right after setting a key | Backend hasn't restarted yet | Roll the deployment (`kubectl rollout restart deploy/ragnarok-backend`) |
+| `402 LICENSE_EXPIRED` | Missing / invalid / expired token | Install a fresh signed `trial.token` and restart |
+| `licensed: false` with a key set | Wrong product tag / typo / HMAC-era key | Re-issue with `trial-tool.py` (Ed25519 JWT) |
+| Trial "extended" by wiping the DB | Not possible under this design | Expiry is in the token, not the database |
 
-See also: [HELM.md](HELM.md) for general chart install/upgrade, [PRODUCTION.md](PRODUCTION.md) for production secrets handling.
+See also: [HELM.md](HELM.md), [PRODUCTION.md](PRODUCTION.md), [AFTER-TRIAL.md](AFTER-TRIAL.md).

@@ -52,6 +52,7 @@ dotenvy = "0.15"
 # Error handling
 anyhow = "1.0"
 sha2 = "0.10"
+hmac = "0.12"
 base64 = "0.22"
 
 # HTTP client
@@ -98,6 +99,7 @@ tower = { version = "0.5", features = ["util"] }
 hyper = { version = "1", features = ["full"] }
 mockito = "1"
 tempfile = "3"
+ring = "0.17"
 
 [profile.release]
 opt-level = 3

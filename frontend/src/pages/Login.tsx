@@ -213,28 +213,13 @@ export default function Login() {
         />
         <p className="text-[10px] text-slate-600 -mt-2 leading-relaxed">{t("auth.rememberHint")}</p>
 
-        <LoginSubmit loading={loading} disabled={submitDisabled}>
-          {loading ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin relative z-10" />
-              <span className="relative z-10">{t("auth.signingIn")}</span>
-            </>
-          ) : (
-            <>
-              <span className="relative z-10">{t("auth.loginButton")}</span>
-              <ArrowRight className="h-4 w-4 relative z-10 group-hover:translate-x-0.5 transition-transform" />
-            </>
-          )}
-        </LoginSubmit>
-
         {oidcAuthorizeUrl ? (
           <>
-            <LoginDivider label={t("common.or")} />
             <a
               href={oidcAuthorizeUrl}
               aria-disabled={backendBlocksSignIn || undefined}
               tabIndex={backendBlocksSignIn ? -1 : undefined}
-              className={`login-btn-secondary w-full mt-4 block text-center${
+              className={`login-btn-primary w-full mt-2 block text-center${
                 backendBlocksSignIn ? " opacity-50 pointer-events-none cursor-not-allowed" : ""
               }`}
               onClick={(e) => {
@@ -243,9 +228,28 @@ export default function Login() {
             >
               {t("auth.loginWithSSO")}
             </a>
-            <SsoSetupPanel />
+            <LoginDivider label={t("common.or")} />
+            <p className="text-[10px] text-slate-500 text-center -mb-1">{t("auth.localAdminBreakGlass")}</p>
           </>
         ) : null}
+
+        <LoginSubmit loading={loading} disabled={submitDisabled}>
+          {loading ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin relative z-10" />
+              <span className="relative z-10">{t("auth.signingIn")}</span>
+            </>
+          ) : (
+            <>
+              <span className="relative z-10">
+                {oidcAuthorizeUrl ? t("auth.loginLocalAdmin") : t("auth.loginButton")}
+              </span>
+              <ArrowRight className="h-4 w-4 relative z-10 group-hover:translate-x-0.5 transition-transform" />
+            </>
+          )}
+        </LoginSubmit>
+
+        {oidcAuthorizeUrl ? <SsoSetupPanel /> : null}
 
         <LoginBackendStatus status={backendStatus} onRetry={retryBackend} />
         <LoginBuildInfo />

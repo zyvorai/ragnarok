@@ -47,6 +47,8 @@
     "loginButton": "Sign in",
     "signingIn": "Signing in…",
     "loginWithSSO": "Continue with OIDC / SSO",
+    "loginLocalAdmin": "Sign in with local admin",
+    "localAdminBreakGlass": "Local admin (break-glass)",
     "rememberUsername": "Remember username on this device",
     "rememberHint": "Only your username is stored locally, never your password.",
     "errorValidation": "Check your input and try again.",
