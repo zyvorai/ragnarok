@@ -201,6 +201,10 @@ mod tests {
     use jsonwebtoken::{EncodingKey, Header, encode};
     use ring::rand::SystemRandom;
     use ring::signature::{Ed25519KeyPair, KeyPair};
+    use std::sync::Mutex;
+
+    /// Tests mutate `RAGNAROK_TRIAL_PUBLIC_KEY_B64`; serialize to avoid parallel races.
+    static ENV_LOCK: Mutex<()> = Mutex::new(());
 
     fn issue_with_ephemeral(who: &str, days: i64, expired: bool) -> (String, String) {
         let rng = SystemRandom::new();
@@ -227,6 +231,7 @@ mod tests {
 
     #[test]
     fn mint_and_parse_roundtrip() {
+        let _guard = ENV_LOCK.lock().expect("env lock");
         let (token, pub_b64) = issue_with_ephemeral("Acme Corp", 30, false);
         std::env::set_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64", &pub_b64);
         let (ok, who, exp) = parse_license_key(Some(&token));
@@ -245,6 +250,7 @@ mod tests {
 
     #[test]
     fn expired_token_rejected() {
+        let _guard = ENV_LOCK.lock().expect("env lock");
         let (token, pub_b64) = issue_with_ephemeral("Old", 30, true);
         std::env::set_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64", &pub_b64);
         let ok = parse_license_key(Some(&token)).0;
@@ -254,6 +260,7 @@ mod tests {
 
     #[test]
     fn wrong_product_rejected() {
+        let _guard = ENV_LOCK.lock().expect("env lock");
         let rng = SystemRandom::new();
         let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng).unwrap();
         let pair = Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).unwrap();
