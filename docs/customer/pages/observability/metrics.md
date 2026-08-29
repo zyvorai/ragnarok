@@ -15,7 +15,7 @@ Metrics — Observability surface.
 - Route / id: `/metrics`
 - Nav: **Observability → Metrics** (sidebar, command palette, or desktop nav)
 
-## What you can do
+## Operate from the console (UX)
 
 1. Open `/metrics` and wait for live data from Ragnarok.
 2. Use filters and search when the page provides them.

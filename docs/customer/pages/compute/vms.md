@@ -15,7 +15,7 @@ VMs — Compute surface.
 - Route / id: `/vms`
 - Nav: **Compute → VMs** (sidebar, command palette, or desktop nav)
 
-## What you can do
+## Operate from the console (UX)
 
 1. Open `/vms` and wait for live data from Ragnarok.
 2. Use filters and search when the page provides them.

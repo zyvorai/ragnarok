@@ -15,7 +15,7 @@ Org and account settings — identity (OIDC/LDAP status), MFA, sessions, Grafana
 - Route: `/settings`
 - Nav: **Admin → Settings** (sidebar, command palette, or desktop nav)
 
-## What you can do
+## Operate from the console (UX)
 
 1. Open `/settings` and wait for live data from Ragnarok.
 2. **OIDC panel** — shows whether OIDC is enabled, issuer-related status, and a discovery test against the configured IdP (operators: full wiring in [OIDC.md](../../../OIDC.md)).
@@ -25,6 +25,10 @@ Org and account settings — identity (OIDC/LDAP status), MFA, sessions, Grafana
 **Evaluation token:** operators can confirm licensing with `GET /api/v1/license/status` (`design: signed-trial-token`). End users see `402` on product APIs if the signed `trial.token` is missing or expired — see [LICENSING.md](../../../LICENSING.md).
 
 If OIDC shows disabled, the backend is missing issuer/client env — redeploy with `--with-oidc` or set `OIDC_*` / `RAGNAROK_OIDC_*` (see [CONFIGURATION.md](../../../CONFIGURATION.md)).
+
+
+5. **Empty / fail:** Check health, auth, and domain dependencies.
+6. **Success:** Live data loads; mutations complete without error toasts.
 
 ## Related pages
 

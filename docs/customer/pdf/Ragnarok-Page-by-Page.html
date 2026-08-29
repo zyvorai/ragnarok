@@ -292,7 +292,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/roles</code></li>
 <li>Nav: <strong>Admin → Roles</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/roles</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -320,7 +320,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route: <code>/settings</code></li>
 <li>Nav: <strong>Admin → Settings</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/settings</code> and wait for live data from Ragnarok.</li>
 <li><strong>OIDC panel</strong> — shows whether OIDC is enabled, issuer-related status, and a discovery test against the configured IdP (operators: full wiring in <a href="../../../OIDC.md">OIDC.md</a>).</li>
@@ -329,6 +329,10 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 </ol>
 <p><strong>Evaluation token:</strong> operators can confirm licensing with <code>GET /api/v1/license/status</code> (<code>design: signed-trial-token</code>). End users see <code>402</code> on product APIs if the signed <code>trial.token</code> is missing or expired — see <a href="../../../LICENSING.md">LICENSING.md</a>.</p>
 <p>If OIDC shows disabled, the backend is missing issuer/client env — redeploy with <code>--with-oidc</code> or set <code>OIDC_*</code> / <code>RAGNAROK_OIDC_*</code> (see <a href="../../../CONFIGURATION.md">CONFIGURATION.md</a>).</p>
+<ol start="5">
+<li><strong>Empty / fail:</strong> Check health, auth, and domain dependencies.</li>
+<li><strong>Success:</strong> Live data loads; mutations complete without error toasts.</li>
+</ol>
 <h3>Related pages</h3>
 <ul>
 <li><a href="../../getting-started.md">Getting Started</a></li>
@@ -351,7 +355,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/users</code></li>
 <li>Nav: <strong>Admin → Users</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/users</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -379,7 +383,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/intelligence</code></li>
 <li>Nav: <strong>AI → Intelligence</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/intelligence</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -407,7 +411,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/activity</code></li>
 <li>Nav: <strong>Audit → Activity Timeline</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/activity</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -435,7 +439,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/vms/create</code></li>
 <li>Nav: <strong>Compute → Create VM</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/vms/create</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -463,7 +467,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/vms</code></li>
 <li>Nav: <strong>Compute → VMs</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/vms</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -491,7 +495,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/confidential</code></li>
 <li>Nav: <strong>Confidential → Confidential Hub</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/confidential</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -519,7 +523,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/</code></li>
 <li>Nav: <strong>Core → Dashboard</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -547,7 +551,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/api-playground</code></li>
 <li>Nav: <strong>Developer → API Playground</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/api-playground</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -575,7 +579,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/plugins</code></li>
 <li>Nav: <strong>Extend → Plugins</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/plugins</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -603,7 +607,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/ipam</code></li>
 <li>Nav: <strong>Network → IPAM</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/ipam</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -631,7 +635,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/network-policies</code></li>
 <li>Nav: <strong>Network → Network Policies</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/network-policies</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -659,7 +663,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/networks</code></li>
 <li>Nav: <strong>Network → Networks</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/networks</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -687,7 +691,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/metrics</code></li>
 <li>Nav: <strong>Observability → Metrics</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/metrics</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -715,7 +719,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/observability</code></li>
 <li>Nav: <strong>Observability → Observability</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/observability</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -743,7 +747,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/platform/backups</code></li>
 <li>Nav: <strong>Platform → Backups</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/platform/backups</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -771,7 +775,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/platform/clusters</code></li>
 <li>Nav: <strong>Platform → Clusters</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/platform/clusters</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -799,7 +803,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/platform/gitops</code></li>
 <li>Nav: <strong>Platform → GitOps</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/platform/gitops</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -827,7 +831,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/platform/grafana</code></li>
 <li>Nav: <strong>Platform → Grafana</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/platform/grafana</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -855,7 +859,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/platform/mesh</code></li>
 <li>Nav: <strong>Platform → Mesh</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/platform/mesh</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -883,7 +887,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/platform/policies</code></li>
 <li>Nav: <strong>Platform → Policies</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/platform/policies</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -911,7 +915,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/platform/quotas</code></li>
 <li>Nav: <strong>Platform → Quotas</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/platform/quotas</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -939,7 +943,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/platform/snapshots</code></li>
 <li>Nav: <strong>Platform → Snapshots</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/platform/snapshots</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -967,7 +971,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/platform/templates</code></li>
 <li>Nav: <strong>Platform → Templates</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/platform/templates</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -995,7 +999,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/platform</code></li>
 <li>Nav: <strong>Platform → Platform</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/platform</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -1023,7 +1027,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/disaster-recovery</code></li>
 <li>Nav: <strong>Resilience → Disaster Recovery</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/disaster-recovery</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -1051,7 +1055,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/incidents</code></li>
 <li>Nav: <strong>Security → Incidents</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/incidents</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -1079,7 +1083,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/security</code></li>
 <li>Nav: <strong>Security → Security</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/security</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>
@@ -1107,7 +1111,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Route / id: <code>/storage</code></li>
 <li>Nav: <strong>Storage → Storage</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
-<h3>What you can do</h3>
+<h3>Operate from the console (UX)</h3>
 <ol>
 <li>Open <code>/storage</code> and wait for live data from Ragnarok.</li>
 <li>Use filters and search when the page provides them.</li>

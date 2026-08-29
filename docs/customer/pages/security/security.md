@@ -15,7 +15,7 @@ Security — Security surface.
 - Route / id: `/security`
 - Nav: **Security → Security** (sidebar, command palette, or desktop nav)
 
-## What you can do
+## Operate from the console (UX)
 
 1. Open `/security` and wait for live data from Ragnarok.
 2. Use filters and search when the page provides them.

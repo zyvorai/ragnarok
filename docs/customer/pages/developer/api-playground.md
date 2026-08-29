@@ -15,7 +15,7 @@ API Playground — Developer surface.
 - Route / id: `/api-playground`
 - Nav: **Developer → API Playground** (sidebar, command palette, or desktop nav)
 
-## What you can do
+## Operate from the console (UX)
 
 1. Open `/api-playground` and wait for live data from Ragnarok.
 2. Use filters and search when the page provides them.

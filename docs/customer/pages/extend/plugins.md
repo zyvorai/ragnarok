@@ -15,7 +15,7 @@ Plugins — Extend surface.
 - Route / id: `/plugins`
 - Nav: **Extend → Plugins** (sidebar, command palette, or desktop nav)
 
-## What you can do
+## Operate from the console (UX)
 
 1. Open `/plugins` and wait for live data from Ragnarok.
 2. Use filters and search when the page provides them.

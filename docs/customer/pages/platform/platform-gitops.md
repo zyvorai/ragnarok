@@ -15,7 +15,7 @@ GitOps — Platform surface.
 - Route / id: `/platform/gitops`
 - Nav: **Platform → GitOps** (sidebar, command palette, or desktop nav)
 
-## What you can do
+## Operate from the console (UX)
 
 1. Open `/platform/gitops` and wait for live data from Ragnarok.
 2. Use filters and search when the page provides them.
