@@ -9,7 +9,7 @@ Every route is also listed in the [complete page index](../PAGE_INDEX.md).
 | Page | What it covers |
 |------|----------------|
 | [Roles](admin/roles.md) | Roles — Admin surface. |
-| [Settings](admin/settings.md) | Settings — Admin surface. |
+| [Settings](admin/settings.md) | Org and account settings — identity (OIDC/LDAP status), MFA, sessions, Grafana links, and administration toggles. |
 | [Users](admin/users.md) | Users — Admin surface. |
 
 ## Ai

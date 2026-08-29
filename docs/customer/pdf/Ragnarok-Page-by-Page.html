@@ -24,7 +24,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <section class="cover"><div class="kicker">ZyvorAI Labs · Customer Documentation</div>
 <h1>Ragna<span>rok</span></h1>
 <div class="sub">Page-by-Page Product Manual</div>
-<div class="badge">2026-07-26</div>
+<div class="badge">2026-08-29</div>
 <div class="foot">zyvor.dev · Confidential — for licensed customers</div></section>
 <main><h2>Page-by-page guides</h2>
 <p>Each guide follows: Purpose → When to use it → How to get there → What you can do → Related pages.</p>
@@ -43,7 +43,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 </tr>
 <tr>
 <td><a href="admin/settings.md">Settings</a></td>
-<td>Settings — Admin surface.</td>
+<td>Org and account settings — identity (OIDC/LDAP status), MFA, sessions, Grafana links, and administration toggles.</td>
 </tr>
 <tr>
 <td><a href="admin/users.md">Users</a></td>
@@ -308,29 +308,32 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <hr>
 <h2>Settings</h2>
 <h3>Purpose</h3>
-<p>Settings — Admin surface.</p>
+<p>Org and account settings — identity (OIDC/LDAP status), MFA, sessions, Grafana links, and administration toggles.</p>
 <h3>When to use it</h3>
 <ul>
-<li>Open this surface when the job matches the purpose above</li>
-<li>Start from the product home / dashboard if you are unsure where to begin</li>
-<li>Confirm auth and that required backends/operators are reachable if data looks empty</li>
+<li>Confirm SSO / OIDC is enabled after a <code>--with-oidc</code> deploy</li>
+<li>Enroll or manage TOTP MFA; revoke sessions</li>
+<li>Admins: require MFA for local accounts, review discovery against the IdP</li>
 </ul>
 <h3>How to get there</h3>
 <ul>
-<li>Route / id: <code>/settings</code></li>
+<li>Route: <code>/settings</code></li>
 <li>Nav: <strong>Admin → Settings</strong> (sidebar, command palette, or desktop nav)</li>
 </ul>
 <h3>What you can do</h3>
 <ol>
 <li>Open <code>/settings</code> and wait for live data from Ragnarok.</li>
-<li>Use filters and search when the page provides them.</li>
-<li>Drill into a row or card for detail, then jump to related surfaces.</li>
-<li>For mutating actions: review impact, role gates, and confirmation dialogs first.</li>
+<li><strong>OIDC panel</strong> — shows whether OIDC is enabled, issuer-related status, and a discovery test against the configured IdP (operators: full wiring in <a href="../../../OIDC.md">OIDC.md</a>).</li>
+<li><strong>Account &amp; security</strong> — MFA setup, backup codes, active sessions.</li>
+<li><strong>Administration</strong> (permission-gated) — org MFA policy and other admin toggles.</li>
 </ol>
-<p>If the page stays empty, check service health, auth configuration, and that dependencies for this domain are installed.</p>
+<p><strong>Evaluation token:</strong> operators can confirm licensing with <code>GET /api/v1/license/status</code> (<code>design: signed-trial-token</code>). End users see <code>402</code> on product APIs if the signed <code>trial.token</code> is missing or expired — see <a href="../../../LICENSING.md">LICENSING.md</a>.</p>
+<p>If OIDC shows disabled, the backend is missing issuer/client env — redeploy with <code>--with-oidc</code> or set <code>OIDC_*</code> / <code>RAGNAROK_OIDC_*</code> (see <a href="../../../CONFIGURATION.md">CONFIGURATION.md</a>).</p>
 <h3>Related pages</h3>
 <ul>
 <li><a href="../../getting-started.md">Getting Started</a></li>
+<li><a href="../../admin-basics.md">Admin basics</a></li>
+<li><a href="../../../OIDC.md">OIDC / SSO</a></li>
 <li><a href="../../PAGE_INDEX.md">Page index</a></li>
 </ul>
 <hr>
@@ -1120,7 +1123,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <hr>
 <h2>Ragnarok — Complete page index</h2>
 <p>Every primary navigable dashboard route.</p>
-<p><em>Generated: 2026-07-26 · 30 routes</em></p>
+<p><em>Generated: 2026-08-29 · 30 routes</em></p>
 <p>Regenerate: <code>node scripts/customer-docs/generate-page-index.mjs</code></p>
 <h3>Core</h3>
 <table>

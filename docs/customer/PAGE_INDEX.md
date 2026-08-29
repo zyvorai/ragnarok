@@ -2,7 +2,7 @@
 
 Every primary navigable dashboard route.
 
-_Generated: 2026-07-26 · 30 routes_
+_Generated: 2026-08-29 · 30 routes_
 
 Regenerate: `node scripts/customer-docs/generate-page-index.mjs`
 

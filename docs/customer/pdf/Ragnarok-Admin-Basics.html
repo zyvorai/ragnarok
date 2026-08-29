@@ -24,7 +24,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <section class="cover"><div class="kicker">ZyvorAI Labs · Customer Documentation</div>
 <h1>Ragna<span>rok</span></h1>
 <div class="sub">Admin Basics</div>
-<div class="badge">2026-07-26</div>
+<div class="badge">2026-08-29</div>
 <div class="foot">zyvor.dev · Confidential — for licensed customers</div></section>
 <main><h2>Ports / access</h2>
 <table>
@@ -36,15 +36,61 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 </thead>
 <tbody><tr>
 <td><strong>5010</strong></td>
-<td>API + UI (also :15010)</td>
+<td>Backend API (in-cluster / Helm)</td>
+</tr>
+<tr>
+<td><strong>30061</strong></td>
+<td>Frontend UI NodePort (typical remote k3s deploy)</td>
+</tr>
+<tr>
+<td><strong>30062</strong></td>
+<td>Backend API NodePort (typical remote k3s deploy)</td>
 </tr>
 </tbody></table>
+<p>Confirm with <code>kubectl -n ragnarok get svc</code> after install.</p>
 <h2>Auth</h2>
-<p>OIDC + LDAP; JWT bearer; permission-gated routes.</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Evaluation token</strong></td>
+<td>Signed <code>trial.token</code> (Ed25519 JWT) beside the binary, or <code>RAGNAROK_TRIAL_TOKEN</code> / Helm <code>license.key</code>. Check <code>GET /api/v1/license/status</code>. See <a href="../LICENSING.md">LICENSING.md</a>.</td>
+</tr>
+<tr>
+<td><strong>Local</strong></td>
+<td>Bootstrap admin from deploy secret (<code>RAGNAROK_ADMIN_PASSWORD</code> / bcrypt hash). Keep as break-glass when SSO is on.</td>
+</tr>
+<tr>
+<td><strong>OIDC / SSO</strong></td>
+<td>Keycloak or any OIDC IdP. Browser hits public authorize URL; backend token exchange may use the in-cluster IdP proxy.</td>
+</tr>
+<tr>
+<td><strong>LDAP</strong></td>
+<td>Settings UI / env (<code>RAGNAROK_LDAP_*</code>).</td>
+</tr>
+<tr>
+<td><strong>JWT</strong></td>
+<td>Bearer from login or OIDC exchange; refresh via <code>POST /api/v1/auth/refresh</code>.</td>
+</tr>
+</tbody></table>
+<p><strong>Operator guide:</strong> <a href="../OIDC.md">OIDC.md</a> — provision Keycloak, <code>./scripts/deploy-remote.sh … --with-oidc</code>, verify <code>/api/v1/auth/config</code>.</p>
+<p><strong>UI checks:</strong> Settings → OIDC status / discovery; login page SSO link when <code>oidc_enabled</code> is true.</p>
 <h2>Install sketch</h2>
-<p>Follow the product README and deploy/Helm docs in the repository. Verify health endpoints or CLI status before opening the UI.</p>
+<ol>
+<li>Install KubeVirt on the cluster.</li>
+<li>Deploy Ragnarok (Helm, Kustomize, or <code>./scripts/deploy-remote.sh &lt;host&gt; &lt;user&gt;</code>).</li>
+<li>Optional SSO: provision IdP → redeploy with <code>--with-oidc</code> (see <a href="../OIDC.md">OIDC.md</a>).</li>
+<li>Open UI NodePort / Ingress; verify health: <code>GET /health</code>, <code>GET /ready</code>.</li>
+</ol>
+<p>Customer package overview: <a href="README.md">README.md</a>. Full deploy: <a href="../DEPLOYMENT.md">DEPLOYMENT.md</a>.</p>
 <h2>Related</h2>
 <ul>
 <li><a href="getting-started.md">Getting Started</a></li>
+<li><a href="../OIDC.md">OIDC / SSO</a></li>
+<li><a href="pages/admin/settings.md">Settings page</a></li>
 </ul>
 </main></body></html>

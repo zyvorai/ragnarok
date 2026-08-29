@@ -24,24 +24,57 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <section class="cover"><div class="kicker">ZyvorAI Labs · Customer Documentation</div>
 <h1>Ragna<span>rok</span></h1>
 <div class="sub">Getting Started</div>
-<div class="badge">2026-07-26</div>
+<div class="badge">2026-08-29</div>
 <div class="foot">zyvor.dev · Confidential — for licensed customers</div></section>
 <main><h2>What you need</h2>
 <p>See <a href="admin-basics.md">Admin basics</a> for ports and auth. Summary:</p>
-<p>Open the Ragnarok UI on <code>:5010</code> (or NodePort from your chart).</p>
-<h2>1. Open the product</h2>
-<p>Open the Ragnarok UI on <code>:5010</code> (or NodePort from your chart).</p>
-<h2>2. Sign in / authenticate</h2>
-<p>OIDC + LDAP; JWT bearer; permission-gated routes.</p>
-<h2>3. Orient yourself</h2>
+<ul>
+<li>Kubernetes 1.28+ with <strong>KubeVirt</strong> already installed</li>
+<li>UI (NodePort often <code>:30061</code>) and API (<code>:30062</code> or in-cluster <code>:5010</code>)</li>
+</ul>
+<h2>1. Confirm evaluation token (binary package)</h2>
+<p>If you installed from the public binary tarball, keep <code>trial.token</code> beside
+<code>./ragnarok</code> (or set <code>RAGNAROK_TRIAL_TOKEN</code>). Check:</p>
+<pre><code class="language-bash">curl -s http://&lt;api-host&gt;:5010/api/v1/license/status
+</code></pre>
+<p>See <a href="../LICENSING.md">LICENSING.md</a>. Helm installs use <code>--set license.key=&lt;jwt&gt;</code>.</p>
+<h2>2. Open the product</h2>
+<p>Open the Ragnarok UI (for example <code>http://&lt;host&gt;:30061</code>). Confirm the login page shows <strong>API reachable</strong>.</p>
+<h2>3. Sign in / authenticate</h2>
+<p>Three modes (configured by your operator):</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Local (break-glass)</strong></td>
+<td>Username / password on the login form → JWT</td>
+</tr>
+<tr>
+<td><strong>OIDC / SSO</strong></td>
+<td><strong>Continue with OIDC / SSO</strong> → your IdP → <code>/auth/callback</code></td>
+</tr>
+<tr>
+<td><strong>LDAP</strong></td>
+<td>Same local form when LDAP is enabled (directory password)</td>
+</tr>
+</tbody></table>
+<p>SSO wiring for operators is documented in <a href="../OIDC.md">OIDC.md</a>. End users only need an IdP account in a mapped group (e.g. <code>ragnarok-admins</code> → Admin).</p>
+<p>Optional <strong>TOTP MFA</strong> applies to local accounts when org policy requires it (Settings → Account &amp; security).</p>
+<h2>4. Orient yourself</h2>
 <p>Use the quick map on the <a href="README.md">customer docs home</a>, then open the home surface (<code>/</code>).</p>
-<h2>4. First workflows</h2>
+<h2>5. First workflows</h2>
 <p>Follow <a href="workflows.md">Common workflows</a> for the shortest useful paths.</p>
 <h2>Next steps</h2>
 <ul>
 <li><a href="using-the-dashboard.md">Using the Dashboard</a></li>
 <li><a href="admin-basics.md">Admin basics</a></li>
 <li><a href="pages/README.md">Page guides</a></li>
+<li><a href="../OIDC.md">OIDC / SSO install</a> (operators)</li>
+<li><a href="../LICENSING.md">Licensing / trial.token</a></li>
 </ul>
 <hr>
 <p>Ragnarok is organized by navigation groups (sidebar, desktop nav, or CLI command groups). Use search / command palette when available.</p>
