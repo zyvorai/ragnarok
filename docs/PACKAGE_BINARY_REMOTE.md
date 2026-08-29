@@ -20,8 +20,8 @@ Ragnarok source stays private). Ephemera itself remains Apache-2.0 / free.
 ## Build
 
 ```bash
-./scripts/package-binary-remote.sh 212.8.248.187 sus --fetch
-./scripts/package-binary-remote.sh 212.8.248.187 sus --reuse-build --fetch
+./scripts/package-binary-remote.sh <ephemeral-ip> operator --fetch
+./scripts/package-binary-remote.sh <ephemeral-ip> operator --reuse-build --fetch
 ```
 
 Auto-installs Rust/Node on the build host unless `--skip-deps`. Artifacts land in `dist/`.

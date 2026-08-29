@@ -84,7 +84,7 @@ kubectl apply -f k8s/base/ingress.yaml
 
 ### Method 3: Remote server (SSH)
 
-`deploy-remote.sh` is a thin wrapper around **`scripts/deploy-all-remote.sh`**, modeled after the VMRogue remote driver: phased logs, defaults (`DEPLOY_HOST` / `DEPLOY_USER`, typically **185.165.240.5** and **sus**), `sudo` when the SSH user is not root, and **rsync → build → import images → kubectl apply → delete checkout** on the remote.
+`deploy-remote.sh` is a thin wrapper around **`scripts/deploy-all-remote.sh`**, modeled after the VMRogue remote driver: phased logs, defaults (`DEPLOY_HOST` / `DEPLOY_USER`, typically **<ephemeral-ip>** and **operator**), `sudo` when the SSH user is not root, and **rsync → build → import images → kubectl apply → delete checkout** on the remote.
 
 **Prerequisites on the remote:** working **kubectl** against a cluster (e.g. k3s), **KubeVirt** already installed, and **podman** or **docker** for image builds. The script does **not** install KubeVirt or k3s.
 
@@ -93,21 +93,21 @@ kubectl apply -f k8s/base/ingress.yaml
 ./scripts/deploy-remote.sh <host> <user> --with-deps
 ./scripts/deploy-remote.sh <host> <user> [password]
 
-# Defaults (if env not set): host 185.165.240.5, user sus
+# Defaults (if env not set): host <ephemeral-ip>, user operator
 ./scripts/deploy-remote.sh
 
 # Example: NLDW3 k3s node (SSH key; no password arg)
-./scripts/deploy-remote.sh 212.8.252.194 sus
-# UI http://212.8.252.194:30061  API http://212.8.252.194:30062
+./scripts/deploy-remote.sh <ephemeral-ip> operator
+# UI http://<ephemeral-ip>:30061  API http://<ephemeral-ip>:30062
 # Login: admin / <randomly generated password, printed once at the end of the
-# deploy and saved to ~/.ragnarok/deploy-212.8.252.194.env — save it now>
+# deploy and saved to ~/.ragnarok/deploy-<ephemeral-ip>.env — save it now>
 
 # Confidential fabric: Kata via Helm + Axiom composite hub (see docs/CONFIDENTIAL.md)
 ./scripts/install-confidential-kata.sh
-./scripts/deploy-composite-fabric-remote.sh 212.8.252.194 sus
+./scripts/deploy-composite-fabric-remote.sh <ephemeral-ip> operator
 
 # Fast redeploy from GHCR (no remote compile): see docs/PRODUCTION_GHCR_POSTGRES.md
-USE_GHCR_IMAGES=1 GHCR_TAG=0.2.0 ./scripts/deploy-remote.sh 212.8.252.194 sus
+USE_GHCR_IMAGES=1 GHCR_TAG=0.2.0 ./scripts/deploy-remote.sh <ephemeral-ip> operator
 
 # VMRogue-style quick: skip compile + image build/import; re-apply manifests + rollout
 ./scripts/deploy-remote.sh <host> <user> --quick
@@ -140,13 +140,13 @@ After deploy, run the full **test → deploy → verify** flow or API smoke only
 
 ```bash
 # Local tests + quick redeploy + remote API smoke (RBAC, MFA, sessions, etc.)
-DEPLOY_HOST=212.8.252.194 ./scripts/test-all-deploy-remote.sh --quick
+DEPLOY_HOST=<ephemeral-ip> ./scripts/test-all-deploy-remote.sh --quick
 
 # Verify live API without redeploying
-./scripts/verify-features-remote.sh 212.8.252.194 sus
+./scripts/verify-features-remote.sh <ephemeral-ip> operator
 
 make test-deploy-remote
-make verify-features-remote DEPLOY_HOST=212.8.252.194
+make verify-features-remote DEPLOY_HOST=<ephemeral-ip>
 ```
 
 ## Production Configuration

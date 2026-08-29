@@ -26,7 +26,7 @@ Then deploy with `GHCR_TAG=0.4.1` (or matching tag).
 Deploy without compiling on the node (~2 min instead of ~10 min):
 
 ```bash
-USE_GHCR_IMAGES=1 GHCR_TAG=0.2.0 ./scripts/deploy-remote.sh 212.8.252.194 sus
+USE_GHCR_IMAGES=1 GHCR_TAG=0.2.0 ./scripts/deploy-remote.sh <ephemeral-ip> operator
 ```
 
 Environment:

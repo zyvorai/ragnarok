@@ -126,7 +126,7 @@ curl -sS -H "Authorization: Bearer TOKEN" "http://<api-host>:30062/api/v1/vms" |
 ```
 
 Lab reference (verified): UI/API NodePorts `30061` / `30062`, Keycloak
-`http://175.110.122.71:30180/realms/ragnarok`, break-glass `admin` / local password,
+`http://<ephemeral-ip>:30180/realms/ragnarok`, break-glass `admin` / local password,
 OIDC user in group `ragnarok-admins`.
 
 ## 5. Troubleshooting

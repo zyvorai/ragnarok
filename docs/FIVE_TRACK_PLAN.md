@@ -41,7 +41,7 @@ Execution plan for the five major feature tracks after auth/login polish. Langua
 ## Suggested order
 
 1. RBAC UI (unblocks enterprise demos)  
-2. GHCR prod deploy (unblocks 212.8.252.194 without 10m compiles)  
+2. GHCR prod deploy (unblocks <ephemeral-ip> without 10m compiles)  
 3. Grafana embed (daily operator value)  
 4. Operator Service/Ingress (install story)  
 5. SDKs (integrations)

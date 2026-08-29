@@ -6,16 +6,16 @@ Reusable scripts to **test locally**, **deploy** to a remote K8s node, and **ver
 
 ```bash
 # Full pipeline: cargo + npm auth tests → deploy → remote API smoke
-DEPLOY_HOST=212.8.252.194 ./scripts/test-all-deploy-remote.sh --quick
+DEPLOY_HOST=<ephemeral-ip> ./scripts/test-all-deploy-remote.sh --quick
 
 # Verify only (after a prior deploy)
-./scripts/verify-features-remote.sh 212.8.252.194 sus
+./scripts/verify-features-remote.sh <ephemeral-ip> operator
 
 # Local tests only (no SSH deploy)
 ./scripts/test-all-deploy-remote.sh --skip-deploy --skip-verify
 ```
 
-Lab host example: **212.8.252.194** (user **sus**). Defaults match [`deploy-all-remote.sh`](../scripts/deploy-all-remote.sh): `DEPLOY_HOST=185.165.240.5`, `DEPLOY_USER=sus`.
+Lab host example: **<ephemeral-ip>** (user **operator**). Defaults match [`deploy-all-remote.sh`](../scripts/deploy-all-remote.sh): `DEPLOY_HOST=<ephemeral-ip>`, `DEPLOY_USER=operator`.
 
 | URL | Port |
 |-----|------|
@@ -47,8 +47,8 @@ Lab host example: **212.8.252.194** (user **sus**). Defaults match [`deploy-all-
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `DEPLOY_HOST` | `185.165.240.5` | Remote SSH host |
-| `DEPLOY_USER` | `sus` | SSH user |
+| `DEPLOY_HOST` | `<ephemeral-ip>` | Remote SSH host |
+| `DEPLOY_USER` | `operator` | SSH user |
 | `DEPLOY_PASS` | (empty) | SSH password (`sshpass` if set) |
 | `ADMIN_PASS` | (required) | API login password for smoke — no default; export it, or let the scripts source it from `~/.ragnarok/deploy-<host>.env` (written by a prior `deploy-prod.sh`/`deploy-all-remote.sh` run) |
 | `API_PORT` | `30062` | Backend NodePort |
