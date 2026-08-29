@@ -189,4 +189,4 @@ Key endpoints: `GET /platform/chaos/advisor`, `GET/POST /platform/ai/prompt-audi
 ## Related
 
 - [ROADMAP.md](../ROADMAP.md)
-- [RAGNAROK-AETHER-FABRIC.md](./RAGNAROK-AETHER-FABRIC.md)
+- [RAGNAROK-AXIOM-FABRIC.md](./RAGNAROK-AXIOM-FABRIC.md)

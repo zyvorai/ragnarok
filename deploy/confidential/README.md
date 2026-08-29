@@ -1,6 +1,6 @@
 # Confidential fabric — cluster prerequisites
 
-Install order for Ragnarok + Aether composite confidential workloads:
+Install order for Ragnarok + Axiom composite confidential workloads:
 
 ## 1. Confidential Containers (Kata) — Helm
 
@@ -69,12 +69,12 @@ Attest-gated secrets via External Secrets Operator:
 
 See [docs/guides/confidential/VAULT-ESO-SECRET-RELEASE.md](../../docs/guides/confidential/VAULT-ESO-SECRET-RELEASE.md).
 
-## 6. Composite Ragnarok + Aether
+## 6. Composite Ragnarok + Axiom
 
 ```bash
-# Deploy Aether, then link hub:
-../aether/scripts/deploy-remote.sh <host> <user>
-./scripts/link-aether-composite.sh   # or full driver:
+# Deploy Axiom, then link hub:
+../axiom/scripts/deploy-remote.sh <host> <user>
+./scripts/link-axiom-composite.sh   # or full driver:
 ./scripts/deploy-composite-fabric-remote.sh <host> <user>
 ```
 

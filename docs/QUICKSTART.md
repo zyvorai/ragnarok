@@ -11,7 +11,7 @@ Get Ragnarok running in about 10 minutes.
 ## Install with Helm
 
 ```bash
-git clone https://github.com/ssahani/ragnarok.git
+git clone https://github.com/zyvorai/ragnarok.git
 cd ragnarok
 
 helm dependency update ./charts/ragnarok

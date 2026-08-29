@@ -78,7 +78,7 @@ pub struct ConfidentialHubBundle {
     pub confidential_audit: Vec<ConfidentialAuditEvent>,
     pub spire_status: SpireStatus,
     pub quarantine: Vec<QuarantineRecord>,
-    pub composite_status: super::aether_client::CompositeStatus,
+    pub composite_status: super::axiom_client::CompositeStatus,
 }
 
 /// Capabilities: mirrors `routes/confidential.rs::get_capabilities`'s ad-hoc JSON shape.
@@ -176,14 +176,14 @@ pub async fn build_hub_bundle(
     default_namespace: &str,
     is_admin: bool,
 ) -> Result<ConfidentialHubBundle> {
-    let composite = super::aether_client::composite_status(config).await;
+    let composite = super::axiom_client::composite_status(config).await;
     let spire = super::spire::status();
 
     let pools = super::runtime_pool::list_runtime_pools(client.clone()).await;
     let ready = pools.iter().filter(|p| p.status.phase == "Ready").count();
     let probes = super::fabric_probes::probe_cluster(client.as_ref()).await;
     let fabric_readiness = super::apply_profile::fabric_readiness(
-        composite.aether_reachable,
+        composite.axiom_reachable,
         spire.enabled,
         spire.agent_reachable,
         pools.len(),
@@ -194,7 +194,7 @@ pub async fn build_hub_bundle(
     let platform_summary = super::platform_summary::build_platform_summary(
         db,
         client.clone(),
-        composite.aether_reachable,
+        composite.axiom_reachable,
     )
     .await?;
 

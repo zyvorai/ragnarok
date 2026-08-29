@@ -354,4 +354,4 @@ Potential enhancements for v2.0.0:
 
 ---
 
-**Full Changelog**: https://github.com/ssahani/ragnarok/commits/main
+**Full Changelog**: https://github.com/zyvorai/ragnarok/commits/main

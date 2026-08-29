@@ -1,6 +1,6 @@
 # Ragnarok Confidential VMs
 
-Ragnarok ships confidential VM support in the **`ragnarok` binary + `frontend/dist`** bundle (Zyvor type A). Aether remains the universal placement control plane; both products share the same confidential API contract.
+Ragnarok ships confidential VM support in the **`ragnarok` binary + `frontend/dist`** bundle (Zyvor type A). Axiom remains the universal placement control plane; both products share the same confidential API contract.
 
 ## Features
 
@@ -11,7 +11,7 @@ Ragnarok ships confidential VM support in the **`ragnarok` binary + `frontend/di
 | TEE host capabilities | `GET /confidential/capabilities` | Confidential hub |
 | Composite mode | `GET /confidential/composite/status` | Login + hub banner |
 
-Cross-repo cluster E2E (deploy, placement, migrate): Aether [`CONFIDENTIAL-CLUSTER-E2E.md`](../Aether/docs/guides/security/CONFIDENTIAL-CLUSTER-E2E.md) and `scripts/confidential-cluster-e2e.sh`.
+Cross-repo cluster E2E (deploy, placement, migrate): Axiom [`CONFIDENTIAL-CLUSTER-E2E.md`](../Axiom/docs/guides/security/CONFIDENTIAL-CLUSTER-E2E.md) and `scripts/confidential-cluster-e2e.sh`.
 | Attestation verify / status / explain | `/confidential/attestation/*` | VM Overview card |
 | Guest report ingest | `POST /vms/{id}/attestation` | — |
 | Measured image sign | `POST /confidential/images/sign` | `rgn confidential image-sign` |
@@ -70,7 +70,7 @@ Honest status via `GET /api/v1/intelligence/features/{feature}`:
 
 ## Out of scope
 
-**hyper2kvm** is not integrated into the confidential fabric. Live migration uses KubeVirt + Ragnarok attestation gates only. hyper2kvm remains a separate product in the Zyvor bundle policy.
+**h2kvm** is not integrated into the confidential fabric. Live migration uses KubeVirt + Ragnarok attestation gates only. h2kvm remains a separate product in the Zyvor bundle policy.
 
 ## Create confidential VM
 
@@ -106,18 +106,18 @@ KubeVirt receives `domain.launchSecurity`, vTPM, UEFI firmware, and TEE node sel
 | `RAGNAROK_TEE_SNP` | Dev: simulate SNP on non-TEE hosts |
 | `RAGNAROK_REGION_LOCK` | Sovereign region pinning |
 | `RAGNAROK_OFFLINE_ATTESTATION` | Air-gapped attestation mode |
-| `AETHER_URL` | Composite: ping Aether health |
-| `AETHER_DASHBOARD_URL` | Composite: link to Aether dashboard |
+| `AXIOM_URL` | Composite: ping Axiom health |
+| `AXIOM_DASHBOARD_URL` | Composite: link to Axiom dashboard |
 | `RAGNAROK_TRUST_POLICY` | JSON trust policy enforced on VM create |
 
-## Composite with Aether
+## Composite with Axiom
 
 1. **Ragnarok** — VM lifecycle, attestation service, fleet hub UI, measured images, intelligence.
-2. **Aether** — workload spec `confidential:` block, Kata/CLH runtime classes, migration, copilot.
+2. **Axiom** — workload spec `confidential:` block, Kata/CLH runtime classes, migration, copilot.
 
-Point Aether at Ragnarok APIs (`RAGNAROK_URL`) or run both on the same cluster with shared `RAGNAROK_DATA_DIR` for attestation state.
+Point Axiom at Ragnarok APIs (`RAGNAROK_URL`) or run both on the same cluster with shared `RAGNAROK_DATA_DIR` for attestation state.
 
-See [RAGNAROK-AETHER-FABRIC.md](./RAGNAROK-AETHER-FABRIC.md) for product narrative and composite diagram.
+See [RAGNAROK-AXIOM-FABRIC.md](./RAGNAROK-AXIOM-FABRIC.md) for product narrative and composite diagram.
 
 ### CLI (`rgn`)
 
@@ -127,7 +127,7 @@ rgn confidential explain my-vm
 rgn confidential image-sign --name ubuntu --path ./disk.qcow2
 ```
 
-## Kata / Cloud Hypervisor (Aether)
+## Kata / Cloud Hypervisor (Axiom)
 
 ## Kata / Confidential Containers (Helm)
 
@@ -141,15 +141,15 @@ This installs the official [Confidential Containers Helm chart](https://github.c
 
 Customer tarballs ship `scripts/install-confidential-kata.sh`, the chart, and `deploy/confidential/`. See [deploy/confidential/README.md](../deploy/confidential/README.md).
 
-Composite deploy (Aether + hub link):
+Composite deploy (Axiom + hub link):
 
 ```bash
 ./scripts/deploy-composite-fabric-remote.sh <host> <user>
 ```
 
-Legacy static manifests remain under Aether `deploy/confidential/kata-clh/` for reference; prefer the Helm path above.
+Legacy static manifests remain under Axiom `deploy/confidential/kata-clh/` for reference; prefer the Helm path above.
 
-Ragnarok hub displays cluster TEE inventory from node labels; Kata runtime selection is configured in Aether.
+Ragnarok hub displays cluster TEE inventory from node labels; Kata runtime selection is configured in Axiom.
 
 ## Runtime pools and security profiles
 
@@ -165,7 +165,7 @@ Install pool CRD + defaults:
 | `GET /confidential/security-profiles` | Tenant-facing profile catalog |
 | `POST /confidential/security-profiles/resolve` | Resolve profile → pool + confidential spec |
 | `POST /confidential/scheduler/admit` | Placement enforcement (webhook helper) |
-| `GET /confidential/fabric/readiness` | CoCo / SPIRE / Aether / pool readiness |
+| `GET /confidential/fabric/readiness` | CoCo / SPIRE / Axiom / pool readiness |
 | `POST /confidential/kata/workloads` | Create Kata pod on a runtime pool |
 | `GET /confidential/kata/workloads` | List Kata-labeled pods |
 | `DELETE /confidential/kata/workloads/{ns}/{name}` | Delete Kata workload |
@@ -191,9 +191,9 @@ Production path: pair with Vault or External Secrets Operator; store release pol
 
 ## SPIRE federation
 
-1. Install SPIRE on Ragnarok and Aether clusters (`./scripts/install-confidential-spire.sh`).
+1. Install SPIRE on Ragnarok and Axiom clusters (`./scripts/install-confidential-spire.sh`).
 2. Exchange trust bundle PEMs between trust domains.
-3. Set `RAGNAROK_SPIRE_FEDERATION=1` on Ragnarok backend when Aether bundle is mounted.
+3. Set `RAGNAROK_SPIRE_FEDERATION=1` on Ragnarok backend when Axiom bundle is mounted.
 4. Verify SPIFFE IDs on `/confidential` trust table and `GET /confidential/spire/status`.
 
 See [deploy/confidential/spire/README.md](../deploy/confidential/spire/README.md).
@@ -207,4 +207,4 @@ See [deploy/confidential/spire/README.md](../deploy/confidential/spire/README.md
 
 ## Packaging
 
-Customer tarballs include only `ragnarok` + `frontend/dist` (no source). See [CLIENT_BUNDLE_POLICY.md](https://github.com/zyvor/Aether/blob/main/docs/CLIENT_BUNDLE_POLICY.md) in the Aether repo.
+Customer tarballs include only `ragnarok` + `frontend/dist` (no source). See [CLIENT_BUNDLE_POLICY.md](https://github.com/zyvor/Axiom/blob/main/docs/CLIENT_BUNDLE_POLICY.md) in the Axiom repo.

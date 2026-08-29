@@ -92,7 +92,7 @@ pub fn fabric_readiness(
             "agentReachable": spire_agent,
             "status": if spire_enabled && spire_agent { "ready" } else if spire_enabled { "degraded" } else { "optional" }
         },
-        "aether": { "compositeLinked": composite_ok },
+        "axiom": { "compositeLinked": composite_ok },
         "runtimePools": {
             "total": pool_count,
             "ready": pool_ready,
@@ -140,7 +140,7 @@ mod tests {
         assert_eq!(result["runtimePools"]["status"], "no_capacity");
         assert_eq!(result["runtimeClasses"]["status"], "not_installed");
         assert_eq!(result["spire"]["status"], "optional");
-        assert_eq!(result["aether"]["compositeLinked"], false);
+        assert_eq!(result["axiom"]["compositeLinked"], false);
     }
 
     #[test]

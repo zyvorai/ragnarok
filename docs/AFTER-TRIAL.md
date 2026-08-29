@@ -25,7 +25,7 @@ kubectl create secret generic ragnarok-license \
   --from-literal=license.key="<jwt from sales>" \
   -n ragnarok-system
 
-helm upgrade ragnarok oci://ghcr.io/hypersdk/charts/ragnarok \
+helm upgrade ragnarok oci://ghcr.io/zyvorai/charts/ragnarok \
   --reuse-values \
   --set license.existingSecret="ragnarok-license" \
   -n ragnarok-system

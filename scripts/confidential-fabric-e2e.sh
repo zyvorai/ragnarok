@@ -31,12 +31,12 @@ composite=$(curl -sf "${API_BASE}/api/v1/confidential/composite/status")
 echo "${composite}" | python3 -c "
 import json,sys
 d=json.load(sys.stdin).get('data',{})
-assert d.get('aether_url_configured'), 'aether_url_configured'
-print('  OK: composite aether_url_configured')
-if d.get('aether_reachable'):
-    print('  OK: composite aether_reachable')
+assert d.get('axiom_url_configured'), 'axiom_url_configured'
+print('  OK: composite axiom_url_configured')
+if d.get('axiom_reachable'):
+    print('  OK: composite axiom_reachable')
 else:
-    print('  WARN: aether not reachable (optional)')
+    print('  WARN: axiom not reachable (optional)')
 "
 
 spire=$(curl -sf -H "Authorization: Bearer ${token}" "${API_BASE}/api/v1/confidential/spire/status")

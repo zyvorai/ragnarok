@@ -60,7 +60,7 @@ export const CONFIDENTIAL_TEMPLATE_PRESETS: ConfidentialTemplatePreset[] = [
   {
     id: "conf-kata-clh-snp",
     name: "Confidential · Kata CLH · SEV-SNP",
-    description: "Container workload profile for kata-clh-snp RuntimeClass (deploy via Aether).",
+    description: "Container workload profile for kata-clh-snp RuntimeClass (deploy via Axiom).",
     cpu: 2,
     memory: "4Gi",
     disk: "20Gi",

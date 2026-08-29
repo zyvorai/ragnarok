@@ -137,7 +137,7 @@ export async function fulfillConfidentialRoute(route: Route): Promise<boolean> {
         envelope({
           coco: { status: "ready", hint: "CoCo operator installed" },
           spire: { enabled: false, agentReachable: false, status: "optional" },
-          aether: { compositeLinked: false },
+          axiom: { compositeLinked: false },
           runtimePools: { total: 1, ready: 1, status: "ready" },
           runtimeClasses: {
             probed: [{ name: "kata-clh-snp", present: true }],
@@ -240,8 +240,8 @@ export async function fulfillConfidentialRoute(route: Route): Promise<boolean> {
       body: JSON.stringify(
         envelope({
           ragnarok_version: "e2e",
-          aether_url_configured: false,
-          aether_reachable: false,
+          axiom_url_configured: false,
+          axiom_reachable: false,
           shared_data_dir: "/data",
           sovereign: { offline_attestation: false },
         }),

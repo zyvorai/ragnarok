@@ -2,19 +2,20 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-//! Optional HTTP client to Aether control plane (composite deployments).
+//! Optional HTTP client to Axiom control plane (composite deployments).
 
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default)]
-pub struct AetherClient {
+pub struct AxiomClient {
     base_url: Option<String>,
 }
 
-impl AetherClient {
+impl AxiomClient {
     pub fn from_env() -> Self {
         Self {
-            base_url: std::env::var("AETHER_URL")
+            base_url: std::env::var("AXIOM_URL")
+                .or_else(|_| std::env::var("AETHER_URL"))
                 .ok()
                 .filter(|s| !s.trim().is_empty()),
         }
@@ -53,18 +54,18 @@ pub struct CompositeSpireSummary {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CompositeStatus {
     pub ragnarok_version: String,
-    pub aether_url_configured: bool,
-    pub aether_reachable: bool,
-    pub aether_dashboard_url: Option<String>,
+    pub axiom_url_configured: bool,
+    pub axiom_reachable: bool,
+    pub axiom_dashboard_url: Option<String>,
     pub shared_data_dir: String,
     pub sovereign: crate::confidential::sovereign::SovereignConfig,
     pub spire: CompositeSpireSummary,
 }
 
 pub async fn composite_status(config: &crate::config::Config) -> CompositeStatus {
-    let client = AetherClient::from_env();
-    let aether_url_configured = client.is_configured();
-    let aether_reachable = if aether_url_configured {
+    let client = AxiomClient::from_env();
+    let axiom_url_configured = client.is_configured();
+    let axiom_reachable = if axiom_url_configured {
         client.health_reachable().await
     } else {
         false
@@ -73,9 +74,9 @@ pub async fn composite_status(config: &crate::config::Config) -> CompositeStatus
 
     CompositeStatus {
         ragnarok_version: env!("CARGO_PKG_VERSION").to_string(),
-        aether_url_configured,
-        aether_reachable,
-        aether_dashboard_url: config.aether_dashboard_url.clone(),
+        axiom_url_configured,
+        axiom_reachable,
+        axiom_dashboard_url: config.axiom_dashboard_url.clone(),
         shared_data_dir: crate::confidential::data_dir().display().to_string(),
         sovereign: crate::confidential::sovereign::SovereignConfig::from_env(),
         spire: CompositeSpireSummary {

@@ -9,7 +9,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_PREFIX: ghcr.io/ssahani
+  IMAGE_PREFIX: ghcr.io/zyvorai
 
 jobs:
   build-push:

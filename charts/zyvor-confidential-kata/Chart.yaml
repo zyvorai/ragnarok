@@ -1,6 +1,6 @@
 apiVersion: v2
 name: zyvor-confidential-kata
-description: Zyvor RuntimeClasses for Ragnarok + Aether confidential fabric (install after CoCo Helm chart)
+description: Zyvor RuntimeClasses for Ragnarok + Axiom confidential fabric (install after CoCo Helm chart)
 type: application
 version: 0.1.0
 appVersion: "1.0.0"
@@ -9,8 +9,8 @@ keywords:
   - kata
   - tee
   - ragnarok
-  - aether
-home: https://github.com/ssahani/ragnarok
+  - axiom
+home: https://github.com/zyvorai/ragnarok
 maintainers:
   - name: Zyvor
     url: https://zyvor.dev

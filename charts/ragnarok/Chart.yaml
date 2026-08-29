@@ -11,10 +11,10 @@ keywords:
   - virtual-machine
   - management
 maintainers:
-  - name: Zyvor AI Labs
-home: https://github.com/ssahani/ragnarok
+  - name: Zyvor
+home: https://github.com/zyvorai/ragnarok
 sources:
-  - https://github.com/ssahani/ragnarok
+  - https://github.com/zyvorai/ragnarok
 dependencies:
   - name: postgresql
     version: "12.x.x"

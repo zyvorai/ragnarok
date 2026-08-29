@@ -116,7 +116,7 @@ pub fn status() -> SpireStatus {
     }
     if cfg.federation_enabled && federation_peers.is_empty() {
         notes.push(
-            "Set RAGNAROK_SPIRE_FEDERATION_PEERS=aether.zyvor.dev,partner.example (comma-separated)".into(),
+            "Set RAGNAROK_SPIRE_FEDERATION_PEERS=axiom.zyvor.dev,partner.example (comma-separated)".into(),
         );
     }
     if federation_ready {

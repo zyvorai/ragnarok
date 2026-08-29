@@ -8,7 +8,7 @@
 
 📊 DEPLOYMENT SUMMARY:
 
-   Cluster:              k3d-hyper2kvm-test
+   Cluster:              k3d-h2kvm-test
    Namespace:            ragnarok
    Version:              0.2.0 (AI-Enhanced)
    Deployment Time:      ~45 minutes (including fixes)
@@ -241,7 +241,7 @@
 
 🔗 GITHUB REPOSITORY:
 
-   https://github.com/ssahani/ragnarok
+   https://github.com/zyvorai/ragnarok
 
    Latest Commits:
    • 3e5cb7d: AI integration completion docs

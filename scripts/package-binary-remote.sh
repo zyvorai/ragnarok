@@ -221,7 +221,7 @@ Ragnarok — 5-minute install
 
 More: README.txt
 
-Packaged by Zyvor — zyvor.dev · HyperSDK · © 2026
+Packaged by Zyvor — zyvor.dev · Zyvor · © 2026
 QEOF
 
 cp "\${BUILD_DIR}/scripts/zyvor-branding/ZYVOR_INSTALL.txt" "\${STAGE}/ZYVOR_INSTALL.txt" 2>/dev/null || true
@@ -234,7 +234,7 @@ START: cat START_HERE.txt  |  full help: cat HELP.txt
 TRIAL:  cat LICENSING.md   |  after 30 days: cat AFTER-TRIAL.md → sales@zyvor.dev
 
 Ephemera (disposable VMs) is a separate Apache-2.0 / free product — this archive is
-Ragnarok only. Download mirrors: GitHub Releases on hypersdk/ephemera tagged ragnarok-v*.
+Ragnarok only. Download mirrors: GitHub Releases on zyvorai/ephemera tagged ragnarok-v*.
 
 WHAT IS IN THIS ARCHIVE
   ragnarok              API server (port 5010)

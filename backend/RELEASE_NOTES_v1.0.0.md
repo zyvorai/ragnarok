@@ -522,7 +522,7 @@ Built with these amazing open-source projects:
 
 ## 📞 Support & Feedback
 
-- **Issues**: [GitHub Issues](https://github.com/ssahani/ragnarok/issues)
+- **Issues**: [GitHub Issues](https://github.com/zyvorai/ragnarok/issues)
 - **Documentation**: See docs in repository
 - **API Reference**: IMPLEMENTATION_COMPLETE.md
 

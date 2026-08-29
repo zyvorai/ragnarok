@@ -87,7 +87,7 @@ export default function PlatformSummaryCard({ summary, loading }: Props) {
         )}
         {summary.compositeLinked && (
           <span className="px-2 py-1 rounded border border-sky-700/30 text-sky-300 bg-sky-900/20">
-            Aether linked
+            Axiom linked
           </span>
         )}
       </div>

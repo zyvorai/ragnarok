@@ -494,7 +494,7 @@
   }
 }
 
-/* ── Classic (zinc/iron) theme — ported from hyper2kvm's classic-zinc.css ── */
+/* ── Classic (zinc/iron) theme — ported from h2kvm's classic-zinc.css ── */
 .classic-theme body {
   font-family: 'IBM Plex Sans', var(--font-sans);
   background-image: linear-gradient(180deg, #09090b 0%, #0c0c0d 100%);

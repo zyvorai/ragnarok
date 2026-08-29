@@ -53,8 +53,8 @@ EXAMPLES = r"""
     name: lab
     namespace: ragnarok
     ingress_host: ragnarok.example.com
-    image: ghcr.io/ssahani/ragnarok-backend:0.4.0
-    frontend_image: ghcr.io/ssahani/ragnarok-frontend:0.4.0
+    image: ghcr.io/zyvorai/ragnarok-backend:0.4.0
+    frontend_image: ghcr.io/zyvorai/ragnarok-frontend:0.4.0
 """
 
 from ansible.module_utils.basic import AnsibleModule

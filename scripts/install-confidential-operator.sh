@@ -5,7 +5,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 NAMESPACE="${RAGNAROK_NAMESPACE:-ragnarok}"
-OPERATOR_IMAGE="${OPERATOR_IMAGE:-ghcr.io/ssahani/ragnarok-operator:0.4.0}"
+OPERATOR_IMAGE="${OPERATOR_IMAGE:-ghcr.io/zyvorai/ragnarok-operator:0.4.0}"
 BUILD_LOCAL=false
 
 for arg in "$@"; do
@@ -43,7 +43,7 @@ if $BUILD_LOCAL; then
 fi
 
 tmp="$(mktemp)"
-sed "s|ghcr.io/ssahani/ragnarok-operator:0.4.0|${OPERATOR_IMAGE}|g" \
+sed "s|ghcr.io/zyvorai/ragnarok-operator:0.4.0|${OPERATOR_IMAGE}|g" \
   "${REPO_ROOT}/operator/config/controller-deployment.yaml" >"${tmp}"
 kubectl apply -f "${tmp}"
 rm -f "${tmp}"

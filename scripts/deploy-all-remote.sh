@@ -36,7 +36,7 @@
 #                                 Must be set on the machine running this script (exported env), not only on the SSH host.
 #   APPLY_KUBEVIRT_EXTRAS=false — skip k8s/extras/* (allow-all NP + optional Cilium CNP for ragnarok-vms). Default: apply.
 #   RAGNAROK_SKIP_CILIUM_EGRESS_BOOTSTRAP=1 — skip k8s/base/bootstrap/cilium-ragnarok-egress.yaml (Cilium API egress)
-#   USE_GHCR_IMAGES=1 — skip compile/image build; pull ghcr.io/ssahani/ragnarok-{backend,frontend}:${GHCR_TAG:-0.2.0}
+#   USE_GHCR_IMAGES=1 — skip compile/image build; pull ghcr.io/zyvorai/ragnarok-{backend,frontend}:${GHCR_TAG:-0.2.0}
 #   ENABLE_GRPC=0     — leave RAGNAROK_GRPC_ENABLED=0 (default manifest); verify-features gRPC check will fail
 #   ENABLE_GRPC=1     — default; set RAGNAROK_GRPC_ENABLED=1 on backend after apply (grpc Service manifest)
 #   GHCR_TAG, GHCR_REGISTRY — image tag/registry when USE_GHCR_IMAGES=1 (see docs/PRODUCTION_GHCR_POSTGRES.md)

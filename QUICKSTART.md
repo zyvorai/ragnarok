@@ -16,7 +16,7 @@ node --version   # Optional for local frontend dev
 
 ```bash
 # 1. Clone and setup
-git clone https://github.com/ssahani/ragnarok.git
+git clone https://github.com/zyvorai/ragnarok.git
 cd ragnarok
 make setup
 
@@ -40,7 +40,7 @@ kubectl get kubevirt -A
 # kubectl apply -f https://github.com/kubevirt/kubevirt/releases/download/${RELEASE}/kubevirt-cr.yaml
 
 # 2. Clone and configure
-git clone https://github.com/ssahani/ragnarok.git
+git clone https://github.com/zyvorai/ragnarok.git
 cd ragnarok
 
 # 3. Create secrets (no defaults shipped — you must set real values)

@@ -203,7 +203,7 @@ _Run hardware-attested VMs on SEV-SNP and TDX with trust scoring and attest-gate
 - **Measured Image Catalog** — Sign disk images with cosign, maintain a measured-image catalog, and run GuestKit offline inspection. — _Build a verifiable supply chain for VM images._
   - **How:** REST: `GET /api/v1/confidential/images` (measured-image catalog), sign with cosign via `POST /api/v1/confidential/images/sign` and `/confidential/image-signing`; offline inspection with GuestKit (`/confidential/guestkit/inspect`).
 
-> Confidential computing pairs with the Aether trust fabric in composite deployments; SPIRE/SPIFFE federation, GPU TEE pools, and firmware inventory are included. Ragnarok never invents attestation verdicts — it displays facts from the attestation APIs.
+> Confidential computing pairs with the Axiom trust fabric in composite deployments; SPIRE/SPIFFE federation, GPU TEE pools, and firmware inventory are included. Ragnarok never invents attestation verdicts — it displays facts from the attestation APIs.
 
 ## 8. Security, Identity & Governance
 

@@ -346,7 +346,7 @@ export default function CommandPalette() {
       <button
         type="button"
         onClick={openSpotlight}
-        className="hidden md:flex items-center gap-2 px-3 py-1.5 text-xs text-slate-500 surface-panel rounded-xl interactive-lift hover:border-aether/30 transition-colors"
+        className="hidden md:flex items-center gap-2 px-3 py-1.5 text-xs text-slate-500 surface-panel rounded-xl interactive-lift hover:border-axiom/30 transition-colors"
         title="Command palette (⌘K)"
       >
         <Search className="h-3.5 w-3.5" />

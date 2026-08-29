@@ -7,7 +7,7 @@
 *Manage VMs on Kubernetes with the simplicity of VMware vCenter + the power of AI*
 
 <p>
-  <a href="https://github.com/ssahani/ragnarok/releases"><img src="https://img.shields.io/badge/version-0.4.0-blue.svg?style=for-the-badge" alt="Version"></a>
+  <a href="https://github.com/zyvorai/ragnarok/releases"><img src="https://img.shields.io/badge/version-0.4.0-blue.svg?style=for-the-badge" alt="Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-green.svg?style=for-the-badge" alt="License"></a>
   <a href="https://kubernetes.io/"><img src="https://img.shields.io/badge/kubernetes-1.28+-326CE5.svg?style=for-the-badge&logo=kubernetes&logoColor=white" alt="Kubernetes"></a>
   <a href="https://kubevirt.io/"><img src="https://img.shields.io/badge/KubeVirt-Latest-purple.svg?style=for-the-badge" alt="KubeVirt"></a>
@@ -330,7 +330,7 @@ kubectl version  # Kubernetes 1.28+
 kubectl get vms  # KubeVirt installed
 
 # 2️⃣ Clone the repository
-git clone https://github.com/ssahani/ragnarok.git
+git clone https://github.com/zyvorai/ragnarok.git
 cd ragnarok
 
 # 3️⃣ Deploy with Helm
@@ -886,9 +886,9 @@ npm run dev
 ### **Join the Ragnarok Community**
 
 <p>
-  <a href="https://github.com/ssahani/ragnarok"><img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github" alt="GitHub"></a>
-  <a href="https://github.com/ssahani/ragnarok/discussions"><img src="https://img.shields.io/badge/Discussions-Community-blue?style=for-the-badge&logo=github" alt="Discussions"></a>
-  <a href="https://github.com/ssahani/ragnarok/issues"><img src="https://img.shields.io/badge/Issues-Bug%20Reports-red?style=for-the-badge&logo=github" alt="Issues"></a>
+  <a href="https://github.com/zyvorai/ragnarok"><img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github" alt="GitHub"></a>
+  <a href="https://github.com/zyvorai/ragnarok/discussions"><img src="https://img.shields.io/badge/Discussions-Community-blue?style=for-the-badge&logo=github" alt="Discussions"></a>
+  <a href="https://github.com/zyvorai/ragnarok/issues"><img src="https://img.shields.io/badge/Issues-Bug%20Reports-red?style=for-the-badge&logo=github" alt="Issues"></a>
 </p>
 
 </div>
@@ -896,9 +896,9 @@ npm run dev
 ### **Get Help**
 
 - 📖 **Documentation**: [docs/](docs/) directory
-- 💬 **Discussions**: [GitHub Discussions](https://github.com/ssahani/ragnarok/discussions)
-- 🐛 **Bug Reports**: [GitHub Issues](https://github.com/ssahani/ragnarok/issues)
-- 💡 **Feature Requests**: [GitHub Issues](https://github.com/ssahani/ragnarok/issues)
+- 💬 **Discussions**: [GitHub Discussions](https://github.com/zyvorai/ragnarok/discussions)
+- 🐛 **Bug Reports**: [GitHub Issues](https://github.com/zyvorai/ragnarok/issues)
+- 💡 **Feature Requests**: [GitHub Issues](https://github.com/zyvorai/ragnarok/issues)
 
 ### **Contributing**
 
@@ -984,7 +984,7 @@ We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for:
 ## 📄 License
 
 ```
-Copyright 2026 Zyvor AI Labs
+Copyright 2026 Zyvor
 
 ## License
 
@@ -1055,8 +1055,8 @@ Special thanks to the KubeVirt, Kubernetes, and Cloud Native communities.
 ### **⭐ Star us on GitHub if you find this project useful!**
 
 <p>
-  <a href="https://github.com/ssahani/ragnarok"><img src="https://img.shields.io/github/stars/ssahani/ragnarok?style=social" alt="GitHub stars"></a>
-  <a href="https://github.com/ssahani/ragnarok"><img src="https://img.shields.io/github/forks/ssahani/ragnarok?style=social" alt="GitHub forks"></a>
+  <a href="https://github.com/zyvorai/ragnarok"><img src="https://img.shields.io/github/stars/ssahani/ragnarok?style=social" alt="GitHub stars"></a>
+  <a href="https://github.com/zyvorai/ragnarok"><img src="https://img.shields.io/github/forks/ssahani/ragnarok?style=social" alt="GitHub forks"></a>
 </p>
 
 ---

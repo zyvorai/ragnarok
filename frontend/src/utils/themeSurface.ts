@@ -27,7 +27,7 @@ export function dropdownSurfaceClass(theme: ThemeId): string {
 
 export function dropdownItemClass(active: boolean, _theme: ThemeId): string {
   return active
-    ? "text-aether bg-aether/10"
+    ? "text-axiom bg-axiom/10"
     : "text-slate-400 hover:text-slate-100 hover:bg-[#161B24]";
 }
 
@@ -45,7 +45,7 @@ export function navGroupButtonClass(active: boolean, theme: ThemeId): string {
 
 export function themeSelectClass(theme: ThemeId): string {
   const base =
-    "rounded-lg border px-2 py-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-aether/40";
+    "rounded-lg border px-2 py-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-axiom/40";
   switch (theme) {
     case "steel":
       return `${base} nav-steel-select text-[#d7dde5]`;

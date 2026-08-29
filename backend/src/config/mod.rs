@@ -68,8 +68,8 @@ pub struct Config {
     /// supply one, a random per-VM password is generated instead — never a fixed value.
     /// Env: `RAGNAROK_VM_INITIAL_PASSWORD` — unset or empty means `None`.
     pub vm_initial_password: Option<String>,
-    /// Optional Aether dashboard URL for composite mode links (`AETHER_DASHBOARD_URL`).
-    pub aether_dashboard_url: Option<String>,
+    /// Optional Axiom dashboard URL for composite mode links (`AXIOM_DASHBOARD_URL`).
+    pub axiom_dashboard_url: Option<String>,
     /// Shared secret the in-guest GuestKit agent must present on `/api/v1/guest-agents/register`.
     /// `None` (default) means registration is unauthenticated -- fine for a closed test cluster,
     /// but should be set in production. Env: `RAGNAROK_GUESTKIT_BOOTSTRAP_TOKEN`.
@@ -331,7 +331,8 @@ impl Config {
         let trusted_proxies =
             parse_trusted_proxies(&env::var("RAGNAROK_TRUSTED_PROXIES").unwrap_or_default());
 
-        let aether_dashboard_url = env::var("AETHER_DASHBOARD_URL")
+        let axiom_dashboard_url = env::var("AXIOM_DASHBOARD_URL")
+            .or_else(|_| env::var("AETHER_DASHBOARD_URL"))
             .ok()
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty());
@@ -417,7 +418,7 @@ impl Config {
             webhook_tls_key,
             webhook_tls_port,
             vm_initial_password,
-            aether_dashboard_url,
+            axiom_dashboard_url,
             guestkit_bootstrap_token,
             guestkit_agent_base_url,
             guestkit_agent_binary_path,

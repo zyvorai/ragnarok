@@ -236,9 +236,9 @@ pub async fn get_sovereign_status() -> Json<serde_json::Value> {
     ok_json(crate::confidential::sovereign::sovereign_status())
 }
 
-/// GET /confidential/composite/status — composite Ragnarok + Aether deployment facts (no secrets).
+/// GET /confidential/composite/status — composite Ragnarok + Axiom deployment facts (no secrets).
 pub async fn get_composite_status(State(state): State<AppState>) -> Json<serde_json::Value> {
-    ok_json(crate::confidential::aether_client::composite_status(&state.config).await)
+    ok_json(crate::confidential::axiom_client::composite_status(&state.config).await)
 }
 
 #[derive(Deserialize)]
@@ -679,7 +679,7 @@ pub async fn get_fabric_readiness(
     State(state): State<AppState>,
     Extension(ctx): Extension<ClusterContext>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let composite = crate::confidential::aether_client::composite_status(&state.config).await;
+    let composite = crate::confidential::axiom_client::composite_status(&state.config).await;
     let spire = crate::confidential::spire::status();
     let client = state
         .cluster_manager
@@ -691,7 +691,7 @@ pub async fn get_fabric_readiness(
     let probes = crate::confidential::fabric_probes::probe_cluster(client.as_ref()).await;
     Ok(ok_json(
         crate::confidential::apply_profile::fabric_readiness(
-            composite.aether_reachable,
+            composite.axiom_reachable,
             spire.enabled,
             spire.agent_reachable,
             pools.len(),
@@ -745,11 +745,11 @@ pub async fn get_platform_summary(
         .get_client(cluster_opt(&ctx))
         .await
         .ok();
-    let composite = crate::confidential::aether_client::composite_status(&state.config).await;
+    let composite = crate::confidential::axiom_client::composite_status(&state.config).await;
     let summary = crate::confidential::platform_summary::build_platform_summary(
         &state.db,
         client,
-        composite.aether_reachable,
+        composite.axiom_reachable,
     )
     .await?;
     Ok(ok_json(summary))

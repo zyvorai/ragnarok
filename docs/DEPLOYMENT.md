@@ -102,7 +102,7 @@ kubectl apply -f k8s/base/ingress.yaml
 # Login: admin / <randomly generated password, printed once at the end of the
 # deploy and saved to ~/.ragnarok/deploy-212.8.252.194.env — save it now>
 
-# Confidential fabric: Kata via Helm + Aether composite hub (see docs/CONFIDENTIAL.md)
+# Confidential fabric: Kata via Helm + Axiom composite hub (see docs/CONFIDENTIAL.md)
 ./scripts/install-confidential-kata.sh
 ./scripts/deploy-composite-fabric-remote.sh 212.8.252.194 sus
 

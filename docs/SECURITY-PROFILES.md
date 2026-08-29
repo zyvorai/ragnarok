@@ -27,9 +27,9 @@ The API resolves `runtime_pool_ref`, applies `confidential` defaults, and sets l
 - `ragnarok.zyvor.dev/runtime-pool`
 - `ragnarok.zyvor.dev/runtime-class`
 
-## Aether workloads
+## Axiom workloads
 
-In Aether YAML, set the same profile under `confidential`:
+In Axiom YAML, set the same profile under `confidential`:
 
 ```yaml
 confidential:
@@ -37,7 +37,7 @@ confidential:
   securityProfile: sovereign-high
 ```
 
-Aether maps `securityProfile` → `kataRuntimeClass` via the linked Ragnarok pool catalog when `RAGNAROK_URL` is configured.
+Axiom maps `securityProfile` → `kataRuntimeClass` via the linked Ragnarok pool catalog when `RAGNAROK_URL` is configured.
 
 ## RuntimePool CRD
 

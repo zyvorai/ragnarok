@@ -50,6 +50,7 @@ pub fn probe_host_tee() -> HostTeeStatus {
     }
 
     let snp_env = std::env::var("RAGNAROK_TEE_SNP")
+        .or_else(|_| std::env::var("AXIOM_TEE_SNP"))
         .or_else(|_| std::env::var("AETHER_TEE_SNP"))
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false);
@@ -58,7 +59,7 @@ pub fn probe_host_tee() -> HostTeeStatus {
         status.sev_snp = true;
         status
             .notes
-            .push("SNP enabled via RAGNAROK_TEE_SNP / AETHER_TEE_SNP".into());
+            .push("SNP enabled via RAGNAROK_TEE_SNP / AXIOM_TEE_SNP".into());
     } else if status.sev_device {
         status.sev_snp = std::fs::read_to_string("/proc/cpuinfo")
             .map(|s| s.to_lowercase().contains("sev_snp"))
@@ -66,6 +67,7 @@ pub fn probe_host_tee() -> HostTeeStatus {
     }
 
     if std::env::var("RAGNAROK_TEE_TDX")
+        .or_else(|_| std::env::var("AXIOM_TEE_TDX"))
         .or_else(|_| std::env::var("AETHER_TEE_TDX"))
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)
@@ -83,7 +85,7 @@ pub fn probe_host_tee() -> HostTeeStatus {
     status
 }
 
-/// Kata / CLH runtime classes advertised for composite deployments (Aether path).
+/// Kata / CLH runtime classes advertised for composite deployments (Axiom path).
 pub fn supported_runtime_classes() -> Vec<String> {
     vec![
         "kata-clh-snp".into(),

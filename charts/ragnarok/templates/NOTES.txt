@@ -41,7 +41,7 @@ KubeVirt + Cilium (VM networking):
 - From a git checkout, `./scripts/deploy.sh` applies `k8s/extras/kubevirt-vms-alltraffic-networkpolicy.yaml` by default and a Cilium CNP only if the Cilium CRD exists (`APPLY_KUBEVIRT_EXTRAS=false` to skip)
 
 For more information:
-- Documentation: https://github.com/ssahani/ragnarok
-- Issues: https://github.com/ssahani/ragnarok/issues
+- Documentation: https://github.com/zyvorai/ragnarok
+- Issues: https://github.com/zyvorai/ragnarok/issues
 
 Happy VM managing! 🚀

@@ -34,7 +34,7 @@ Environment:
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `USE_GHCR_IMAGES` | (unset) | Set to `1` to skip remote compile and image build |
-| `GHCR_TAG` | `0.2.0` | Image tag for `ghcr.io/ssahani/ragnarok-*` |
+| `GHCR_TAG` | `0.2.0` | Image tag for `ghcr.io/zyvorai/ragnarok-*` |
 | `GHCR_REGISTRY` | `ghcr.io/ssahani` | Registry prefix |
 | `GHCR_IMAGE_PULL_SECRET` | (unset) | Name of `imagePullSecret` in namespace `ragnarok` (private GHCR) |
 

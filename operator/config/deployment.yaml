@@ -17,7 +17,7 @@ spec:
       serviceAccountName: ragnarok-operator
       containers:
         - name: manager
-          image: ghcr.io/ssahani/ragnarok-backend:0.5.0
+          image: ghcr.io/zyvorai/ragnarok-backend:0.5.0
           imagePullPolicy: IfNotPresent
           env:
             - name: ENVIRONMENT

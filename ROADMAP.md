@@ -4,14 +4,14 @@
 
 Roadmap headings (v0.3 / v0.4) describe **feature milestones** on `main` and may lead the SemVer on the chart/crate until the next release is cut.
 
-**Recent on `main` (confidential platform):** RuntimePool CRD, security profiles, fabric readiness hub, scheduler admission API, trust domains + confidential audit, extended quotas, trust risk UX. See [docs/SECURITY-PROFILES.md](docs/SECURITY-PROFILES.md) and [docs/RAGNAROK-AETHER-FABRIC.md](docs/RAGNAROK-AETHER-FABRIC.md).
+**Recent on `main` (confidential platform):** RuntimePool CRD, security profiles, fabric readiness hub, scheduler admission API, trust domains + confidential audit, extended quotas, trust risk UX. See [docs/SECURITY-PROFILES.md](docs/SECURITY-PROFILES.md) and [docs/RAGNAROK-AXIOM-FABRIC.md](docs/RAGNAROK-AXIOM-FABRIC.md).
 
 ### Confidential infrastructure platform (Phase 1–3 on `main`)
 
 - [x] `RuntimePool` CRD + default pools (`deploy/confidential/runtime-pools/`)
 - [x] Security profiles (`sovereign-high`, `standard-confidential`, `sandbox`) on VM create
 - [x] Runtime pool inventory API + `/confidential` hub cards
-- [x] Fabric readiness panel (CoCo, SPIRE, Aether, pools)
+- [x] Fabric readiness panel (CoCo, SPIRE, Axiom, pools)
 - [x] Scheduler admission helper + optional validating webhook manifest
 - [x] Trust risk levels on fleet trust scores
 - [x] Trust domains + confidential audit log (`/governance/*`)

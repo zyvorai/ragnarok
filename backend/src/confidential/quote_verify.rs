@@ -26,6 +26,7 @@ pub fn attestation_mode() -> AttestationMode {
             AttestationMode::PolicyOnly
         }
     } else if std::env::var("RAGNAROK_TEE_SNP")
+        .or_else(|_| std::env::var("AXIOM_TEE_SNP"))
         .or_else(|_| std::env::var("AETHER_TEE_SNP"))
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false)

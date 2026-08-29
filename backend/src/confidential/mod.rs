@@ -4,10 +4,10 @@
 
 //! Ragnarok confidential computing — attestation, measured images, KubeVirt TEE VMs.
 //!
-//! Ships in the `ragnarok` binary per Zyvor bundle policy (type A). Aether control plane
+//! Ships in the `ragnarok` binary per Zyvor bundle policy (type A). Axiom control plane
 //! can call the same HTTP APIs when orchestrating workloads.
 
-pub mod aether_client;
+pub mod axiom_client;
 pub mod apply_profile;
 pub mod attestation;
 pub mod cluster_tee;

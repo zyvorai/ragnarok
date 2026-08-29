@@ -2329,7 +2329,7 @@ export const simulateTwin = async (body: {
   return response.data;
 };
 
-// —— Confidential computing (Ragnarok + Aether composite) ——
+// —— Confidential computing (Ragnarok + Axiom composite) ——
 
 type ConfidentialEnvelope<T> = { success: boolean; data: T };
 

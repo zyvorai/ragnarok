@@ -22,7 +22,7 @@ This guide will help you get Ragnarok up and running in your environment.
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/ssahani/ragnarok.git
+   git clone https://github.com/zyvorai/ragnarok.git
    cd ragnarok
    ```
 
@@ -347,5 +347,5 @@ curl -i http://localhost:5010/health
 
 ## Support
 
-- GitHub Issues: https://github.com/ssahani/ragnarok/issues
-- Documentation: https://github.com/ssahani/ragnarok/docs
+- GitHub Issues: https://github.com/zyvorai/ragnarok/issues
+- Documentation: https://github.com/zyvorai/ragnarok/docs

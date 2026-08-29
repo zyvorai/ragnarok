@@ -5,7 +5,7 @@
   "protocols": ["6.0"],
   "metadata": {
     "description": "Manage Ragnarok virtual machines via the HTTP API (KubeVirt-backed).",
-    "source": "https://github.com/ssahani/ragnarok",
-    "docs": "https://github.com/ssahani/ragnarok/tree/main/terraform/ragnarok"
+    "source": "https://github.com/zyvorai/ragnarok",
+    "docs": "https://github.com/zyvorai/ragnarok/tree/main/terraform/ragnarok"
   }
 }

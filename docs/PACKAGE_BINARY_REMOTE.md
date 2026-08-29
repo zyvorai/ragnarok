@@ -1,7 +1,7 @@
 # Package Ragnarok as a client tarball
 
 Build on a Linux host you control; hand the `.tar.gz` to customers. Public download
-mirrors are published as GitHub Releases on **hypersdk/ephemera** (binary only —
+mirrors are published as GitHub Releases on **zyvorai/ephemera** (binary only —
 Ragnarok source stays private). Ephemera itself remains Apache-2.0 / free.
 
 ## Customer tarball contents
@@ -30,13 +30,13 @@ Auto-installs Rust/Node on the build host unless `--skip-deps`. Artifacts land i
 
 ```bash
 ./scripts/publish-trial-release.sh 0.5.1
-# → https://github.com/hypersdk/ephemera/releases/tag/ragnarok-v0.5.1
+# → https://github.com/zyvorai/ephemera/releases/tag/ragnarok-v0.5.1
 ```
 
 ## Customer install
 
 ```bash
-curl -LO https://github.com/hypersdk/ephemera/releases/download/ragnarok-v0.5.1/ragnarok-0.5.1-linux-amd64.tar.gz
+curl -LO https://github.com/zyvorai/ephemera/releases/download/ragnarok-v0.5.1/ragnarok-0.5.1-linux-amd64.tar.gz
 tar xzf ragnarok-0.5.1-linux-amd64.tar.gz && cd ragnarok-0.5.1-linux-amd64
 ls -l trial.token              # keep beside ./ragnarok
 ./install.sh

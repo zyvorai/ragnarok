@@ -164,7 +164,7 @@
 
 🔗 GITHUB REPOSITORY:
 
-   https://github.com/ssahani/ragnarok
+   https://github.com/zyvorai/ragnarok
 
    Latest Commit: 847ee42
    Branch: main
@@ -245,7 +245,7 @@
 
 🌟 STAR THE PROJECT:
 
-   https://github.com/ssahani/ragnarok
+   https://github.com/zyvorai/ragnarok
 
    Help others discover this project!
 

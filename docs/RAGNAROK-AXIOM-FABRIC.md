@@ -1,11 +1,11 @@
-# Ragnarok + Aether: Confidential Computing Fabric
+# Ragnarok + Axiom: Confidential Computing Fabric
 
-Ragnarok and Aether form a **composite confidential infrastructure fabric** for Zyvor customers:
+Ragnarok and Axiom form a **composite confidential infrastructure fabric** for Zyvor customers:
 
 | Product | Role |
 |---------|------|
 | **Ragnarok** | Execution brain — KubeVirt VM lifecycle, fleet hub UI, intelligence, measured images |
-| **Aether** | Trust fabric — attestation, identity, Kata/CLH runtime classes, policy gates |
+| **Axiom** | Trust fabric — attestation, identity, Kata/CLH runtime classes, policy gates |
 
 Both share the same `confidential:` workload schema and can share `RAGNAROK_DATA_DIR` for attestation state.
 
@@ -17,9 +17,9 @@ flowchart LR
   Hub --> API[Ragnarok API]
   VM[VM trust card] --> API
   Intel[Intelligence engines] --> API
-  API --> Aether[Aether serve optional]
+  API --> Axiom[Axiom serve optional]
   API --> KubeVirt[KubeVirt TEE VMs]
-  Aether --> Kata[kata-clh-snp/tdx]
+  Axiom --> Kata[kata-clh-snp/tdx]
 ```
 
 ## Operator surfaces
@@ -34,15 +34,15 @@ flowchart LR
 
 ## Environment matrix
 
-| Variable | Ragnarok | Aether |
+| Variable | Ragnarok | Axiom |
 |----------|----------|--------|
-| `AETHER_URL` | Ping Aether health for composite badge | — |
-| `AETHER_DASHBOARD_URL` | Link from composite banner | Dashboard URL |
+| `AXIOM_URL` | Ping Axiom health for composite badge | — |
+| `AXIOM_DASHBOARD_URL` | Link from composite banner | Dashboard URL |
 | `RAGNAROK_URL` | — | Delegate attestation verify |
 | `RAGNAROK_DATA_DIR` | Attestation + image catalog | Shared in composite |
 | `RAGNAROK_TRUST_POLICY` | JSON policy on VM create | Same schema on deploy gate |
 | `RAGNAROK_OFFLINE_ATTESTATION` | Sovereign hub + login badge | Same |
-| `AETHER_KATA_HYPERVISOR` | — | `clh` (default) or `qemu` |
+| `AXIOM_KATA_HYPERVISOR` | — | `clh` (default) or `qemu` |
 
 ## Trust policy example
 
@@ -52,11 +52,11 @@ flowchart LR
 }
 ```
 
-Set via `RAGNAROK_TRUST_POLICY` on both Ragnarok and Aether.
+Set via `RAGNAROK_TRUST_POLICY` on both Ragnarok and Axiom.
 
 ## Kata + Cloud Hypervisor
 
-Aether ships `kata-clh-snp` and `kata-clh-tdx` RuntimeClasses under `deploy/confidential/kata-clh/`. Legacy `kata-qemu-*` remains available.
+Axiom ships `kata-clh-snp` and `kata-clh-tdx` RuntimeClasses under `deploy/confidential/kata-clh/`. Legacy `kata-qemu-*` remains available.
 
 ## Phase roadmap (strategic execution)
 
@@ -83,7 +83,7 @@ Aether ships `kata-clh-snp` and `kata-clh-tdx` RuntimeClasses under `deploy/conf
 ### Positioning
 
 - **Ragnarok:** Confidential infrastructure control plane for Kubernetes, VMs, and AI workloads.
-- **Aether:** Workload attestation, identity, and trust orchestration for confidential runtimes.
+- **Axiom:** Workload attestation, identity, and trust orchestration for confidential runtimes.
 
 ## Phase 2 complete — prior fabric milestones
 
@@ -91,7 +91,7 @@ Aether ships `kata-clh-snp` and `kata-clh-tdx` RuntimeClasses under `deploy/conf
 |---------|--------|
 | Attested migration gate | Shipped — `migration_gate` + migration risk UI |
 | Confidential placement card | Shipped — VM create wizard |
-| Unified preflight API | Shipped — GuestKit + policy checks (no hyper2kvm) |
+| Unified preflight API | Shipped — GuestKit + policy checks (no h2kvm) |
 | `confidential.apiVersion: v1` | Shipped |
 | Settings composite/sovereign | Shipped — read-only panel |
 | SPIFFE/SPIRE | **Shipped** — `deploy/confidential/spire/`, `GET /confidential/spire/status` |
@@ -103,16 +103,16 @@ Aether ships `kata-clh-snp` and `kata-clh-tdx` RuntimeClasses under `deploy/conf
 
 ## Out of scope (confidential fabric)
 
-- **hyper2kvm** — separate Zyvor migration product; not part of Ragnarok + Aether confidential fabric integration
-- Monolithic Ragnarok/Aether binary merge (composite model unchanged)
+- **h2kvm** — separate Zyvor migration product; not part of Ragnarok + Axiom confidential fabric integration
+- Monolithic Ragnarok/Axiom binary merge (composite model unchanged)
 
 ## Documentation
 
 - [CONFIDENTIAL.md](./CONFIDENTIAL.md) — API reference and VM create
-- [Aether RAGNAROK-AND-AETHER.md](https://github.com/zyvor/Aether/blob/main/docs/guides/security/RAGNAROK-AND-AETHER.md) — composite bundle policy
+- [Axiom RAGNAROK-AND-AETHER.md](https://github.com/zyvor/Axiom/blob/main/docs/guides/security/RAGNAROK-AND-AETHER.md) — composite bundle policy
 
 ## Positioning
 
 > Run AI and Kubernetes workloads in hardware-attested confidential environments anywhere.
 
-Ragnarok **never invents** attestation verdicts in the UI — it displays facts from `/confidential/*` APIs and optional Aether composite status.
+Ragnarok **never invents** attestation verdicts in the UI — it displays facts from `/confidential/*` APIs and optional Axiom composite status.

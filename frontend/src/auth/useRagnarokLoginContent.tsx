@@ -84,7 +84,7 @@ export function useRagnarokLoginContent() {
     () => [
       { icon: <Boxes className="w-3 h-3" />, label: t("login.pills.kubevirt"), glow: true },
       { icon: <Shield className="w-3 h-3" />, label: t("login.pills.confidential") },
-      { icon: <Fingerprint className="w-3 h-3" />, label: t("login.pills.aether") },
+      { icon: <Fingerprint className="w-3 h-3" />, label: t("login.pills.axiom") },
       { icon: <Lock className="w-3 h-3" />, label: t("login.pills.attestation") },
       { label: t("login.pills.multiCluster") },
       { icon: <Radar className="w-3 h-3" />, label: t("login.pills.observability") },

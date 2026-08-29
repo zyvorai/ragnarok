@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 type Props = {
   title: string;
   description?: string;
-  /** Blue uppercase label above title (Aether section-label). */
+  /** Blue uppercase label above title (Axiom section-label). */
   sectionLabel?: string;
   icon?: ReactNode;
   badge?: ReactNode;
@@ -33,7 +33,7 @@ export default function SectionCard({
         <div className="overview-section-header mb-0 min-w-0">
           {sectionLabel && <p className="section-label">{sectionLabel}</p>}
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            {icon && <span className="text-aether">{icon}</span>}
+            {icon && <span className="text-axiom">{icon}</span>}
             <h2 className="section-title !mt-0">{title}</h2>
             {badge}
           </div>

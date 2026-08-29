@@ -31,7 +31,7 @@ Hub: **Confidential computing** → confirm **Platform summary** phase is Operat
 1. **Back up** Postgres and Velero schedules (`docs/MIGRATION.md`).
 2. **Enable backend env** (no downtime if rolling update):
    - `RAGNAROK_CONFIDENTIAL=1`
-   - Optional: `AETHER_URL`, `RAGNAROK_TRUST_POLICY`
+   - Optional: `AXIOM_URL`, `RAGNAROK_TRUST_POLICY`
 3. **Install cluster components** (order matters):
    ```bash
    ./scripts/install-confidential-kata.sh      # CoCo + RuntimeClasses

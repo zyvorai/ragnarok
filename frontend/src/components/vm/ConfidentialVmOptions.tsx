@@ -189,7 +189,7 @@ export default function ConfidentialVmOptions({ value, onChange, vmName }: Props
         </p>
       )}
       <p className="text-xs text-slate-500 pl-6">
-        Applies KubeVirt launchSecurity, firmware, and TEE node selectors. Pair with Aether
+        Applies KubeVirt launchSecurity, firmware, and TEE node selectors. Pair with Axiom
         for fleet placement and policy.
       </p>
     </div>

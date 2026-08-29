@@ -1,4 +1,4 @@
-module github.com/ssahani/ragnarok/terraform-provider-ragnarok
+module github.com/zyvorai/ragnarok/terraform-provider-ragnarok
 
 go 1.22.0
 

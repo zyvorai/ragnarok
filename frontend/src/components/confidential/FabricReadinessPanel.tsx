@@ -30,9 +30,9 @@ export default function FabricReadinessPanel({ readiness }: Props) {
       hint: readiness.spire.agentReachable ? "Agent reachable" : "Agent not detected",
     },
     {
-      label: "Aether composite",
-      status: readiness.aether.compositeLinked ? "ready" : "optional",
-      hint: readiness.aether.compositeLinked ? "Linked" : "Not linked",
+      label: "Axiom composite",
+      status: readiness.axiom.compositeLinked ? "ready" : "optional",
+      hint: readiness.axiom.compositeLinked ? "Linked" : "Not linked",
     },
     {
       label: "Runtime pools",

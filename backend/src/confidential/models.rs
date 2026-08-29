@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-//! Confidential VM specification (Ragnarok native; mirrors Aether `confidential` block).
+//! Confidential VM specification (Ragnarok native; mirrors Axiom `confidential` block).
 
 use serde::{Deserialize, Serialize};
 

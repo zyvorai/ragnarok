@@ -10,7 +10,7 @@ type Props = {
   className?: string;
 };
 
-/** Aether dash-card-flush wrapper for data tables. */
+/** Axiom dash-card-flush wrapper for data tables. */
 export default function DataTableShell({ children, className = "" }: Props) {
   return <div className={`${TABLE_CONTAINER_CLASS} ${className}`}>{children}</div>;
 }

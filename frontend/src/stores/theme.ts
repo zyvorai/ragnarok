@@ -13,7 +13,7 @@ export const THEME_OPTIONS: { id: ThemeId; label: string; description: string }[
   { id: "dark", label: "Dark", description: "Default slate shell" },
   { id: "steel", label: "Steel", description: "Machina steel dashboard" },
   { id: "aurora", label: "Aurora", description: "Prismatic northern lights" },
-  { id: "classic", label: "Classic", description: "Zinc & iron, hyper2kvm style" },
+  { id: "classic", label: "Classic", description: "Zinc & iron, h2kvm style" },
   { id: "tahoe", label: "Tahoe Light", description: "macOS-Tahoe-style light theme" },
 ];
 

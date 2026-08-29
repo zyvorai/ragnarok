@@ -10,7 +10,7 @@ type Props = {
   className?: string;
 };
 
-/** Inline Aether glass panel for nested list items and sub-panels. */
+/** Inline Axiom glass panel for nested list items and sub-panels. */
 export default function PanelCard({ children, className = "" }: Props) {
   return <div className={`${PANEL_CARD_CLASS} ${className}`}>{children}</div>;
 }

@@ -66,7 +66,7 @@
     "welcomeBack": "Welcome back",
     "panelSubtitle": "Sign in to continue",
     "productSubtitle": "Confidential computing hub for Kubernetes and VMs",
-    "heroSubheadline": "Ragnarok orchestrates Ephemera and AI operations. Aether attests, identities, and releases secrets only to trusted workloads.",
+    "heroSubheadline": "Ragnarok orchestrates Ephemera and AI operations. Axiom attests, identities, and releases secrets only to trusted workloads.",
     "heroTitleLine1": "Hardware-attested",
     "heroTitleLine2": "confidential infrastructure",
     "panelHintOidc": "Use your local account or organization SSO, depending on server configuration.",
@@ -106,7 +106,7 @@
     "pills": {
       "kubevirt": "Ephemera",
       "confidential": "SEV-SNP / TDX",
-      "aether": "Aether trust",
+      "axiom": "Axiom trust",
       "attestation": "Attestation",
       "multiCluster": "Multi-cluster",
       "rbac": "RBAC",
@@ -116,7 +116,7 @@
       "confidential": {
         "title": "Confidential computing",
         "tag": "Attested VMs",
-        "description": "SEV-SNP and TDX workloads with measured images, vTPM, and attest-gated secrets via Aether."
+        "description": "SEV-SNP and TDX workloads with measured images, vTPM, and attest-gated secrets via Axiom."
       },
       "vm": {
         "title": "Virtual machines",

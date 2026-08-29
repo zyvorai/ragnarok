@@ -25,8 +25,8 @@ See [collections/ansible_collections/zyvor/ragnarok/README.md](collections/ansib
     name: prod
     namespace: ragnarok
     ingress_host: ragnarok.example.com
-    image: ghcr.io/ssahani/ragnarok-backend:0.4.0
-    frontend_image: ghcr.io/ssahani/ragnarok-frontend:0.4.0
+    image: ghcr.io/zyvorai/ragnarok-backend:0.4.0
+    frontend_image: ghcr.io/zyvorai/ragnarok-frontend:0.4.0
 ```
 
 ## Related docs

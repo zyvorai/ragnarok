@@ -1,4 +1,4 @@
-module github.com/ssahani/ragnarok/operator/controller
+module github.com/zyvorai/ragnarok/operator/controller
 
 go 1.22
 

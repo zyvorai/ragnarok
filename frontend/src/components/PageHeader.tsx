@@ -34,7 +34,7 @@ export default function PageHeader({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="overview-section-header mb-0 min-w-0">
           <h1 className="section-title flex items-center gap-3 !text-2xl">
-            {icon && <span className="text-aether">{icon}</span>}
+            {icon && <span className="text-axiom">{icon}</span>}
             <span className="text-slate-100">{title}</span>
           </h1>
           {subtitle && <p className="section-subtitle max-w-2xl">{subtitle}</p>}

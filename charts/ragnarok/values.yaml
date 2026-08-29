@@ -10,7 +10,7 @@ backend:
   replicaCount: 2
 
   image:
-    repository: ghcr.io/ssahani/ragnarok-backend
+    repository: ghcr.io/zyvorai/ragnarok-backend
     pullPolicy: IfNotPresent
     tag: "0.5.1"
 
@@ -54,7 +54,7 @@ frontend:
   replicaCount: 2
 
   image:
-    repository: ghcr.io/ssahani/ragnarok-frontend
+    repository: ghcr.io/zyvorai/ragnarok-frontend
     pullPolicy: IfNotPresent
     tag: "0.5.1"
 

@@ -228,7 +228,7 @@ Ragnarok Backend is a complete, production-ready REST API for managing KubeVirt 
 
 ```bash
 # Clone the repository
-git clone https://github.com/ssahani/ragnarok.git
+git clone https://github.com/zyvorai/ragnarok.git
 cd ragnarok/backend
 
 # Set up development environment
@@ -666,7 +666,7 @@ This project is licensed under the Apache License 2.0 - see the [LICENSE](../LIC
 ## 🆘 Support
 
 - **Documentation**: See [docs](./docs/) directory
-- **Issues**: [GitHub Issues](https://github.com/ssahani/ragnarok/issues)
+- **Issues**: [GitHub Issues](https://github.com/zyvorai/ragnarok/issues)
 - **API Reference**: [IMPLEMENTATION_COMPLETE.md](./IMPLEMENTATION_COMPLETE.md)
 
 ---

@@ -1,4 +1,4 @@
-# Zyvor confidential RuntimeClass names used by Ragnarok hub and Aether workloads.
+# Zyvor confidential RuntimeClass names used by Ragnarok hub and Axiom workloads.
 # Handlers must match shims installed by the Confidential Containers (coco) Helm release.
 # Defaults alias kata-clh-* names to kata-qemu-* handlers from the official CoCo chart.
 

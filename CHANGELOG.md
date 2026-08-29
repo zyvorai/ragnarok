@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Security**: GuestKit's `heartbeat`/`report` routes were reachable on the main API port with no authentication beyond an agent ID. They now require an `X-Agent-Secret` header issued once at registration. This is a wire-protocol addition the sibling GuestKit agent binary must also adopt — already-registered agents will 401 until updated.
 - **Security**: the new `/confidential/hub/bundle` endpoint initially bypassed `require_admin` for trust-domain and confidential-audit data; it now checks the caller's role the same way the individual admin routes do.
-- **Helm chart pointed at the wrong GHCR image repo** - `charts/ragnarok/values.yaml` defaulted to `ghcr.io/hypersdk/ragnarok(-frontend)`, inconsistent with `k8s/overlays/prod/kustomization.yaml` and the release workflows, which all publish to `ghcr.io/ssahani/ragnarok-{backend,frontend}`. Chart defaults now match.
+- **Helm chart pointed at the wrong GHCR image repo** - `charts/ragnarok/values.yaml` defaulted to `ghcr.io/zyvorai/ragnarok(-frontend)`, inconsistent with `k8s/overlays/prod/kustomization.yaml` and the release workflows, which all publish to `ghcr.io/zyvorai/ragnarok-{backend,frontend}`. Chart defaults now match.
 - **SSE connection dropping every ~30s** - nginx was buffering the `/api/v1/events/stream` response and applying the generic 30s API timeout to it; gave it a dedicated unbuffered, long-timeout proxy block.
 - **Stale post-deploy caching** - `index.html` had no cache directive, so browsers could keep serving the previous release's JS bundle after a deploy until a hard refresh. Now `Cache-Control: no-cache` on `index.html` only; hashed assets still cache aggressively.
 - **Duplicate "already signed in" toast** on every login, stacking on top of the genuine welcome toast.
@@ -188,4 +188,4 @@ Diagnosis, Topology, Changes, Developer (total: 9 tabs)
 
 ---
 
-**Full Changelog**: https://github.com/ssahani/ragnarok/commits/main
+**Full Changelog**: https://github.com/zyvorai/ragnarok/commits/main

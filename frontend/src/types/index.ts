@@ -106,7 +106,7 @@ export interface SecurityProfileInfo {
 export interface FabricReadiness {
   coco: { status: string; hint: string; namespaceExists?: boolean };
   spire: { enabled: boolean; agentReachable: boolean; status: string };
-  aether: { compositeLinked: boolean };
+  axiom: { compositeLinked: boolean };
   runtimePools: { total: number; ready: number; status: string };
   runtimeClasses?: {
     probed: { name: string; present: boolean; handler?: string }[];
@@ -565,9 +565,9 @@ export interface MeasuredImageManifest {
 
 export interface CompositeStatus {
   ragnarok_version: string;
-  aether_url_configured: boolean;
-  aether_reachable: boolean;
-  aether_dashboard_url?: string;
+  axiom_url_configured: boolean;
+  axiom_reachable: boolean;
+  axiom_dashboard_url?: string;
   shared_data_dir: string;
   sovereign: SovereignConfig;
   spire?: {

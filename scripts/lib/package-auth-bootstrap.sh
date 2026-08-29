@@ -133,9 +133,9 @@ pkg_env_bootstrap_auth_for_file() {
             pkg_env_ensure_var "${env_file}" "IRONWOLF_API_KEY" "${pw}"
             pkg_ok "API key: $(pkg_env_get_var "${env_file}" "IRONWOLF_API_KEY") — save this now, it is not shown again"
             ;;
-        aether)
-            pkg_env_ensure_var "${env_file}" "AETHER_API_KEY" "${pw}"
-            pkg_ok "API key: $(pkg_env_get_var "${env_file}" "AETHER_API_KEY") — save this now, it is not shown again"
+        axiom)
+            pkg_env_ensure_var "${env_file}" "AXIOM_API_KEY" "${pw}"
+            pkg_ok "API key: $(pkg_env_get_var "${env_file}" "AXIOM_API_KEY") — save this now, it is not shown again"
             ;;
         ragnarok)
             pkg_env_ensure_jwt_secret "${env_file}" "JWT_SECRET"
@@ -154,13 +154,13 @@ pkg_env_bootstrap_auth_for_file() {
             fi
             return 0
             ;;
-        hypersdk)
-            pkg_env_ensure_var "${env_file}" "HYPERSDK_API_KEY" "${pw}"
-            pkg_ok "API key: $(pkg_env_get_var "${env_file}" "HYPERSDK_API_KEY") — save this now, it is not shown again"
+        zyvorai)
+            pkg_env_ensure_var "${env_file}" "ZYVOR_API_KEY" "${pw}"
+            pkg_ok "API key: $(pkg_env_get_var "${env_file}" "ZYVOR_API_KEY") — save this now, it is not shown again"
             ;;
-        hyper2kvm)
-            pkg_env_ensure_var "${env_file}" "HYPER2KVM_API_KEY" "${pw}"
-            pkg_ok "API key: $(pkg_env_get_var "${env_file}" "HYPER2KVM_API_KEY") — save this now, it is not shown again"
+        h2kvm)
+            pkg_env_ensure_var "${env_file}" "H2KVM_API_KEY" "${pw}"
+            pkg_ok "API key: $(pkg_env_get_var "${env_file}" "H2KVM_API_KEY") — save this now, it is not shown again"
             ;;
         *)
             if [[ -n "${PKG_AUTH_API_KEY_VAR:-}" ]]; then

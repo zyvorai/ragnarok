@@ -23,10 +23,10 @@ resources:
 
 images:
   - name: ragnarok-backend
-    newName: ghcr.io/ssahani/ragnarok-backend
+    newName: ghcr.io/zyvorai/ragnarok-backend
     newTag: "0.5.1"
   - name: ragnarok-frontend
-    newName: ghcr.io/ssahani/ragnarok-frontend
+    newName: ghcr.io/zyvorai/ragnarok-frontend
     newTag: "0.5.1"
 
 patches:

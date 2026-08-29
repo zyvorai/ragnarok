@@ -66,7 +66,7 @@ intentionally gated, not broken:
 ## Quick Start
 
 ```bash
-git clone https://github.com/ssahani/ragnarok.git && cd ragnarok
+git clone https://github.com/zyvorai/ragnarok.git && cd ragnarok
 
 # Helm install (requires KubeVirt cluster)
 helm upgrade --install ragnarok ./charts/ragnarok   --namespace ragnarok-system --create-namespace
@@ -123,10 +123,10 @@ helm upgrade --install ragnarok ./charts/ragnarok \
 | **zeus-os** | Cloud / KubeVirt control plane |
 | **hermes** | Application layer for Kubernetes |
 | **forge** | AI infrastructure on Kubernetes |
-| **hypersdk / hyper2kvm** | Multi-cloud VM migration |
+| **transiva / h2kvm** | Multi-cloud VM migration |
 | **guestkit** | Offline VM migration assurance |
 | **packetwolf** | Kernel-native network intelligence |
-| **Aether** | Universal runtime portability |
+| **Axiom** | Universal runtime portability |
 | **Veyron** | KubeVirt VM command center |
 | **IronWolf** | Metal3 bare-metal automation |
 | **zyvor-fabric** | systemd-native private cloud |

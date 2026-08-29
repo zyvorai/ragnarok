@@ -12,12 +12,12 @@ interface Props {
 }
 
 export default function CompositeModeBanner({ status, className = "", compact = false }: Props) {
-  if (!status?.aether_url_configured) {
+  if (!status?.axiom_url_configured) {
     return null;
   }
 
-  const reachable = status.aether_reachable;
-  const dashboardUrl = status.aether_dashboard_url;
+  const reachable = status.axiom_reachable;
+  const dashboardUrl = status.axiom_dashboard_url;
 
   return (
     <div
@@ -29,7 +29,7 @@ export default function CompositeModeBanner({ status, className = "", compact = 
     >
       <Link2 className="h-4 w-4 shrink-0" />
       <span>
-        {compact ? "Composite" : "Composite mode"} — Aether trust fabric{" "}
+        {compact ? "Composite" : "Composite mode"} — Axiom trust fabric{" "}
         {reachable ? "connected" : "configured (unreachable)"}
       </span>
       {status.sovereign.offline_attestation && (
@@ -44,7 +44,7 @@ export default function CompositeModeBanner({ status, className = "", compact = 
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 text-xs underline hover:no-underline ml-auto"
         >
-          Aether dashboard
+          Axiom dashboard
           <ExternalLink className="h-3 w-3" />
         </a>
       )}

@@ -150,7 +150,7 @@ backend/src/
 ~36 files covering TEE attestation (SEV-SNP/TDX), trust scoring and enforcement, Kata
 Containers catalog/hotplug/init-data, SPIRE/KBS/Vault secret brokering, sovereign mode
 (BYOK, offline attestation, region lock), and pre-migration attestation gating. Exposes
-its own HTTP API surface (`routes/confidential.rs`) that an external Aether control
+its own HTTP API surface (`routes/confidential.rs`) that an external Axiom control
 plane can also call. See [docs/CONFIDENTIAL.md](CONFIDENTIAL.md) for the full story.
 
 ### Zyra AI Copilot (`zeus/`)

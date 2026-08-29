@@ -65,8 +65,8 @@ func main() {
 		log.Fatalf("kubernetes client: %v", err)
 	}
 
-	defaultImage := envOr("RAGNAROK_IMAGE", "ghcr.io/ssahani/ragnarok-backend:0.4.0")
-	defaultFrontend := envOr("RAGNAROK_FRONTEND_IMAGE", "ghcr.io/ssahani/ragnarok-frontend:0.4.0")
+	defaultImage := envOr("RAGNAROK_IMAGE", "ghcr.io/zyvorai/ragnarok-backend:0.4.0")
+	defaultFrontend := envOr("RAGNAROK_FRONTEND_IMAGE", "ghcr.io/zyvorai/ragnarok-frontend:0.4.0")
 	leaderElect := envOr("LEADER_ELECT", "true") != "false"
 	log.Printf("ragnarok operator started (interval=%s, backend=%s, frontend=%s, leaderElect=%v)", interval, defaultImage, defaultFrontend, leaderElect)
 

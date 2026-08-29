@@ -39,18 +39,18 @@ export default function CompositeSovereignPanel() {
           Composite mode
         </span>
         <span className="text-white">
-          {composite?.aether_url_configured
-            ? composite.aether_reachable
-              ? "Aether connected"
-              : "Aether configured (unreachable)"
+          {composite?.axiom_url_configured
+            ? composite.axiom_reachable
+              ? "Axiom connected"
+              : "Axiom configured (unreachable)"
             : "Standalone Ragnarok"}
         </span>
       </div>
-      {composite?.aether_dashboard_url && (
+      {composite?.axiom_dashboard_url && (
         <div className="flex items-center justify-between py-2 border-b border-primary-700/10">
-          <span className="text-slate-400">Aether dashboard</span>
+          <span className="text-slate-400">Axiom dashboard</span>
           <a
-            href={composite.aether_dashboard_url}
+            href={composite.axiom_dashboard_url}
             target="_blank"
             rel="noopener noreferrer"
             className="text-primary-400 hover:underline text-xs"
@@ -82,7 +82,7 @@ export default function CompositeSovereignPanel() {
       </div>
       <p className="text-xs text-slate-600 pt-1">
         Read-only status from server environment. Configure via{" "}
-        <code className="text-slate-500">AETHER_URL</code>,{" "}
+        <code className="text-slate-500">AXIOM_URL</code>,{" "}
         <code className="text-slate-500">RAGNAROK_OFFLINE_ATTESTATION</code>,{" "}
         <code className="text-slate-500">RAGNAROK_REGION_LOCK</code>.
       </p>

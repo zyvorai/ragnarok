@@ -49,7 +49,7 @@ export default {
         memory: '#60a5fa',
         disk: '#a78bfa',
         network: '#22d3ee',
-        aether: {
+        axiom: {
           DEFAULT: '#3b82f6',
           ai: '#a855f7',
         },

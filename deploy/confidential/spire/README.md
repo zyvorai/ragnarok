@@ -37,12 +37,12 @@ helm upgrade --install -n spire spire spiffe/spire \
 
 ## Federation (optional)
 
-Set `RAGNAROK_SPIRE_FEDERATION=1` when federating with Aether trust domain bundles.
+Set `RAGNAROK_SPIRE_FEDERATION=1` when federating with Axiom trust domain bundles.
 
 ```bash
 export RAGNAROK_SPIRE_FEDERATION=1
 export RAGNAROK_SPIRE_FEDERATION_BUNDLE=/var/lib/ragnarok/spire/federation-bundle.pem
-export RAGNAROK_SPIRE_FEDERATION_PEERS=aether.zyvor.dev,partner.example
+export RAGNAROK_SPIRE_FEDERATION_PEERS=axiom.zyvor.dev,partner.example
 # Mount bundle into backend or sync from SPIRE server:
 # kubectl cp spire/spire-server-0:/path/to/bundle.pem ./federation-bundle.pem
 ```

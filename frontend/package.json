@@ -2,7 +2,7 @@
   "name": "ragnarok-frontend",
   "version": "0.5.1",
   "private": true,
-  "author": "Zyvor AI Labs",
+  "author": "Zyvor",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {

@@ -8,7 +8,7 @@ import { findNavGroup, isNavItemActive } from "@/utils/navGroups";
 import { navItemAllowed } from "@/utils/navPermissions";
 import { usePermissions } from "@/hooks/usePermissions";
 
-/** Horizontal tabs for sibling pages in the active nav section (Aether tab-chip style). */
+/** Horizontal tabs for sibling pages in the active nav section (Axiom tab-chip style). */
 export default function SubnavTabs() {
   const { pathname } = useLocation();
   const { t } = useTranslation();

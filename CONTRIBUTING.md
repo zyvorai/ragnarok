@@ -21,7 +21,7 @@ Be respectful, inclusive, and professional in all interactions.
 
 ```bash
 # Clone the repo
-git clone https://github.com/ssahani/ragnarok.git
+git clone https://github.com/zyvorai/ragnarok.git
 cd ragnarok
 
 # Run setup

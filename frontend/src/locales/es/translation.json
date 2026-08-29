@@ -66,7 +66,7 @@
     "welcomeBack": "Bienvenido de nuevo",
     "panelSubtitle": "Inicia sesión para continuar",
     "productSubtitle": "Hub de computación confidencial para Kubernetes y VMs",
-    "heroSubheadline": "Ragnarok orquesta Ephemera e IA. Aether atestigua, identifica y libera secretos solo a cargas de confianza.",
+    "heroSubheadline": "Ragnarok orquesta Ephemera e IA. Axiom atestigua, identifica y libera secretos solo a cargas de confianza.",
     "heroTitleLine1": "Infraestructura confidencial",
     "heroTitleLine2": "con atestación hardware",
     "panelHintOidc": "Usa tu cuenta local o el SSO de la organización, según la configuración del servidor.",
@@ -106,7 +106,7 @@
     "pills": {
       "kubevirt": "Ephemera",
       "confidential": "SEV-SNP / TDX",
-      "aether": "Confianza Aether",
+      "axiom": "Confianza Axiom",
       "attestation": "Atestación",
       "multiCluster": "Multi-clúster",
       "rbac": "RBAC",
@@ -116,7 +116,7 @@
       "confidential": {
         "title": "Computación confidencial",
         "tag": "VMs atestadas",
-        "description": "Cargas SEV-SNP y TDX con imágenes medidas, vTPM y secretos condicionados a atestación vía Aether."
+        "description": "Cargas SEV-SNP y TDX con imágenes medidas, vTPM y secretos condicionados a atestación vía Axiom."
       },
       "vm": {
         "title": "Máquinas virtuales",

@@ -5,14 +5,14 @@
 #
 # Usage: scripts/publish-trial-release.sh <version> [repo]
 #   scripts/publish-trial-release.sh 0.5.1
-#   scripts/publish-trial-release.sh 0.5.1 hypersdk/ephemera
+#   scripts/publish-trial-release.sh 0.5.1 zyvorai/ephemera
 #
 # Prereq: ./scripts/package-binary-remote.sh <linux-host> sus --fetch
 # Package must include signed trial.token (issued by package-binary-remote.sh).
 set -euo pipefail
 
 VERSION="${1:?usage: $0 <version> [repo]}"
-REPO="${2:-hypersdk/ephemera}"
+REPO="${2:-zyvorai/ephemera}"
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PKG="${REPO_ROOT}/dist/ragnarok-${VERSION}-linux-amd64.tar.gz"
