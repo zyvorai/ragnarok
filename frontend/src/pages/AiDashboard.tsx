@@ -19,6 +19,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { usePolling } from "@/hooks/usePolling";
 import { useVmStore } from "@/stores/vm";
 import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import ErrorAlert from "@/components/ui/ErrorAlert";
@@ -121,7 +122,7 @@ export default function AiDashboard({ embedded }: { embedded?: boolean } = {}) {
   };
 
   return (
-    <div className={embedded ? "space-y-6" : "animate-fade-in space-y-6"}>
+    <EditorialPage>
       {!embedded && (
         <PageHeader
           title="AI Intelligence Center"
@@ -216,7 +217,7 @@ export default function AiDashboard({ embedded }: { embedded?: boolean } = {}) {
 
         <div className="pt-6" role="tabpanel" id={`ai-panel-${activeTab}`} aria-labelledby={`ai-tab-${activeTab}`}>
           {insightsLoading && activeTab !== "nlp" ? (
-            <p className="text-slate-400 text-center py-8">Loading AI insights...</p>
+            <p className="text-[var(--ed-ink-secondary)] text-center py-8">Loading AI insights...</p>
           ) : (
             <>
               {activeTab === "overview" && <AiOverviewTab />}
@@ -257,6 +258,6 @@ export default function AiDashboard({ embedded }: { embedded?: boolean } = {}) {
           )}
         </div>
       </SectionCard>
-    </div>
+    </EditorialPage>
   );
 }

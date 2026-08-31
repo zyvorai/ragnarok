@@ -23,11 +23,6 @@
     "users": "Users",
     "roles": "Roles"
   },
-  "settings": {
-    "preferences": "Preferences",
-    "language": "Language",
-    "languageHint": "More locales can be added under frontend/src/locales/"
-  },
   "license": {
     "sectionTitle": "License & legal",
     "proprietary": "Proprietary software · ZyvorAI Labs.",
@@ -69,8 +64,8 @@
     "heroSubheadline": "Ragnarok orchestrates Ephemera and AI operations. Axiom attests, identities, and releases secrets only to trusted workloads.",
     "heroTitleLine1": "Hardware-attested",
     "heroTitleLine2": "confidential infrastructure",
-    "heroStoreTitle": "Attested to operate.",
-    "heroStoreLede": "Confidential VMs on a full-bleed console. Sign in to continue.",
+    "heroStoreTitle": "Designed to operate.",
+    "heroStoreLede": "Phase 0 primitives on a full-bleed desktop canvas. Scroll the chapters.",
     "chapterNote": "Confidential computing · sign in to continue",
     "learnMore": "Learn more",
     "panelHintOidc": "Use your local account or organization SSO, depending on server configuration.",
@@ -106,7 +101,6 @@
       "degradedHint": "The API is up but some dependencies are unhealthy. Sign-in may still work."
     },
     "themeCycle": "Cycle theme (dark → steel → aurora)",
-    "languageLabel": "Language",
     "pills": {
       "kubevirt": "Ephemera",
       "confidential": "SEV-SNP / TDX",

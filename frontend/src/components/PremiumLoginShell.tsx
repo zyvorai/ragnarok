@@ -76,7 +76,7 @@ export type PremiumLoginShellProps = {
   formClassName?: string;
   skipToContentLabel?: string;
   showSkipToContent?: boolean;
-  /** When true, show the parchment sign-in chapter under the hero */
+  /** When true, show the parchment sign-in chapter under the hero (default: hero-only, like Zeus Store) */
   showSignInChapter?: boolean;
   children?: ReactNode;
 };
@@ -101,16 +101,16 @@ export function PremiumLoginShell({
   formClassName = "",
   skipToContentLabel = "Skip to sign in",
   showSkipToContent = true,
-  showSignInChapter = true,
+  showSignInChapter = false,
   children,
 }: PremiumLoginShellProps) {
   const wordmark = (productWordmark ?? productName).trim() || "Ragnarok";
-  const title = heroTitle ?? heroHeadline ?? "Attested to operate.";
+  const title = heroTitle ?? heroHeadline ?? "Designed to operate.";
   const tagline =
     heroSubheadline ??
     productSubtitle ??
     mobileSubtitle ??
-    "Confidential VMs on a full-bleed console. Sign in to continue.";
+    "Phase 0 primitives on a full-bleed desktop canvas. Scroll the chapters.";
   const formHeading =
     panelSubtitle ??
     (panelTitle && panelTitle !== "Sign in" ? panelTitle : "Sign in");
@@ -119,7 +119,7 @@ export function PremiumLoginShell({
     <div className={`login-page login-store-page min-h-screen flex flex-col ${pageThemeClass}`.trim()}>
       {themeSwitcher}
 
-      {showSkipToContent ? (
+      {showSkipToContent && showSignInChapter ? (
         <a href="#login-sign-in" className="login-skip-link">
           {skipToContentLabel}
         </a>
@@ -128,7 +128,7 @@ export function PremiumLoginShell({
       <main className="login-store-scroll" aria-label="Sign in">
         <section className="login-chapter login-chapter-hero" aria-label={productName}>
           <div className="login-chapter-inner">
-            {logo ? <div className="inline-flex mb-5">{logo}</div> : null}
+            {logo ? <div className="login-logo inline-flex mb-5">{logo}</div> : null}
             <p className="login-wordmark" aria-label={productName}>
               {wordmark}
             </p>

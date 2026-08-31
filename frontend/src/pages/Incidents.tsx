@@ -20,6 +20,7 @@ import {
 import { getIncidents } from "@/services/api";
 import { usePolling } from "@/hooks/usePolling";
 import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import ErrorAlert from "@/components/ui/ErrorAlert";
@@ -203,7 +204,7 @@ export default function Incidents() {
       : 0;
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <EditorialPage>
       <PageHeader
         title="Incidents"
         subtitle="Active incidents and system status"
@@ -291,7 +292,7 @@ export default function Incidents() {
 
       {loading && !report && (
         <SectionCard title="Loading incidents" icon={<Clock className="h-4 w-4" />}>
-          <p className="text-sm text-slate-500">Scanning cluster for active incidents…</p>
+          <p className="text-sm text-[var(--ed-ink-secondary)]">Scanning cluster for active incidents…</p>
         </SectionCard>
       )}
 
@@ -305,7 +306,7 @@ export default function Incidents() {
             <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-success/10">
               <CheckCircle className="h-8 w-8 text-success" />
             </div>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-[var(--ed-ink-secondary)]">
               Incident polling runs every 15 seconds. You will be notified when something changes.
             </p>
           </div>
@@ -325,6 +326,6 @@ export default function Incidents() {
           </div>
         </SectionCard>
       )}
-    </div>
+    </EditorialPage>
   );
 }

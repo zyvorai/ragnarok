@@ -8,6 +8,7 @@ import { Shield, Key, Users } from "lucide-react";
 import { getPermissionMatrix, type PermissionMatrixRow } from "@/services/api";
 import { usePermissions } from "@/hooks/usePermissions";
 import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import DataTableShell from "@/components/ui/DataTableShell";
@@ -44,14 +45,16 @@ export default function Roles() {
 
   if (!canManageUsers) {
     return (
-      <div className="animate-fade-in p-8 text-slate-400">
-        You need the user_manage permission to view the permission matrix.
-      </div>
+      <EditorialPage>
+        <div className="p-8 text-[var(--ed-ink-secondary)]">
+          You need the user_manage permission to view the permission matrix.
+        </div>
+      </EditorialPage>
     );
   }
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <EditorialPage>
       <PageHeader
         title="Roles & permissions"
         subtitle={
@@ -168,6 +171,6 @@ export default function Roles() {
           </SectionCard>
         </>
       )}
-    </div>
+    </EditorialPage>
   );
 }

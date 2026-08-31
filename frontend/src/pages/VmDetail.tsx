@@ -5,6 +5,7 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useState, useEffect, useCallback } from "react";
 import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import { SkeletonPage } from "@/components/ui/Skeleton";
 import LastUpdated from "@/components/ui/LastUpdated";
@@ -257,20 +258,26 @@ export default function VmDetail() {
   };
 
   if (loading) {
-    return <SkeletonPage />;
+    return (
+      <EditorialPage>
+        <SkeletonPage />
+      </EditorialPage>
+    );
   }
 
   if (!vm) {
     return (
-      <ErrorAlert
-        message={vmError || "VM not found. It may have been deleted or you may not have access."}
-        onDismiss={() => navigate("/vms")}
-      />
+      <EditorialPage>
+        <ErrorAlert
+          message={vmError || "VM not found. It may have been deleted or you may not have access."}
+          onDismiss={() => navigate("/vms")}
+        />
+      </EditorialPage>
     );
   }
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <EditorialPage>
       <PageHeader
         title={vm.name}
         subtitle={
@@ -542,6 +549,6 @@ export default function VmDetail() {
         onConfirm={confirmDelete}
         onCancel={() => setShowDeleteConfirm(false)}
       />
-    </div>
+    </EditorialPage>
   );
 }

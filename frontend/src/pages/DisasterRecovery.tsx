@@ -15,6 +15,7 @@ import {
 import type { BackupPolicy } from "@/types";
 import { useToastStore } from "@/stores/toast";
 import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
@@ -81,7 +82,7 @@ export default function DisasterRecovery() {
   if (loading) return <LoadingSpinner message="Loading DR data…" />;
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <EditorialPage>
       <PageHeader
         title="Disaster recovery wizard"
         subtitle="Restore cluster state from Velero backups or tune S3 backup policies"
@@ -142,7 +143,7 @@ export default function DisasterRecovery() {
           <div>
             <h3 className="mb-3 text-sm font-semibold text-white">Select Velero backup</h3>
             {velero.length === 0 ? (
-              <p className="text-sm text-slate-500">No Velero backups found in the cluster.</p>
+              <p className="text-sm text-[var(--ed-ink-secondary)]">No Velero backups found in the cluster.</p>
             ) : (
               <ul className="max-h-64 space-y-2 overflow-y-auto">
                 {velero.map((v) => (
@@ -248,7 +249,7 @@ export default function DisasterRecovery() {
         icon={<Archive className="h-4 w-4" />}
       >
         {policies.length === 0 ? (
-          <p className="text-sm text-slate-500">No policies — create one on Platform → Backups.</p>
+          <p className="text-sm text-[var(--ed-ink-secondary)]">No policies — create one on Platform → Backups.</p>
         ) : (
           policies.map((p) => (
             <div key={p.id} className="flex items-center justify-between border-b border-primary-700/10 py-2">
@@ -272,6 +273,6 @@ export default function DisasterRecovery() {
           ))
         )}
       </SectionCard>
-    </div>
+    </EditorialPage>
   );
 }

@@ -5,6 +5,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { HardDrive, Plus, Database, Link2 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import DataTableShell from "@/components/ui/DataTableShell";
@@ -81,11 +82,15 @@ export default function Storage() {
   };
 
   if (loading) {
-    return <SkeletonPage />;
+    return (
+      <EditorialPage>
+        <SkeletonPage />
+      </EditorialPage>
+    );
   }
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <EditorialPage>
       <PageHeader
         title="Storage"
         subtitle="Persistent volumes and storage class recommendations"
@@ -237,7 +242,7 @@ export default function Storage() {
       >
         {volumes.length === 0 ? (
           <div className={`${CARD_SURFACE_CLASS} p-12 text-center`}>
-            <p className="text-slate-400 text-lg mb-4">
+            <p className="text-[var(--ed-ink-secondary)] text-lg mb-4">
               No storage volumes found
             </p>
             <button
@@ -293,6 +298,6 @@ export default function Storage() {
           </DataTableShell>
         )}
       </SectionCard>
-    </div>
+    </EditorialPage>
   );
 }

@@ -28,6 +28,7 @@ import EditorialPage from "@/components/editorial/EditorialPage";
 import EditorialHero from "@/components/editorial/EditorialHero";
 import SectionBand from "@/components/editorial/SectionBand";
 import FeatureSlab from "@/components/editorial/FeatureSlab";
+import ProductSubnav from "@/components/editorial/ProductSubnav";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import AiDashboard from "./AiDashboard";
@@ -125,6 +126,17 @@ export default function Intelligence() {
 
   return (
     <EditorialPage>
+      <ProductSubnav
+        brand="Intelligence"
+        brandTo="/intelligence"
+        links={[
+          { label: "Overview", href: "#overview" },
+          { label: "Hub", href: "#workbench" },
+          { label: "Zyra", href: "#workbench" },
+          { label: "Forecast", href: "#workbench" },
+        ]}
+        cta={{ label: "Ask Zyra", onClick: () => openZyra() }}
+      />
       <EditorialHero
         brand="Intelligence"
         title="Facts first. Narrative second."
@@ -135,7 +147,7 @@ export default function Intelligence() {
         ]}
       />
 
-      <SectionBand title="How it thinks" variant="muted">
+      <SectionBand id="overview" title="How it thinks" variant="muted">
         <div className="ed-feature-grid">
           <FeatureSlab
             title="Explainable"
@@ -158,7 +170,7 @@ export default function Intelligence() {
         </div>
       </SectionBand>
 
-      <SectionBand align="left" variant="default">
+      <SectionBand align="left" variant="default" id="workbench">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatTile
           label="Zyra"

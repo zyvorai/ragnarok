@@ -21,6 +21,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
@@ -574,7 +575,7 @@ export default function Platform() {
   ]);
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <EditorialPage>
       <PageHeader
         title="Platform"
         subtitle={
@@ -823,7 +824,7 @@ export default function Platform() {
           >
           <div className="divide-y divide-slate-700/40">
             {templates.length === 0 ? (
-              <p className="p-6 text-slate-400 text-sm">No templates yet. Create one above or use the VM wizard.</p>
+              <p className="p-6 text-[var(--ed-ink-secondary)] text-sm">No templates yet. Create one above or use the VM wizard.</p>
             ) : (
               templates.map((t) => (
                 <div key={t.id} className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -935,7 +936,7 @@ export default function Platform() {
           >
           <div className="divide-y divide-slate-700/40">
             {clusters.length === 0 ? (
-              <p className="p-6 text-slate-400 text-sm">No clusters registered.</p>
+              <p className="p-6 text-[var(--ed-ink-secondary)] text-sm">No clusters registered.</p>
             ) : (
               clusters.map((c) => (
                 <div key={c.id} className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -1024,7 +1025,7 @@ export default function Platform() {
           >
           <div className="divide-y divide-slate-700/40">
             {policies.length === 0 ? (
-              <p className="p-6 text-slate-400 text-sm">No NetworkPolicies in this namespace.</p>
+              <p className="p-6 text-[var(--ed-ink-secondary)] text-sm">No NetworkPolicies in this namespace.</p>
             ) : (
               policies.map((p) => (
                 <div key={`${p.namespace}/${p.name}`} className="p-4">
@@ -1075,7 +1076,7 @@ export default function Platform() {
             <div className="card-surface p-4">
               <h2 className="mb-2 text-sm font-semibold text-white">Istio (heuristic)</h2>
               {overview.service_mesh.istio.length === 0 ? (
-                <p className="text-slate-500 text-xs">No namespaces matched Istio injection labels.</p>
+                <p className="text-[var(--ed-ink-secondary)] text-xs">No namespaces matched Istio injection labels.</p>
               ) : (
                 <ul className="text-xs text-slate-300 space-y-1">
                   {overview.service_mesh.istio.map((x) => (
@@ -1089,7 +1090,7 @@ export default function Platform() {
             <div className="card-surface p-4">
               <h2 className="text-white text-sm font-semibold mb-2">Linkerd (heuristic)</h2>
               {overview.service_mesh.linkerd.length === 0 ? (
-                <p className="text-slate-500 text-xs">No namespaces matched Linkerd markers.</p>
+                <p className="text-[var(--ed-ink-secondary)] text-xs">No namespaces matched Linkerd markers.</p>
               ) : (
                 <ul className="text-xs text-slate-300 space-y-1">
                   {overview.service_mesh.linkerd.map((x) => (
@@ -1141,7 +1142,7 @@ export default function Platform() {
                   <div className="text-slate-400 text-xs font-medium mb-1">{label}</div>
                   <div className="text-[10px] text-slate-500 font-mono break-all mb-1">{series.query}</div>
                   {series.samples.length === 0 ? (
-                    <p className="text-slate-500 text-xs">No series (metric absent or no data).</p>
+                    <p className="text-[var(--ed-ink-secondary)] text-xs">No series (metric absent or no data).</p>
                   ) : (
                     <ul className="text-xs text-slate-300 space-y-0.5 max-h-32 overflow-y-auto">
                       {series.samples.slice(0, 12).map((s, i) => (
@@ -1237,7 +1238,7 @@ export default function Platform() {
           >
           <div className="divide-y divide-slate-700/40">
             {backups.length === 0 ? (
-              <p className="p-6 text-slate-400 text-sm">No backup policies.</p>
+              <p className="p-6 text-[var(--ed-ink-secondary)] text-sm">No backup policies.</p>
             ) : (
               backups.map((b) => (
                 <div key={b.id} className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -1391,7 +1392,7 @@ export default function Platform() {
           >
           <div className="divide-y divide-slate-700/40">
             {schedules.length === 0 ? (
-              <p className="p-6 text-slate-400 text-sm">No snapshot schedules.</p>
+              <p className="p-6 text-[var(--ed-ink-secondary)] text-sm">No snapshot schedules.</p>
             ) : (
               schedules.map((s) => (
                 <div
@@ -1521,7 +1522,7 @@ export default function Platform() {
             </SectionCard>
           )}
           {!canManageQuotas && (
-            <p className="text-sm text-slate-500">You need quota_manage permission to create or delete quotas.</p>
+            <p className="text-sm text-[var(--ed-ink-secondary)]">You need quota_manage permission to create or delete quotas.</p>
           )}
           <SectionCard
             title="Defined quotas"
@@ -1530,7 +1531,7 @@ export default function Platform() {
           >
           <div className="divide-y divide-slate-700/40">
             {quotas.length === 0 ? (
-              <p className="p-6 text-slate-400 text-sm">No quotas defined.</p>
+              <p className="p-6 text-[var(--ed-ink-secondary)] text-sm">No quotas defined.</p>
             ) : (
               quotas.map((q) => (
                 <div
@@ -1638,7 +1639,7 @@ export default function Platform() {
           >
           <div className="divide-y divide-slate-700/40">
             {gitops.length === 0 ? (
-              <p className="p-6 text-slate-400 text-sm">No GitOps repositories.</p>
+              <p className="p-6 text-[var(--ed-ink-secondary)] text-sm">No GitOps repositories.</p>
             ) : (
               gitops.map((g) => (
                 <div key={g.id} className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -1794,6 +1795,6 @@ export default function Platform() {
         </SectionCard>
       )}
       {confirmDialog}
-    </div>
+    </EditorialPage>
   );
 }

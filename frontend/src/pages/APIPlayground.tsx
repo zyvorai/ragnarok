@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { Play, Copy, Check, Terminal, Route, Hash } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import { INPUT_FIELD_CLASS, SURFACE_PANEL_CLASS } from "@/utils/formClasses";
@@ -74,7 +75,7 @@ export default function APIPlayground() {
   const responseLines = response ? response.split("\n").length : 0;
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <EditorialPage>
       <PageHeader
         title="API Playground"
         subtitle="Test API endpoints interactively"
@@ -168,6 +169,6 @@ export default function APIPlayground() {
           <pre className="text-sm text-slate-300 font-mono overflow-auto max-h-[500px] whitespace-pre-wrap">{response}</pre>
         </SectionCard>
       )}
-    </div>
+    </EditorialPage>
   );
 }

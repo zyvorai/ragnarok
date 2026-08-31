@@ -15,6 +15,7 @@ import {
 import { useToastStore } from "@/stores/toast";
 import { useConfirm } from "@/hooks/useConfirm";
 import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import DataTableShell from "@/components/ui/DataTableShell";
@@ -85,10 +86,16 @@ export default function NetworkPolicies() {
   const ingressPolicies = policies.filter((p) => p.policy_types.includes("Ingress")).length;
   const egressPolicies = policies.filter((p) => p.policy_types.includes("Egress")).length;
 
-  if (loading) return <SkeletonPage />;
+  if (loading) {
+    return (
+      <EditorialPage>
+        <SkeletonPage />
+      </EditorialPage>
+    );
+  }
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <EditorialPage>
       <PageHeader
         title="Network policy editor"
         subtitle="Create and edit Kubernetes NetworkPolicies"
@@ -161,7 +168,7 @@ export default function NetworkPolicies() {
           icon={<Shield className="h-4 w-4" />}
         >
           {policies.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-500">No policies in this namespace.</p>
+            <p className="py-8 text-center text-sm text-[var(--ed-ink-secondary)]">No policies in this namespace.</p>
           ) : (
             <DataTableShell>
               <table className="w-full text-sm">
@@ -255,6 +262,6 @@ export default function NetworkPolicies() {
         </SectionCard>
       </div>
       {confirmDialog}
-    </div>
+    </EditorialPage>
   );
 }

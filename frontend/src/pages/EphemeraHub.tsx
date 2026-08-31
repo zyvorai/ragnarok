@@ -8,6 +8,7 @@ import EditorialPage from "@/components/editorial/EditorialPage";
 import EditorialHero from "@/components/editorial/EditorialHero";
 import SectionBand from "@/components/editorial/SectionBand";
 import FeatureSlab from "@/components/editorial/FeatureSlab";
+import ProductSubnav from "@/components/editorial/ProductSubnav";
 import SectionCard from "@/components/ui/SectionCard";
 import EphemeraVmCard from "@/components/ephemera/EphemeraVmCard";
 import EphemeraVmInventoryCard, {
@@ -27,6 +28,15 @@ export default function EphemeraHub() {
 
   return (
     <EditorialPage>
+      <ProductSubnav
+        brand="Ephemera"
+        brandTo="/ephemera"
+        links={[
+          { label: "Overview", href: "#overview" },
+          { label: "Inventory", href: "#inventory" },
+        ]}
+        cta={{ label: "Refresh", onClick: () => inventoryRef.current?.refresh() }}
+      />
       <EditorialHero
         brand="Ephemera"
         title="Disposable. By design."
@@ -34,7 +44,7 @@ export default function EphemeraHub() {
         actions={[{ label: "Create disposable VM", onClick: () => inventoryRef.current?.refresh(), variant: "learn" }]}
       />
 
-      <SectionBand title="Built for short lives" variant="muted">
+      <SectionBand id="overview" title="Built for short lives" variant="muted">
         <div className="ed-feature-grid">
           <FeatureSlab
             title="CI runners"
@@ -51,7 +61,7 @@ export default function EphemeraHub() {
         </div>
       </SectionBand>
 
-      <SectionBand align="left">
+      <SectionBand align="left" id="inventory">
         {operatorAvailable === false && (
           <div className="mb-6 rounded-xl border border-[color-mix(in_srgb,var(--ed-warning)_35%,transparent)] bg-[color-mix(in_srgb,var(--ed-warning)_10%,transparent)] px-3 py-2 text-sm text-[var(--ed-ink)] flex items-start gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[var(--ed-warning)]" />

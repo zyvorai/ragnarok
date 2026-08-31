@@ -98,6 +98,7 @@ export default function OidcCallback() {
     <RagnarokAuthShell
       showFeatures={false}
       showSkipToContent={false}
+      showSignInChapter
       panelTitle={status === "error" ? t("login.oidc.errorTitle") : t("login.oidc.signingInTitle")}
       panelSubtitle={
         status === "error" ? t("login.oidc.errorSubtitle") : t("login.oidc.signingInSubtitle")

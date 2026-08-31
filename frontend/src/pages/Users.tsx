@@ -20,6 +20,7 @@ import ExtraPermissionsPicker from "@/components/rbac/ExtraPermissionsPicker";
 import CustomRoleSelect from "@/components/rbac/CustomRoleSelect";
 import NamespaceMultiSelect from "@/components/rbac/NamespaceMultiSelect";
 import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import { INPUT_FIELD_CLASS, SURFACE_PANEL_CLASS } from "@/utils/formClasses";
@@ -73,9 +74,11 @@ export default function Users() {
 
   if (!canManageUsers) {
     return (
-      <div className="animate-fade-in p-8 text-slate-400">
-        You need the user_manage permission to manage users.
-      </div>
+      <EditorialPage>
+        <div className="p-8 text-[var(--ed-ink-secondary)]">
+          You need the user_manage permission to manage users.
+        </div>
+      </EditorialPage>
     );
   }
 
@@ -131,7 +134,7 @@ export default function Users() {
   };
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <EditorialPage>
       <PageHeader
         title="Users"
         subtitle="Admin user management, roles, and per-user extra permissions"
@@ -219,9 +222,9 @@ export default function Users() {
       >
         <div className="divide-y divide-slate-700/40 overflow-hidden rounded-xl border border-primary-700/20">
           {loading ? (
-            <p className="p-6 text-slate-400 text-sm">Loading…</p>
+            <p className="p-6 text-[var(--ed-ink-secondary)] text-sm">Loading…</p>
           ) : users.length === 0 ? (
-            <p className="p-6 text-slate-400 text-sm">No users.</p>
+            <p className="p-6 text-[var(--ed-ink-secondary)] text-sm">No users.</p>
           ) : (
             users.map((u) => (
               <div key={u.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
@@ -308,6 +311,6 @@ export default function Users() {
         </div>
       </SectionCard>
       {confirmDialog}
-    </div>
+    </EditorialPage>
   );
 }

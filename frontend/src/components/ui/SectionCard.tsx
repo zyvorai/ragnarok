@@ -9,39 +9,48 @@ type Props = {
   description?: string;
   /** Quiet label above title. */
   sectionLabel?: string;
+  /** @deprecated unused */
   icon?: ReactNode;
   badge?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
+  id?: string;
+  /** Band surface — muted parchment or default white. */
+  variant?: "default" | "muted" | "slab";
 };
 
-/** Editorial section — band header + workbench content. */
+/** AirPods section band + workbench — one job per section, interactive UI inside. */
 export default function SectionCard({
   title,
   description,
   sectionLabel,
-  icon,
   badge,
   actions,
   children,
   className = "",
+  id,
+  variant = "muted",
 }: Props) {
+  const variantClass =
+    variant === "default" ? "" : variant === "slab" ? "ed-band--slab" : "ed-band--muted";
+
   return (
-    <section className={`ed-workbench p-5 sm:p-6 ${className}`}>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          {sectionLabel && <p className="ed-stat-label mb-1">{sectionLabel}</p>}
-          <div className="flex flex-wrap items-center gap-2">
-            {icon && <span className="text-[var(--ed-accent)]">{icon}</span>}
-            <h2 className="ed-section-title !text-xl sm:!text-2xl">{title}</h2>
+    <section id={id} className={`ed-band ${variantClass} ed-reveal ${className}`}>
+      <div className="ed-wrap">
+        <div className="ed-band-head">
+          {sectionLabel ? <p className="ed-stat-label mb-2">{sectionLabel}</p> : null}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <h2 className="ed-section-title">{title}</h2>
             {badge}
           </div>
-          {description && <p className="ed-section-lede !mt-2 !text-base">{description}</p>}
+          {description ? <p className="ed-section-lede">{description}</p> : null}
+          {actions ? (
+            <div className="mt-4 flex flex-wrap justify-center gap-3">{actions}</div>
+          ) : null}
         </div>
-        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+        <div className="ed-workbench p-5 sm:p-6">{children}</div>
       </div>
-      {children}
     </section>
   );
 }

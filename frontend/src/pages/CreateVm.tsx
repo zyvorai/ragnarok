@@ -4,11 +4,12 @@
 
 import { Server } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
 import VmCreateWizard from "@/components/VmCreateWizard";
 
 export default function CreateVm() {
   return (
-    <div className="animate-fade-in space-y-6">
+    <EditorialPage>
       <PageHeader
         brand="Virtual Machines"
         title="Create a VM."
@@ -20,6 +21,6 @@ export default function CreateVm() {
           <VmCreateWizard />
         </div>
       </div>
-    </div>
+    </EditorialPage>
   );
 }

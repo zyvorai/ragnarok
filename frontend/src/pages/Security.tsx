@@ -13,6 +13,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import { SkeletonPage } from "@/components/ui/Skeleton";
@@ -74,11 +75,15 @@ export default function Security() {
   };
 
   if (loading) {
-    return <SkeletonPage />;
+    return (
+      <EditorialPage>
+        <SkeletonPage />
+      </EditorialPage>
+    );
   }
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <EditorialPage>
       <PageHeader
         title="Security & Compliance"
         subtitle="Cluster security posture, compliance findings, and VM hardening"
@@ -128,7 +133,7 @@ export default function Security() {
             icon={<ShieldCheck className="h-4 w-4" />}
           >
             {report.vm_reports.length === 0 ? (
-              <div className="py-8 text-center text-slate-500">No VM security data available</div>
+              <div className="py-8 text-center text-[var(--ed-ink-secondary)]">No VM security data available</div>
             ) : (
               <div className="divide-y divide-primary-700/10 overflow-hidden rounded-xl border border-primary-700/20">
                 {report.vm_reports.map((vmReport) => {
@@ -219,6 +224,6 @@ export default function Security() {
           </SectionCard>
         </>
       )}
-    </div>
+    </EditorialPage>
   );
 }

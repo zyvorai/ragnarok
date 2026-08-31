@@ -5,6 +5,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { BarChart3, Cpu, MemoryStick, Server } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import { SkeletonPage } from "@/components/ui/Skeleton";
@@ -87,13 +88,17 @@ export default function Metrics() {
   usePolling(loadVmMetrics, 15000, !!selectedVm);
 
   if (loading) {
-    return <SkeletonPage />;
+    return (
+      <EditorialPage>
+        <SkeletonPage />
+      </EditorialPage>
+    );
   }
 
   const selectedVmName = vms.find((v) => v.id === selectedVm)?.name || selectedVm;
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <EditorialPage>
       <PageHeader
         title="Cluster Metrics"
         subtitle="Cluster-wide CPU, memory, and per-VM utilization"
@@ -202,13 +207,13 @@ export default function Metrics() {
                   )}
                 </div>
               ) : (
-                <p className="text-sm text-slate-500">Loading VM metrics…</p>
+                <p className="text-sm text-[var(--ed-ink-secondary)]">Loading VM metrics…</p>
               )}
             </SectionCard>
           )}
         </>
       )}
-    </div>
+    </EditorialPage>
   );
 }
 

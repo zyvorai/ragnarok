@@ -22,6 +22,7 @@ import { SkeletonPage } from "@/components/ui/Skeleton";
 import ErrorAlert from "@/components/ui/ErrorAlert";
 import { usePolling } from "@/hooks/usePolling";
 import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -168,7 +169,11 @@ export default function Plugins() {
   };
 
   if (loading) {
-    return <SkeletonPage />;
+    return (
+      <EditorialPage>
+        <SkeletonPage />
+      </EditorialPage>
+    );
   }
 
   const plugins = data?.items ?? [];
@@ -178,7 +183,7 @@ export default function Plugins() {
   const inputClass = `${INPUT_FIELD_CLASS} text-sm`;
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <EditorialPage>
       {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
       <PageHeader
@@ -352,8 +357,8 @@ export default function Plugins() {
       >
         {plugins.length === 0 ? (
           <div className="text-center py-16">
-            <Puzzle className="h-12 w-12 text-slate-600 mx-auto mb-4" />
-            <p className="text-slate-400 text-sm">
+            <Puzzle className="h-12 w-12 text-[var(--ed-ink-secondary)] mx-auto mb-4" />
+            <p className="text-[var(--ed-ink-secondary)] text-sm">
               No plugins registered. Register your first plugin to extend Ragnarok.
             </p>
           </div>
@@ -480,6 +485,6 @@ export default function Plugins() {
         onCancel={() => setDeleteTarget(null)}
         destructive
       />
-    </div>
+    </EditorialPage>
   );
 }

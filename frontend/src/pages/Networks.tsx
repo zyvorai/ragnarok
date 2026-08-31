@@ -5,6 +5,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { Globe, Network as NetworkIcon } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import { SkeletonPage } from "@/components/ui/Skeleton";
@@ -40,11 +41,15 @@ export default function Networks() {
   const withCidr = useMemo(() => networks.filter((n) => n.cidr).length, [networks]);
 
   if (loading) {
-    return <SkeletonPage />;
+    return (
+      <EditorialPage>
+        <SkeletonPage />
+      </EditorialPage>
+    );
   }
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <EditorialPage>
       <PageHeader
         title="Networks"
         subtitle="Cluster network definitions and attachments"
@@ -53,23 +58,32 @@ export default function Networks() {
         refreshing={loading}
       />
 
-      {error && <ErrorAlert message={error} />}
+      {error && (
+        <div className="ed-wrap px-4 sm:px-6">
+          <ErrorAlert message={error} />
+        </div>
+      )}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <StatTile label="Networks" value={networks.length} hint="Total definitions" icon={NetworkIcon} />
-        <StatTile label="Namespaces" value={namespaces} hint="With network resources" icon={Globe} />
-        <StatTile label="With CIDR" value={withCidr} hint="Networks with CIDR set" icon={NetworkIcon} tone="info" />
-      </div>
+      <SectionCard
+        title="At a glance"
+        description="Networks available to attach to virtual machines."
+        variant="default"
+      >
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+          <StatTile label="Networks" value={networks.length} hint="Total definitions" icon={NetworkIcon} />
+          <StatTile label="Namespaces" value={namespaces} hint="With network resources" icon={Globe} />
+          <StatTile label="With CIDR" value={withCidr} hint="Networks with CIDR set" icon={NetworkIcon} tone="info" />
+        </div>
+      </SectionCard>
 
       <SectionCard
         title="Network inventory"
         description="KubeVirt / Multus network attachments available to VMs."
-        icon={<NetworkIcon className="h-4 w-4" />}
       >
         {networks.length === 0 ? (
           <div className="py-12 text-center">
-            <NetworkIcon className="mx-auto mb-4 h-12 w-12 text-slate-600" />
-            <p className="text-slate-400">No networks found</p>
+            <NetworkIcon className="mx-auto mb-4 h-12 w-12 text-[var(--ed-ink-secondary)]" />
+            <p className="text-[var(--ed-ink-secondary)]">No networks found</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -90,7 +104,7 @@ export default function Networks() {
           </div>
         )}
       </SectionCard>
-    </div>
+    </EditorialPage>
   );
 }
 

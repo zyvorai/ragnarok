@@ -9,9 +9,8 @@ import {
   type LoginAccent,
   type PremiumLoginShellProps,
 } from "@/components/PremiumLoginShell";
-import { AuthPageControls } from "@/components/auth/AuthPageControls";
+import { LoginStoreNav } from "@/components/auth/LoginStoreNav";
 import { useThemeStore } from "@/stores/theme";
-import { useRagnarokLoginContent } from "@/auth/useRagnarokLoginContent";
 
 export const REMEMBER_USERNAME_KEY = "ragnarok.login.username";
 export const REMEMBER_FLAG_KEY = "ragnarok.login.remember";
@@ -97,18 +96,22 @@ type RagnarokAuthShellProps = Omit<
   showFeatures?: boolean;
   showSkipToContent?: boolean;
   heroCta?: ReactNode;
+  /** Reveal the parchment credentials chapter (default false — hero-only first viewport). */
+  showSignInChapter?: boolean;
+  /** Called when the hero primary CTA should open sign-in (parent controls chapter). */
+  onOpenSignIn?: () => void;
 };
 
 export function RagnarokAuthShell({
   showSkipToContent = true,
   heroCta,
+  showSignInChapter = false,
+  onOpenSignIn,
   ...rest
 }: RagnarokAuthShellProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const setTheme = useThemeStore((s) => s.setTheme);
-  const { heroSubheadline, productSubtitle, panelTitle, panelSubtitle } = useRagnarokLoginContent();
-
-  const resolvedPanelTitle = rest.panelTitle ?? panelTitle;
+  const resolvedPanelTitle = rest.panelTitle ?? t("login.welcomeBack", { defaultValue: "Sign in" });
 
   useEffect(() => {
     const stored = useThemeStore.getState().theme;
@@ -120,7 +123,7 @@ export function RagnarokAuthShell({
     return () => {
       document.title = "Ragnarok";
     };
-  }, [resolvedPanelTitle, i18n.language]);
+  }, [resolvedPanelTitle]);
 
   useEffect(() => {
     const meta = document.createElement("meta");
@@ -132,6 +135,16 @@ export function RagnarokAuthShell({
     };
   }, []);
 
+  const openSignIn = () => {
+    onOpenSignIn?.();
+    // Chapter may mount on the next paint when parent flips showSignInChapter.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.getElementById("login-sign-in")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+  };
+
   const defaultCta = (
     <>
       <a
@@ -139,7 +152,7 @@ export function RagnarokAuthShell({
         className="login-cta-primary"
         onClick={(e) => {
           e.preventDefault();
-          document.getElementById("login-sign-in")?.scrollIntoView({ behavior: "smooth" });
+          openSignIn();
         }}
       >
         {t("auth.loginButton", { defaultValue: "Sign in" })}
@@ -160,22 +173,18 @@ export function RagnarokAuthShell({
       accent={resolveLoginAccent()}
       productName="Ragnarok"
       productWordmark="Ragnarok"
-      productSubtitle={productSubtitle}
-      heroTitle={t("login.heroStoreTitle", { defaultValue: "Attested to operate." })}
-      heroSubheadline={
-        t("login.heroStoreLede", {
-          defaultValue: "Confidential VMs on a full-bleed console. Sign in to continue.",
-        }) || heroSubheadline
-      }
+      heroTitle={t("login.heroStoreTitle", { defaultValue: "Designed to operate." })}
+      heroSubheadline={t("login.heroStoreLede", {
+        defaultValue: "Phase 0 primitives on a full-bleed desktop canvas. Scroll the chapters.",
+      })}
       heroCta={heroCta ?? defaultCta}
       chapterNote={t("login.chapterNote", {
         defaultValue: "Confidential computing · sign in to continue",
       })}
       panelTitle={resolvedPanelTitle}
-      panelSubtitle={panelSubtitle}
-      themeSwitcher={<AuthPageControls />}
+      themeSwitcher={<LoginStoreNav onSignIn={onOpenSignIn ? openSignIn : undefined} />}
       showSkipToContent={showSkipToContent}
-      showSignInChapter
+      showSignInChapter={showSignInChapter}
       {...rest}
     />
   );

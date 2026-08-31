@@ -8,6 +8,8 @@ import EditorialPage from "@/components/editorial/EditorialPage";
 import EditorialHero from "@/components/editorial/EditorialHero";
 import SectionBand from "@/components/editorial/SectionBand";
 import FeatureSlab from "@/components/editorial/FeatureSlab";
+import ProductSubnav from "@/components/editorial/ProductSubnav";
+import CompareTable from "@/components/editorial/CompareTable";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import { INPUT_FIELD_CLASS } from "@/utils/formClasses";
@@ -109,6 +111,16 @@ export default function ConfidentialHub() {
 
   return (
     <EditorialPage>
+      <ProductSubnav
+        brand="Confidential"
+        brandTo="/confidential"
+        links={[
+          { label: "Overview", href: "#capabilities" },
+          { label: "Compare", href: "#compare" },
+          { label: "Fleet", href: "#ops" },
+        ]}
+        cta={{ label: "Create VM", to: "/vms/create" }}
+      />
       <EditorialHero
         brand="Confidential"
         title="Attestation you can operate."
@@ -120,6 +132,7 @@ export default function ConfidentialHub() {
       />
 
       <SectionBand
+        id="capabilities"
         title="Capabilities"
         lede="Prove what runs. Score trust before migration. Quarantine what fails."
         variant="muted"
@@ -140,7 +153,39 @@ export default function ConfidentialHub() {
         </div>
       </SectionBand>
 
-      <SectionBand align="left">
+      <SectionBand
+        id="compare"
+        title="Compare confidential paths"
+        lede="Pick the TEE story that matches your hardware and policy."
+      >
+        <CompareTable
+          columns={[
+            { id: "snp", title: "SEV-SNP", tagline: "AMD confidential VMs." },
+            { id: "tdx", title: "TDX", tagline: "Intel trust domains." },
+            { id: "sovereign", title: "Sovereign", tagline: "Air-gapped attestation." },
+          ]}
+          rows={[
+            {
+              label: "Hardware",
+              values: { snp: "AMD SEV-SNP", tdx: "Intel TDX", sovereign: "Either, offline" },
+            },
+            {
+              label: "Attestation",
+              values: { snp: "Yes", tdx: "Yes", sovereign: "Offline / pinned" },
+            },
+            {
+              label: "Trust scoring",
+              values: { snp: "Fleet composite", tdx: "Fleet composite", sovereign: "Policy floor" },
+            },
+            {
+              label: "Live migrate gate",
+              values: { snp: "Yes", tdx: "Yes", sovereign: "Optional" },
+            },
+          ]}
+        />
+      </SectionBand>
+
+      <SectionBand align="left" id="ops">
       <CompositeModeBanner status={compositeStatus} />
 
       {noTeeHardware && (

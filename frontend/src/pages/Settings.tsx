@@ -3,8 +3,6 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { useState, useEffect } from "react";
-import { useTranslation } from "react-i18next";
-import i18n from "@/i18n";
 import {
   Settings as SettingsIcon,
   Database,
@@ -27,10 +25,11 @@ import CompositeSovereignPanel from "@/components/settings/CompositeSovereignPan
 import GovernancePanel from "@/components/settings/GovernancePanel";
 import AiProvidersPanel from "@/components/settings/AiProvidersPanel";
 import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import { ZyvorLicenseSettingsSection } from "@/components/ZyvorLicenseHelp";
-import { INPUT_FIELD_CLASS, SURFACE_PANEL_CLASS } from "@/utils/formClasses";
+import { SURFACE_PANEL_CLASS } from "@/utils/formClasses";
 import { APP_VERSION } from "@/utils/appInfo";
 import { useToastStore } from "@/stores/toast";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -39,11 +38,9 @@ import type { AuthConfig } from "@/types";
 type SettingsTab = "account" | "system" | "admin";
 
 export default function Settings() {
-  const { t } = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
   const { canManageSettings } = usePermissions();
   const [tab, setTab] = useState<SettingsTab>("account");
-  const [language, setLanguage] = useState(() => localStorage.getItem("ragnarok-lang") || "en");
   const [health, setHealth] = useState<Record<string, unknown> | null>(null);
   const [authConfig, setAuthConfig] = useState<AuthConfig | null>(null);
   const [loading, setLoading] = useState(true);
@@ -133,7 +130,7 @@ export default function Settings() {
   }
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <EditorialPage>
       <PageHeader
         title="Settings"
         subtitle="Account security, system health, and platform configuration"
@@ -191,24 +188,6 @@ export default function Settings() {
 
       {tab === "account" && (
         <div className="space-y-4">
-          <SectionCard title={t("settings.preferences")} icon={<Globe className="h-4 w-4" />}>
-            <label className="block text-sm text-slate-400 mb-1">{t("settings.language")}</label>
-            <select
-              value={language}
-              onChange={(e) => {
-                const lng = e.target.value;
-                setLanguage(lng);
-                localStorage.setItem("ragnarok-lang", lng);
-                void i18n.changeLanguage(lng);
-              }}
-              className={INPUT_FIELD_CLASS + " text-sm"}
-            >
-              <option value="en">English</option>
-              <option value="es">Español</option>
-            </select>
-            <p className="text-xs text-slate-500 mt-2">{t("settings.languageHint")}</p>
-          </SectionCard>
-
           <SectionCard title="Multi-factor authentication" icon={<Shield className="h-4 w-4" />}>
             <MfaPanel />
           </SectionCard>
@@ -326,6 +305,6 @@ export default function Settings() {
           ) : null}
         </div>
       )}
-    </div>
+    </EditorialPage>
   );
 }

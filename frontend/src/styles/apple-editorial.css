@@ -308,31 +308,38 @@ html.editorial-dark ::-webkit-scrollbar-thumb {
 }
 
 .ed-feature-slab {
-  display: block;
-  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 16rem;
+  padding: 2.25rem 1.75rem;
   border-radius: var(--ed-radius-lg);
   background: var(--ed-bg);
   text-decoration: none;
   color: inherit;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  transition: background 0.2s ease;
 }
 .ed-feature-slab:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--ed-shadow-sm);
+  background: color-mix(in srgb, var(--ed-bg) 92%, var(--ed-ink));
+  transform: none;
+  box-shadow: none;
 }
 .ed-band--muted .ed-feature-slab {
   background: var(--ed-bg-alt);
 }
+.ed-band--muted .ed-feature-slab:hover {
+  background: color-mix(in srgb, var(--ed-bg-alt) 94%, var(--ed-ink));
+}
 .ed-feature-slab h3 {
   font-family: var(--font-display);
-  font-size: 1.375rem;
+  font-size: clamp(1.375rem, 2.4vw, 1.75rem);
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   margin: 0 0 0.5rem;
   color: var(--ed-ink);
 }
 .ed-feature-slab p {
-  font-size: 0.9375rem;
+  font-size: 1.0625rem;
   line-height: 1.47;
   color: var(--ed-ink-secondary);
   margin: 0;
@@ -664,4 +671,174 @@ html.editorial-dark .nav-dropdown-surface {
   background: none !important;
   -webkit-text-fill-color: unset !important;
   color: var(--ed-ink) !important;
+}
+
+/* ── AirPods product localnav (under global .ed-nav) ── */
+.ed-product-subnav {
+  position: sticky;
+  top: var(--ed-nav-h);
+  z-index: 40;
+  height: 44px;
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  background: var(--ed-nav-bg);
+  border-bottom: 1px solid var(--ed-hairline);
+}
+
+/* Inside the scrolling page canvas, stick to the top of main */
+.ed-page .ed-product-subnav {
+  top: 0;
+}
+
+.ed-product-subnav-inner {
+  max-width: var(--ed-max);
+  margin: 0 auto;
+  height: 100%;
+  padding: 0 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ed-product-subnav-inner::-webkit-scrollbar {
+  display: none;
+}
+
+.ed-product-subnav-brand {
+  font-weight: 600;
+  font-size: 0.9rem;
+  letter-spacing: -0.02em;
+  color: var(--ed-ink);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.ed-product-subnav-links {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.ed-product-subnav-link {
+  font-size: 0.75rem;
+  color: var(--ed-ink-secondary);
+  text-decoration: none;
+  padding: 0.3rem 0.55rem;
+  white-space: nowrap;
+}
+.ed-product-subnav-link:hover,
+.ed-product-subnav-link[aria-current="page"] {
+  color: var(--ed-ink);
+}
+
+.ed-product-subnav-utils {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.ed-product-subnav-cta {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ed-accent);
+  text-decoration: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+  padding: 0.3rem 0.5rem;
+}
+.ed-product-subnav-cta:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ── Compare models ── */
+.ed-compare {
+  width: 100%;
+  overflow-x: auto;
+}
+.ed-compare-head,
+.ed-compare-row {
+  display: grid;
+  gap: 1rem;
+  min-width: 36rem;
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--ed-hairline);
+}
+.ed-compare-head {
+  align-items: start;
+  padding-bottom: 1.75rem;
+}
+.ed-compare-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.35rem;
+  color: var(--ed-ink);
+}
+.ed-compare-tagline {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ed-ink-secondary);
+  margin: 0 0 0.75rem;
+}
+.ed-compare-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ed-ink);
+  padding-top: 0.15rem;
+}
+.ed-compare-cell {
+  font-size: 0.875rem;
+  color: var(--ed-ink-secondary);
+  line-height: 1.4;
+}
+
+/* ── Legacy card → editorial family tile ── */
+html.editorial-light .hub-link-card,
+html.editorial-dark .hub-link-card {
+  background: var(--ed-bg) !important;
+  border: none !important;
+  border-radius: var(--ed-radius-lg) !important;
+  box-shadow: none !important;
+  min-height: 10rem;
+  padding: 1.75rem !important;
+}
+html.editorial-light .tab-chip,
+html.editorial-dark .tab-chip {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 6px !important;
+  color: var(--ed-ink-secondary) !important;
+  box-shadow: none !important;
+  font-size: 0.8125rem !important;
+  padding: 0.35rem 0.65rem !important;
+}
+html.editorial-light .tab-chip-active,
+html.editorial-dark .tab-chip-active,
+html.editorial-light .tab-chip[aria-current="page"],
+html.editorial-dark .tab-chip[aria-current="page"] {
+  color: var(--ed-ink) !important;
+  background: var(--ed-hairline) !important;
+}
+
+.ed-page {
+  background: var(--ed-bg);
+  min-height: 100%;
+}
+
+/* Collapse nested workbench when SectionCard already wraps one */
+.ed-band .ed-workbench .ed-workbench {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
 }

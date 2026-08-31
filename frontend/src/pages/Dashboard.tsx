@@ -16,6 +16,7 @@ import SectionBand from "@/components/editorial/SectionBand";
 import FeatureSlab from "@/components/editorial/FeatureSlab";
 import Workbench from "@/components/editorial/Workbench";
 import LearnMoreLink from "@/components/editorial/LearnMoreLink";
+import ProductSubnav from "@/components/editorial/ProductSubnav";
 import StatTile from "@/components/ui/StatTile";
 import DataTableShell from "@/components/ui/DataTableShell";
 import EstimatedWarning from "@/components/ui/EstimatedWarning";
@@ -138,6 +139,16 @@ export default function Dashboard() {
 
   return (
     <EditorialPage>
+      <ProductSubnav
+        brand="Ragnarok"
+        links={[
+          { label: "Overview", href: "#top" },
+          { label: "Family", href: "#family" },
+          { label: "Fleet", href: "#fleet" },
+          { label: "Workbench", href: "#workbench" },
+        ]}
+        cta={canWriteVm ? { label: "Create VM", to: "/vms/create" } : { label: "Browse VMs", to: "/vms" }}
+      />
       <EditorialHero
         brand="Ragnarok"
         title={title}
@@ -151,8 +162,9 @@ export default function Dashboard() {
       />
 
       <SectionBand
-        title="What you can do next"
-        lede="Operate confidential VMs, disposable compute, and fleet intelligence from one place."
+        id="family"
+        title="Which path fits your workload?"
+        lede="Three products in one console — pick the story that matches how you run."
         variant="muted"
       >
         <div className="ed-feature-grid">
@@ -256,6 +268,7 @@ export default function Dashboard() {
       </SectionBand>
 
       <SectionBand
+        id="workbench"
         title="Virtual machines"
         lede="Recently active VMs — open a row for details."
         align="left"

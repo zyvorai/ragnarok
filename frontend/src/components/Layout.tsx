@@ -5,16 +5,12 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { LogOut, User, X, Menu, Sparkles } from "lucide-react";
+import { LogOut, X, Menu, Sparkles } from "lucide-react";
 import CommandPalette from "@/components/CommandPalette";
-import ConnectionStatus from "@/components/ConnectionStatus";
 import HelpMenu from "@/components/HelpMenu";
 import AboutDialog from "@/components/AboutDialog";
 import KeyboardShortcuts from "@/components/KeyboardShortcuts";
 import SubnavTabs from "@/components/SubnavTabs";
-import ClusterSwitcher from "@/components/shell/ClusterSwitcher";
-import NotificationBell from "@/components/shell/NotificationBell";
-import PageContextBar from "@/components/shell/PageContextBar";
 import ZyraRail from "@/components/zyra/ZyraRail";
 import { ZyraContextProvider } from "@/contexts/ZyraContext";
 import { ShellUiProvider, useShellUi } from "@/contexts/ShellUiContext";
@@ -26,7 +22,6 @@ import { navItemAllowed } from "@/utils/navPermissions";
 import NamespaceScopeBanner from "@/components/NamespaceScopeBanner";
 import { useClusterStore } from "@/stores/cluster";
 import { getClusters, getMyPermissions } from "@/services/api";
-import type { ClusterInfo } from "@/types";
 import { useVmStore } from "@/stores/vm";
 import ThemePicker from "@/components/ThemePicker";
 import { useToastStore } from "@/stores/toast";
@@ -59,7 +54,6 @@ function LayoutShell() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [clusters, setClusters] = useState<ClusterInfo[]>([]);
   const { openZyra, pendingActionsCount } = useShellUi();
   const setClusterStore = useClusterStore((s) => s.setClusters);
 
@@ -131,7 +125,6 @@ function LayoutShell() {
   useEffect(() => {
     getClusters()
       .then((list) => {
-        setClusters(list);
         setClusterStore(list);
       })
       .catch(() => undefined);
@@ -213,30 +206,21 @@ function LayoutShell() {
               )}
             </button>
             <CommandPalette />
-            <ConnectionStatus />
-            <NotificationBell />
+            <ThemePicker />
             <HelpMenu
               onOpenShortcuts={() => setShortcutsOpen(true)}
               onOpenAbout={() => setAboutOpen(true)}
             />
-            <ClusterSwitcher />
-            <ThemePicker />
             {user && (
-              <div className="flex items-center gap-2 pl-2 border-l border-[var(--ed-hairline)]">
-                <span className="text-xs text-[var(--ed-ink-secondary)] flex items-center gap-1">
-                  <User className="h-3.5 w-3.5" />
-                  <span className="hidden xl:inline">{user.username}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="ed-nav-icon"
-                  title="Sign out"
-                  aria-label="Sign out"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="ed-nav-icon"
+                title="Sign out"
+                aria-label="Sign out"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
             )}
           </div>
 
@@ -305,8 +289,6 @@ function LayoutShell() {
             ))}
             <div className="px-4 py-3 border-t border-[var(--ed-hairline)] flex items-center gap-2">
               <ThemePicker />
-              <ClusterSwitcher />
-              <NotificationBell />
               <button
                 type="button"
                 onClick={handleLogout}
@@ -325,11 +307,10 @@ function LayoutShell() {
 
       <div className="flex flex-1 min-h-0">
         <div className="flex-1 flex flex-col min-w-0">
-          <main className="flex-1 overflow-auto">
-            <div className="ed-wrap px-4 sm:px-6 py-2">
+          <SubnavTabs />
+          <main className="flex-1 overflow-auto ed-page">
+            <div className="ed-wrap px-4 sm:px-6">
               <NamespaceScopeBanner />
-              <PageContextBar clusters={clusters} />
-              <SubnavTabs />
             </div>
             <Outlet />
           </main>

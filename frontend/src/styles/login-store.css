@@ -25,10 +25,119 @@
   color: hsl(240 6% 10%) !important;
   background: hsl(0 0% 100%) !important;
   background-image: none !important;
-  font-family: "Sora", "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display",
-    "Helvetica Neue", sans-serif;
+  font-family: var(--font-display, -apple-system, BlinkMacSystemFont, "SF Pro Display",
+    "Helvetica Neue", sans-serif);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Kill legacy dark-login grain / radial overlays from zyvor-premium-login.css */
+.login-page.login-store-page::before {
+  content: none !important;
+  display: none !important;
+}
+
+/* Apple Store sticky product menu (Zeus / zyvor-web editorial subnav) */
+.login-store-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  height: 48px;
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  background: rgba(251, 251, 253, 0.78);
+  border-bottom: 1px solid hsl(240 6% 10% / 0.08);
+}
+
+.login-store-nav-inner {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.login-store-nav-inner::-webkit-scrollbar {
+  display: none;
+}
+
+.login-store-nav-brand {
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: -0.02em;
+  color: hsl(240 6% 10%);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.login-store-nav-links {
+  display: none;
+  align-items: center;
+  gap: 0.1rem;
+  flex: 1;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .login-store-nav-links {
+    display: flex;
+  }
+}
+
+.login-store-nav-link {
+  font-size: 0.75rem;
+  color: hsl(240 3% 46%);
+  text-decoration: none;
+  padding: 0.35rem 0.55rem;
+  white-space: nowrap;
+}
+
+.login-store-nav-link:hover {
+  color: hsl(240 6% 10%);
+}
+
+.login-store-nav-utils {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.login-store-nav-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 0.15rem;
+  padding: 0.3rem 0.75rem;
+  border: none;
+  border-radius: 980px;
+  background: transparent;
+  color: hsl(211 100% 45%);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.login-store-nav-cta:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.login-store-page .login-store-nav .ed-nav-icon {
+  color: hsl(240 6% 10%);
+  background: transparent;
+  border: none;
 }
 
 .login-store-page .login-store-scroll {
@@ -64,6 +173,7 @@
   background: hsl(0 0% 100%);
   text-align: center;
   animation: login-fade-in-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  padding-top: calc(48px + clamp(2rem, 6vh, 4rem));
 }
 
 .login-store-page .login-chapter-sign-in {
@@ -87,7 +197,8 @@
 
 .login-store-page .login-wordmark {
   margin: 0;
-  font-family: inherit;
+  font-family: var(--font-display, -apple-system, BlinkMacSystemFont, "SF Pro Display",
+    "Helvetica Neue", sans-serif);
   font-size: clamp(1.5rem, 3.5vw, 2rem);
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -98,7 +209,8 @@
 
 .login-store-page .login-hero-title {
   margin: 0.55rem 0 0;
-  font-family: inherit;
+  font-family: var(--font-display, -apple-system, BlinkMacSystemFont, "SF Pro Display",
+    "Helvetica Neue", sans-serif);
   font-size: clamp(2.75rem, 8vw, 5rem);
   font-weight: 600;
   letter-spacing: -0.035em;
@@ -313,24 +425,6 @@
   max-width: 38ch;
   margin-left: auto;
   margin-right: auto;
-}
-
-.login-store-page .login-auth-controls {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
-  z-index: 30;
-}
-
-.login-store-page .login-auth-control {
-  color: hsl(240 6% 10%);
-  background: hsl(0 0% 100%);
-  border: 1px solid hsl(240 6% 10% / 0.1);
-  border-radius: 980px;
-}
-
-.login-store-page .login-auth-control:hover {
-  background: hsl(240 5% 96%);
 }
 
 .login-store-page .login-text-gradient {

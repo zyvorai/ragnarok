@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Globe, Network, Server } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import DataTableShell from "@/components/ui/DataTableShell";
@@ -52,7 +53,7 @@ export default function Ipam() {
   const svcNamespaces = new Set(svc.map((r) => r.namespace)).size;
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <EditorialPage>
       <PageHeader
         title="IP Address Management"
         subtitle="KubeVirt VMI interface IPs and Kubernetes Service ClusterIPs"
@@ -165,7 +166,7 @@ export default function Ipam() {
             }
           >
             {svc.length === 0 ? (
-              <p className="py-6 text-sm text-slate-400">No services found.</p>
+              <p className="py-6 text-sm text-[var(--ed-ink-secondary)]">No services found.</p>
             ) : (
               <DataTableShell>
                 <div className="overflow-x-auto">
@@ -195,6 +196,6 @@ export default function Ipam() {
           </SectionCard>
         </>
       )}
-    </div>
+    </EditorialPage>
   );
 }

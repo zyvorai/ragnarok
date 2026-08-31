@@ -5,6 +5,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Activity, CheckCircle, Clock, HardDrive, Puzzle, Server, User, XCircle } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import PanelCard from "@/components/ui/PanelCard";
@@ -60,7 +61,7 @@ export default function ActivityTimeline() {
   const uniqueUsers = useMemo(() => new Set(entries.map((e) => e.username)).size, [entries]);
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <EditorialPage>
       <PageHeader
         title="Activity Timeline"
         subtitle="Audit trail of API actions and resource changes"
@@ -101,8 +102,8 @@ export default function ActivityTimeline() {
       >
         {entries.length === 0 && !loading ? (
           <div className="flex flex-col items-center py-12 text-center">
-            <Clock className="mb-4 h-12 w-12 text-slate-600" />
-            <p className="text-slate-400">No activity recorded yet</p>
+            <Clock className="mb-4 h-12 w-12 text-[var(--ed-ink-secondary)]" />
+            <p className="text-[var(--ed-ink-secondary)]">No activity recorded yet</p>
           </div>
         ) : (
           <div className="relative">
@@ -160,6 +161,6 @@ export default function ActivityTimeline() {
           </p>
         )}
       </SectionCard>
-    </div>
+    </EditorialPage>
   );
 }

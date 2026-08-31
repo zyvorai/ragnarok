@@ -28,6 +28,7 @@ import type {
   ObservabilityOverview,
 } from "@/types";
 import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import { SkeletonPage } from "@/components/ui/Skeleton";
@@ -90,7 +91,11 @@ export default function Observability() {
   }, []);
 
   if (loading && !overview) {
-    return <SkeletonPage />;
+    return (
+      <EditorialPage>
+        <SkeletonPage />
+      </EditorialPage>
+    );
   }
 
   const istioCount = overview?.service_mesh.istio.length ?? 0;
@@ -101,7 +106,7 @@ export default function Observability() {
   const txSeries = net?.pod_traffic_transmit.samples.length ?? 0;
 
   return (
-    <div className="animate-fade-in space-y-6">
+    <EditorialPage>
       <PageHeader
         title="Observability"
         subtitle="Service mesh detection, Prometheus queries, and pod network traffic"
@@ -187,7 +192,7 @@ export default function Observability() {
             badge={<MeshBadge count={istioCount} label="namespaces" />}
           >
             {istioCount === 0 ? (
-              <p className="text-sm text-slate-500">No Istio-injected namespaces detected</p>
+              <p className="text-sm text-[var(--ed-ink-secondary)]">No Istio-injected namespaces detected</p>
             ) : (
               <ul className="max-h-48 space-y-2 overflow-y-auto">
                 {overview.service_mesh.istio.map((h) => (
@@ -210,7 +215,7 @@ export default function Observability() {
             badge={<MeshBadge count={linkerdCount} label="namespaces" />}
           >
             {linkerdCount === 0 ? (
-              <p className="text-sm text-slate-500">No Linkerd namespaces detected</p>
+              <p className="text-sm text-[var(--ed-ink-secondary)]">No Linkerd namespaces detected</p>
             ) : (
               <ul className="max-h-48 space-y-2 overflow-y-auto">
                 {overview.service_mesh.linkerd.map((h) => (
@@ -323,6 +328,6 @@ export default function Observability() {
           )}
         </div>
       )}
-    </div>
+    </EditorialPage>
   );
 }

@@ -8,7 +8,7 @@ import { findNavGroup, isNavItemActive } from "@/utils/navGroups";
 import { navItemAllowed } from "@/utils/navPermissions";
 import { usePermissions } from "@/hooks/usePermissions";
 
-/** Horizontal tabs for sibling pages in the active nav section (Axiom tab-chip style). */
+/** AirPods localnav for sibling pages in the active nav section. */
 export default function SubnavTabs() {
   const { pathname } = useLocation();
   const { t } = useTranslation();
@@ -21,22 +21,26 @@ export default function SubnavTabs() {
   if (items.length <= 1) return null;
 
   return (
-    <nav aria-label={`${group.label} pages`} className="mb-6 flex flex-wrap gap-2">
-      {items.map((item) => {
-        const active = isNavItemActive(item.href, pathname);
-        const Icon = item.icon;
-        const label = item.i18nKey ? t(item.i18nKey) : item.name;
-        return (
-          <Link
-            key={item.href}
-            to={item.href}
-            className={`tab-chip inline-flex shrink-0 items-center gap-2 no-underline ${active ? "tab-chip-active" : ""}`}
-          >
-            <Icon className="h-4 w-4 shrink-0" />
-            <span className="whitespace-nowrap">{label}</span>
-          </Link>
-        );
-      })}
+    <nav className="ed-product-subnav" aria-label={`${group.label} pages`}>
+      <div className="ed-product-subnav-inner">
+        <span className="ed-product-subnav-brand">{group.label}</span>
+        <div className="ed-product-subnav-links">
+          {items.map((item) => {
+            const active = isNavItemActive(item.href, pathname);
+            const label = item.i18nKey ? t(item.i18nKey) : item.name;
+            return (
+              <Link
+                key={item.href}
+                to={item.href}
+                className="ed-product-subnav-link"
+                aria-current={active ? "page" : undefined}
+              >
+                {label}
+              </Link>
+            );
+          })}
+        </div>
+      </div>
     </nav>
   );
 }

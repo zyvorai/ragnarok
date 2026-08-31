@@ -8,6 +8,7 @@ import { Play, Square, Trash2, Search, Server, Cpu, Activity } from "lucide-reac
 import EditorialPage from "@/components/editorial/EditorialPage";
 import EditorialHero from "@/components/editorial/EditorialHero";
 import SectionBand from "@/components/editorial/SectionBand";
+import ProductSubnav from "@/components/editorial/ProductSubnav";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import DataTableShell from "@/components/ui/DataTableShell";
@@ -174,6 +175,16 @@ export default function VmList() {
 
   return (
     <EditorialPage>
+      <ProductSubnav
+        brand="VMs"
+        brandTo="/vms"
+        links={[
+          { label: "Fleet", href: "#fleet" },
+          { label: "Inventory", href: "#inventory" },
+          { label: "Create", href: "/vms/create" },
+        ]}
+        cta={canWriteVm ? { label: "Create VM", to: "/vms/create" } : undefined}
+      />
       <EditorialHero
         brand="Virtual Machines"
         title="Your fleet."
@@ -192,7 +203,7 @@ export default function VmList() {
         ]}
       />
 
-      <SectionBand align="left" variant="muted">
+      <SectionBand id="fleet" align="left" variant="muted">
       {error && <ErrorAlert message={error} onDismiss={() => setActionError(null)} />}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -292,6 +303,7 @@ export default function VmList() {
         />
       ) : (
         <SectionCard
+          id="inventory"
           title="VM inventory"
           description="Search, filter, and manage virtual machines in the cluster."
           icon={<Server className="h-4 w-4" />}

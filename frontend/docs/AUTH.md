@@ -48,9 +48,9 @@ Operator install: [docs/OIDC.md](../../docs/OIDC.md). Do not point the browser a
 
 Default login accent is **steel** (`login-page-steel`). Override with `VITE_LOGIN_ACCENT` (`violet`, `cyan`, etc.).
 
-## i18n
+## Copy
 
-English and Spanish keys live under `auth.*`, `login.*`, `session.*`, and `notFound.*` in `src/locales/`.
+English strings live under `auth.*`, `login.*`, `session.*`, and `notFound.*` in `src/locales/en/`.
 
 ## E2E
 
@@ -79,15 +79,12 @@ Playwright specs in `/e2e/tests/` run against `npm run preview` (see root `Makef
 | `session-banner-dismiss.spec.ts` | Dismiss session expiry banner |
 | `session-focus-refresh.spec.ts` | Silent refresh on tab focus |
 | `login-violet-accent.spec.ts` | Violet accent (violet preview build only) |
-| `session-banner-i18n.spec.ts` | Spanish session expiry banner |
 | `session-focus-refresh-failure.spec.ts` | Focus refresh failure stays signed in |
 | `session-expired-redirect.spec.ts` | Expired JWT → login with `session_expired` |
-| `login-session-expired-i18n.spec.ts` | Spanish session-expired login banner |
 | `login-reachability-retry.spec.ts` | Tab-focus retry after API offline |
 | `login-reachability-degraded.spec.ts` | Degraded API status and hint |
 | `login-reachability-degraded-retry.spec.ts` | Tab-focus retry after degraded |
 | `login-auth-config-error.spec.ts` | Auth config error + retry recovery |
-| `login-auth-config-i18n.spec.ts` | Spanish auth config error |
 | `login-auth-config-focus-retry.spec.ts` | Tab-focus retry after config error |
 | `login-auth-methods-loading.spec.ts` | Auth methods loading → OIDC |
 | `login-build-info.spec.ts` | Version label on login |

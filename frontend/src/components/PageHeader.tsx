@@ -8,6 +8,7 @@ import { RefreshCw } from "lucide-react";
 type Props = {
   title: string;
   subtitle?: ReactNode;
+  /** @deprecated unused — kept so callers compile */
   icon?: ReactNode;
   onRefresh?: () => void;
   refreshing?: boolean;
@@ -16,29 +17,28 @@ type Props = {
   brand?: string;
 };
 
-/** Editorial page chrome for secondary routes — hero band + actions. */
+/**
+ * AirPods product hero for secondary routes — centered brand, huge title, lede, CTA.
+ * Prefer EditorialHero on showcase hubs; this keeps legacy pages on the same grammar.
+ */
 export default function PageHeader({
   title,
   subtitle,
-  icon,
   onRefresh,
   refreshing,
   actions,
   brand = "Ragnarok",
 }: Props) {
   return (
-    <header className="ed-hero ed-hero--left !min-h-0 !py-10 sm:!py-14 mb-2">
-      <div className="ed-wrap">
+    <header className="ed-hero" data-testid="page-header">
+      <div className="ed-wrap ed-wrap--narrow">
         <p className="ed-hero-brand ed-animate-hero">{brand}</p>
-        <h1 className="ed-hero-title !text-[clamp(1.75rem,4vw,2.75rem)] ed-animate-hero-delay flex items-center gap-3">
-          {icon && <span className="text-[var(--ed-accent)] hidden sm:inline">{icon}</span>}
-          <span>{title}</span>
-        </h1>
-        {subtitle && <p className="ed-hero-lede ed-animate-hero-delay-2">{subtitle}</p>}
+        <h1 className="ed-hero-title ed-animate-hero-delay">{title}</h1>
+        {subtitle ? <p className="ed-hero-lede ed-animate-hero-delay-2">{subtitle}</p> : null}
         {(onRefresh || actions) && (
           <div className="ed-hero-actions ed-animate-hero-delay-2">
             {actions}
-            {onRefresh && (
+            {onRefresh ? (
               <button
                 type="button"
                 onClick={onRefresh}
@@ -49,7 +49,7 @@ export default function PageHeader({
                 <RefreshCw className={`h-4 w-4 inline ${refreshing ? "animate-spin" : ""}`} />
                 <span className="ml-1">Refresh</span>
               </button>
-            )}
+            ) : null}
           </div>
         )}
       </div>

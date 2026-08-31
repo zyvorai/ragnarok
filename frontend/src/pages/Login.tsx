@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useEffect, useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -39,6 +39,8 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const addToast = useToastStore((s) => s.addToast);
+  const [showSignInChapter, setShowSignInChapter] = useState(false);
+  const scrolledToForm = useRef(false);
   const { status: backendStatus, retry: retryBackend } = useLoginReachability();
   const {
     loading: authMethodsLoading,
@@ -85,8 +87,24 @@ export default function Login() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [loginError, clearError]);
 
+  useEffect(() => {
+    if (!showSignInChapter) {
+      scrolledToForm.current = false;
+      return;
+    }
+    if (scrolledToForm.current) return;
+    const el = document.getElementById("login-sign-in");
+    if (!el) return;
+    scrolledToForm.current = true;
+    requestAnimationFrame(() => {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }, [showSignInChapter]);
+
   return (
     <RagnarokAuthShell
+      showSignInChapter={showSignInChapter}
+      onOpenSignIn={() => setShowSignInChapter(true)}
       panelHint={oidcAuthorizeUrl ? <>{t("login.panelHintOidc")}</> : undefined}
     >
       <LoginAuthMethods
