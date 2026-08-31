@@ -3,8 +3,11 @@
 // https://zyvor.dev · info@zyvor.dev
 
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Timer } from "lucide-react";
-import PageHeader from "@/components/PageHeader";
+import { AlertTriangle } from "lucide-react";
+import EditorialPage from "@/components/editorial/EditorialPage";
+import EditorialHero from "@/components/editorial/EditorialHero";
+import SectionBand from "@/components/editorial/SectionBand";
+import FeatureSlab from "@/components/editorial/FeatureSlab";
 import SectionCard from "@/components/ui/SectionCard";
 import EphemeraVmCard from "@/components/ephemera/EphemeraVmCard";
 import EphemeraVmInventoryCard, {
@@ -23,31 +26,51 @@ export default function EphemeraHub() {
   }, []);
 
   return (
-    <div>
-      <PageHeader
-        title="Ephemera VMs"
-        subtitle="Fast, disposable VMs (QEMU / Cloud Hypervisor / Firecracker) for ephemeral CI runners, golden-image testing, and sandboxed code execution — a parallel workload type alongside KubeVirt VMs and Kata containers, not routed through RuntimeClass/CRI."
-        icon={<Timer className="h-6 w-6" />}
+    <EditorialPage>
+      <EditorialHero
+        brand="Ephemera"
+        title="Disposable. By design."
+        lede="Fast VMs for CI runners, golden-image testing, and sandboxed execution — alongside KubeVirt and Kata."
+        actions={[{ label: "Create disposable VM", onClick: () => inventoryRef.current?.refresh(), variant: "learn" }]}
       />
 
-      {operatorAvailable === false && (
-        <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100 flex items-start gap-2">
-          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-          <span>
-            Ephemera operator not detected on this cluster. Disposable VMs need the sibling{" "}
-            <code>ephemera-kube</code> operator and its <code>DisposableVm</code> CRD installed —
-            this isn't bundled with Ragnarok's own deploy, so creating a VM here will fail or sit
-            at <code>Pending</code> until it's set up separately.
-          </span>
+      <SectionBand title="Built for short lives" variant="muted">
+        <div className="ed-feature-grid">
+          <FeatureSlab
+            title="CI runners"
+            description="Spin up, run the job, tear down — without lingering attack surface."
+          />
+          <FeatureSlab
+            title="Golden images"
+            description="Test measured images in isolation before they touch production."
+          />
+          <FeatureSlab
+            title="Sandboxes"
+            description="QEMU, Cloud Hypervisor, or Firecracker for short-lived experiments."
+          />
         </div>
-      )}
+      </SectionBand>
 
-      <SectionCard title="Disposable VMs" sectionLabel="Ephemera">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <EphemeraVmInventoryCard ref={inventoryRef} />
-          <EphemeraVmCard onCreated={() => inventoryRef.current?.refresh()} />
-        </div>
-      </SectionCard>
-    </div>
+      <SectionBand align="left">
+        {operatorAvailable === false && (
+          <div className="mb-6 rounded-xl border border-[color-mix(in_srgb,var(--ed-warning)_35%,transparent)] bg-[color-mix(in_srgb,var(--ed-warning)_10%,transparent)] px-3 py-2 text-sm text-[var(--ed-ink)] flex items-start gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[var(--ed-warning)]" />
+            <span>
+              Ephemera operator not detected on this cluster. Disposable VMs need the sibling{" "}
+              <code>ephemera-kube</code> operator and its <code>DisposableVm</code> CRD installed —
+              this isn&apos;t bundled with Ragnarok&apos;s own deploy, so creating a VM here will fail or sit
+              at <code>Pending</code> until it&apos;s set up separately.
+            </span>
+          </div>
+        )}
+
+        <SectionCard title="Disposable VMs" sectionLabel="Ephemera">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <EphemeraVmInventoryCard ref={inventoryRef} />
+            <EphemeraVmCard onCreated={() => inventoryRef.current?.refresh()} />
+          </div>
+        </SectionCard>
+      </SectionBand>
+    </EditorialPage>
   );
 }

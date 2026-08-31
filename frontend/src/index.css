@@ -3,23 +3,25 @@
 @import "./styles/themes.css";
 @import "./styles/machina-themes.css";
 @import "./styles/secure-design.css";
+@import "./styles/apple-editorial.css";
+@import "./styles/login-store.css";
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --layout-max-width: 87.5rem;
-  --font-sans: "Space Grotesk", Inter, system-ui, sans-serif;
-  --font-display: "Sora", "Space Grotesk", sans-serif;
+  --layout-max-width: 70rem;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-display: "Sora", "IBM Plex Sans", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   font-family: var(--font-sans);
   line-height: 1.5;
   font-weight: 400;
 
-  color-scheme: dark;
-  color: var(--color-text-body, #d4d4d8);
-  background-color: var(--color-surface-300, #16181f);
+  color-scheme: light;
+  color: var(--ed-ink, #1d1d1f);
+  background-color: var(--ed-bg, #f5f5f7);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -30,22 +32,6 @@
 body {
   margin: 0;
   min-height: 100vh;
-}
-
-/* App-wide film grain — same technique as the login screen, extended
-   everywhere: a fixed overlay above the whole viewport, blended with
-   mix-blend-mode so it never fights readability. Near-invisible on its
-   own; what it buys is texture on the large flat dark surfaces the
-   glass-card treatment below introduces. */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 9998;
-  pointer-events: none;
-  opacity: 0.025;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 .scrollbar-none {

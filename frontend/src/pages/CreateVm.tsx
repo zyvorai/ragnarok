@@ -10,11 +10,16 @@ export default function CreateVm() {
   return (
     <div className="animate-fade-in space-y-6">
       <PageHeader
-        title="Create Virtual Machine"
-        subtitle="Provision a new VM from templates or custom configuration."
+        brand="Virtual Machines"
+        title="Create a VM."
+        subtitle="Provision from templates or custom configuration — confidential options included."
         icon={<Server className="h-6 w-6" />}
       />
-      <VmCreateWizard />
+      <div className="ed-wrap px-4 pb-16">
+        <div className="ed-workbench p-4 sm:p-6">
+          <VmCreateWizard />
+        </div>
+      </div>
     </div>
   );
 }

@@ -11,24 +11,23 @@ import {
 } from "@/stores/theme";
 
 describe("migrateTheme", () => {
-  it("maps light to dark", () => {
-    expect(migrateTheme("light")).toBe("dark");
-  });
-
-  it("maps midnight and obsidian to steel", () => {
-    expect(migrateTheme("midnight")).toBe("steel");
-    expect(migrateTheme("obsidian")).toBe("steel");
-  });
-
-  it("preserves valid themes", () => {
+  it("maps dark legacy themes to dark", () => {
     expect(migrateTheme("dark")).toBe("dark");
-    expect(migrateTheme("steel")).toBe("steel");
-    expect(migrateTheme("aurora")).toBe("aurora");
+    expect(migrateTheme("steel")).toBe("dark");
+    expect(migrateTheme("aurora")).toBe("dark");
+    expect(migrateTheme("classic")).toBe("dark");
+    expect(migrateTheme("midnight")).toBe("dark");
+    expect(migrateTheme("obsidian")).toBe("dark");
   });
 
-  it("defaults unknown values to tahoe", () => {
-    expect(migrateTheme("not-a-theme")).toBe("tahoe");
-    expect(migrateTheme(null)).toBe("tahoe");
+  it("maps light and tahoe to light", () => {
+    expect(migrateTheme("light")).toBe("light");
+    expect(migrateTheme("tahoe")).toBe("light");
+  });
+
+  it("defaults unknown values to light", () => {
+    expect(migrateTheme("not-a-theme")).toBe("light");
+    expect(migrateTheme(null)).toBe("light");
   });
 });
 
@@ -38,37 +37,30 @@ describe("applyThemeToDocument", () => {
     document.documentElement.removeAttribute("data-theme");
   });
 
-  it("applies steel-theme class", () => {
-    applyThemeToDocument("steel");
-    expect(document.documentElement.classList.contains("steel-theme")).toBe(true);
-    expect(document.documentElement.classList.contains("aurora-theme")).toBe(false);
-    expect(document.documentElement.getAttribute("data-theme")).toBe("steel");
+  it("applies editorial-light class", () => {
+    applyThemeToDocument("light");
+    expect(document.documentElement.classList.contains("editorial-light")).toBe(true);
+    expect(document.documentElement.classList.contains("editorial-dark")).toBe(false);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
   });
 
-  it("applies aurora-theme class", () => {
-    applyThemeToDocument("aurora");
-    expect(document.documentElement.classList.contains("aurora-theme")).toBe(true);
-    expect(document.documentElement.classList.contains("steel-theme")).toBe(false);
-  });
-
-  it("clears theme classes for dark", () => {
-    applyThemeToDocument("steel");
+  it("applies editorial-dark and dark classes", () => {
     applyThemeToDocument("dark");
-    expect(document.documentElement.classList.contains("steel-theme")).toBe(false);
-    expect(document.documentElement.classList.contains("aurora-theme")).toBe(false);
+    expect(document.documentElement.classList.contains("editorial-dark")).toBe(true);
     expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
   });
 
-  it("applies tahoe-theme class without dark", () => {
-    applyThemeToDocument("tahoe");
-    expect(document.documentElement.classList.contains("tahoe-theme")).toBe(true);
-    expect(document.documentElement.classList.contains("dark")).toBe(false);
-    expect(document.documentElement.getAttribute("data-theme")).toBe("tahoe");
+  it("clears opposite theme when switching", () => {
+    applyThemeToDocument("dark");
+    applyThemeToDocument("light");
+    expect(document.documentElement.classList.contains("editorial-dark")).toBe(false);
+    expect(document.documentElement.classList.contains("editorial-light")).toBe(true);
   });
 });
 
 describe("THEME_CYCLE", () => {
-  it("has dark → steel → aurora → classic → tahoe order", () => {
-    expect(THEME_CYCLE).toEqual(["dark", "steel", "aurora", "classic", "tahoe"] satisfies ThemeId[]);
+  it("has light → dark order", () => {
+    expect(THEME_CYCLE).toEqual(["light", "dark"] satisfies ThemeId[]);
   });
 });

@@ -5,36 +5,41 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
-export type ThemeId = "dark" | "steel" | "aurora" | "classic" | "tahoe";
+/** Light editorial (default) or dark product slabs. */
+export type ThemeId = "light" | "dark";
 
-export const THEME_CYCLE: ThemeId[] = ["dark", "steel", "aurora", "classic", "tahoe"];
+export const THEME_CYCLE: ThemeId[] = ["light", "dark"];
 
 export const THEME_OPTIONS: { id: ThemeId; label: string; description: string }[] = [
-  { id: "dark", label: "Dark", description: "Default slate shell" },
-  { id: "steel", label: "Steel", description: "Machina steel dashboard" },
-  { id: "aurora", label: "Aurora", description: "Prismatic northern lights" },
-  { id: "classic", label: "Classic", description: "Zinc & iron, h2kvm style" },
-  { id: "tahoe", label: "Tahoe Light", description: "macOS-Tahoe-style light theme" },
+  { id: "light", label: "Light", description: "Apple editorial light" },
+  { id: "dark", label: "Dark", description: "Near-black product slabs" },
 ];
 
-/** Map legacy persisted themes to the 5-theme set. */
+/** Map legacy persisted themes to light | dark. */
 export function migrateTheme(raw: unknown): ThemeId {
-  if (raw === "light") return "dark";
-  if (raw === "midnight" || raw === "obsidian") return "steel";
-  if (raw === "steel" || raw === "aurora" || raw === "dark" || raw === "classic" || raw === "tahoe") return raw;
-  return "tahoe";
+  if (raw === "dark" || raw === "steel" || raw === "aurora" || raw === "classic" || raw === "midnight" || raw === "obsidian") {
+    return "dark";
+  }
+  if (raw === "light" || raw === "tahoe") return "light";
+  return "light";
 }
 
 export function applyThemeToDocument(theme: ThemeId) {
   const root = document.documentElement;
-  root.classList.remove("steel-theme", "aurora-theme", "classic-theme", "tahoe-theme", "light", "dark");
-  if (theme === "tahoe") {
-    root.classList.add("tahoe-theme");
+  root.classList.remove(
+    "steel-theme",
+    "aurora-theme",
+    "classic-theme",
+    "tahoe-theme",
+    "light",
+    "dark",
+    "editorial-light",
+    "editorial-dark",
+  );
+  if (theme === "dark") {
+    root.classList.add("editorial-dark", "dark");
   } else {
-    root.classList.add("dark");
-    if (theme === "steel") root.classList.add("steel-theme");
-    else if (theme === "aurora") root.classList.add("aurora-theme");
-    else if (theme === "classic") root.classList.add("classic-theme");
+    root.classList.add("editorial-light");
   }
   root.setAttribute("data-theme", theme);
 }
@@ -48,7 +53,7 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set, get) => ({
-      theme: "tahoe",
+      theme: "light",
       setTheme: (theme) => {
         applyThemeToDocument(theme);
         set({ theme });

@@ -3,10 +3,11 @@
 // https://zyvor.dev · info@zyvor.dev
 
 /**
- * Secure Dark Professional login shell — solid split layout + high-contrast form.
+ * Apple Store chapter login — full-bleed white hero (brand → title → lede → pill CTAs),
+ * optional second chapter for the sign-in form. Matches Zeus OS screenshot layout.
  */
-import type { ReactNode } from 'react';
-import { AlertCircle } from 'lucide-react';
+import type { ReactNode } from "react";
+import { AlertCircle } from "lucide-react";
 
 export type LoginOrb = {
   size: number;
@@ -14,33 +15,8 @@ export type LoginOrb = {
   left: string;
   delay: string;
   duration: string;
-  hue?: 'blue' | 'violet' | 'cyan' | 'red' | 'amber';
+  hue?: "blue" | "violet" | "cyan" | "red" | "amber";
 };
-
-/** Slow-drifting embers in the hero pane — the one bit of signature motion this
- * shell allows itself. Pure CSS (opacity + transform), capped small, and fully
- * disabled under prefers-reduced-motion — see .login-ember in the stylesheet. */
-function EmberField({ orbs }: { orbs: LoginOrb[] }) {
-  if (orbs.length === 0) return null;
-  return (
-    <div className="login-ember-field" aria-hidden="true">
-      {orbs.map((orb, i) => (
-        <span
-          key={i}
-          className={`login-ember${orb.hue ? ` login-ember-${orb.hue}` : ''}`}
-          style={{
-            width: orb.size,
-            height: orb.size,
-            top: orb.top,
-            left: orb.left,
-            animationDelay: orb.delay,
-            animationDuration: orb.duration,
-          }}
-        />
-      ))}
-    </div>
-  );
-}
 
 export type PremiumLoginFeature = {
   icon: ReactNode;
@@ -59,60 +35,34 @@ export type PremiumLoginPill = {
 };
 
 export type LoginAccent =
-  | 'blue'
-  | 'amber'
-  | 'orange'
-  | 'violet'
-  | 'rose'
-  | 'cyan'
-  | 'copper'
-  | 'steel';
-
-function FeatureCard({
-  feature: f,
-  index: i,
-  compact = false,
-}: {
-  feature: PremiumLoginFeature;
-  index: number;
-  compact?: boolean;
-}) {
-  return (
-    <div
-      className={`login-feature-card login-fade-in flex items-start gap-4 rounded-xl ${
-        compact ? 'login-mobile-feature-card' : 'p-4'
-      } ${f.highlight ? 'login-feature-card-highlight' : ''}`}
-      style={{ animationDelay: `${0.35 + i * 0.07}s` }}
-      role="listitem"
-    >
-      <div
-        className={`${compact ? 'w-8 h-8' : 'w-10 h-10'} rounded-lg flex items-center justify-center shrink-0 bg-[#11151C] border border-[#1F2937] text-blue-400`}
-      >
-        {f.icon}
-      </div>
-      <div className="min-w-0">
-        <div className="text-sm font-semibold text-slate-100 flex flex-wrap items-center gap-1.5">
-          <span className={compact ? 'text-xs' : undefined}>{f.title}</span>
-          {f.tag ? <span className="login-feature-tag">{f.tag}</span> : null}
-        </div>
-        {!compact ? (
-          <p className="text-xs mt-1 text-slate-400 leading-relaxed">{f.description}</p>
-        ) : null}
-      </div>
-    </div>
-  );
-}
+  | "blue"
+  | "amber"
+  | "orange"
+  | "violet"
+  | "rose"
+  | "cyan"
+  | "copper"
+  | "steel";
 
 export type PremiumLoginShellProps = {
   accent?: LoginAccent;
   pageThemeClass?: string;
-  heroWidth?: '55' | '58';
+  /** @deprecated unused */
+  heroWidth?: "55" | "58";
   themeSwitcher?: ReactNode;
-  logo: ReactNode;
+  logo?: ReactNode;
   productName: string;
+  productWordmark?: string;
   productSubtitle?: string;
-  heroHeadline: ReactNode;
-  heroSubheadline: string;
+  /** Large Store hero title under the wordmark */
+  heroTitle?: ReactNode;
+  /** @deprecated prefer heroTitle */
+  heroHeadline?: ReactNode;
+  heroSubheadline?: ReactNode;
+  /** Side-by-side pill CTAs */
+  heroCta?: ReactNode;
+  /** Quiet note under the CTAs */
+  chapterNote?: ReactNode;
   pills?: PremiumLoginPill[];
   features?: PremiumLoginFeature[];
   mobileFeatures?: PremiumLoginFeature[];
@@ -120,153 +70,90 @@ export type PremiumLoginShellProps = {
   orbs?: LoginOrb[];
   mobileSubtitle?: string;
   panelTitle?: string;
-  panelSubtitle?: string;
+  panelSubtitle?: ReactNode;
   panelHint?: ReactNode;
   footer?: ReactNode;
   formClassName?: string;
   skipToContentLabel?: string;
   showSkipToContent?: boolean;
-  children: ReactNode;
+  /** When true, show the parchment sign-in chapter under the hero */
+  showSignInChapter?: boolean;
+  children?: ReactNode;
 };
 
 export function PremiumLoginShell({
-  accent = 'blue',
-  pageThemeClass = '',
-  heroWidth = '58',
+  pageThemeClass = "",
   themeSwitcher,
   logo,
   productName,
+  productWordmark,
   productSubtitle,
+  heroTitle,
   heroHeadline,
   heroSubheadline,
-  pills = [],
-  features = [],
-  mobileFeatures,
-  heroFooter,
-  orbs = [],
+  heroCta,
+  chapterNote = "Confidential computing · sign in to continue",
   mobileSubtitle,
-  panelTitle = 'Welcome back',
-  panelSubtitle = 'Sign in to continue',
+  panelTitle,
+  panelSubtitle,
   panelHint,
   footer,
-  formClassName = '',
-  skipToContentLabel = 'Skip to sign in form',
+  formClassName = "",
+  skipToContentLabel = "Skip to sign in",
   showSkipToContent = true,
+  showSignInChapter = true,
   children,
 }: PremiumLoginShellProps) {
-  const accentClass = accent === 'blue' ? '' : `login-accent-${accent}`;
-  const heroClass = heroWidth === '55' ? 'lg:w-[55%]' : 'lg:w-[58%]';
-  const stripFeatures = mobileFeatures ?? features.slice(0, 3);
+  const wordmark = (productWordmark ?? productName).trim() || "Ragnarok";
+  const title = heroTitle ?? heroHeadline ?? "Attested to operate.";
+  const tagline =
+    heroSubheadline ??
+    productSubtitle ??
+    mobileSubtitle ??
+    "Confidential VMs on a full-bleed console. Sign in to continue.";
+  const formHeading =
+    panelSubtitle ??
+    (panelTitle && panelTitle !== "Sign in" ? panelTitle : "Sign in");
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0A0C11]">
-      <div
-        className={`login-page flex-1 flex flex-col lg:flex-row relative overflow-hidden ${accentClass} ${pageThemeClass}`.trim()}
-      >
-        {themeSwitcher}
+    <div className={`login-page login-store-page min-h-screen flex flex-col ${pageThemeClass}`.trim()}>
+      {themeSwitcher}
 
-        <aside
-          className={`login-hero hidden lg:flex ${heroClass} flex-col p-10 xl:p-12 overflow-hidden relative`}
-        >
-          <EmberField orbs={orbs} />
-          <div className="relative z-10 flex flex-col flex-1 min-h-0 gap-6">
-            <div>
-              <div className="login-fade-in flex items-center gap-4 mb-8">
-                <div className="login-logo-ring">{logo}</div>
-                <div>
-                  <span className="text-3xl font-semibold tracking-tight text-slate-100 block">{productName}</span>
-                  {productSubtitle ? (
-                    <span className="text-xs font-medium uppercase tracking-[0.2em] text-slate-400 mt-0.5 block">
-                      {productSubtitle}
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-              <h2 className="login-fade-in login-fade-in-d1 text-3xl font-semibold text-slate-100 leading-tight mb-4 max-w-xl">
-                {heroHeadline}
-              </h2>
-              <p className="login-fade-in login-fade-in-d2 text-base text-slate-400 max-w-lg leading-relaxed">
-                {heroSubheadline}
-              </p>
-              {pills.length > 0 ? (
-                <div className="login-fade-in login-fade-in-d3 flex flex-wrap gap-2 mt-6">
-                  {pills.map((pill) => (
-                    <span
-                      key={pill.label}
-                      className={`login-stat-pill${pill.glow ? ' login-stat-pill-glow' : ''}`}
-                    >
-                      {pill.icon}
-                      {pill.label}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-            </div>
+      {showSkipToContent ? (
+        <a href="#login-sign-in" className="login-skip-link">
+          {skipToContentLabel}
+        </a>
+      ) : null}
 
-            {features.length > 0 ? (
-              <ul
-                className="relative z-10 login-feature-grid flex-1 min-h-0 list-none m-0 p-0"
-                aria-label="Platform capabilities"
-                role="list"
-              >
-                {features.map((f, i) => (
-                  <li key={f.title} className="list-none">
-                    <FeatureCard feature={f} index={i} />
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-
-            {heroFooter ? <div className="relative z-10 login-fade-in login-fade-in-d4 shrink-0">{heroFooter}</div> : null}
+      <main className="login-store-scroll" aria-label="Sign in">
+        <section className="login-chapter login-chapter-hero" aria-label={productName}>
+          <div className="login-chapter-inner">
+            {logo ? <div className="inline-flex mb-5">{logo}</div> : null}
+            <p className="login-wordmark" aria-label={productName}>
+              {wordmark}
+            </p>
+            <h1 className="login-hero-title">{title}</h1>
+            {tagline ? <p className="login-tagline">{tagline}</p> : null}
+            {heroCta ? <div className="login-cta">{heroCta}</div> : null}
+            {chapterNote ? <p className="login-chapter-note">{chapterNote}</p> : null}
           </div>
-        </aside>
+        </section>
 
-        {showSkipToContent ? (
-          <a href="#login-form" className="login-skip-link">
-            {skipToContentLabel}
-          </a>
+        {showSignInChapter && children ? (
+          <section
+            id="login-sign-in"
+            className="login-chapter login-chapter-sign-in"
+            aria-label="Credentials"
+          >
+            <div className="login-chapter-inner login-sign-in-inner">
+              <p className="login-form-heading">{formHeading}</p>
+              <div className={`login-card ${formClassName}`.trim()}>{children}</div>
+              {panelHint ? <p className="login-hint">{panelHint}</p> : null}
+            </div>
+          </section>
         ) : null}
+      </main>
 
-        <main className="login-panel flex-1 flex items-center justify-center relative px-6 py-12 min-h-screen lg:min-h-0">
-          <div className="w-full max-w-[420px] relative z-10">
-            <div className="lg:hidden text-center mb-6">
-              <div className="login-logo-ring inline-block mb-4">{logo}</div>
-              <h1 className="text-2xl font-semibold text-slate-100">{productName}</h1>
-              <p className="text-sm mt-1 text-slate-400">{mobileSubtitle ?? productSubtitle ?? panelSubtitle}</p>
-            </div>
-
-            {stripFeatures.length > 0 ? (
-              <div
-                className="login-mobile-features lg:hidden"
-                aria-label="Platform capabilities"
-                role="list"
-              >
-                {stripFeatures.map((f, i) => (
-                  <div key={f.title} role="listitem">
-                    <FeatureCard feature={f} index={i} compact />
-                  </div>
-                ))}
-              </div>
-            ) : null}
-
-            <div className="hidden lg:block mb-8">
-              <h2 className="text-2xl font-semibold mb-1 text-slate-100">{panelTitle}</h2>
-              <p className="text-sm text-slate-400">{panelSubtitle}</p>
-            </div>
-
-            <div className={`login-glass login-glass-border p-8 ${formClassName}`.trim()}>
-              {children}
-              <p className="login-security-footer" role="status">
-                RBAC-aware · Encrypted session
-              </p>
-            </div>
-
-            {panelHint ? (
-              <p className="text-xs text-center mt-4 max-w-sm mx-auto leading-relaxed text-slate-500">{panelHint}</p>
-            ) : null}
-          </div>
-        </main>
-      </div>
       {footer}
     </div>
   );
@@ -275,12 +162,12 @@ export function PremiumLoginShell({
 export function LoginError({ message }: { message: string }) {
   return (
     <div
-      className="flex items-center gap-2.5 bg-red-950/50 border border-red-500/40 rounded-lg p-3 mb-6 login-shake"
+      className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-xl p-3 mb-6 login-shake"
       role="alert"
-      aria-live="polite"
+      aria-live="assertive"
     >
-      <AlertCircle className="h-4 w-4 text-red-400 shrink-0" aria-hidden />
-      <span className="text-sm text-red-300">{message}</span>
+      <AlertCircle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" aria-hidden />
+      <span className="text-sm text-red-700">{message}</span>
     </div>
   );
 }
@@ -295,8 +182,8 @@ export function LoginField({
   children: ReactNode;
 }) {
   return (
-    <div>
-      <label htmlFor={id} className="block text-sm font-medium text-slate-300 mb-2">
+    <div className="mb-4">
+      <label htmlFor={id} className="block text-xs font-medium text-[hsl(240_3%_46%)] mb-1.5">
         {label}
       </label>
       <div className="relative group">{children}</div>
@@ -308,7 +195,7 @@ export function LoginSubmit({
   loading,
   disabled,
   children,
-  className = '',
+  className = "",
 }: {
   loading?: boolean;
   disabled?: boolean;
@@ -320,7 +207,7 @@ export function LoginSubmit({
       type="submit"
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`login-btn-primary group ${className}`.trim()}
+      className={`login-btn-primary ${className}`.trim()}
     >
       {children}
     </button>
@@ -330,7 +217,7 @@ export function LoginSubmit({
 export function LoginRemember({
   checked,
   onChange,
-  label = 'Remember me on this device',
+  label = "Remember me on this device",
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
@@ -342,18 +229,18 @@ export function LoginRemember({
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="w-4 h-4 rounded border-slate-600 bg-[#0A0C11] accent-blue-600"
+        className="w-4 h-4 rounded border-[hsl(240_5%_84%)] accent-[hsl(211_100%_45%)]"
       />
-      <span className="text-sm text-slate-400">{label}</span>
+      <span className="text-sm text-[hsl(240_3%_46%)]">{label}</span>
     </label>
   );
 }
 
-export function LoginDivider({ label = 'or' }: { label?: string }) {
+export function LoginDivider({ label = "or" }: { label?: string }) {
   return (
-    <div className="relative py-3 mt-4 text-center text-xs uppercase tracking-[0.22em] text-slate-500">
-      <span className="relative px-2 bg-[#11151C]">{label}</span>
-      <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t border-[#1F2937]" />
+    <div className="relative py-3 mt-2 text-center text-xs uppercase tracking-[0.18em] text-[hsl(240_3%_46%)]">
+      <span className="relative z-[1] px-3 bg-white">{label}</span>
+      <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t border-[hsl(240_5%_84%)]" />
     </div>
   );
 }

@@ -10,9 +10,9 @@ describe("resolveLoginAccent", () => {
     vi.unstubAllEnvs();
   });
 
-  it("defaults to steel when unset", () => {
+  it("defaults to blue when unset", () => {
     vi.stubEnv("VITE_LOGIN_ACCENT", "");
-    expect(resolveLoginAccent()).toBe("steel");
+    expect(resolveLoginAccent()).toBe("blue");
   });
 
   it("returns a configured accent when valid", () => {
@@ -20,8 +20,8 @@ describe("resolveLoginAccent", () => {
     expect(resolveLoginAccent()).toBe("violet");
   });
 
-  it("falls back to steel for unknown values", () => {
+  it("falls back to blue for unknown values", () => {
     vi.stubEnv("VITE_LOGIN_ACCENT", "not-a-color");
-    expect(resolveLoginAccent()).toBe("steel");
+    expect(resolveLoginAccent()).toBe("blue");
   });
 });

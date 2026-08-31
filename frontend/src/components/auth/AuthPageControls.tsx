@@ -11,7 +11,6 @@ const LANG_KEY = "ragnarok-lang";
 
 export function AuthPageControls() {
   const { t, i18n: i18nInstance } = useTranslation();
-  const theme = useThemeStore((s) => s.theme);
   const cycleTheme = useThemeStore((s) => s.cycleTheme);
 
   const setLanguage = (lng: string) => {
@@ -41,7 +40,7 @@ export function AuthPageControls() {
         aria-label={t("login.themeCycle")}
         title={t("login.themeCycle")}
       >
-        <Sparkles className={`h-4 w-4 ${theme === "aurora" ? "text-cyan-300" : ""}`} />
+        <Sparkles className="h-4 w-4" />
       </button>
     </div>
   );

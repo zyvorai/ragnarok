@@ -15,7 +15,6 @@ import {
   ZYVOR_DOCS_URL,
   ZYVOR_URL,
 } from "@/components/ZyvorBrand";
-import { useThemeStore } from "@/stores/theme";
 
 type HelpMenuProps = {
   onOpenShortcuts: () => void;
@@ -27,9 +26,6 @@ export default function HelpMenu({ onOpenShortcuts, onOpenAbout }: HelpMenuProps
   const [coords, setCoords] = useState({ top: 0, right: 0 });
   const rootRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
-  const theme = useThemeStore((s) => s.theme);
-  const steel = theme === "steel";
-  const aurora = theme === "aurora";
 
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {
@@ -47,23 +43,8 @@ export default function HelpMenu({ onOpenShortcuts, onOpenAbout }: HelpMenuProps
     setOpen((v) => !v);
   };
 
-  const btnClass = steel
-    ? "text-[#9aa8b8] hover:text-white hover:bg-white/5"
-    : aurora
-      ? "text-[#a89ec8] hover:text-[#f5f3ff] hover:bg-white/5"
-      : "text-slate-400 hover:text-white hover:bg-slate-700/60";
-
-  const menuClass = steel
-    ? "nav-steel-dropdown border border-[rgba(140,160,190,0.18)] shadow-2xl"
-    : aurora
-      ? "nav-aurora-dropdown shadow-2xl"
-      : "bg-[#11151C] border border-[#1F2937] shadow-lg";
-
-  const itemClass = steel
-    ? "text-[#cfd8e3] hover:bg-white/5"
-    : aurora
-      ? "text-[#e8e4f8] hover:bg-white/5"
-      : "text-slate-300 hover:bg-slate-700/60";
+  const itemClass =
+    "text-[var(--ed-ink)] hover:bg-[var(--ed-hairline)]";
 
   return (
     <div ref={rootRef} className="relative shrink-0">
@@ -71,7 +52,7 @@ export default function HelpMenu({ onOpenShortcuts, onOpenAbout }: HelpMenuProps
         ref={btnRef}
         type="button"
         onClick={toggleOpen}
-        className={`nav-icon-glass h-8 w-8 rounded-lg border border-[#1F2937] hover:border-primary-500/30 flex items-center justify-center transition-colors ${btnClass}`}
+        className="ed-nav-icon"
         title="Help"
         aria-label="Help menu"
         aria-expanded={open}
@@ -81,7 +62,7 @@ export default function HelpMenu({ onOpenShortcuts, onOpenAbout }: HelpMenuProps
       {open && (
         <div
           style={{ position: "fixed", top: coords.top, right: coords.right }}
-          className={`w-56 rounded-xl py-2 z-[60] animate-fade-in ${menuClass}`}
+          className="w-56 rounded-xl py-2 z-[60] animate-fade-in nav-dropdown-surface"
           role="menu"
         >
           <button
@@ -95,11 +76,7 @@ export default function HelpMenu({ onOpenShortcuts, onOpenAbout }: HelpMenuProps
           >
             <Keyboard className="w-4 h-4 shrink-0" aria-hidden />
             Keyboard shortcuts
-            <kbd
-              className={`ml-auto text-[10px] px-1 py-0.5 rounded font-mono ${
-                steel ? "bg-black/30 text-[#9aa8b8]" : "bg-slate-700 text-slate-500"
-              }`}
-            >
+            <kbd className="ml-auto text-[10px] px-1 py-0.5 rounded font-mono bg-[var(--ed-hairline)] text-[var(--ed-ink-tertiary)]">
               ?
             </kbd>
           </button>
@@ -146,7 +123,7 @@ export default function HelpMenu({ onOpenShortcuts, onOpenAbout }: HelpMenuProps
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => setOpen(false)}
-            className="flex w-full items-center gap-2 px-3 py-2 text-sm text-orange-400 hover:text-orange-300 no-underline"
+            className="flex w-full items-center gap-2 px-3 py-2 text-sm text-[var(--ed-accent)] no-underline"
           >
             <ExternalLink className="w-4 h-4 shrink-0" aria-hidden />
             zyvor.dev · © 2026

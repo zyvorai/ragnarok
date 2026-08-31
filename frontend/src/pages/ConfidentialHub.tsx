@@ -4,7 +4,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Activity, AlertTriangle, Image, Lock, Server, ShieldCheck } from "lucide-react";
-import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
+import EditorialHero from "@/components/editorial/EditorialHero";
+import SectionBand from "@/components/editorial/SectionBand";
+import FeatureSlab from "@/components/editorial/FeatureSlab";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import { INPUT_FIELD_CLASS } from "@/utils/formClasses";
@@ -105,20 +108,44 @@ export default function ConfidentialHub() {
   const noTeeHardware = !loading && !!caps && capableNodes === 0;
 
   return (
-    <div className="animate-fade-in space-y-6">
-      <PageHeader
-        title="Confidential computing"
-        subtitle="Fleet TEE inventory, trust scores, and sovereign status — backed by Ragnarok attestation APIs."
-        icon={<Lock className="h-7 w-7" />}
-        onRefresh={load}
-        refreshing={loading}
+    <EditorialPage>
+      <EditorialHero
+        brand="Confidential"
+        title="Attestation you can operate."
+        lede="Fleet TEE inventory, trust scores, and sovereign status — backed by Ragnarok attestation APIs."
+        actions={[
+          { label: "Refresh", onClick: () => void load(), variant: "learn" },
+          { label: "Create VM", to: "/vms/create", variant: "primary" },
+        ]}
       />
 
+      <SectionBand
+        title="Capabilities"
+        lede="Prove what runs. Score trust before migration. Quarantine what fails."
+        variant="muted"
+      >
+        <div className="ed-feature-grid">
+          <FeatureSlab
+            title="Attestation"
+            description="SEV-SNP and TDX evidence collected and verified against policy."
+          />
+          <FeatureSlab
+            title="Fleet trust"
+            description="Composite trust scores across confidential VMs and nodes."
+          />
+          <FeatureSlab
+            title="Sovereign mode"
+            description="Air-gapped and sovereign attestation paths for regulated estates."
+          />
+        </div>
+      </SectionBand>
+
+      <SectionBand align="left">
       <CompositeModeBanner status={compositeStatus} />
 
       {noTeeHardware && (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100 flex items-start gap-2">
-          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+        <div className="rounded-xl border border-[color-mix(in_srgb,var(--ed-warning)_35%,transparent)] bg-[color-mix(in_srgb,var(--ed-warning)_10%,transparent)] px-3 py-2 text-sm text-[var(--ed-ink)] flex items-start gap-2 mb-6">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[var(--ed-warning)]" />
           <span>
             No SEV-SNP or TDX capable nodes detected on any connected cluster. Confidential VM
             creation, attestation, and trust scoring need that hardware — everything below will
@@ -339,6 +366,7 @@ export default function ConfidentialHub() {
           )}
         </SectionCard>
       </div>
-    </div>
+      </SectionBand>
+    </EditorialPage>
   );
 }

@@ -9,17 +9,17 @@ export const INPUT_FIELD_CLASS = "input-field w-full";
 export const INPUT_FIELD_READONLY_CLASS =
   "input-field w-full opacity-70 cursor-not-allowed";
 
-/** Secure solid panel (see secure-design.css .dash-card). */
-export const CARD_SURFACE_CLASS = "dash-card rounded-xl p-4";
+/** Editorial workbench panel. */
+export const CARD_SURFACE_CLASS = "ed-workbench p-4";
 
 /** Compact inline panel. */
-export const PANEL_CARD_CLASS = "card-surface p-4";
+export const PANEL_CARD_CLASS = "ed-workbench p-4";
 
-/** Table wrapper with flush card + hover rail. */
-export const TABLE_CONTAINER_CLASS = "dash-card-flush overflow-hidden";
+/** Table wrapper. */
+export const TABLE_CONTAINER_CLASS = "ed-workbench overflow-hidden";
 
 /** Filter / toolbar bar. */
-export const SURFACE_PANEL_CLASS = "surface-panel rounded-xl p-4";
+export const SURFACE_PANEL_CLASS = "ed-workbench p-4";
 
 /** Standard table header cell. */
 export const TABLE_TH_CLASS = "table-header px-6 py-3 text-left";

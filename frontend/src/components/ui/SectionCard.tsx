@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 type Props = {
   title: string;
   description?: string;
-  /** Blue uppercase label above title (Axiom section-label). */
+  /** Quiet label above title. */
   sectionLabel?: string;
   icon?: ReactNode;
   badge?: ReactNode;
@@ -16,7 +16,7 @@ type Props = {
   className?: string;
 };
 
-/** Secure overview-section-shell wrapper for page sections. */
+/** Editorial section — band header + workbench content. */
 export default function SectionCard({
   title,
   description,
@@ -28,16 +28,16 @@ export default function SectionCard({
   className = "",
 }: Props) {
   return (
-    <section className={`overview-section-shell p-5 sm:p-6 ${className}`}>
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="overview-section-header mb-0 min-w-0">
-          {sectionLabel && <p className="section-label">{sectionLabel}</p>}
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            {icon && <span className="text-axiom">{icon}</span>}
-            <h2 className="section-title !mt-0">{title}</h2>
+    <section className={`ed-workbench p-5 sm:p-6 ${className}`}>
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          {sectionLabel && <p className="ed-stat-label mb-1">{sectionLabel}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            {icon && <span className="text-[var(--ed-accent)]">{icon}</span>}
+            <h2 className="ed-section-title !text-xl sm:!text-2xl">{title}</h2>
             {badge}
           </div>
-          {description && <p className="section-subtitle">{description}</p>}
+          {description && <p className="ed-section-lede !mt-2 !text-base">{description}</p>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </div>

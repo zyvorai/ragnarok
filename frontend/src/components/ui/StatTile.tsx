@@ -13,22 +13,14 @@ type Props = {
 };
 
 const toneClasses = {
-  default: "text-white",
-  success: "text-success",
-  warning: "text-warning",
-  danger: "text-danger",
-  info: "text-primary-300",
+  default: "text-[var(--ed-ink)]",
+  success: "text-[var(--ed-success)]",
+  warning: "text-[var(--ed-warning)]",
+  danger: "text-[var(--ed-danger)]",
+  info: "text-[var(--ed-info)]",
 };
 
-const accentMap = {
-  default: "glass-metric-accent-muted",
-  success: "glass-metric-accent-emerald",
-  warning: "glass-metric-accent-amber",
-  danger: "glass-metric-accent-amber",
-  info: "glass-metric-accent-blue",
-};
-
-/** Secure Dark Professional stat tile. */
+/** Large editorial number + quiet label. */
 export default function StatTile({
   label,
   value,
@@ -37,22 +29,13 @@ export default function StatTile({
   tone = "default",
 }: Props) {
   return (
-    <div className={`glass-metric-card p-4 ${accentMap[tone]}`}>
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-          {label}
-        </p>
-        {Icon && (
-          <div className="glass-metric-icon-wrap icon-tile-md">
-            <Icon className={`h-4 w-4 ${toneClasses[tone]}`} />
-          </div>
-        )}
+    <div className="py-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className={`ed-stat-value ${toneClasses[tone]}`}>{value}</p>
+        {Icon && <Icon className={`h-5 w-5 shrink-0 ${toneClasses[tone]} opacity-70`} />}
       </div>
-      <p className={`mt-2 text-2xl font-semibold tracking-tight ${toneClasses[tone]}`}>
-        {value}
-      </p>
-      {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
-      <div className="premium-divider mt-3 opacity-70" />
+      <p className="ed-stat-label">{label}</p>
+      {hint && <p className="mt-1 text-xs text-[var(--ed-ink-tertiary)]">{hint}</p>}
     </div>
   );
 }

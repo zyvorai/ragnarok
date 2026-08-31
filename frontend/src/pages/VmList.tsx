@@ -5,7 +5,9 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Play, Square, Trash2, Search, Server, Cpu, Activity } from "lucide-react";
-import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
+import EditorialHero from "@/components/editorial/EditorialHero";
+import SectionBand from "@/components/editorial/SectionBand";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import DataTableShell from "@/components/ui/DataTableShell";
@@ -171,22 +173,26 @@ export default function VmList() {
   }
 
   return (
-    <div className="animate-fade-in space-y-6">
-      <PageHeader
-        title="Virtual Machines"
-        subtitle={`${total || vms.length} total across the fleet`}
-        icon={<Server className="h-7 w-7" />}
-        onRefresh={() => fetchVms(undefined, true)}
-        refreshing={loading}
-        actions={
-          canWriteVm ? (
-            <Link to="/vms/create" className="btn-primary">
-              Create VM
-            </Link>
-          ) : undefined
-        }
+    <EditorialPage>
+      <EditorialHero
+        brand="Virtual Machines"
+        title="Your fleet."
+        lede={`${total || vms.length} total across namespaces. Provision, migrate, and operate from one place.`}
+        actions={[
+          ...(canWriteVm
+            ? [{ label: "Create VM", to: "/vms/create", variant: "primary" as const }]
+            : []),
+          {
+            label: "Refresh",
+            onClick: () => {
+              void fetchVms(undefined, true);
+            },
+            variant: "learn" as const,
+          },
+        ]}
       />
 
+      <SectionBand align="left" variant="muted">
       {error && <ErrorAlert message={error} onDismiss={() => setActionError(null)} />}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -560,6 +566,7 @@ export default function VmList() {
         onConfirm={() => executeBulkAction(bulkConfirm!)}
         onCancel={() => setBulkConfirm(null)}
       />
-    </div>
+      </SectionBand>
+    </EditorialPage>
   );
 }

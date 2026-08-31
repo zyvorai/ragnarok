@@ -27,7 +27,7 @@ export function useRagnarokLoginContent() {
       <>
         {t("login.heroTitleLine1")}
         <br />
-        <span className="login-text-gradient">{t("login.heroTitleLine2")}</span>
+        {t("login.heroTitleLine2")}
       </>
     ),
     [t],

@@ -24,7 +24,10 @@ import {
   Orbit,
 } from "lucide-react";
 import { getAuthConfig, getClusterIntelligenceForecast, getFederationSummary } from "@/services/api";
-import PageHeader from "@/components/PageHeader";
+import EditorialPage from "@/components/editorial/EditorialPage";
+import EditorialHero from "@/components/editorial/EditorialHero";
+import SectionBand from "@/components/editorial/SectionBand";
+import FeatureSlab from "@/components/editorial/FeatureSlab";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import AiDashboard from "./AiDashboard";
@@ -121,13 +124,41 @@ export default function Intelligence() {
     federation?.clusters.reduce((sum, c) => sum + c.total_vms, 0) ?? null;
 
   return (
-    <div className="animate-fade-in space-y-6">
-      <PageHeader
-        title="Intelligence"
-        subtitle="Operational intelligence — correlated, learned, and heuristic signals with explainability."
-        icon={<Sparkles className="h-7 w-7" />}
+    <EditorialPage>
+      <EditorialHero
+        brand="Intelligence"
+        title="Facts first. Narrative second."
+        lede="Operational intelligence — correlated, learned, and heuristic signals with explainability."
+        actions={[
+          { label: "Ask Zyra", onClick: () => openZyra(), variant: "primary" },
+          { label: "Operations hub", onClick: () => setTab("hub"), variant: "learn" },
+        ]}
       />
 
+      <SectionBand title="How it thinks" variant="muted">
+        <div className="ed-feature-grid">
+          <FeatureSlab
+            title="Explainable"
+            description="Every recommendation carries provenance — correlated, learned, or heuristic."
+            onClick={() => setTab("hub")}
+          />
+          <FeatureSlab
+            title="Zyra"
+            description="Context-aware assistant on top of the deterministic intelligence core."
+            onClick={() => {
+              openZyra();
+              setTab("zyra");
+            }}
+          />
+          <FeatureSlab
+            title="Forecast"
+            description="Cluster capacity and risk signals before they become incidents."
+            onClick={() => setTab("forecast")}
+          />
+        </div>
+      </SectionBand>
+
+      <SectionBand align="left" variant="default">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatTile
           label="Zyra"
@@ -372,6 +403,7 @@ export default function Intelligence() {
           </div>
         </SectionCard>
       )}
-    </div>
+      </SectionBand>
+    </EditorialPage>
   );
 }

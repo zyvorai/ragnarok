@@ -101,7 +101,6 @@ export default function Login() {
       <LoginLdapHint visible={ldapEnabled && !authMethodsLoading} />
 
       <form
-        id="login-form"
         onSubmit={handleSubmit}
         autoComplete="on"
         aria-busy={loading || backendChecking || undefined}
@@ -171,7 +170,7 @@ export default function Login() {
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[hsl(240_3%_46%)] hover:text-[hsl(240_6%_10%)] transition-colors"
               aria-label={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
               aria-pressed={showPassword}
             >
@@ -211,7 +210,7 @@ export default function Login() {
           onChange={handleRememberChange}
           label={t("auth.rememberUsername")}
         />
-        <p className="text-[10px] text-slate-600 -mt-2 leading-relaxed">{t("auth.rememberHint")}</p>
+        <p className="text-[10px] text-[hsl(240_4%_62%)] -mt-2 leading-relaxed">{t("auth.rememberHint")}</p>
 
         {oidcAuthorizeUrl ? (
           <>
@@ -219,7 +218,7 @@ export default function Login() {
               href={oidcAuthorizeUrl}
               aria-disabled={backendBlocksSignIn || undefined}
               tabIndex={backendBlocksSignIn ? -1 : undefined}
-              className={`login-btn-primary w-full mt-2 block text-center${
+              className={`login-cta-primary w-full mt-2${
                 backendBlocksSignIn ? " opacity-50 pointer-events-none cursor-not-allowed" : ""
               }`}
               onClick={(e) => {
@@ -229,7 +228,7 @@ export default function Login() {
               {t("auth.loginWithSSO")}
             </a>
             <LoginDivider label={t("common.or")} />
-            <p className="text-[10px] text-slate-500 text-center -mb-1">{t("auth.localAdminBreakGlass")}</p>
+            <p className="text-[10px] text-[hsl(240_4%_62%)] text-center -mb-1">{t("auth.localAdminBreakGlass")}</p>
           </>
         ) : null}
 

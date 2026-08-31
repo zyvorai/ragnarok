@@ -1,0 +1,354 @@
+/* Apple Store chapter login — matches Zeus OS “Designed to operate.” screenshot.
+   Brand → huge title → lede → side-by-side Action Blue pills → quiet note. */
+
+@keyframes login-fade-in-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes login-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
+
+.login-page.login-store-page {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  min-height: 100vh;
+  min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  color: hsl(240 6% 10%) !important;
+  background: hsl(0 0% 100%) !important;
+  background-image: none !important;
+  font-family: "Sora", "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display",
+    "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.login-store-page .login-store-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-snap-type: y proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-store-page .login-store-scroll {
+    scroll-snap-type: none;
+  }
+}
+
+.login-store-page .login-chapter {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100%;
+  min-height: 100dvh;
+  scroll-snap-align: start;
+  scroll-snap-stop: normal;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: clamp(2rem, 6vh, 4rem) clamp(1.25rem, 5vw, 3rem);
+}
+
+.login-store-page .login-chapter-hero {
+  background: hsl(0 0% 100%);
+  text-align: center;
+  animation: login-fade-in-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.login-store-page .login-chapter-sign-in {
+  background: hsl(240 5% 96%);
+  justify-content: center;
+}
+
+.login-store-page .login-chapter-inner {
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.login-store-page .login-sign-in-inner {
+  max-width: 26rem;
+}
+
+.login-store-page .login-wordmark {
+  margin: 0;
+  font-family: inherit;
+  font-size: clamp(1.5rem, 3.5vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: hsl(240 6% 10%);
+  text-wrap: balance;
+}
+
+.login-store-page .login-hero-title {
+  margin: 0.55rem 0 0;
+  font-family: inherit;
+  font-size: clamp(2.75rem, 8vw, 5rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  color: hsl(240 6% 10%);
+  text-wrap: balance;
+}
+
+.login-store-page .login-tagline {
+  margin: 1rem auto 0;
+  max-width: 34rem;
+  color: hsl(240 3% 46%);
+  letter-spacing: -0.011em;
+  font-size: clamp(1.05rem, 2.1vw, 1.3125rem);
+  line-height: 1.47;
+  font-weight: 400;
+}
+
+.login-store-page .login-cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.85rem;
+  margin-top: 2rem;
+}
+
+.login-store-page .login-cta-primary,
+.login-store-page .login-cta-secondary,
+.login-store-page a.login-cta-primary,
+.login-store-page a.login-cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0.7rem 1.35rem;
+  border-radius: 980px;
+  font-family: inherit;
+  font-size: 1.0625rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.login-store-page .login-cta-primary,
+.login-store-page a.login-cta-primary {
+  border: none;
+  background: hsl(211 100% 45%);
+  color: hsl(0 0% 100%);
+  box-shadow: 0 1px 0 hsl(0 0% 100% / 0.18) inset;
+}
+
+.login-store-page .login-cta-primary:hover,
+.login-store-page a.login-cta-primary:hover {
+  background: hsl(211 100% 40%);
+  color: hsl(0 0% 100%);
+}
+
+.login-store-page .login-cta-secondary,
+.login-store-page a.login-cta-secondary {
+  border: 1px solid hsl(211 100% 45%);
+  background: hsl(0 0% 100%);
+  color: hsl(211 100% 45%);
+}
+
+.login-store-page .login-cta-secondary:hover,
+.login-store-page a.login-cta-secondary:hover {
+  background: hsl(211 100% 45% / 0.06);
+  color: hsl(211 100% 40%);
+}
+
+.login-store-page .login-cta-primary:active,
+.login-store-page .login-cta-secondary:active,
+.login-store-page a.login-cta-primary:active,
+.login-store-page a.login-cta-secondary:active {
+  transform: scale(0.98);
+}
+
+.login-store-page .login-chapter-note {
+  margin: 2.25rem 0 0;
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: hsl(240 4% 62%);
+  line-height: 1.4;
+}
+
+.login-store-page .login-form-heading {
+  margin: 0 0 1rem;
+  text-align: center;
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  color: hsl(240 6% 10%);
+}
+
+.login-store-page .login-card {
+  width: 100%;
+  background: hsl(0 0% 100%);
+  border: 1px solid hsl(240 6% 10% / 0.08);
+  border-radius: 20px;
+  padding: 1.75rem 1.5rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  text-align: left;
+}
+
+@media (min-width: 640px) {
+  .login-store-page .login-card {
+    padding: 2rem 1.75rem;
+  }
+}
+
+.login-store-page .login-shake {
+  animation: login-shake 0.45s ease-out;
+}
+
+.login-store-page .login-input {
+  width: 100%;
+  padding: 0.75rem 2.5rem;
+  border-radius: 12px;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  color: hsl(240 6% 10%) !important;
+  background: hsl(0 0% 100%) !important;
+  border: 1px solid hsl(240 5% 84%) !important;
+  font-family: inherit;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.login-store-page .login-input::placeholder {
+  color: hsl(240 3% 46%);
+  opacity: 0.85;
+}
+
+.login-store-page .login-input:hover {
+  border-color: hsl(240 5% 70%) !important;
+}
+
+.login-store-page .login-input:focus {
+  outline: none;
+  border-color: hsl(211 100% 45%) !important;
+  background: hsl(0 0% 100%) !important;
+  box-shadow: 0 0 0 3px hsl(211 100% 45% / 0.18) !important;
+}
+
+.login-store-page .login-field-icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0.875rem;
+  height: 0.875rem;
+  color: hsl(240 3% 46%);
+  pointer-events: none;
+  opacity: 0.75;
+}
+
+.login-store-page .group:focus-within .login-field-icon {
+  color: hsl(211 100% 45%);
+}
+
+.login-store-page .login-btn-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  width: 100%;
+  margin-top: 1.25rem;
+  padding: 0.8125rem 1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: hsl(0 0% 100%) !important;
+  border-radius: 980px;
+  border: none;
+  background: hsl(211 100% 45%) !important;
+  box-shadow: 0 1px 0 hsl(0 0% 100% / 0.18) inset;
+  font-family: inherit;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+}
+
+.login-store-page .login-btn-primary:hover:not(:disabled) {
+  background: hsl(211 100% 40%) !important;
+  transform: none;
+  box-shadow: 0 1px 0 hsl(0 0% 100% / 0.18) inset;
+}
+
+.login-store-page .login-btn-primary::before,
+.login-store-page .login-btn-primary::after {
+  display: none !important;
+}
+
+.login-store-page .login-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.login-store-page .login-hint {
+  color: hsl(240 3% 46%);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  text-align: center;
+  margin-top: 1.5rem;
+  max-width: 38ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.login-store-page .login-auth-controls {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 30;
+}
+
+.login-store-page .login-auth-control {
+  color: hsl(240 6% 10%);
+  background: hsl(0 0% 100%);
+  border: 1px solid hsl(240 6% 10% / 0.1);
+  border-radius: 980px;
+}
+
+.login-store-page .login-auth-control:hover {
+  background: hsl(240 5% 96%);
+}
+
+.login-store-page .login-text-gradient {
+  background: none !important;
+  -webkit-text-fill-color: unset !important;
+  color: inherit !important;
+}
+
+.login-store-page .login-skip-link {
+  position: absolute;
+  left: -9999px;
+}
+.login-store-page .login-skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+  z-index: 50;
+  padding: 0.5rem 0.75rem;
+  background: #fff;
+  border-radius: 8px;
+  color: hsl(211 100% 45%);
+}
