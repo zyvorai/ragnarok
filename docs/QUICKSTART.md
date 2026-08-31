@@ -37,7 +37,7 @@ For SQLite-only dev:
 kubectl port-forward -n ragnarok svc/ragnarok-frontend 3000:80
 ```
 
-Open http://localhost:3000 and sign in (default admin from your deployment values).
+Open http://localhost:3000. Sign in from the Store hero (Designed to operate. → **Sign in**), using the default admin from your deployment values.
 
 ## Create a VM
 

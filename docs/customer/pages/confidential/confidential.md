@@ -13,7 +13,7 @@ Confidential Hub — Confidential surface.
 ## How to get there
 
 - Route / id: `/confidential`
-- Nav: **Confidential → Confidential Hub** (sidebar, command palette, or desktop nav)
+- Nav: **Confidential → Confidential Hub** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

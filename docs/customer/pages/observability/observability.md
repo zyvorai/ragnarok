@@ -13,7 +13,7 @@ Observability — Observability surface.
 ## How to get there
 
 - Route / id: `/observability`
-- Nav: **Observability → Observability** (sidebar, command palette, or desktop nav)
+- Nav: **Observability → Observability** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

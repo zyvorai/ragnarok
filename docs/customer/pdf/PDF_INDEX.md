@@ -1,6 +1,6 @@
 # Ragnarok customer PDFs
 
-Generated: 2026-08-29
+Generated: 2026-08-31
 
 Rebuild: `node scripts/customer-docs/build-customer-pdfs.mjs`
 

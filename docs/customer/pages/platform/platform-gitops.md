@@ -13,7 +13,7 @@ GitOps — Platform surface.
 ## How to get there
 
 - Route / id: `/platform/gitops`
-- Nav: **Platform → GitOps** (sidebar, command palette, or desktop nav)
+- Nav: **Platform → GitOps** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

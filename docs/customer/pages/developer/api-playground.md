@@ -13,7 +13,7 @@ API Playground — Developer surface.
 ## How to get there
 
 - Route / id: `/api-playground`
-- Nav: **Developer → API Playground** (sidebar, command palette, or desktop nav)
+- Nav: **Developer → API Playground** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

@@ -2,39 +2,32 @@
 
 ## Purpose
 
-1. Open the home surface (`/`) from [Getting Started](getting-started.md).
+Shortest useful paths after you sign in.
+
+1. Open Overview (`/`) from [Getting Started](getting-started.md).
 2. Use the [page index](PAGE_INDEX.md) to jump to the domain you need.
-3. Complete the job, then confirm status on Jobs / Activity / Audit surfaces when present.
+3. Confirm status on Activity when present.
+
 ## Related
+
 - [Getting Started](getting-started.md)
 - [Page-by-page guides](pages/README.md)
+- [Using the Dashboard](using-the-dashboard.md)
 
-## When to use it
+## Typical jobs
 
-- Open **Common workflows** when the job matches this screen
-- Prefer the product home / Get started panel if you are unsure where to begin
-- Confirm health and auth tokens if probes fail
-
-## How to get there
-
-- UI path: `/ui/` → **Common workflows** (or matching nav tab)
-- Spotlight / in-app links when available
+| Job | Start |
+|-----|--------|
+| Create a VM | Top nav **Create VM** or `/vms/create` |
+| Operate the fleet | **VMs** → workbench |
+| Attest / trust | **Confidential** |
+| Ask Zyra | Sparkle in the top nav |
+| Identity / MFA | **Settings** |
 
 ## Operate from the console (UX)
 
-1. Open the Ragnarok UI (`/ui/`) on `https://<host>:…` (see Admin basics for the default port).
-2. Navigate to **Common workflows**.
-3. Complete the on-screen fields / actions for this surface (1. Open the home surface (`/`) from [Getting Started](getting-started.md).
-2. Use the [page index](PAGE_INDEX.md) to jum…).
-4. Use **Probe** / **Save** / **Send** (or the primary button on the page) and watch status chips.
-5. **Empty / fail:** Check Admin basics env vars, JWT/`API_TOKEN`, TLS insecure for lab certs, and backend reachability.
-6. **Success:** Status shows healthy / accepted; related Lab or Logs surfaces reflect the change.
-
-Never publish lab IPs — use `<host>`.
-
-## Related pages
-
-- [Getting Started](../../getting-started.md)
-- [Using the Dashboard](../../using-the-dashboard.md)
-- [Admin basics](../../admin-basics.md)
-- [Page index](../../PAGE_INDEX.md)
+1. Open the UI NodePort (see [Admin basics](admin-basics.md)). Sign in from the Store hero.
+2. Use sticky top nav or product localnav — not a Finder sidebar.
+3. Mutating actions stay behind role gates and confirmations.
+4. **Empty / fail:** Check health, auth, and domain CRDs.
+5. **Success:** Live data loads; mutations complete without error toasts.

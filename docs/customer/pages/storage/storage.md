@@ -13,7 +13,7 @@ Storage — Storage surface.
 ## How to get there
 
 - Route / id: `/storage`
-- Nav: **Storage → Storage** (sidebar, command palette, or desktop nav)
+- Nav: **Storage → Storage** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

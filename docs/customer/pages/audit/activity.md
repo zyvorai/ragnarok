@@ -13,7 +13,7 @@ Activity Timeline — Audit surface.
 ## How to get there
 
 - Route / id: `/activity`
-- Nav: **Audit → Activity Timeline** (sidebar, command palette, or desktop nav)
+- Nav: **Audit → Activity Timeline** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

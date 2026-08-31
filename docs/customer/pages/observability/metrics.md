@@ -13,7 +13,7 @@ Metrics — Observability surface.
 ## How to get there
 
 - Route / id: `/metrics`
-- Nav: **Observability → Metrics** (sidebar, command palette, or desktop nav)
+- Nav: **Observability → Metrics** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

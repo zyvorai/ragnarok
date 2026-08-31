@@ -13,7 +13,7 @@ Security — Security surface.
 ## How to get there
 
 - Route / id: `/security`
-- Nav: **Security → Security** (sidebar, command palette, or desktop nav)
+- Nav: **Security → Security** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

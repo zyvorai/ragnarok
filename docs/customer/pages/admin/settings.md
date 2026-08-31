@@ -13,7 +13,7 @@ Org and account settings — identity (OIDC/LDAP status), MFA, sessions, Grafana
 ## How to get there
 
 - Route: `/settings`
-- Nav: **Admin → Settings** (sidebar, command palette, or desktop nav)
+- Nav: **Settings** (sticky top nav, or command palette)
 
 ## Operate from the console (UX)
 

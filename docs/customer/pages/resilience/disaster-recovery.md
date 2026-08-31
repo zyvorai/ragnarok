@@ -13,7 +13,7 @@ Disaster Recovery — Resilience surface.
 ## How to get there
 
 - Route / id: `/disaster-recovery`
-- Nav: **Resilience → Disaster Recovery** (sidebar, command palette, or desktop nav)
+- Nav: **Resilience → Disaster Recovery** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

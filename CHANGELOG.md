@@ -5,6 +5,13 @@ All notable changes to the Ragnarok project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **Apple editorial console** — AirPods-style heroes, sticky product localnav, and workbench sections on every route. Finder sidebar, mega-menu, and breadcrumb context bar are gone. Zyra is an overlay drawer.
+- **Store login** — full-bleed white chapter (Designed to operate.) with credentials below Sign in.
+- **English only** — Spanish locale and language pickers removed. Appearance is light or dark.
+
 ## [0.5.1] - 2026-08-19
 
 ### Added

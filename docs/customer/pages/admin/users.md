@@ -13,7 +13,7 @@ Users — Admin surface.
 ## How to get there
 
 - Route / id: `/users`
-- Nav: **Admin → Users** (sidebar, command palette, or desktop nav)
+- Nav: **Admin → Users** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

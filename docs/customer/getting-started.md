@@ -20,11 +20,11 @@ See [LICENSING.md](../LICENSING.md). Helm installs use `--set license.key=<jwt>`
 
 ## 2. Open the product
 
-Open the Ragnarok UI (for example `http://<host>:30061`). Confirm the login page shows **API reachable**.
+Open the Ragnarok UI (for example `http://<host>:30061`). The login page is a white Store hero (**Designed to operate.**). Confirm **API reachable** after you open Sign in.
 
 ## 3. Sign in / authenticate
 
-Three modes (configured by your operator):
+Click **Sign in** on the hero (or the localnav) to open the credentials chapter. Three modes (configured by your operator):
 
 | Mode | How |
 |------|-----|
@@ -38,7 +38,7 @@ Optional **TOTP MFA** applies to local accounts when org policy requires it (Set
 
 ## 4. Orient yourself
 
-Use the quick map on the [customer docs home](README.md), then open the home surface (`/`).
+Use the quick map on the [customer docs home](README.md), then open Overview (`/`). The first viewport is a product hero; fleet tables are in the workbench below.
 
 ## 5. First workflows
 
@@ -54,7 +54,7 @@ Follow [Common workflows](workflows.md) for the shortest useful paths.
 
 ## Operate from the console (UX)
 
-1. Open this route from the nav or command palette and wait for live API data.
+1. Open this route from the top nav, product localnav, or command palette and wait for live API data.
 2. Use filters/search when present; drill into a row for detail.
 3. For mutating actions: confirm role gates and impact before applying.
 4. **Empty / fail:** Check service health, auth, and that required CRDs/backends for this domain are installed.

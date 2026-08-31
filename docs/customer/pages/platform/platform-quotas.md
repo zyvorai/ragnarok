@@ -13,7 +13,7 @@ Quotas — Platform surface.
 ## How to get there
 
 - Route / id: `/platform/quotas`
-- Nav: **Platform → Quotas** (sidebar, command palette, or desktop nav)
+- Nav: **Platform → Quotas** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

@@ -13,7 +13,7 @@ Policies — Platform surface.
 ## How to get there
 
 - Route / id: `/platform/policies`
-- Nav: **Platform → Policies** (sidebar, command palette, or desktop nav)
+- Nav: **Platform → Policies** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

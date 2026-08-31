@@ -13,7 +13,7 @@ IPAM — Network surface.
 ## How to get there
 
 - Route / id: `/ipam`
-- Nav: **Network → IPAM** (sidebar, command palette, or desktop nav)
+- Nav: **Network → IPAM** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

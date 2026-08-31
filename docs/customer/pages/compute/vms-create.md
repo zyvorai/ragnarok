@@ -13,7 +13,7 @@ Create VM — Compute surface.
 ## How to get there
 
 - Route / id: `/vms/create`
-- Nav: **Compute → Create VM** (sidebar, command palette, or desktop nav)
+- Nav: **Compute → Create VM** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

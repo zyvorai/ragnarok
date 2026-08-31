@@ -13,7 +13,7 @@ Grafana — Platform surface.
 ## How to get there
 
 - Route / id: `/platform/grafana`
-- Nav: **Platform → Grafana** (sidebar, command palette, or desktop nav)
+- Nav: **Platform → Grafana** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

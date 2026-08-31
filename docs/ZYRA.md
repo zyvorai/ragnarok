@@ -5,7 +5,7 @@ Zyra is the intelligent operating layer of Ragnarok — a context-aware infrastr
 ## Principles
 
 1. **Deterministic-first** — collectors and engines produce facts; LLM synthesizes narrative only (`llm_assisted` label).
-2. **Not a chatbot** — persistent Zyra Rail in the shell; proactive insight cards on entity pages.
+2. **Not a chatbot** — Zyra overlay drawer from the top nav; proactive insight cards on entity pages.
 3. **Approval required** — all executable actions flow through the action queue.
 
 ## API (`/api/v1/zeus`)
@@ -38,7 +38,7 @@ Configure in **Settings → Admin → AI Providers**. `OPENAI_API_KEY` auto-seed
 
 ## Specialist agents
 
-Auto routing selects: Architect, DevOps, Kubernetes, Security, SRE, Cost Optimizer, AI Engineer. User override via agent selector in Zyra Rail always wins.
+Auto routing selects: Architect, DevOps, Kubernetes, Security, SRE, Cost Optimizer, AI Engineer. User override via agent selector in the Zyra drawer always wins.
 
 ## Architecture
 
@@ -52,8 +52,8 @@ collectors/ → engines/ → CopilotOrchestrator (deterministic)
 
 ## UI
 
-- **Zyra Rail** — persistent right sidebar on all authenticated pages
+- **Zyra drawer** — overlay from the top-nav sparkle on authenticated pages
 - **ZyraProactiveCard** — Dashboard, VM Detail, Incidents
-- **Intelligence → Zyra tab** — full-page Zyra panel
+- **Intelligence → Zyra** — full-page Zyra panel
 
 See also [INTELLIGENCE.md](./INTELLIGENCE.md) for the deterministic intelligence core.

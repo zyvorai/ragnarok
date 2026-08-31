@@ -13,7 +13,7 @@ Network Policies — Network surface.
 ## How to get there
 
 - Route / id: `/network-policies`
-- Nav: **Network → Network Policies** (sidebar, command palette, or desktop nav)
+- Nav: **Network → Network Policies** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

@@ -13,7 +13,7 @@ Mesh — Platform surface.
 ## How to get there
 
 - Route / id: `/platform/mesh`
-- Nav: **Platform → Mesh** (sidebar, command palette, or desktop nav)
+- Nav: **Platform → Mesh** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

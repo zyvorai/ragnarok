@@ -13,7 +13,7 @@ Networks — Network surface.
 ## How to get there
 
 - Route / id: `/networks`
-- Nav: **Network → Networks** (sidebar, command palette, or desktop nav)
+- Nav: **Network → Networks** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

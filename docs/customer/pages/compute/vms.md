@@ -13,7 +13,7 @@ VMs — Compute surface.
 ## How to get there
 
 - Route / id: `/vms`
-- Nav: **Compute → VMs** (sidebar, command palette, or desktop nav)
+- Nav: **Compute → VMs** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

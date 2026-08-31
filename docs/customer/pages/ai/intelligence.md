@@ -13,7 +13,7 @@ Intelligence — AI surface.
 ## How to get there
 
 - Route / id: `/intelligence`
-- Nav: **AI → Intelligence** (sidebar, command palette, or desktop nav)
+- Nav: **AI → Intelligence** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

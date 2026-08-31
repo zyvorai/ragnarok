@@ -1,6 +1,6 @@
 # Frontend authentication
 
-Ragnarok’s sign-in UI is a premium split-panel shell with shared auth utilities under `src/auth/`.
+Ragnarok’s sign-in UI is an Apple Store chapter: full-bleed white hero, then an optional parchment credentials chapter. Shared auth utilities live under `src/auth/`.
 
 ## Routes
 
@@ -22,7 +22,7 @@ Operator install: [docs/OIDC.md](../../docs/OIDC.md). Do not point the browser a
 
 - **Access/refresh tokens** and user profile: `sessionStorage` via Zustand (`ragnarok-auth`).
 - **Remember username**: `localStorage` only (never the password).
-- **Theme / language**: `localStorage`.
+- **Theme**: `localStorage` (`light` | `dark`). The UI is English only.
 
 ## Cross-tab sync
 
@@ -46,7 +46,7 @@ Operator install: [docs/OIDC.md](../../docs/OIDC.md). Do not point the browser a
 
 ## Theming
 
-Default login accent is **steel** (`login-page-steel`). Override with `VITE_LOGIN_ACCENT` (`violet`, `cyan`, etc.).
+Login is a light Store canvas. Appearance (light / dark) is in the login localnav. Optional `VITE_LOGIN_ACCENT` is unused on the Store hero (Action Blue pills).
 
 ## Copy
 

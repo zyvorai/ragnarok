@@ -13,7 +13,7 @@ Platform — Platform surface.
 ## How to get there
 
 - Route / id: `/platform`
-- Nav: **Platform → Platform** (sidebar, command palette, or desktop nav)
+- Nav: **Platform → Platform** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 

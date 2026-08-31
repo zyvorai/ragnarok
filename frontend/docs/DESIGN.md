@@ -1,79 +1,58 @@
-# Secure Dark Professional — Ragnarok UI
+# Apple editorial — Ragnarok UI
 
-Design direction for the Ragnarok confidential computing dashboard: trustworthy, sharp, enterprise-grade dark UI with **solid surfaces** and **minimal decorative effects**.
+Ragnarok’s operator console follows an **Apple.com / AirPods** grammar: light-first, sparse chrome, full-bleed section bands, and ops tables nested in a workbench — not a glass ops dashboard.
 
-## Token palette (default dark)
+## Tokens
 
-| Token | Hex | Usage |
-|-------|-----|--------|
-| Background | `#0A0C11` | App shell |
-| Surface | `#11151C` | Cards, panels, navbar |
-| Elevated | `#161B24` | Hover, inputs context |
-| Border | `#1F2937` | Default borders |
-| Border strong | `#374151` | Emphasis |
-| Text primary | `#F1F5F9` | Headings |
-| Text secondary | `#94A3B8` | Labels |
-| Accent | `#3B82F6` | Primary actions |
+CSS variables live in [`src/styles/apple-editorial.css`](../src/styles/apple-editorial.css) (`--ed-*`).
 
-CSS variables live in [`src/styles/themes.css`](../src/styles/themes.css) and [`src/styles/secure-design.css`](../src/styles/secure-design.css).
+| Token | Light | Usage |
+|-------|--------|--------|
+| `--ed-bg` | `#f5f5f7` | Page parchment |
+| `--ed-bg-alt` | `#ffffff` | Alternating bands |
+| `--ed-ink` | `#1d1d1f` | Headings |
+| `--ed-ink-secondary` | `#6e6e73` | Lede / labels |
+| `--ed-accent` | `#0071e3` | Action Blue CTAs |
+| `--ed-slab` | `#000000` | Dark product bands |
+| `--ed-nav-h` | `48px` | Sticky global nav |
 
-## Theme variants
+Themes collapse to **`light`** (default) and **`dark`**. Legacy Machina names remap in `src/stores/theme.ts`.
 
-Three variants share the **same solid surfaces**; only accent hues differ:
+## Page rhythm
 
-- **dark** — blue accent (`#3B82F6`)
-- **steel** — cooler steel-blue accent (`#5d90f7`)
-- **aurora** — purple/cyan accents on borders and active states
+Every authenticated route should read as one product story:
 
-## Component classes
+1. **Global nav** (`.ed-nav`) — brand, primary links (Overview, VMs, Confidential, Intelligence, Platform, Settings), Create VM, Zyra, appearance.
+2. **Product localnav** (`.ed-product-subnav`) — sibling routes or in-page chapter anchors (Overview, Compare, Fleet).
+3. **Hero** (`EditorialHero` / `PageHeader`) — brand wordmark, one huge title, one lede, pill CTAs. Hero is the first viewport; no breadcrumbs or tab chips above it.
+4. **Section bands** (`SectionBand` / `SectionCard`) — one job per band; alternate white / muted / black slab.
+5. **Family slabs** (`.ed-feature-slab`) — tall product tiles, not card grids.
+6. **Workbench** — tables, filters, and forms only.
 
-| Class | Purpose |
-|-------|---------|
-| `.overview-section-shell` | Page header / section wrapper |
-| `.dash-card` / `.card-surface` | Content panels |
-| `.glass-metric-card` | Stat tiles (solid; legacy name kept) |
-| `.tab-chip` | Subnav tabs |
-| `.page-context-bar` | Section kicker, breadcrumb, context chips |
-| `.navbar-solid` | Top navigation |
-| `.input-field` | Form inputs |
-| `.btn-primary` / `.btn-secondary` / `.btn-danger` | Buttons |
+## Login
 
-## CloudOS shell (VMRogue IA, Secure Dark visuals)
+Store chapter: full-bleed white hero (`login-store.css`) — wordmark → **Designed to operate.** → lede → Sign in / Learn more pills → quiet note. Credentials open as a parchment chapter after Sign in. Sticky `LoginStoreNav` (product links + appearance). English only.
 
-Interaction patterns ported from VMRogue; all surfaces remain **solid Secure Dark** (no aurora, no `backdrop-filter`).
+## Primitives
 
-| Component | CSS / location | Role |
-|-----------|----------------|------|
-| Finder sidebar | `.finder-sidebar`, `.finder-item` | Collapsible left rail; favorites, ops, AI shortcuts |
-| Browse mega menu | `.browse-mega-panel`, `.browse-filter-input` | Filterable grid of all `navGroups` routes |
-| Page context bar | `.page-context-bar`, `.context-chip` | Section kicker, breadcrumb, cluster/scope chips |
-| Command hero | `.command-hero` | Dashboard briefing + CTAs |
-| Priority panel | `.priority-panel`, `.priority-item` | Top actionable items on home |
-| Copilot drawer | `.copilot-drawer-panel` | Top-bar Copilot quick prompts |
+| Component | Role |
+|-----------|------|
+| `EditorialPage` | Page root |
+| `EditorialHero` | Centered product hero |
+| `ProductSubnav` | Sticky chapter / sibling localnav |
+| `SectionBand` | Full-bleed band |
+| `FeatureSlab` | Family / capability tile |
+| `CompareTable` | AirPods-style compare matrix |
+| `Workbench` | Interactive table/form surface |
+| `LearnMoreLink` | Text CTA with › |
+| `PageHeader` | Same hero grammar for secondary routes |
+| `SectionCard` | Band + workbench wrapper for ops pages |
 
-Nav metadata lives in `src/utils/navGroups.ts` (`sectionId`, `allNavItems()`). Section accent colors use `.section-{overview|infrastructure|intelligence|tools}` on headers and context bars.
-
-### Page rhythm (no duplicate kickers)
-
-| Layer | Component | Shows |
-|-------|-----------|--------|
-| Wayfinding | `PageContextBar` | Section kicker (`.context-kicker`), breadcrumb, cluster/scope chips |
-| Section nav | `SubnavTabs` | Sibling routes in the active nav group |
-| Title row | `PageHeader` | Page title, subtitle, refresh/actions only — **no** section kicker |
-| Content | `SectionCard` / `StatTile` | KPI tiles and section blocks |
-
-Do not repeat the nav group name in both the context bar and `PageHeader`.
-
-## Rules
-
-- No `backdrop-filter` on dashboard surfaces
-- Max radius `rounded-2xl` (16px); prefer `rounded-xl` (12px)
-- Shadows: `shadow-sm` / `shadow-md` only on elevated UI (modals, dropdowns)
-- Login: solid card on `#0A0C11` background; security footer cue on form
+Nav metadata: `src/utils/navGroups.ts`. Zyra is an overlay drawer (`ZyraRail`), not a persistent sidebar.
 
 ## Files
 
-- Tokens: `src/styles/themes.css`, `src/styles/secure-design.css`
-- Forms/buttons: `src/styles/machina-themes.css`
-- Login: `src/zyvor-premium-login.css`, `src/components/PremiumLoginShell.tsx`
-- Shared helpers: `src/utils/formClasses.ts`, `src/utils/themeSurface.ts`
+- Tokens: `src/styles/apple-editorial.css`
+- Login: `src/styles/login-store.css`, `src/components/PremiumLoginShell.tsx`, `src/components/auth/LoginStoreNav.tsx`
+- Shell: `src/components/Layout.tsx`
+- Editorial kit: `src/components/editorial/`

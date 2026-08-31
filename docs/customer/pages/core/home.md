@@ -13,7 +13,7 @@ Dashboard — Core surface.
 ## How to get there
 
 - Route / id: `/`
-- Nav: **Core → Dashboard** (sidebar, command palette, or desktop nav)
+- Nav: **Overview** (sticky top nav, or command palette)
 
 ## Operate from the console (UX)
 

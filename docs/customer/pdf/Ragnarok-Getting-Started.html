@@ -24,7 +24,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <section class="cover"><div class="kicker">ZyvorAI Labs · Customer Documentation</div>
 <h1>Ragna<span>rok</span></h1>
 <div class="sub">Getting Started</div>
-<div class="badge">2026-08-29</div>
+<div class="badge">2026-08-31</div>
 <div class="foot">zyvor.dev · Confidential — for licensed customers</div></section>
 <main><h2>What you need</h2>
 <p>See <a href="admin-basics.md">Admin basics</a> for ports and auth. Summary:</p>
@@ -39,9 +39,9 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 </code></pre>
 <p>See <a href="../LICENSING.md">LICENSING.md</a>. Helm installs use <code>--set license.key=&lt;jwt&gt;</code>.</p>
 <h2>2. Open the product</h2>
-<p>Open the Ragnarok UI (for example <code>http://&lt;host&gt;:30061</code>). Confirm the login page shows <strong>API reachable</strong>.</p>
+<p>Open the Ragnarok UI (for example <code>http://&lt;host&gt;:30061</code>). The login page is a white Store hero (<strong>Designed to operate.</strong>). Confirm <strong>API reachable</strong> after you open Sign in.</p>
 <h2>3. Sign in / authenticate</h2>
-<p>Three modes (configured by your operator):</p>
+<p>Click <strong>Sign in</strong> on the hero (or the localnav) to open the credentials chapter. Three modes (configured by your operator):</p>
 <table>
 <thead>
 <tr>
@@ -65,7 +65,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <p>SSO wiring for operators is documented in <a href="../OIDC.md">OIDC.md</a>. End users only need an IdP account in a mapped group (e.g. <code>ragnarok-admins</code> → Admin).</p>
 <p>Optional <strong>TOTP MFA</strong> applies to local accounts when org policy requires it (Settings → Account &amp; security).</p>
 <h2>4. Orient yourself</h2>
-<p>Use the quick map on the <a href="README.md">customer docs home</a>, then open the home surface (<code>/</code>).</p>
+<p>Use the quick map on the <a href="README.md">customer docs home</a>, then open Overview (<code>/</code>). The first viewport is a product hero; fleet tables are in the workbench below.</p>
 <h2>5. First workflows</h2>
 <p>Follow <a href="workflows.md">Common workflows</a> for the shortest useful paths.</p>
 <h2>Next steps</h2>
@@ -78,43 +78,55 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 </ul>
 <h2>Operate from the console (UX)</h2>
 <ol>
-<li>Open this route from the nav or command palette and wait for live API data.</li>
+<li>Open this route from the top nav, product localnav, or command palette and wait for live API data.</li>
 <li>Use filters/search when present; drill into a row for detail.</li>
 <li>For mutating actions: confirm role gates and impact before applying.</li>
 <li><strong>Empty / fail:</strong> Check service health, auth, and that required CRDs/backends for this domain are installed.</li>
 <li><strong>Success:</strong> Live data loads; created/updated objects appear without error toasts.</li>
 </ol>
 <hr>
-<p>Ragnarok is organized by navigation groups (sidebar, desktop nav, or CLI command groups). Use search / command palette when available.</p>
+<p>Ragnarok is an Apple-style product console: sticky top nav, chapter localnav, a centered hero, then section bands. Ops tables live in a workbench — not a Finder sidebar. Use ⌘K / command palette when you need a route by name.</p>
 <h2>Surfaces</h2>
 <table>
 <thead>
 <tr>
 <th>Need</th>
 <th>Path</th>
+<th>Top nav</th>
 </tr>
 </thead>
 <tbody><tr>
 <td>Home</td>
 <td><code>/</code></td>
+<td>Overview</td>
 </tr>
 <tr>
 <td>VMs</td>
 <td><code>/vms</code></td>
+<td>VMs</td>
 </tr>
 <tr>
 <td>Confidential</td>
 <td><code>/confidential</code></td>
+<td>Confidential</td>
 </tr>
 <tr>
-<td>DR</td>
-<td><code>/disaster-recovery</code></td>
+<td>Intelligence</td>
+<td><code>/intelligence</code></td>
+<td>Intelligence</td>
 </tr>
 <tr>
 <td>Platform</td>
 <td><code>/platform</code></td>
+<td>Platform</td>
+</tr>
+<tr>
+<td>Settings</td>
+<td><code>/settings</code></td>
+<td>Settings</td>
 </tr>
 </tbody></table>
+<p>Sibling pages (templates, backups, users, …) appear as <strong>text links</strong> in the product localnav under the global bar.</p>
 <h2>Browse vs act</h2>
 <p>Inventory and status views are safe to explore. Mutating actions (deploy, migrate, sign, remediate) follow role gates and confirmation dialogs — review impact first.</p>
 <h2>Related</h2>
@@ -124,51 +136,61 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 </ul>
 <h2>Operate from the console (UX)</h2>
 <ol>
-<li>Open this route from the nav or command palette and wait for live API data.</li>
-<li>Use filters/search when present; drill into a row for detail.</li>
+<li>Open this route from the top nav, product localnav, or command palette and wait for live API data.</li>
+<li>Use filters/search in the workbench when present; drill into a row for detail.</li>
 <li>For mutating actions: confirm role gates and impact before applying.</li>
 <li><strong>Empty / fail:</strong> Check service health, auth, and that required CRDs/backends for this domain are installed.</li>
 <li><strong>Success:</strong> Live data loads; created/updated objects appear without error toasts.</li>
 </ol>
 <hr>
 <h2>Purpose</h2>
+<p>Shortest useful paths after you sign in.</p>
 <ol>
-<li>Open the home surface (<code>/</code>) from <a href="getting-started.md">Getting Started</a>.</li>
+<li>Open Overview (<code>/</code>) from <a href="getting-started.md">Getting Started</a>.</li>
 <li>Use the <a href="PAGE_INDEX.md">page index</a> to jump to the domain you need.</li>
-<li>Complete the job, then confirm status on Jobs / Activity / Audit surfaces when present.</li>
+<li>Confirm status on Activity when present.</li>
 </ol>
 <h2>Related</h2>
 <ul>
 <li><a href="getting-started.md">Getting Started</a></li>
 <li><a href="pages/README.md">Page-by-page guides</a></li>
+<li><a href="using-the-dashboard.md">Using the Dashboard</a></li>
 </ul>
-<h2>When to use it</h2>
-<ul>
-<li>Open <strong>Common workflows</strong> when the job matches this screen</li>
-<li>Prefer the product home / Get started panel if you are unsure where to begin</li>
-<li>Confirm health and auth tokens if probes fail</li>
-</ul>
-<h2>How to get there</h2>
-<ul>
-<li>UI path: <code>/ui/</code> → <strong>Common workflows</strong> (or matching nav tab)</li>
-<li>Spotlight / in-app links when available</li>
-</ul>
+<h2>Typical jobs</h2>
+<table>
+<thead>
+<tr>
+<th>Job</th>
+<th>Start</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Create a VM</td>
+<td>Top nav <strong>Create VM</strong> or <code>/vms/create</code></td>
+</tr>
+<tr>
+<td>Operate the fleet</td>
+<td><strong>VMs</strong> → workbench</td>
+</tr>
+<tr>
+<td>Attest / trust</td>
+<td><strong>Confidential</strong></td>
+</tr>
+<tr>
+<td>Ask Zyra</td>
+<td>Sparkle in the top nav</td>
+</tr>
+<tr>
+<td>Identity / MFA</td>
+<td><strong>Settings</strong></td>
+</tr>
+</tbody></table>
 <h2>Operate from the console (UX)</h2>
 <ol>
-<li>Open the Ragnarok UI (<code>/ui/</code>) on <code>https://&lt;host&gt;:…</code> (see Admin basics for the default port).</li>
-<li>Navigate to <strong>Common workflows</strong>.</li>
-<li>Complete the on-screen fields / actions for this surface (1. Open the home surface (<code>/</code>) from <a href="getting-started.md">Getting Started</a>.</li>
-<li>Use the <a href="PAGE_INDEX.md">page index</a> to jum…).</li>
-<li>Use <strong>Probe</strong> / <strong>Save</strong> / <strong>Send</strong> (or the primary button on the page) and watch status chips.</li>
-<li><strong>Empty / fail:</strong> Check Admin basics env vars, JWT/<code>API_TOKEN</code>, TLS insecure for lab certs, and backend reachability.</li>
-<li><strong>Success:</strong> Status shows healthy / accepted; related Lab or Logs surfaces reflect the change.</li>
+<li>Open the UI NodePort (see <a href="admin-basics.md">Admin basics</a>). Sign in from the Store hero.</li>
+<li>Use sticky top nav or product localnav — not a Finder sidebar.</li>
+<li>Mutating actions stay behind role gates and confirmations.</li>
+<li><strong>Empty / fail:</strong> Check health, auth, and domain CRDs.</li>
+<li><strong>Success:</strong> Live data loads; mutations complete without error toasts.</li>
 </ol>
-<p>Never publish lab IPs — use <code>&lt;host&gt;</code>.</p>
-<h2>Related pages</h2>
-<ul>
-<li><a href="../../getting-started.md">Getting Started</a></li>
-<li><a href="../../using-the-dashboard.md">Using the Dashboard</a></li>
-<li><a href="../../admin-basics.md">Admin basics</a></li>
-<li><a href="../../PAGE_INDEX.md">Page index</a></li>
-</ul>
 </main></body></html>

@@ -13,7 +13,7 @@ Incidents — Security surface.
 ## How to get there
 
 - Route / id: `/incidents`
-- Nav: **Security → Incidents** (sidebar, command palette, or desktop nav)
+- Nav: **Security → Incidents** (sticky top nav, product localnav, or command palette)
 
 ## Operate from the console (UX)
 
