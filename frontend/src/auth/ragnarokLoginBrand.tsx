@@ -119,7 +119,10 @@ export function RagnarokAuthShell({
   }, [setTheme]);
 
   useEffect(() => {
-    document.title = `${resolvedPanelTitle} · Ragnarok`;
+    const host = typeof window !== "undefined" ? window.location.hostname : "";
+    document.title = host
+      ? `Sign in · Ragnarok · ${host}`
+      : `${resolvedPanelTitle} · Ragnarok`;
     return () => {
       document.title = "Ragnarok";
     };
@@ -173,9 +176,12 @@ export function RagnarokAuthShell({
       accent={resolveLoginAccent()}
       productName="Ragnarok"
       productWordmark="Ragnarok"
-      heroTitle={t("login.heroStoreTitle", { defaultValue: "Designed to operate." })}
+      heroTitle={t("login.heroStoreTitle", { defaultValue: "Sign in to Ragnarok." })}
       heroSubheadline={t("login.heroStoreLede", {
-        defaultValue: "Phase 0 primitives on a full-bleed desktop canvas. Scroll the chapters.",
+        defaultValue:
+          typeof window !== "undefined" && window.location.hostname
+            ? `Confidential computing on ${window.location.hostname}. Confirm the machine below, then sign in.`
+            : "Confidential computing control plane. Confirm the destination, then sign in.",
       })}
       heroCta={heroCta ?? defaultCta}
       chapterNote={t("login.chapterNote", {

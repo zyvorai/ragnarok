@@ -78,6 +78,7 @@ export type PremiumLoginShellProps = {
   showSkipToContent?: boolean;
   /** When true, show the parchment sign-in chapter under the hero (default: hero-only, like Zeus Store) */
   showSignInChapter?: boolean;
+  middleChapters?: ReactNode;
   children?: ReactNode;
 };
 
@@ -102,6 +103,7 @@ export function PremiumLoginShell({
   skipToContentLabel = "Skip to sign in",
   showSkipToContent = true,
   showSignInChapter = false,
+  middleChapters,
   children,
 }: PremiumLoginShellProps) {
   const wordmark = (productWordmark ?? productName).trim() || "Ragnarok";
@@ -138,6 +140,8 @@ export function PremiumLoginShell({
             {chapterNote ? <p className="login-chapter-note">{chapterNote}</p> : null}
           </div>
         </section>
+
+        {middleChapters}
 
         {showSignInChapter && children ? (
           <section
