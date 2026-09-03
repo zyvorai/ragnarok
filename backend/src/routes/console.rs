@@ -40,6 +40,12 @@ pub async fn console_handler(
 ) -> Response {
     info!("Console requested for VM: {id}");
 
+    // noVNC's RFB client opens the socket with `Sec-WebSocket-Protocol: binary`
+    // (see frontend VNCModal.tsx's `wsProtocols: ["binary"]`); without echoing a
+    // matching subprotocol back, the browser aborts the handshake. This is a
+    // no-op for the serial console path, which sends no subprotocol at all.
+    let ws = ws.protocols(["binary"]);
+
     let (namespace, name) =
         match parse_vm_id_for_claims(&id, &state.config.default_namespace, &claims) {
             Ok(parsed) => parsed,

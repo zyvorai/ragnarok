@@ -128,15 +128,18 @@ export default function KataWorkloadCard({
   };
 
   return (
-    <div className="rounded-lg card-surface border-violet-500/20 p-4">
+    <div
+      className="rounded-lg card-surface p-4"
+      style={{ borderColor: "color-mix(in srgb, var(--ed-violet) 20%, transparent)" }}
+    >
       <h2 className="text-lg font-semibold text-white flex items-center gap-2 mb-1">
-        <Box className="h-5 w-5 text-violet-400" />
+        <Box className="h-5 w-5 text-[var(--ed-violet)]" />
         Kata confidential workload
       </h2>
       <p className="text-sm text-slate-500 mb-3">
         K2 multi-container pods via{" "}
         <code className="text-xs">POST /confidential/kata/workloads</code>.{" "}
-        <Link to="/confidential" className="text-violet-300 hover:underline text-xs">
+        <Link to="/confidential" className="text-[var(--ed-violet)] hover:underline text-xs">
           View inventory
         </Link>
       </p>
@@ -201,11 +204,16 @@ export default function KataWorkloadCard({
         <button
           type="button"
           onClick={() => setMultiMode((v) => !v)}
-          className={`text-xs px-2 py-1 rounded border ${
+          className="text-xs px-2 py-1 rounded border"
+          style={
             multiMode
-              ? "border-violet-500 text-violet-200 bg-violet-900/30"
-              : "border-primary-700/30 text-slate-400"
-          }`}
+              ? {
+                  borderColor: "var(--ed-violet)",
+                  color: "var(--ed-violet)",
+                  background: "color-mix(in srgb, var(--ed-violet) 15%, transparent)",
+                }
+              : { borderColor: "var(--ed-border)", color: "var(--ed-ink-secondary)" }
+          }
         >
           <Layers className="inline h-3 w-3 mr-1" />
           Multi-container (K2)
@@ -215,7 +223,7 @@ export default function KataWorkloadCard({
             key={p.key}
             type="button"
             onClick={() => applyPreset(p.key, p.value)}
-            className="text-[10px] px-2 py-0.5 rounded border border-primary-700/30 text-slate-400 hover:text-violet-200"
+            className="text-[10px] px-2 py-0.5 rounded border border-primary-700/30 text-slate-400 hover:text-[var(--ed-violet)]"
           >
             {p.label}
           </button>
@@ -229,7 +237,7 @@ export default function KataWorkloadCard({
             <button
               type="button"
               onClick={addSidecar}
-              className="text-xs text-violet-300 flex items-center gap-1"
+              className="text-xs text-[var(--ed-violet)] flex items-center gap-1"
             >
               <Plus className="h-3 w-3" /> Add sidecar
             </button>
@@ -259,7 +267,7 @@ export default function KataWorkloadCard({
               <button
                 type="button"
                 onClick={() => setSidecars((rows) => rows.filter((_, j) => j !== i))}
-                className="text-red-400 p-1"
+                className="text-[var(--ed-danger)] p-1"
                 aria-label="Remove sidecar"
               >
                 <Trash2 className="h-4 w-4" />
@@ -273,13 +281,14 @@ export default function KataWorkloadCard({
         type="button"
         disabled={busy || !name.trim()}
         onClick={() => void submit()}
-        className="inline-flex items-center gap-2 px-3 py-2 rounded bg-violet-600/80 text-sm text-white disabled:opacity-50"
+        className="inline-flex items-center gap-2 px-3 py-2 rounded text-sm text-white disabled:opacity-50"
+        style={{ background: "var(--ed-violet)" }}
       >
         <Play className="h-4 w-4" />
         Create workload
       </button>
-      {msg && <p className="text-sm text-emerald-400 mt-2">{msg}</p>}
-      {err && <p className="text-sm text-red-300 mt-2">{err}</p>}
+      {msg && <p className="text-sm text-[var(--ed-success)] mt-2">{msg}</p>}
+      {err && <p className="text-sm text-[var(--ed-danger)] mt-2">{err}</p>}
     </div>
   );
 }

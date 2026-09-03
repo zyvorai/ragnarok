@@ -34,7 +34,7 @@ export default function TrustPolicyValidateCard() {
   return (
     <div className="card-surface p-4 space-y-3">
       <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-        <ShieldAlert className="h-4 w-4 text-amber-400" />
+        <ShieldAlert className="h-4 w-4 text-[var(--ed-warning)]" />
         Trust policy validate
       </h3>
       <p className="text-xs text-slate-500">
@@ -51,24 +51,41 @@ export default function TrustPolicyValidateCard() {
         type="button"
         onClick={() => void run()}
         disabled={loading}
-        className="px-3 py-1.5 rounded-lg text-xs bg-amber-600/80 hover:bg-amber-600 text-white disabled:opacity-50"
+        className="px-3 py-1.5 rounded-lg text-xs text-white disabled:opacity-50"
+        style={{ background: "var(--ed-warning)" }}
       >
         {loading ? "Validating…" : "Validate policy"}
       </button>
 
       {error && (
-        <p className="text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded px-2 py-1">
+        <p
+          className="text-xs rounded px-2 py-1"
+          style={{
+            color: "var(--ed-danger)",
+            background: "color-mix(in srgb, var(--ed-danger) 10%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--ed-danger) 30%, transparent)",
+          }}
+        >
           {error}
         </p>
       )}
 
       {result && (
         <div
-          className={`text-xs rounded border px-3 py-2 ${
+          className="text-xs rounded border px-3 py-2"
+          style={
             result.valid
-              ? "border-emerald-700/30 bg-emerald-900/20 text-emerald-200"
-              : "border-red-700/30 bg-red-900/20 text-red-200"
-          }`}
+              ? {
+                  borderColor: "color-mix(in srgb, var(--ed-success) 30%, transparent)",
+                  background: "color-mix(in srgb, var(--ed-success) 12%, transparent)",
+                  color: "var(--ed-success)",
+                }
+              : {
+                  borderColor: "color-mix(in srgb, var(--ed-danger) 30%, transparent)",
+                  background: "color-mix(in srgb, var(--ed-danger) 12%, transparent)",
+                  color: "var(--ed-danger)",
+                }
+          }
         >
           <p className="font-medium mb-1">{result.valid ? "Policy valid" : "Policy violations"}</p>
           {result.violations.length > 0 ? (

@@ -28,8 +28,14 @@ export default function FabricCapabilitiesCard({ features }: Props) {
   );
 
   return (
-    <div className="rounded-lg border border-violet-500/20 bg-violet-500/5 p-4">
-      <h3 className="text-sm font-semibold text-violet-200 flex items-center gap-2 mb-3">
+    <div
+      className="rounded-lg p-4"
+      style={{
+        border: "1px solid color-mix(in srgb, var(--ed-violet) 20%, transparent)",
+        background: "color-mix(in srgb, var(--ed-violet) 6%, transparent)",
+      }}
+    >
+      <h3 className="text-sm font-semibold text-[var(--ed-violet)] flex items-center gap-2 mb-3">
         <Sparkles className="h-4 w-4" />
         Fabric capabilities
       </h3>
@@ -37,20 +43,21 @@ export default function FabricCapabilitiesCard({ features }: Props) {
         {list.map((f) => (
           <li key={f.feature} className="text-xs">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-300 font-mono">{f.feature}</span>
+              <span className="text-[var(--ed-ink-secondary)] font-mono">{f.feature}</span>
               <span
-                className={`px-1.5 py-0.5 rounded ${
+                className="px-1.5 py-0.5 rounded"
+                style={
                   f.status === "available"
-                    ? "bg-emerald-500/20 text-emerald-300"
+                    ? { color: "var(--ed-success)", background: "color-mix(in srgb, var(--ed-success) 18%, transparent)" }
                     : f.status === "preview"
-                      ? "bg-amber-500/20 text-amber-300"
-                      : "bg-slate-800/60 text-slate-500"
-                }`}
+                      ? { color: "var(--ed-warning)", background: "color-mix(in srgb, var(--ed-warning) 18%, transparent)" }
+                      : { color: "var(--ed-ink-tertiary)", background: "color-mix(in srgb, var(--ed-ink-tertiary) 12%, transparent)" }
+                }
               >
                 {f.status}
               </span>
             </div>
-            <p className="text-slate-500 mt-0.5">{f.message}</p>
+            <p className="text-[var(--ed-ink-tertiary)] mt-0.5">{f.message}</p>
           </li>
         ))}
       </ul>

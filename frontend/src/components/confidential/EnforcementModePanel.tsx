@@ -29,7 +29,7 @@ export default function EnforcementModePanel({ attestationMode, schedulerWebhook
   return (
     <div className="card-surface p-4">
       <h2 className="text-lg font-semibold text-white mb-1 flex items-center gap-2">
-        <Shield className="h-5 w-5 text-amber-400" />
+        <Shield className="h-5 w-5 text-[var(--ed-warning)]" />
         Enforcement mode
       </h2>
       <p className="text-sm text-slate-500 mb-3">
@@ -42,7 +42,7 @@ export default function EnforcementModePanel({ attestationMode, schedulerWebhook
         </div>
         <div className="flex justify-between gap-4">
           <dt className="text-slate-500">Webhook TLS</dt>
-          <dd className={schedulerWebhook?.tlsListener ? "text-emerald-400" : "text-amber-400"}>
+          <dd className={schedulerWebhook?.tlsListener ? "text-[var(--ed-success)]" : "text-[var(--ed-warning)]"}>
             {schedulerWebhook?.tlsListener ? "listening :8443" : "not detected"}
           </dd>
         </div>
@@ -60,7 +60,7 @@ export default function EnforcementModePanel({ attestationMode, schedulerWebhook
           <Copy className="h-4 w-4" />
         </button>
       </div>
-      {copied && <p className="text-xs text-emerald-400 mt-2">Copied</p>}
+      {copied && <p className="text-xs text-[var(--ed-success)] mt-2">Copied</p>}
     </div>
   );
 }

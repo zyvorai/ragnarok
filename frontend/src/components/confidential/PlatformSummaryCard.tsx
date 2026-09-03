@@ -11,15 +11,18 @@ interface Props {
   loading?: boolean;
 }
 
-function phaseColor(phase: string): string {
-  switch (phase) {
-    case "Operational":
-      return "text-emerald-300 border-emerald-500/30 bg-emerald-500/10";
-    case "Degraded":
-      return "text-amber-300 border-amber-500/30 bg-amber-500/10";
-    default:
-      return "text-slate-300 border-slate-500/30 bg-slate-500/10";
-  }
+function phaseStyle(phase: string): { color: string; borderColor: string; background: string } {
+  const tone =
+    phase === "Operational"
+      ? "var(--ed-success)"
+      : phase === "Degraded"
+        ? "var(--ed-warning)"
+        : "var(--ed-ink-tertiary)";
+  return {
+    color: tone,
+    borderColor: `color-mix(in srgb, ${tone} 30%, transparent)`,
+    background: `color-mix(in srgb, ${tone} 10%, transparent)`,
+  };
 }
 
 export default function PlatformSummaryCard({ summary, loading }: Props) {
@@ -38,13 +41,11 @@ export default function PlatformSummaryCard({ summary, loading }: Props) {
         <div className="overview-section-header mb-0 min-w-0">
           <p className="section-label">Confidential</p>
           <h3 className="section-title flex items-center gap-2 !mt-0 !text-sm">
-            <Activity className="h-4 w-4 text-sky-400" />
+            <Activity className="h-4 w-4 text-[var(--ed-info)]" />
             Platform summary
           </h3>
         </div>
-        <span
-          className={`text-xs px-2 py-0.5 rounded border ${phaseColor(summary.phase)}`}
-        >
+        <span className="text-xs px-2 py-0.5 rounded border" style={phaseStyle(summary.phase)}>
           {summary.phase}
         </span>
       </div>
@@ -72,21 +73,32 @@ export default function PlatformSummaryCard({ summary, loading }: Props) {
 
       <div className="flex flex-wrap gap-2 text-xs">
         <span
-          className={`px-2 py-1 rounded border ${
+          className="px-2 py-1 rounded border"
+          style={
             summary.spireReady
-              ? "border-emerald-700/30 text-emerald-300 bg-emerald-900/20"
-              : "border-slate-600/30 text-slate-400 bg-slate-800/60"
-          }`}
+              ? {
+                  borderColor: "color-mix(in srgb, var(--ed-success) 30%, transparent)",
+                  color: "var(--ed-success)",
+                  background: "color-mix(in srgb, var(--ed-success) 12%, transparent)",
+                }
+              : { borderColor: "var(--ed-border)", color: "var(--ed-ink-tertiary)" }
+          }
         >
           SPIRE {summary.spireReady ? "ready" : "not ready"}
         </span>
         {summary.sovereignActive && (
-          <span className="px-2 py-1 rounded border border-violet-700/30 text-violet-300 bg-violet-900/20">
+          <span
+            className="px-2 py-1 rounded text-[var(--ed-violet)]"
+            style={{ border: "1px solid color-mix(in srgb, var(--ed-violet) 30%, transparent)", background: "color-mix(in srgb, var(--ed-violet) 12%, transparent)" }}
+          >
             Sovereign active
           </span>
         )}
         {summary.compositeLinked && (
-          <span className="px-2 py-1 rounded border border-sky-700/30 text-sky-300 bg-sky-900/20">
+          <span
+            className="px-2 py-1 rounded text-[var(--ed-info)]"
+            style={{ border: "1px solid color-mix(in srgb, var(--ed-info) 30%, transparent)", background: "color-mix(in srgb, var(--ed-info) 12%, transparent)" }}
+          >
             Axiom linked
           </span>
         )}

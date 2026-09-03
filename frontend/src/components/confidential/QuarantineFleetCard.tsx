@@ -24,19 +24,29 @@ export default function QuarantineFleetCard({ records }: Props) {
   }
 
   return (
-    <div className="rounded-lg border border-red-500/25 bg-red-500/5 p-4">
-      <h3 className="text-sm font-semibold text-red-200 flex items-center gap-2 mb-3">
+    <div
+      className="rounded-lg p-4"
+      style={{
+        border: "1px solid color-mix(in srgb, var(--ed-danger) 25%, transparent)",
+        background: "color-mix(in srgb, var(--ed-danger) 6%, transparent)",
+      }}
+    >
+      <h3 className="text-sm font-semibold text-[var(--ed-danger)] flex items-center gap-2 mb-3">
         <ShieldOff className="h-4 w-4" />
         Trust quarantine ({records.length})
       </h3>
       <ul className="text-xs space-y-2 max-h-40 overflow-auto">
         {records.map((r) => (
-          <li key={r.vm_id} className="border-b border-red-500/10 pb-2">
-            <Link to={`/vms/${encodeURIComponent(r.vm_id)}`} className="text-slate-200 hover:underline">
+          <li
+            key={r.vm_id}
+            className="pb-2"
+            style={{ borderBottom: "1px solid color-mix(in srgb, var(--ed-danger) 10%, transparent)" }}
+          >
+            <Link to={`/vms/${encodeURIComponent(r.vm_id)}`} className="text-[var(--ed-ink)] hover:underline">
               {r.vm_id}
             </Link>
-            <span className="text-red-300 ml-2">{r.action}</span>
-            <p className="text-slate-500 mt-0.5">{r.reason}</p>
+            <span className="text-[var(--ed-danger)] ml-2">{r.action}</span>
+            <p className="text-[var(--ed-ink-tertiary)] mt-0.5">{r.reason}</p>
           </li>
         ))}
       </ul>

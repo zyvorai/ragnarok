@@ -185,11 +185,12 @@ export default function ConfidentialHub() {
         />
       </SectionBand>
 
-      <SectionBand align="left" id="ops">
+      <div id="ops" className="space-y-10 py-10">
+      <div className="ed-wrap space-y-6">
       <CompositeModeBanner status={compositeStatus} />
 
       {noTeeHardware && (
-        <div className="rounded-xl border border-[color-mix(in_srgb,var(--ed-warning)_35%,transparent)] bg-[color-mix(in_srgb,var(--ed-warning)_10%,transparent)] px-3 py-2 text-sm text-[var(--ed-ink)] flex items-start gap-2 mb-6">
+        <div className="rounded-xl border border-[color-mix(in_srgb,var(--ed-warning)_35%,transparent)] bg-[color-mix(in_srgb,var(--ed-warning)_10%,transparent)] px-3 py-2 text-sm text-[var(--ed-ink)] flex items-start gap-2">
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[var(--ed-warning)]" />
           <span>
             No SEV-SNP or TDX capable nodes detected on any connected cluster. Confidential VM
@@ -229,6 +230,7 @@ export default function ConfidentialHub() {
           tone={images.length > 0 ? "info" : "default"}
         />
       </div>
+      </div>
 
       <SectionCard
         title="Platform summary"
@@ -253,7 +255,14 @@ export default function ConfidentialHub() {
       </SectionCard>
 
       {error && (
-        <div className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3">
+        <div
+          className="ed-wrap text-sm rounded-lg px-4 py-3"
+          style={{
+            color: "var(--ed-danger)",
+            background: "color-mix(in srgb, var(--ed-danger) 10%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--ed-danger) 30%, transparent)",
+          }}
+        >
           {error}
         </div>
       )}
@@ -411,7 +420,7 @@ export default function ConfidentialHub() {
           )}
         </SectionCard>
       </div>
-      </SectionBand>
+      </div>
     </EditorialPage>
   );
 }

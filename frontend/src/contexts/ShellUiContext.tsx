@@ -7,14 +7,9 @@ import { createContext, useCallback, useContext, useMemo, useState, type Dispatc
 type ShellUiContextValue = {
   browseOpen: boolean;
   setBrowseOpen: Dispatch<SetStateAction<boolean>>;
-  zyraRailOpen: boolean;
-  setZyraRailOpen: Dispatch<SetStateAction<boolean>>;
-  pendingActionsCount: number;
-  setPendingActionsCount: Dispatch<SetStateAction<number>>;
   spotlightOpen: boolean;
   setSpotlightOpen: Dispatch<SetStateAction<boolean>>;
   openBrowse: () => void;
-  openZyra: () => void;
   openSpotlight: () => void;
 };
 
@@ -22,18 +17,10 @@ const ShellUiContext = createContext<ShellUiContextValue | null>(null);
 
 export function ShellUiProvider({ children }: { children: ReactNode }) {
   const [browseOpen, setBrowseOpen] = useState(false);
-  const [zyraRailOpen, setZyraRailOpen] = useState(true);
-  const [pendingActionsCount, setPendingActionsCount] = useState(0);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
 
   const openBrowse = useCallback(() => {
     setBrowseOpen(true);
-    setZyraRailOpen(false);
-  }, []);
-
-  const openZyra = useCallback(() => {
-    setZyraRailOpen(true);
-    setBrowseOpen(false);
   }, []);
 
   const openSpotlight = useCallback(() => {
@@ -45,17 +32,12 @@ export function ShellUiProvider({ children }: { children: ReactNode }) {
     () => ({
       browseOpen,
       setBrowseOpen,
-      zyraRailOpen,
-      setZyraRailOpen,
-      pendingActionsCount,
-      setPendingActionsCount,
       spotlightOpen,
       setSpotlightOpen,
       openBrowse,
-      openZyra,
       openSpotlight,
     }),
-    [browseOpen, zyraRailOpen, pendingActionsCount, spotlightOpen, openBrowse, openZyra, openSpotlight],
+    [browseOpen, spotlightOpen, openBrowse, openSpotlight],
   );
 
   return <ShellUiContext.Provider value={value}>{children}</ShellUiContext.Provider>;

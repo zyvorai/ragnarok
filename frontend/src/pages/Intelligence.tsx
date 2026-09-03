@@ -6,7 +6,6 @@ import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   Brain,
-  MessageSquare,
   TrendingUp,
   AlertTriangle,
   Globe,
@@ -23,7 +22,7 @@ import {
   Boxes,
   Orbit,
 } from "lucide-react";
-import { getAuthConfig, getClusterIntelligenceForecast, getFederationSummary } from "@/services/api";
+import { getClusterIntelligenceForecast, getFederationSummary } from "@/services/api";
 import EditorialPage from "@/components/editorial/EditorialPage";
 import EditorialHero from "@/components/editorial/EditorialHero";
 import SectionBand from "@/components/editorial/SectionBand";
@@ -32,7 +31,6 @@ import ProductSubnav from "@/components/editorial/ProductSubnav";
 import SectionCard from "@/components/ui/SectionCard";
 import StatTile from "@/components/ui/StatTile";
 import AiDashboard from "./AiDashboard";
-import ZyraPanel from "@/components/zyra/ZyraPanel";
 import ExplainableCard from "@/components/intelligence/ExplainableCard";
 import CapacityMarketplaceCard from "@/components/intelligence/CapacityMarketplaceCard";
 import SelfTuningCard from "@/components/intelligence/SelfTuningCard";
@@ -51,12 +49,9 @@ import PlatformV8Card from "@/components/intelligence/PlatformV8Card";
 import EdgeAiV8Card from "@/components/intelligence/EdgeAiV8Card";
 import MonitoringDashboardsCard from "@/components/confidential/MonitoringDashboardsCard";
 import type { ClusterIntelligenceForecast, FederationSummary } from "@/types";
-import { useZyraContext } from "@/contexts/ZyraContext";
-import { useShellUi } from "@/contexts/ShellUiContext";
 
 const TABS = [
   { id: "hub", name: "Operations Hub", icon: Brain },
-  { id: "zyra", name: "Zyra", icon: Sparkles },
   { id: "forecast", name: "Cluster Forecast", icon: TrendingUp },
   { id: "capacity", name: "Capacity", icon: Store },
   { id: "marketplace", name: "Marketplace", icon: Cloud },
@@ -82,34 +77,12 @@ export default function Intelligence() {
   const [tab, setTab] = useState<TabId>("hub");
   const [forecast, setForecast] = useState<ClusterIntelligenceForecast | null>(null);
   const [federation, setFederation] = useState<FederationSummary | null>(null);
-  const [openaiConfigured, setOpenaiConfigured] = useState<boolean | null>(null);
-  const copilotQuestion = searchParams.get("q") ?? undefined;
-  const { setPendingQuestion } = useZyraContext();
-  const { openZyra } = useShellUi();
-
-  useEffect(() => {
-    if (copilotQuestion && tab === "zyra") {
-      setPendingQuestion(copilotQuestion);
-      openZyra();
-    }
-  }, [copilotQuestion, tab, setPendingQuestion, openZyra]);
-
   useEffect(() => {
     const tabParam = searchParams.get("tab");
-    if (tabParam === "copilot") {
-      setTab("zyra");
-      return;
-    }
     if (tabParam && TABS.some((t) => t.id === tabParam)) {
       setTab(tabParam as TabId);
     }
   }, [searchParams]);
-
-  useEffect(() => {
-    getAuthConfig()
-      .then((c) => setOpenaiConfigured(!!c.openai_configured))
-      .catch(() => setOpenaiConfigured(false));
-  }, []);
 
   useEffect(() => {
     if (tab === "forecast") {
@@ -132,18 +105,17 @@ export default function Intelligence() {
         links={[
           { label: "Overview", href: "#overview" },
           { label: "Hub", href: "#workbench" },
-          { label: "Zyra", href: "#workbench" },
           { label: "Forecast", href: "#workbench" },
         ]}
-        cta={{ label: "Ask Zyra", onClick: () => openZyra() }}
+        cta={{ label: "Operations hub", onClick: () => setTab("hub") }}
       />
       <EditorialHero
         brand="Intelligence"
         title="Facts first. Narrative second."
         lede="Operational intelligence — correlated, learned, and heuristic signals with explainability."
         actions={[
-          { label: "Ask Zyra", onClick: () => openZyra(), variant: "primary" },
-          { label: "Operations hub", onClick: () => setTab("hub"), variant: "learn" },
+          { label: "Operations hub", onClick: () => setTab("hub"), variant: "primary" },
+          { label: "Forecast", onClick: () => setTab("forecast"), variant: "learn" },
         ]}
       />
 
@@ -155,14 +127,6 @@ export default function Intelligence() {
             onClick={() => setTab("hub")}
           />
           <FeatureSlab
-            title="Zyra"
-            description="Context-aware assistant on top of the deterministic intelligence core."
-            onClick={() => {
-              openZyra();
-              setTab("zyra");
-            }}
-          />
-          <FeatureSlab
             title="Forecast"
             description="Cluster capacity and risk signals before they become incidents."
             onClick={() => setTab("forecast")}
@@ -172,23 +136,6 @@ export default function Intelligence() {
 
       <SectionBand align="left" variant="default" id="workbench">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile
-          label="Zyra"
-          value={
-            openaiConfigured === true
-              ? "LLM"
-              : openaiConfigured === false
-                ? "Heuristic"
-                : "…"
-          }
-          hint={
-            openaiConfigured
-              ? "OPENAI_API_KEY configured"
-              : "Set OPENAI_API_KEY for narrative synthesis"
-          }
-          icon={MessageSquare}
-          tone={openaiConfigured ? "success" : "warning"}
-        />
         <StatTile
           label="Modules"
           value={TABS.length}
@@ -222,11 +169,6 @@ export default function Intelligence() {
         />
       </div>
 
-      {openaiConfigured === false && (
-        <p className="text-xs text-amber-200/90 bg-amber-500/10 border border-amber-500/20 rounded px-3 py-2">
-          <strong>Heuristic mode.</strong> Zyra works without an LLM; configure providers in Settings → AI Providers.
-        </p>
-      )}
       <p className="text-xs text-violet-200/90 bg-violet-500/10 border border-violet-500/20 rounded px-3 py-2 flex flex-wrap items-center gap-2">
         <Lock className="h-3.5 w-3.5 shrink-0" />
         Trust-aware placement and migration risk include confidential TEE signals. Fleet attestation and composite mode:{" "}
@@ -256,19 +198,6 @@ export default function Intelligence() {
           icon={<Brain className="h-4 w-4" />}
         >
           <AiDashboard embedded />
-        </SectionCard>
-      )}
-      {tab === "zyra" && (
-        <SectionCard
-          title="Zyra"
-          description="Infrastructure operating assistant — context-aware analysis with specialist agents."
-          icon={<Sparkles className="h-4 w-4" />}
-        >
-          <div className="max-w-2xl min-h-[320px]">
-            <ZyraPanel
-              placeholder="Why is the cluster degraded? Which VM should I investigate?"
-            />
-          </div>
         </SectionCard>
       )}
       {tab === "forecast" && forecast && (

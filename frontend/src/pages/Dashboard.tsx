@@ -20,7 +20,6 @@ import ProductSubnav from "@/components/editorial/ProductSubnav";
 import StatTile from "@/components/ui/StatTile";
 import DataTableShell from "@/components/ui/DataTableShell";
 import EstimatedWarning from "@/components/ui/EstimatedWarning";
-import ZyraProactiveCard from "@/components/zyra/ZyraProactiveCard";
 import OnboardingBanner from "@/components/OnboardingBanner";
 import PriorityPanel, { type PriorityItem } from "@/components/shell/PriorityPanel";
 import { getClusterMetrics, getCapacityForecast, getIncidents } from "@/services/api";
@@ -180,7 +179,7 @@ export default function Dashboard() {
           />
           <FeatureSlab
             title="Intelligence"
-            description="Explainable recommendations and Zyra-assisted operations."
+            description="Explainable recommendations for fleet operations."
             to="/intelligence"
           />
         </div>
@@ -188,18 +187,6 @@ export default function Dashboard() {
 
       <SectionBand title="Fleet at a glance" lede={`Health score ${healthScore}/100.`} align="left" id="fleet">
         <OnboardingBanner />
-        <div className="mb-6">
-          <ZyraProactiveCard
-            insight={`Fleet health score ${healthScore}/100 — ${healthSummary}`}
-            question={
-              failedCount > 0
-                ? "Which VMs are unhealthy and what should I do?"
-                : openIncidents.length > 0
-                  ? "Summarize open incidents and recommended actions"
-                  : "Give me a fleet health summary"
-            }
-          />
-        </div>
         {priorityItems.length > 0 && (
           <div className="mb-8">
             <PriorityPanel items={priorityItems} />

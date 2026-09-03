@@ -4,11 +4,11 @@
 
 export type TrustRiskLevel = "low" | "medium" | "high" | "critical";
 
-const styles: Record<TrustRiskLevel, string> = {
-  low: "bg-emerald-900/40 text-emerald-300 border-emerald-700/40",
-  medium: "bg-amber-900/35 text-amber-200 border-amber-700/35",
-  high: "bg-orange-900/40 text-orange-200 border-orange-700/40",
-  critical: "bg-red-900/45 text-red-200 border-red-700/45",
+const styles: Record<TrustRiskLevel, { color: string; bgPct: number; borderPct: number }> = {
+  low: { color: "var(--ed-success)", bgPct: 12, borderPct: 35 },
+  medium: { color: "var(--ed-warning)", bgPct: 12, borderPct: 35 },
+  high: { color: "var(--ed-danger)", bgPct: 10, borderPct: 30 },
+  critical: { color: "var(--ed-danger)", bgPct: 18, borderPct: 50 },
 };
 
 interface Props {
@@ -18,9 +18,15 @@ interface Props {
 }
 
 export default function TrustRiskBadge({ level, summary, compact }: Props) {
+  const { color, bgPct, borderPct } = styles[level];
   return (
     <span
-      className={`inline-flex flex-col gap-0.5 px-2 py-1 rounded-md border text-xs font-medium uppercase tracking-wide ${styles[level]}`}
+      className="inline-flex flex-col gap-0.5 px-2 py-1 rounded-md border text-xs font-medium uppercase tracking-wide"
+      style={{
+        color,
+        background: `color-mix(in srgb, ${color} ${bgPct}%, transparent)`,
+        borderColor: `color-mix(in srgb, ${color} ${borderPct}%, transparent)`,
+      }}
       title={summary}
     >
       <span>{level} risk</span>

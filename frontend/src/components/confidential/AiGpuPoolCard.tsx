@@ -20,30 +20,36 @@ export default function AiGpuPoolCard({ pools, quota }: Props) {
   const atLimit = quota?.atLimit ?? false;
 
   return (
-    <div className="rounded-lg border border-violet-500/25 bg-violet-950/20 p-4">
-      <h2 className="text-lg font-semibold text-white flex items-center gap-2 mb-1">
-        <Sparkles className="h-5 w-5 text-violet-400" />
+    <div
+      className="rounded-lg p-4"
+      style={{
+        border: "1px solid color-mix(in srgb, var(--ed-violet) 25%, transparent)",
+        background: "color-mix(in srgb, var(--ed-violet) 8%, transparent)",
+      }}
+    >
+      <h2 className="text-lg font-semibold text-[var(--ed-ink)] flex items-center gap-2 mb-1">
+        <Sparkles className="h-5 w-5 text-[var(--ed-violet)]" />
         Confidential AI · GPU pool
       </h2>
-      <p className="text-sm text-slate-400 mb-3">
+      <p className="text-sm text-[var(--ed-ink-secondary)] mb-3">
         {aiPool.spec.displayName} — RuntimeClass{" "}
-        <code className="text-violet-300">{aiPool.spec.runtimeClass}</code>
+        <code className="text-[var(--ed-violet)]">{aiPool.spec.runtimeClass}</code>
       </p>
       <div className="flex flex-wrap gap-3 text-sm mb-3">
-        <span className={ready ? "text-emerald-400" : "text-amber-400"}>
+        <span className={ready ? "text-[var(--ed-success)]" : "text-[var(--ed-warning)]"}>
           {ready ? "Ready" : aiPool.status.phase}
         </span>
-        <span className="text-slate-500">
+        <span className="text-[var(--ed-ink-tertiary)]">
           {aiPool.status.readyNodes}/{aiPool.status.nodeCount} nodes
         </span>
-        <span className="text-slate-500 flex items-center gap-1">
+        <span className="text-[var(--ed-ink-tertiary)] flex items-center gap-1">
           <Cpu className="h-3.5 w-3.5" />
           SEV-SNP + GPU
         </span>
       </div>
       {quota && (
         <div className="text-sm mb-3">
-          <span className={atLimit ? "text-amber-400" : "text-slate-400"}>
+          <span className={atLimit ? "text-[var(--ed-warning)]" : "text-[var(--ed-ink-secondary)]"}>
             GPU workloads: {quota.gpuPoolWorkloads}
             {quota.maxGpuConfidentialPods != null && ` / ${quota.maxGpuConfidentialPods} quota`}
             {atLimit && " · at limit"}
@@ -52,7 +58,7 @@ export default function AiGpuPoolCard({ pools, quota }: Props) {
       )}
       <Link
         to="/vms/create?preset=confidential-ai-gpu"
-        className="inline-flex text-sm text-violet-300 hover:text-violet-200"
+        className="inline-flex text-sm text-[var(--ed-violet)] hover:opacity-80"
       >
         Create GPU confidential workload →
       </Link>

@@ -23,7 +23,6 @@ import MfaPanel from "@/components/settings/MfaPanel";
 import SecuritySettingsPanel from "@/components/settings/SecuritySettingsPanel";
 import CompositeSovereignPanel from "@/components/settings/CompositeSovereignPanel";
 import GovernancePanel from "@/components/settings/GovernancePanel";
-import AiProvidersPanel from "@/components/settings/AiProvidersPanel";
 import PageHeader from "@/components/PageHeader";
 import EditorialPage from "@/components/editorial/EditorialPage";
 import SectionCard from "@/components/ui/SectionCard";
@@ -223,10 +222,6 @@ export default function Settings() {
           <SectionCard title="Authentication" icon={<Shield className="h-4 w-4" />}>
             <Row label="OIDC" value={String(authConfig?.oidc_enabled ?? false)} />
             <Row label="LDAP" value={String(authConfig?.ldap_enabled ?? false)} />
-            <Row
-              label="Zyra AI"
-              value={authConfig?.openai_configured ? "LLM configured" : "Heuristic mode"}
-            />
           </SectionCard>
 
           <SectionCard title="Confidential fabric" icon={<Lock className="h-4 w-4" />}>
@@ -251,10 +246,6 @@ export default function Settings() {
 
       {tab === "admin" && canManageSettings && (
         <div className="space-y-4">
-          <SectionCard title="AI Providers" icon={<Shield className="h-4 w-4" />}>
-            <AiProvidersPanel />
-          </SectionCard>
-
           <SectionCard title="Confidential governance" icon={<Lock className="h-4 w-4" />}>
             <GovernancePanel />
           </SectionCard>

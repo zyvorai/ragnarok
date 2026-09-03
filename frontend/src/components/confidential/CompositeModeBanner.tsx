@@ -19,13 +19,16 @@ export default function CompositeModeBanner({ status, className = "", compact = 
   const reachable = status.axiom_reachable;
   const dashboardUrl = status.axiom_dashboard_url;
 
+  const tone = reachable ? "var(--ed-success)" : "var(--ed-warning)";
+
   return (
     <div
-      className={`rounded-lg border px-3 py-2 text-sm flex flex-wrap items-center gap-2 ${
-        reachable
-          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-100"
-          : "border-amber-500/30 bg-amber-500/10 text-amber-100"
-      } ${className}`}
+      className={`rounded-lg border px-3 py-2 text-sm flex flex-wrap items-center gap-2 ${className}`}
+      style={{
+        borderColor: `color-mix(in srgb, ${tone} 30%, transparent)`,
+        background: `color-mix(in srgb, ${tone} 10%, transparent)`,
+        color: "var(--ed-ink)",
+      }}
     >
       <Link2 className="h-4 w-4 shrink-0" />
       <span>
@@ -33,7 +36,10 @@ export default function CompositeModeBanner({ status, className = "", compact = 
         {reachable ? "connected" : "configured (unreachable)"}
       </span>
       {status.sovereign.offline_attestation && (
-        <span className="text-xs px-2 py-0.5 rounded bg-slate-800/40 border border-white/10">
+        <span
+          className="text-xs px-2 py-0.5 rounded"
+          style={{ border: "1px solid var(--ed-border)", background: "color-mix(in srgb, var(--ed-ink) 6%, transparent)" }}
+        >
           Sovereign / offline attestation
         </span>
       )}

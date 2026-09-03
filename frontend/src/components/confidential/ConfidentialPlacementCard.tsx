@@ -44,13 +44,19 @@ export default function ConfidentialPlacementCard({ vmName, confidential }: Prop
   if (!confidential?.enabled) return null;
 
   return (
-    <div className="rounded-lg border border-violet-500/25 bg-violet-500/5 p-4 space-y-3">
-      <h4 className="text-sm font-medium text-violet-200 flex items-center gap-2">
+    <div
+      className="rounded-lg p-4 space-y-3"
+      style={{
+        border: "1px solid color-mix(in srgb, var(--ed-violet) 25%, transparent)",
+        background: "color-mix(in srgb, var(--ed-violet) 6%, transparent)",
+      }}
+    >
+      <h4 className="text-sm font-medium text-[var(--ed-violet)] flex items-center gap-2">
         <Brain className="h-4 w-4" />
         Confidential placement (advisory)
       </h4>
       {loading && (
-        <p className="text-xs text-slate-400 flex items-center gap-2">
+        <p className="text-xs text-[var(--ed-ink-secondary)] flex items-center gap-2">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           Scoring nodes for TEE labels and trust…
         </p>
@@ -58,7 +64,7 @@ export default function ConfidentialPlacementCard({ vmName, confidential }: Prop
       {!loading && result && (
         <>
           {result.candidates.length === 0 ? (
-            <p className="text-xs text-amber-300">
+            <p className="text-xs text-[var(--ed-warning)]">
               No nodes meet confidential TEE requirements for {confidential.tee ?? "sev-snp"}.
             </p>
           ) : (
@@ -68,18 +74,18 @@ export default function ConfidentialPlacementCard({ vmName, confidential }: Prop
                   key={c.node_name}
                   className="flex justify-between gap-2 card-surface p-2"
                 >
-                  <span className="text-slate-200 font-mono">{c.node_name}</span>
-                  <span className="text-emerald-400 shrink-0">{c.score.toFixed(0)}</span>
+                  <span className="text-[var(--ed-ink)] font-mono">{c.node_name}</span>
+                  <span className="text-[var(--ed-success)] shrink-0">{c.score.toFixed(0)}</span>
                 </li>
               ))}
             </ul>
           )}
           {result.recommendations[0] && (
-            <p className="text-xs text-slate-500">{result.recommendations[0].why}</p>
+            <p className="text-xs text-[var(--ed-ink-tertiary)]">{result.recommendations[0].why}</p>
           )}
         </>
       )}
-      <p className="text-[11px] text-slate-600">Does not override Kubernetes scheduling.</p>
+      <p className="text-[11px] text-[var(--ed-ink-tertiary)]">Does not override Kubernetes scheduling.</p>
     </div>
   );
 }

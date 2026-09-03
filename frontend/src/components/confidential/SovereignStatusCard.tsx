@@ -27,8 +27,14 @@ export default function SovereignStatusCard({ sovereign }: Props) {
   }
 
   return (
-    <div className="rounded-lg border border-violet-500/25 bg-violet-500/5 p-4 space-y-2">
-      <h3 className="text-sm font-semibold text-violet-200">Sovereign mode</h3>
+    <div
+      className="rounded-lg p-4 space-y-2"
+      style={{
+        border: "1px solid color-mix(in srgb, var(--ed-violet) 25%, transparent)",
+        background: "color-mix(in srgb, var(--ed-violet) 6%, transparent)",
+      }}
+    >
+      <h3 className="text-sm font-semibold text-[var(--ed-violet)]">Sovereign mode</h3>
       <div className="flex flex-wrap gap-2 text-xs">
         {sovereign.offline_attestation && (
           <span className="px-2 py-1 rounded card-surface text-slate-300">
@@ -47,12 +53,18 @@ export default function SovereignStatusCard({ sovereign }: Props) {
           </span>
         )}
         {sovereign.audit_export_available && (
-          <span className="px-2 py-1 rounded bg-emerald-900/30 border border-emerald-700/30 text-emerald-300">
+          <span
+            className="px-2 py-1 rounded text-[var(--ed-success)]"
+            style={{ border: "1px solid color-mix(in srgb, var(--ed-success) 30%, transparent)", background: "color-mix(in srgb, var(--ed-success) 12%, transparent)" }}
+          >
             Audit export ready
           </span>
         )}
         {sovereign.federation_air_gap && (
-          <span className="px-2 py-1 rounded bg-amber-900/30 border border-amber-700/30 text-amber-200">
+          <span
+            className="px-2 py-1 rounded text-[var(--ed-warning)]"
+            style={{ border: "1px solid color-mix(in srgb, var(--ed-warning) 30%, transparent)", background: "color-mix(in srgb, var(--ed-warning) 12%, transparent)" }}
+          >
             Air-gap blocks SPIRE federation egress
           </span>
         )}

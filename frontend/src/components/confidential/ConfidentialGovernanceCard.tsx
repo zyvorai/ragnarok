@@ -44,7 +44,7 @@ export default function ConfidentialGovernanceCard({ domains, audit: fullAudit }
     <div className="card-surface p-4">
       <div className="flex items-center justify-between gap-2 mb-3">
         <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-          <Shield className="h-5 w-5 text-emerald-400" />
+          <Shield className="h-5 w-5 text-[var(--ed-success)]" />
           Governance
         </h2>
         <Link to="/settings" className="text-xs text-primary-300 hover:text-primary-200">

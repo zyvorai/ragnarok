@@ -12,7 +12,7 @@ function BoolBadge({ ok, label }: { ok: boolean; label: string }) {
   return (
     <div className="flex justify-between text-sm">
       <span className="text-slate-400">{label}</span>
-      <span className={ok ? "text-emerald-400" : "text-slate-500"}>{ok ? "yes" : "no"}</span>
+      <span className={ok ? "text-[var(--ed-success)]" : "text-[var(--ed-ink-tertiary)]"}>{ok ? "yes" : "no"}</span>
     </div>
   );
 }

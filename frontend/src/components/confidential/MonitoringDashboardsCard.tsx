@@ -45,7 +45,7 @@ export default function MonitoringDashboardsCard({
   return (
     <div className="card-surface p-4">
       <h2 className="text-lg font-semibold text-white flex items-center gap-2 mb-1">
-        <BarChart3 className="h-5 w-5 text-cyan-400" />
+        <BarChart3 className="h-5 w-5 text-[var(--ed-cyan)]" />
         Monitoring dashboards
       </h2>
       <p className="text-sm text-slate-500 mb-3">
@@ -62,10 +62,17 @@ export default function MonitoringDashboardsCard({
                 type="button"
                 onClick={() => setSelected(d.id)}
                 className={`text-xs px-2 py-1 rounded border ${
-                  selected === d.id
-                    ? "border-cyan-500/40 text-cyan-200 bg-cyan-500/10"
-                    : "border-primary-700/25 text-slate-400 hover:text-white"
+                  selected === d.id ? "" : "border-primary-700/25 text-slate-400 hover:text-white"
                 }`}
+                style={
+                  selected === d.id
+                    ? {
+                        borderColor: "color-mix(in srgb, var(--ed-cyan) 40%, transparent)",
+                        color: "var(--ed-cyan)",
+                        background: "color-mix(in srgb, var(--ed-cyan) 10%, transparent)",
+                      }
+                    : undefined
+                }
               >
                 {d.title}
               </button>

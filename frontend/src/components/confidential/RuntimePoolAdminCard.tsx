@@ -67,7 +67,7 @@ export default function RuntimePoolAdminCard({ pools, onChanged }: Props) {
         Runtime pool admin
       </h2>
       <p className="text-sm text-slate-500 mb-4">Create or delete cluster RuntimePool CRDs (built-ins are read-only).</p>
-      {error && <p className="text-sm text-red-300 mb-3">{error}</p>}
+      {error && <p className="text-sm text-[var(--ed-danger)] mb-3">{error}</p>}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
         <input
           value={name}
@@ -102,7 +102,7 @@ export default function RuntimePoolAdminCard({ pools, onChanged }: Props) {
                 type="button"
                 disabled={busy}
                 onClick={() => void handleDelete(p.spec.name)}
-                className="text-red-400 hover:text-red-300"
+                className="text-[var(--ed-danger)] hover:opacity-80"
               >
                 <Trash2 className="h-4 w-4" />
               </button>

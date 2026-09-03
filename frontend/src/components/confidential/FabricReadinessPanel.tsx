@@ -10,10 +10,10 @@ interface Props {
 }
 
 function StatusIcon({ status }: { status: string }) {
-  if (status === "ready") return <CheckCircle2 className="h-4 w-4 text-emerald-400" />;
+  if (status === "ready") return <CheckCircle2 className="h-4 w-4 text-[var(--ed-success)]" />;
   if (status === "degraded" || status === "no_capacity")
-    return <AlertTriangle className="h-4 w-4 text-amber-400" />;
-  return <Circle className="h-4 w-4 text-slate-500" />;
+    return <AlertTriangle className="h-4 w-4 text-[var(--ed-warning)]" />;
+  return <Circle className="h-4 w-4 text-[var(--ed-ink-tertiary)]" />;
 }
 
 export default function FabricReadinessPanel({ readiness }: Props) {

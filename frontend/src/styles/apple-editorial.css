@@ -26,6 +26,8 @@ html.editorial-light {
   --ed-warning: #ff9f0a;
   --ed-danger: #ff3b30;
   --ed-info: #0071e3;
+  --ed-violet: #7c3aed;
+  --ed-cyan: #0e7490;
   --ed-workbench-bg: #ffffff;
   --ed-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
   --ed-radius: 12px;

@@ -16,10 +16,11 @@ function TrustBar({ label, value }: { label: string; value: number }) {
       </div>
       <div className="h-1.5 rounded-full bg-slate-700/50 overflow-hidden">
         <div
-          className={`h-full rounded-full ${
-            pct >= 80 ? "bg-emerald-500" : pct >= 50 ? "bg-amber-500" : "bg-red-500"
-          }`}
-          style={{ width: `${pct}%` }}
+          className="h-full rounded-full"
+          style={{
+            width: `${pct}%`,
+            background: pct >= 80 ? "var(--ed-success)" : pct >= 50 ? "var(--ed-warning)" : "var(--ed-danger)",
+          }}
         />
       </div>
     </div>
@@ -66,13 +67,21 @@ export default function FleetTrustTable({ scores, search }: Props) {
               }
             />
             <span
-              className={`text-xs px-2 py-0.5 rounded hidden sm:inline ${
-                row.composite >= 0.8
-                  ? "bg-emerald-500/20 text-emerald-300"
-                  : row.composite >= 0.5
-                    ? "bg-amber-500/20 text-amber-300"
-                    : "bg-red-500/20 text-red-300"
-              }`}
+              className="text-xs px-2 py-0.5 rounded hidden sm:inline"
+              style={{
+                color:
+                  row.composite >= 0.8
+                    ? "var(--ed-success)"
+                    : row.composite >= 0.5
+                      ? "var(--ed-warning)"
+                      : "var(--ed-danger)",
+                background:
+                  row.composite >= 0.8
+                    ? "color-mix(in srgb, var(--ed-success) 18%, transparent)"
+                    : row.composite >= 0.5
+                      ? "color-mix(in srgb, var(--ed-warning) 18%, transparent)"
+                      : "color-mix(in srgb, var(--ed-danger) 18%, transparent)",
+              }}
             >
               {Math.round(row.composite * 100)}% trust
             </span>

@@ -24,8 +24,6 @@ import ChangeHistoryPanel from "@/components/vm/ChangeHistoryPanel";
 import DriftIndicator from "@/components/vm/DriftIndicator";
 import MigrationPanel from "@/components/vm/MigrationPanel";
 import MigrationRiskCard from "@/components/intelligence/MigrationRiskCard";
-import ZyraPanel from "@/components/zyra/ZyraPanel";
-import ZyraProactiveCard from "@/components/zyra/ZyraProactiveCard";
 import DevModePanel from "@/components/vm/DevModePanel";
 import GuestInfoPanel from "@/components/vm/GuestInfoPanel";
 import GuestkitAgentCard from "@/components/vm/GuestkitAgentCard";
@@ -77,7 +75,6 @@ const TAB_GROUPS = [
     id: "debug",
     label: "Debug",
     tabs: [
-      { id: "zyra", name: "Zyra" },
       { id: "diagnosis", name: "Diagnosis" },
       { id: "topology", name: "Topology" },
       { id: "changes", name: "Changes" },
@@ -479,17 +476,6 @@ export default function VmDetail() {
       >
         {activeTab === "overview" && (
           <>
-            <ZyraProactiveCard
-              insight={
-                vm.status === "failed"
-                  ? `${vm.name} is in a failed state — Zyra can investigate root cause.`
-                  : vm.status !== "running"
-                    ? `${vm.name} is ${vm.status}.`
-                    : undefined
-              }
-              question={`Why is ${vm.name} slow or unhealthy?`}
-            />
-            <div className="mb-4" />
             <VmOverviewTab vm={vm} />
             {id && <div className="mt-6"><GuestInfoPanel vmId={id} /></div>}
             {id && <div className="mt-6"><GuestkitAgentCard vmId={id} /></div>}
@@ -529,11 +515,6 @@ export default function VmDetail() {
           )
         )}
         {activeTab === "events" && id && <VmEventsTab vmId={id} />}
-        {(activeTab === "zyra" || activeTab === "copilot") && id && (
-          <div className="max-w-2xl min-h-[320px]">
-            <ZyraPanel placeholder={`Why is ${vm.name} slow or unhealthy?`} />
-          </div>
-        )}
         {activeTab === "diagnosis" && id && <RootCausePanel vmId={id} />}
         {activeTab === "topology" && id && <VmTopologyGraph vmId={id} />}
         {activeTab === "changes" && id && <ChangeHistoryPanel vmId={id} />}

@@ -29,18 +29,19 @@ export default function RuntimePoolsCard({ pools, loading }: Props) {
                 <div className="text-slate-500 text-xs mt-0.5">
                   {p.spec.name}
                   {p.source === "crd" && (
-                    <span className="ml-2 text-cyan-400/80">operator</span>
+                    <span className="ml-2 text-[var(--ed-cyan)]">operator</span>
                   )}
                 </div>
               </div>
               <span
-                className={`text-[10px] uppercase px-2 py-0.5 rounded ${
+                className="text-[10px] uppercase px-2 py-0.5 rounded"
+                style={
                   p.status.phase === "Ready"
-                    ? "bg-emerald-900/40 text-emerald-300"
+                    ? { color: "var(--ed-success)", background: "color-mix(in srgb, var(--ed-success) 18%, transparent)" }
                     : p.status.phase === "Degraded"
-                      ? "bg-amber-900/40 text-amber-200"
-                      : "bg-slate-700/50 text-slate-400"
-                }`}
+                      ? { color: "var(--ed-warning)", background: "color-mix(in srgb, var(--ed-warning) 18%, transparent)" }
+                      : { color: "var(--ed-ink-tertiary)", background: "color-mix(in srgb, var(--ed-ink-tertiary) 12%, transparent)" }
+                }
               >
                 {p.status.phase}
               </span>
@@ -48,7 +49,7 @@ export default function RuntimePoolsCard({ pools, loading }: Props) {
             <div className="flex flex-wrap gap-2 mt-2 text-[10px] uppercase tracking-wide">
               <span className="text-primary-300">{p.spec.tee}</span>
               <span className="text-slate-400">{p.spec.runtimeClass}</span>
-              {p.spec.gpu && <span className="text-violet-300">gpu</span>}
+              {p.spec.gpu && <span className="text-[var(--ed-violet)]">gpu</span>}
             </div>
             <p className="text-slate-500 text-xs mt-2">
               {p.status.readyNodes}/{p.status.nodeCount} nodes ready

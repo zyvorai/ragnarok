@@ -4,9 +4,6 @@
 
 import { useState, useCallback } from "react";
 import IncidentGraphView from "@/components/intelligence/IncidentGraphView";
-import ZyraProactiveCard from "@/components/zyra/ZyraProactiveCard";
-import { useShellUi } from "@/contexts/ShellUiContext";
-import { useZyraContext } from "@/contexts/ZyraContext";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
@@ -67,8 +64,6 @@ function severityTone(severity: "normal" | "degraded" | "outage"): "success" | "
 
 function IncidentCard({ incident }: { incident: Incident }) {
   const [showGraph, setShowGraph] = useState(false);
-  const { openZyra } = useShellUi();
-  const { setPendingQuestion } = useZyraContext();
 
   return (
     <article
@@ -133,22 +128,7 @@ function IncidentCard({ incident }: { incident: Incident }) {
         >
           {showGraph ? "Hide" : "Show"} correlation graph
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            setPendingQuestion(`What caused: ${incident.title}?`);
-            openZyra();
-          }}
-          className="rounded-lg bg-primary-500/20 px-3 py-1.5 text-xs text-primary-300 hover:text-white"
-        >
-          Ask Zyra
-        </button>
       </div>
-
-      <ZyraProactiveCard
-        insight={`${incident.severity} incident: ${incident.title}`}
-        question={`What caused: ${incident.title}?`}
-      />
 
       {showGraph && (
         <div className="mb-3">

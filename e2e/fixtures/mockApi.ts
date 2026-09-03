@@ -307,51 +307,6 @@ async function handleApiV1(route: Route): Promise<void> {
     return json(route, []);
   }
 
-  if (url.includes("/zeus/providers")) {
-    return json(route, []);
-  }
-
-  if (url.includes("/zeus/models")) {
-    return json(route, []);
-  }
-
-  if (url.includes("/zeus/routing")) {
-    return json(route, { rules: [] });
-  }
-
-  if (url.includes("/zeus/agents")) {
-    return json(route, {
-      agents: [
-        ["auto", "Auto"],
-        ["architect", "Architect"],
-      ],
-    });
-  }
-
-  if (url.includes("/zeus/actions")) {
-    return json(route, []);
-  }
-
-  if (url.includes("/zeus/sessions")) {
-    return json(route, []);
-  }
-
-  if (url.includes("/zeus/ask")) {
-    return json(route, {
-      sessionId: "e2e-session",
-      agentId: "auto",
-      copilot: {
-        question: "test",
-        scope: { kind: "cluster" },
-        hypotheses: [],
-        recommendations: [],
-        trace: [],
-        narrative: "Mock Zyra response for e2e.",
-      },
-      proposedActions: [],
-    });
-  }
-
   if (url.includes("/health")) {
     return json(route, { status: "healthy", components: [] });
   }

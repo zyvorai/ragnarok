@@ -54,7 +54,7 @@ export default function KataInventoryCard({
     <div className="card-surface p-4 space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-          <Box className="h-5 w-5 text-cyan-400" />
+          <Box className="h-5 w-5 text-[var(--ed-cyan)]" />
           Kata Containers
         </h2>
         <button
@@ -68,11 +68,20 @@ export default function KataInventoryCard({
 
       {preflight && (
         <div
-          className={`text-xs rounded px-3 py-2 border ${
+          className="text-xs rounded px-3 py-2 border"
+          style={
             preflight.canRunKata
-              ? "border-emerald-700/40 bg-emerald-900/20 text-emerald-200"
-              : "border-amber-700/40 bg-amber-900/20 text-amber-200"
-          }`}
+              ? {
+                  borderColor: "color-mix(in srgb, var(--ed-success) 40%, transparent)",
+                  background: "color-mix(in srgb, var(--ed-success) 12%, transparent)",
+                  color: "var(--ed-success)",
+                }
+              : {
+                  borderColor: "color-mix(in srgb, var(--ed-warning) 40%, transparent)",
+                  background: "color-mix(in srgb, var(--ed-warning) 12%, transparent)",
+                  color: "var(--ed-warning)",
+                }
+          }
         >
           <p className="font-medium">
             Preflight: {preflight.canRunKata ? "Ready" : "Not ready"} —{" "}
@@ -94,11 +103,12 @@ export default function KataInventoryCard({
             {inventory.runtimeClasses.map((rc) => (
               <span
                 key={rc.name}
-                className={`text-xs px-2 py-0.5 rounded border ${
+                className="text-xs px-2 py-0.5 rounded border"
+                style={
                   rc.present
-                    ? "border-emerald-700/40 text-emerald-300"
-                    : "border-slate-600/40 text-slate-500"
-                }`}
+                    ? { borderColor: "color-mix(in srgb, var(--ed-success) 40%, transparent)", color: "var(--ed-success)" }
+                    : { borderColor: "var(--ed-border)", color: "var(--ed-ink-tertiary)" }
+                }
                 title={rc.handler ?? undefined}
               >
                 {rc.name}
@@ -124,7 +134,7 @@ export default function KataInventoryCard({
                 <button
                   type="button"
                   onClick={() => void remove(row)}
-                  className="text-red-400 hover:text-red-300"
+                  className="text-[var(--ed-danger)] hover:opacity-80"
                   title="Delete pod"
                 >
                   <Trash2 className="h-3.5 w-3.5" />

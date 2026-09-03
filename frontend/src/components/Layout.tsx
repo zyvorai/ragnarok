@@ -5,15 +5,13 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { LogOut, X, Menu, Sparkles } from "lucide-react";
+import { LogOut, X, Menu } from "lucide-react";
 import CommandPalette from "@/components/CommandPalette";
 import HelpMenu from "@/components/HelpMenu";
 import AboutDialog from "@/components/AboutDialog";
 import KeyboardShortcuts from "@/components/KeyboardShortcuts";
 import SubnavTabs from "@/components/SubnavTabs";
-import ZyraRail from "@/components/zyra/ZyraRail";
-import { ZyraContextProvider } from "@/contexts/ZyraContext";
-import { ShellUiProvider, useShellUi } from "@/contexts/ShellUiContext";
+import { ShellUiProvider } from "@/contexts/ShellUiContext";
 import { navGroups, isNavItemActive } from "@/utils/navGroups";
 import { performLogout } from "@/auth/session";
 import { useAuthStore } from "@/stores/auth";
@@ -54,7 +52,6 @@ function LayoutShell() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const { openZyra, pendingActionsCount } = useShellUi();
   const setClusterStore = useClusterStore((s) => s.setClusters);
 
   useEffect(() => {
@@ -191,20 +188,6 @@ function LayoutShell() {
                 Create VM
               </Link>
             ) : null}
-            <button
-              type="button"
-              onClick={openZyra}
-              className="ed-nav-icon relative"
-              title="Ask Zyra"
-              aria-label="Ask Zyra"
-            >
-              <Sparkles className="h-4 w-4" />
-              {pendingActionsCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-[var(--ed-warning)] text-black text-[9px] px-1 rounded-full leading-tight font-semibold">
-                  {pendingActionsCount}
-                </span>
-              )}
-            </button>
             <CommandPalette />
             <ThemePicker />
             <HelpMenu
@@ -240,16 +223,6 @@ function LayoutShell() {
           <div className="absolute inset-0 bg-black/40" onClick={() => setMobileMenuOpen(false)} />
           <div className="absolute top-[var(--ed-nav-h)] left-0 right-0 max-h-[80vh] overflow-y-auto bg-[var(--ed-bg-elevated)] border-b border-[var(--ed-border)] shadow-lg z-50">
             <div className="px-4 py-3 flex gap-2 border-b border-[var(--ed-hairline)]">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  openZyra();
-                }}
-                className="flex-1 px-3 py-2 rounded-full text-sm text-[var(--ed-accent)] border border-[var(--ed-border)]"
-              >
-                Zyra
-              </button>
               {canWriteVm ? (
                 <Link
                   to="/vms/create"
@@ -315,7 +288,6 @@ function LayoutShell() {
             <Outlet />
           </main>
         </div>
-        <ZyraRail />
       </div>
 
       <KeyboardShortcuts open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
@@ -327,9 +299,7 @@ function LayoutShell() {
 export default function Layout() {
   return (
     <ShellUiProvider>
-      <ZyraContextProvider>
-        <LayoutShell />
-      </ZyraContextProvider>
+      <LayoutShell />
     </ShellUiProvider>
   );
 }
