@@ -313,7 +313,7 @@ export default function Login() {
           onChange={handleRememberChange}
           label={t("auth.rememberUsername")}
         />
-        <p className="text-[10px] text-[hsl(240_4%_62%)] -mt-2 leading-relaxed">{t("auth.rememberHint")}</p>
+        <p className="text-[10px] text-[hsl(240_4%_62%)] mt-1 leading-relaxed">{t("auth.rememberHint")}</p>
 
         {oidcAuthorizeUrl ? (
           <>
