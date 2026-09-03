@@ -176,10 +176,10 @@ layer: collectors and engines for capacity planning, digital twin modeling, drif
 remediation, forecasting, hypothesis generation, incident graphs, and placement, plus a
 background baseline worker and an explainability layer.
 
-### Ephemera (`ephemera/`)
+### FluxVM (`fluxvm/`)
 
 Disposable QEMU/Cloud Hypervisor/Firecracker VMs, provisioned by a separate sibling
-`ephemera-kube` operator (not part of this repo). This module only creates/reads/deletes
+`fluxvm-kube` operator (not part of this repo). This module only creates/reads/deletes
 `DisposableVm` custom resources and reports `status.phase` — it degrades gracefully to
 an "operator not detected" banner when the sibling operator isn't installed.
 

@@ -61,7 +61,7 @@ export default function GuestkitAgentCard({ vmId }: GuestkitAgentCardProps) {
         <div className="flex items-center gap-3">
           <Activity className="h-5 w-5 text-slate-500 shrink-0" />
           <div>
-            <h3 className="text-white font-medium text-sm">Ephemera Guest Agent</h3>
+            <h3 className="text-white font-medium text-sm">FluxVM Guest Agent</h3>
             <p className="text-slate-400 text-xs mt-1">
               Not registered yet — the agent installs automatically on first boot and reports
               in shortly after.
@@ -125,7 +125,7 @@ export default function GuestkitAgentCard({ vmId }: GuestkitAgentCardProps) {
 
       <div className="flex items-center gap-2 mb-2">
         <Activity className="h-4 w-4 text-primary-400" />
-        <h3 className="text-white font-medium text-sm">Ephemera Guest Agent</h3>
+        <h3 className="text-white font-medium text-sm">FluxVM Guest Agent</h3>
         <span
           className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] ${
             connected ? "bg-success/10 text-success" : "bg-slate-700/30 text-slate-400"

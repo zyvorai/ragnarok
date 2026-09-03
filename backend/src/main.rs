@@ -869,7 +869,7 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             get(routes::confidential::get_kata_preflight),
         )
         .merge(ragnarok::confidential::kata_hotplug::kata_hotplug_routes())
-        .merge(ragnarok::routes::ephemera::ephemera_routes())
+        .merge(ragnarok::routes::fluxvm::fluxvm_routes())
         .route(
             "/confidential/gpu-quota-usage",
             get(routes::confidential::get_gpu_quota_usage),

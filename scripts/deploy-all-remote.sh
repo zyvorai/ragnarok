@@ -390,7 +390,7 @@ _rsync "$REPO_DIR/" "${REMOTE}:${CHECKOUT_DIR}/" 2>&1 | sed -e 's/^/  [rsync] /'
 end_phase
 
 # ── GuestKit agent source (optional, best-effort) ──
-# The Ephemera/GuestKit guest agent binary baked into the backend image comes from the
+# The FluxVM/GuestKit guest agent binary baked into the backend image comes from the
 # sibling GuestKit checkout, not this repo. If it's present locally (default sibling path,
 # override with GUESTKIT_SRC_DIR), sync it over so [4/7] can build+bake the real binary;
 # otherwise VM cloud-init's curl for it just no-ops (`|| true`) and the rest of Ragnarok

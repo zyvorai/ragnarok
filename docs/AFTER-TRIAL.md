@@ -1,6 +1,6 @@
 # After the Ragnarok Trial
 
-Ragnarok is proprietary (Ephemera remains free / Apache-2.0). After the signed
+Ragnarok is proprietary (FluxVM remains free / Apache-2.0). After the signed
 evaluation `trial.token` expires, you need a renewed signed token / commercial licence.
 
 ## Get a Commercial Licence

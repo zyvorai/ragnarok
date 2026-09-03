@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # Publishes dist/ragnarok-<version>-linux-amd64.tar.gz as a PUBLIC GitHub Release
-# on the Ephemera repo (binary-only distribution — Ragnarok source stays private).
-# Ephemera itself remains Apache-2.0 / free; this asset is the proprietary Ragnarok trial.
+# on the FluxVM repo (binary-only distribution — Ragnarok source stays private).
+# FluxVM itself remains Apache-2.0 / free; this asset is the proprietary Ragnarok trial.
 #
 # Usage: scripts/publish-trial-release.sh <version> [repo]
 #   scripts/publish-trial-release.sh 0.5.1
-#   scripts/publish-trial-release.sh 0.5.1 zyvorai/ephemera
+#   scripts/publish-trial-release.sh 0.5.1 zyvorai/fluxvm
 #
 # Prereq: ./scripts/package-binary-remote.sh <linux-host> sus --fetch
 # Package must include signed trial.token (issued by package-binary-remote.sh).
 set -euo pipefail
 
 VERSION="${1:?usage: $0 <version> [repo]}"
-REPO="${2:-zyvorai/ephemera}"
+REPO="${2:-zyvorai/fluxvm}"
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PKG="${REPO_ROOT}/dist/ragnarok-${VERSION}-linux-amd64.tar.gz"
@@ -38,8 +38,8 @@ NOTES="$(cat <<EOF
 Proprietary **Ragnarok** control plane for KubeVirt VMs (React UI + Rust API).
 **No source code** in this release — Ragnarok lives in a private repo.
 
-> **Ephemera** (this repository) stays **Apache-2.0 / free**. This asset is Ragnarok only.
-> Ephemera needs no licence. Ragnarok evaluation uses a signed \`trial.token\` (Ed25519 JWT).
+> **FluxVM** (this repository) stays **Apache-2.0 / free**. This asset is Ragnarok only.
+> FluxVM needs no licence. Ragnarok evaluation uses a signed \`trial.token\` (Ed25519 JWT).
 
 ### Install
 

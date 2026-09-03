@@ -565,7 +565,7 @@ export const getVmGuestInfo = async (id: string): Promise<GuestInfo> => {
   return response.data;
 };
 
-// GuestKit push-based guest agent (Ephemera guest agent)
+// GuestKit push-based guest agent (FluxVM guest agent)
 export const getGuestkitAgentState = async (
   id: string,
 ): Promise<GuestkitAgentState | null> => {
@@ -2535,19 +2535,19 @@ export const deleteKataWorkload = async (namespace: string, name: string): Promi
   await api.delete(`/confidential/kata/workloads/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}`);
 };
 
-// Ephemera disposable VMs — parallel workload type, not part of the
-// confidential/Kata surface above (see backend/src/routes/ephemera.rs).
-export const listEphemeraVms = async (
+// FluxVM disposable VMs — parallel workload type, not part of the
+// confidential/Kata surface above (see backend/src/routes/fluxvm.rs).
+export const listFluxVmVms = async (
   namespace?: string,
-): Promise<import("@/types").EphemeraVm[]> => {
-  const response = await api.get<ConfidentialEnvelope<import("@/types").EphemeraVm[]>>(
-    "/ephemera/vms",
+): Promise<import("@/types").FluxVmVm[]> => {
+  const response = await api.get<ConfidentialEnvelope<import("@/types").FluxVmVm[]>>(
+    "/fluxvm/vms",
     { params: namespace ? { namespace } : undefined },
   );
   return unwrapConfidential(response.data);
 };
 
-export const createEphemeraVm = async (body: {
+export const createFluxVmVm = async (body: {
   name: string;
   namespace: string;
   node: string;
@@ -2559,39 +2559,39 @@ export const createEphemeraVm = async (body: {
   networkMode?: string;
   storage?: string;
   ttlSeconds?: number;
-}): Promise<import("@/types").EphemeraVm> => {
-  const response = await api.post<ConfidentialEnvelope<import("@/types").EphemeraVm>>(
-    "/ephemera/vms",
+}): Promise<import("@/types").FluxVmVm> => {
+  const response = await api.post<ConfidentialEnvelope<import("@/types").FluxVmVm>>(
+    "/fluxvm/vms",
     body,
   );
   return unwrapConfidential(response.data);
 };
 
-export const getEphemeraVm = async (
+export const getFluxVmVm = async (
   namespace: string,
   name: string,
-): Promise<import("@/types").EphemeraVm> => {
-  const response = await api.get<ConfidentialEnvelope<import("@/types").EphemeraVm>>(
-    `/ephemera/vms/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}`,
+): Promise<import("@/types").FluxVmVm> => {
+  const response = await api.get<ConfidentialEnvelope<import("@/types").FluxVmVm>>(
+    `/fluxvm/vms/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}`,
   );
   return unwrapConfidential(response.data);
 };
 
-export const deleteEphemeraVm = async (namespace: string, name: string): Promise<void> => {
-  await api.delete(`/ephemera/vms/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}`);
+export const deleteFluxVmVm = async (namespace: string, name: string): Promise<void> => {
+  await api.delete(`/fluxvm/vms/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}`);
 };
 
-export const getEphemeraNodes = async (): Promise<import("@/types").EphemeraNodeInfo[]> => {
-  const response = await api.get<ConfidentialEnvelope<import("@/types").EphemeraNodeInfo[]>>(
-    "/ephemera/nodes",
+export const getFluxVmNodes = async (): Promise<import("@/types").FluxVmNodeInfo[]> => {
+  const response = await api.get<ConfidentialEnvelope<import("@/types").FluxVmNodeInfo[]>>(
+    "/fluxvm/nodes",
   );
   return unwrapConfidential(response.data);
 };
 
-/** Whether the DisposableVm CRD (sibling Ephemera repo's operator) is installed on this cluster. */
-export const getEphemeraCapability = async (): Promise<{ available: boolean }> => {
+/** Whether the DisposableVm CRD (sibling FluxVM repo's operator) is installed on this cluster. */
+export const getFluxVmCapability = async (): Promise<{ available: boolean }> => {
   const response = await api.get<ConfidentialEnvelope<{ available: boolean }>>(
-    "/ephemera/capability",
+    "/fluxvm/capability",
   );
   return unwrapConfidential(response.data);
 };

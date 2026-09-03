@@ -4,10 +4,10 @@
 
 import { useCallback, useEffect, useImperativeHandle, useState, forwardRef } from "react";
 import { RefreshCw, Timer, Trash2 } from "lucide-react";
-import { deleteEphemeraVm, listEphemeraVms } from "@/services/api";
-import type { EphemeraVm } from "@/types";
+import { deleteFluxVmVm, listFluxVmVms } from "@/services/api";
+import type { FluxVmVm } from "@/types";
 
-export interface EphemeraVmInventoryCardHandle {
+export interface FluxVmInventoryCardHandle {
   refresh: () => void;
 }
 
@@ -23,8 +23,8 @@ function phaseClass(phase: string, deleting: boolean): string {
   }
 }
 
-const EphemeraVmInventoryCard = forwardRef<EphemeraVmInventoryCardHandle>((_props, ref) => {
-  const [vms, setVms] = useState<EphemeraVm[]>([]);
+const FluxVmInventoryCard = forwardRef<FluxVmInventoryCardHandle>((_props, ref) => {
+  const [vms, setVms] = useState<FluxVmVm[]>([]);
   const [loading, setLoading] = useState(true);
   // deletionTimestamp isn't surfaced in the response today, so a VM we just
   // asked to delete is tracked locally as "Terminating" until it drops out
@@ -35,7 +35,7 @@ const EphemeraVmInventoryCard = forwardRef<EphemeraVmInventoryCardHandle>((_prop
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const rows = await listEphemeraVms();
+      const rows = await listFluxVmVms();
       setVms(rows);
       setDeleting((prev) => {
         const stillPresent = new Set(rows.map((r) => `${r.namespace}/${r.name}`));
@@ -58,10 +58,10 @@ const EphemeraVmInventoryCard = forwardRef<EphemeraVmInventoryCardHandle>((_prop
 
   useImperativeHandle(ref, () => ({ refresh: () => void load() }), [load]);
 
-  const remove = async (vm: EphemeraVm) => {
+  const remove = async (vm: FluxVmVm) => {
     const key = `${vm.namespace}/${vm.name}`;
     setDeleting((prev) => new Set(prev).add(key));
-    await deleteEphemeraVm(vm.namespace, vm.name);
+    await deleteFluxVmVm(vm.namespace, vm.name);
     void load();
   };
 
@@ -70,7 +70,7 @@ const EphemeraVmInventoryCard = forwardRef<EphemeraVmInventoryCardHandle>((_prop
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-white flex items-center gap-2">
           <Timer className="h-5 w-5 text-cyan-400" />
-          Ephemera VMs
+          FluxVM VMs
         </h2>
         <button
           type="button"
@@ -129,5 +129,5 @@ const EphemeraVmInventoryCard = forwardRef<EphemeraVmInventoryCardHandle>((_prop
   );
 });
 
-EphemeraVmInventoryCard.displayName = "EphemeraVmInventoryCard";
-export default EphemeraVmInventoryCard;
+FluxVmInventoryCard.displayName = "FluxVmInventoryCard";
+export default FluxVmInventoryCard;

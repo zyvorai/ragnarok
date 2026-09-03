@@ -3,7 +3,7 @@
 Zyvor Sales — Ed25519 trial token tooling for Ragnarok (private repo only).
 
 Same design as Veyron's trial-tool. Do NOT ship this script or secrets/ in
-Ephemera or customer packages.
+FluxVM or customer packages.
 
 Uses only the ``cryptography`` package (no PyJWT) so it runs on a stock
 developer machine / CI host.

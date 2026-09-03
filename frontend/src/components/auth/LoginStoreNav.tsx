@@ -10,7 +10,7 @@ import ThemePicker from "@/components/ThemePicker";
 const PRODUCT_LINKS = [
   { label: "Overview", href: "https://zyvor.dev/ragnarok#overview" },
   { label: "Confidential", href: "https://zyvor.dev/ragnarok#confidential" },
-  { label: "Ephemera", href: "https://zyvor.dev/ragnarok#ephemera" },
+  { label: "FluxVM", href: "https://zyvor.dev/ragnarok#ephemera" },
   { label: "Intelligence", href: "https://zyvor.dev/ragnarok#intelligence" },
   { label: "Docs", href: "https://zyvor.dev/docs/ragnarok" },
 ] as const;

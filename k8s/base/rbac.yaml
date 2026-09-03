@@ -113,11 +113,11 @@ rules:
 - apiGroups: ["networking.k8s.io"]
   resources: ["networkpolicies"]
   verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
-# Ephemera disposable VMs (parallel workload type, owned/reconciled by the
-# sibling Ephemera repo's ephemera-kube operator — this backend only
+# FluxVM disposable VMs (parallel workload type, owned/reconciled by the
+# sibling FluxVM repo's fluxvm-kube operator — this backend only
 # creates/reads/deletes the CR, never touches status or the finalizer).
 # Node read access for placement is already covered by the `nodes` rule above.
-- apiGroups: ["ephemera.zyvor.io"]
+- apiGroups: ["fluxvm.zyvor.io"]
   resources: ["disposablevms"]
   verbs: ["get", "list", "watch", "create", "delete"]
 # GuestKit guest agent: VMGuestAgent status is patched on every heartbeat/report push

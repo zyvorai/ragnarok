@@ -2,15 +2,15 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-//! CRUD against the `DisposableVm` CRD (group `ephemera.zyvor.io/v1`,
-//! namespaced), owned by the sibling Ephemera repo's `ephemera-kube`
-//! operator — see `crates/ephemera-kube/src/crd.rs` there for the
+//! CRUD against the `DisposableVm` CRD (group `fluxvm.zyvor.io/v1`,
+//! namespaced), owned by the sibling FluxVM repo's `fluxvm-kube`
+//! operator — see `crates/fluxvm-kube/src/crd.rs` there for the
 //! authoritative spec/status shape this mirrors.
 //!
 //! Uses `kube::Api<DynamicObject>` + manual JSON field extraction, matching
 //! `confidential::runtime_pool`'s established convention for CRDs owned by
 //! another crate/repo — deliberately not a `kube::CustomResource` derive
-//! against Ephemera's own type, which would tie this backend's build to
+//! against FluxVM's own type, which would tie this backend's build to
 //! that sibling repo's release cadence.
 
 use kube::api::{Api, DeleteParams, DynamicObject, ListParams, PostParams};
@@ -23,9 +23,9 @@ use crate::namespace_scope::{include_namespace, NamespaceScope};
 
 fn disposable_vm_api_resource() -> ApiResource {
     ApiResource {
-        group: "ephemera.zyvor.io".into(),
+        group: "fluxvm.zyvor.io".into(),
         version: "v1".into(),
-        api_version: "ephemera.zyvor.io/v1".into(),
+        api_version: "fluxvm.zyvor.io/v1".into(),
         kind: "DisposableVm".into(),
         plural: "disposablevms".into(),
     }
@@ -36,9 +36,9 @@ fn disposable_vm_api_resource() -> ApiResource {
 pub struct DisposableVmCreateRequest {
     pub name: String,
     pub namespace: String,
-    /// Exact Kubernetes node name a running `ephemera-kube` instance was
-    /// started with — see `EPHEMERA_CAPABLE_LABEL`-labeled nodes via
-    /// `super::node_pool::list_ephemera_capable_nodes`. No scheduler picks
+    /// Exact Kubernetes node name a running `fluxvm-kube` instance was
+    /// started with — see `FLUXVM_CAPABLE_LABEL`-labeled nodes via
+    /// `super::node_pool::list_fluxvm_capable_nodes`. No scheduler picks
     /// this for you; an unmatched name just sits at `phase: Pending`.
     pub node: String,
     #[serde(default)]
@@ -174,7 +174,7 @@ pub async fn create_disposable_vm(
     validate_name(&req.namespace)?;
     if req.node.trim().is_empty() {
         anyhow::bail!(
-            "node must be set — Ephemera has no scheduler, pick one from GET /ephemera/nodes"
+            "node must be set — FluxVM has no scheduler, pick one from GET /fluxvm/nodes"
         );
     }
     if req.image.trim().is_empty() {
@@ -185,7 +185,7 @@ pub async fn create_disposable_vm(
     let api: Api<DynamicObject> = Api::namespaced_with(client, &req.namespace, &ar);
     let mut obj = DynamicObject::new(&req.name, &ar);
     obj.data = json!({
-        "apiVersion": "ephemera.zyvor.io/v1",
+        "apiVersion": "fluxvm.zyvor.io/v1",
         "kind": "DisposableVm",
         "metadata": { "name": req.name, "namespace": req.namespace },
         "spec": create_request_to_crd_json(&req),
@@ -205,7 +205,7 @@ pub async fn get_disposable_vm(
     Ok(object_to_response(&obj))
 }
 
-/// Deletion is finalizer-gated by the `ephemera-kube` operator — the
+/// Deletion is finalizer-gated by the `fluxvm-kube` operator — the
 /// object stays present with a `deletionTimestamp` (still returned by
 /// GET/list as whatever `phase` it was last in) until the underlying VM is
 /// actually torn down. Callers should poll rather than assume delete =
@@ -245,7 +245,7 @@ async fn list_disposable_vms_all(client: &Client) -> Result<Vec<DynamicObject>, 
 }
 
 /// Whether the `DisposableVm` CRD is actually registered on this cluster — i.e. whether the
-/// sibling Ephemera repo's `ephemera-kube` operator has been installed. `list_disposable_vms_*`
+/// sibling FluxVM repo's `fluxvm-kube` operator has been installed. `list_disposable_vms_*`
 /// deliberately swallow a 404 into an empty list (so a genuinely-empty fleet renders cleanly),
 /// which makes "operator not installed" and "operator installed, zero VMs" indistinguishable
 /// from the list response alone. This does the one call whose 404 is meaningful: any other
@@ -262,7 +262,7 @@ pub async fn disposable_vm_crd_available(client: &Client) -> bool {
 }
 
 /// Namespace-scoped listing, matching `kube::scoped_list`'s pattern for
-/// KubeVirt VMs — Ephemera VMs go through the same namespace ACL as
+/// KubeVirt VMs — FluxVM VMs go through the same namespace ACL as
 /// everything else rather than being an admin-only surface. No response
 /// cache (unlike `runtime_pool`'s 15s cache for rarely-changing admin
 /// config): these are ephemeral/TTL-bound and phase changes fast, so a
@@ -301,10 +301,10 @@ mod tests {
     fn create_request_defaults() {
         let req = DisposableVmCreateRequest {
             name: "ci-runner-1".into(),
-            namespace: "ephemera-vms".into(),
+            namespace: "fluxvm-vms".into(),
             node: "worker-3".into(),
             backend: None,
-            image: "/var/lib/ephemera/images/ubuntu.qcow2".into(),
+            image: "/var/lib/fluxvm/images/ubuntu.qcow2".into(),
             vcpus: None,
             memory_mib: None,
             disk_size_gib: None,

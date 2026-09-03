@@ -13,7 +13,7 @@
 //! Product tag `ragnarok-trial` blocks cross-product token reuse.
 //!
 //! Mint only from this private repo. Never ship `scripts/trial-tool.py` or
-//! `secrets/` in Ephemera / customer packages.
+//! `secrets/` in FluxVM / customer packages.
 
 use std::path::PathBuf;
 

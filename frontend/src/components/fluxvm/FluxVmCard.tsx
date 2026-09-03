@@ -4,8 +4,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Play, Timer } from "lucide-react";
-import { createEphemeraVm, getEphemeraNodes } from "@/services/api";
-import type { EphemeraNodeInfo } from "@/types";
+import { createFluxVmVm, getFluxVmNodes } from "@/services/api";
+import type { FluxVmNodeInfo } from "@/types";
 
 interface Props {
   defaultNamespace?: string;
@@ -14,7 +14,7 @@ interface Props {
 
 const BACKENDS = ["qemu", "cloud-hypervisor", "firecracker", "auto"];
 
-export default function EphemeraVmCard({ defaultNamespace = "ephemera-vms", onCreated }: Props) {
+export default function FluxVmCard({ defaultNamespace = "fluxvm-vms", onCreated }: Props) {
   const [name, setName] = useState("");
   const [namespace, setNamespace] = useState(defaultNamespace);
   const [node, setNode] = useState("");
@@ -23,14 +23,14 @@ export default function EphemeraVmCard({ defaultNamespace = "ephemera-vms", onCr
   const [vcpus, setVcpus] = useState("2");
   const [memoryMib, setMemoryMib] = useState("2048");
   const [ttlSeconds, setTtlSeconds] = useState("3600");
-  const [nodes, setNodes] = useState<EphemeraNodeInfo[]>([]);
+  const [nodes, setNodes] = useState<FluxVmNodeInfo[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   const loadNodes = useCallback(async () => {
     try {
-      const rows = await getEphemeraNodes();
+      const rows = await getFluxVmNodes();
       setNodes(rows);
     } catch {
       setNodes([]);
@@ -46,7 +46,7 @@ export default function EphemeraVmCard({ defaultNamespace = "ephemera-vms", onCr
     setErr(null);
     setMsg(null);
     try {
-      const res = await createEphemeraVm({
+      const res = await createFluxVmVm({
         name: name.trim(),
         namespace: namespace.trim(),
         node,
@@ -69,11 +69,11 @@ export default function EphemeraVmCard({ defaultNamespace = "ephemera-vms", onCr
     <div className="rounded-lg card-surface border-cyan-500/20 p-4">
       <h2 className="text-lg font-semibold text-white flex items-center gap-2 mb-1">
         <Timer className="h-5 w-5 text-cyan-400" />
-        Ephemera disposable VM
+        FluxVM disposable VM
       </h2>
       <p className="text-sm text-slate-500 mb-3">
         Fast, TTL-bound VMs (QEMU / Cloud Hypervisor / Firecracker) via{" "}
-        <code className="text-xs">POST /ephemera/vms</code>. No scheduler — pick a node below.
+        <code className="text-xs">POST /fluxvm/vms</code>. No scheduler — pick a node below.
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
@@ -100,7 +100,7 @@ export default function EphemeraVmCard({ defaultNamespace = "ephemera-vms", onCr
           onChange={(e) => setNode(e.target.value)}
           className="input-field text-sm"
         >
-          <option value="">Select an ephemera-capable node…</option>
+          <option value="">Select a fluxvm-capable node…</option>
           {nodes.map((n) => (
             <option key={n.name} value={n.name} disabled={!n.ready}>
               {n.name} {n.ready ? "" : "(not ready)"}
@@ -146,8 +146,8 @@ export default function EphemeraVmCard({ defaultNamespace = "ephemera-vms", onCr
 
       {nodes.length === 0 && (
         <p className="text-xs text-amber-300 mb-3">
-          No nodes labeled <code>ragnarok.io/ephemera-capable=true</code> found — the
-          ephemera-kube DaemonSet must be running on at least one node before VMs can be
+          No nodes labeled <code>ragnarok.io/fluxvm-capable=true</code> found — the
+          fluxvm-kube DaemonSet must be running on at least one node before VMs can be
           created.
         </p>
       )}

@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-//! REST surface for Ephemera disposable VMs — see `crate::ephemera` for the
+//! REST surface for FluxVM disposable VMs — see `crate::fluxvm` for the
 //! `DisposableVm` CRD CRUD this wraps. A parallel workload type, not part
 //! of the Kata/confidential-computing surface in `routes::confidential`.
 
@@ -15,8 +15,8 @@ use axum::{
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::ephemera::{node_pool, workload};
 use crate::error::AppError;
+use crate::fluxvm::{node_pool, workload};
 use crate::middleware::cluster::ClusterContext;
 use crate::routes::{cluster_opt, enforce_namespace_access, namespace_scope_from_query};
 use crate::services::auth_service::Claims;
@@ -26,31 +26,31 @@ fn ok_json<T: serde::Serialize>(data: T) -> Json<serde_json::Value> {
     Json(json!({ "success": true, "data": data }))
 }
 
-pub fn ephemera_routes() -> Router<AppState> {
+pub fn fluxvm_routes() -> Router<AppState> {
     Router::new()
         .route(
-            "/ephemera/vms",
+            "/fluxvm/vms",
             get(list_disposable_vms).post(create_disposable_vm),
         )
         .route(
-            "/ephemera/vms/{namespace}/{name}",
+            "/fluxvm/vms/{namespace}/{name}",
             get(get_disposable_vm).delete(delete_disposable_vm),
         )
-        .route("/ephemera/nodes", get(list_ephemera_nodes))
-        .route("/ephemera/capability", get(ephemera_capability))
+        .route("/fluxvm/nodes", get(list_fluxvm_nodes))
+        .route("/fluxvm/capability", get(fluxvm_capability))
 }
 
 #[derive(Debug, Deserialize)]
-pub struct EphemeraListQuery {
+pub struct FluxVmListQuery {
     pub namespace: Option<String>,
 }
 
-/// GET /ephemera/vms
+/// GET /fluxvm/vms
 async fn list_disposable_vms(
     State(state): State<AppState>,
     Extension(ctx): Extension<ClusterContext>,
     Extension(claims): Extension<Claims>,
-    Query(q): Query<EphemeraListQuery>,
+    Query(q): Query<FluxVmListQuery>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let scope = namespace_scope_from_query(
         &claims,
@@ -64,7 +64,7 @@ async fn list_disposable_vms(
     Ok(ok_json(vms))
 }
 
-/// POST /ephemera/vms
+/// POST /fluxvm/vms
 async fn create_disposable_vm(
     State(state): State<AppState>,
     Extension(ctx): Extension<ClusterContext>,
@@ -83,7 +83,7 @@ async fn create_disposable_vm(
         .map_err(|e| AppError::ValidationError(e.to_string()))?;
     let _ = crate::confidential::governance::append_audit(
         &state.db,
-        "ephemera_vm.created",
+        "fluxvm_vm.created",
         &claims.username,
         "disposablevm",
         &resp.name,
@@ -93,7 +93,7 @@ async fn create_disposable_vm(
     Ok((axum::http::StatusCode::CREATED, ok_json(resp)))
 }
 
-/// GET /ephemera/vms/{namespace}/{name}
+/// GET /fluxvm/vms/{namespace}/{name}
 async fn get_disposable_vm(
     State(state): State<AppState>,
     Extension(ctx): Extension<ClusterContext>,
@@ -113,7 +113,7 @@ async fn get_disposable_vm(
     Ok(ok_json(vm))
 }
 
-/// DELETE /ephemera/vms/{namespace}/{name}
+/// DELETE /fluxvm/vms/{namespace}/{name}
 async fn delete_disposable_vm(
     State(state): State<AppState>,
     Extension(ctx): Extension<ClusterContext>,
@@ -132,7 +132,7 @@ async fn delete_disposable_vm(
         .map_err(|e| AppError::ValidationError(e.to_string()))?;
     let _ = crate::confidential::governance::append_audit(
         &state.db,
-        "ephemera_vm.deleted",
+        "fluxvm_vm.deleted",
         &claims.username,
         "disposablevm",
         &name,
@@ -144,10 +144,10 @@ async fn delete_disposable_vm(
     ))
 }
 
-/// GET /ephemera/capability — whether the `DisposableVm` CRD (the sibling Ephemera repo's
-/// `ephemera-kube` operator) is installed on this cluster, so the UI can show a clear
+/// GET /fluxvm/capability — whether the `DisposableVm` CRD (the sibling FluxVM repo's
+/// `fluxvm-kube` operator) is installed on this cluster, so the UI can show a clear
 /// "operator not detected" state instead of what looks like an empty, broken VM list.
-async fn ephemera_capability(
+async fn fluxvm_capability(
     State(state): State<AppState>,
     Extension(ctx): Extension<ClusterContext>,
 ) -> Result<Json<serde_json::Value>, AppError> {
@@ -156,13 +156,13 @@ async fn ephemera_capability(
     Ok(ok_json(json!({ "available": available })))
 }
 
-/// GET /ephemera/nodes
-async fn list_ephemera_nodes(
+/// GET /fluxvm/nodes
+async fn list_fluxvm_nodes(
     State(state): State<AppState>,
     Extension(ctx): Extension<ClusterContext>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let client = state.cluster_manager.get_client(cluster_opt(&ctx)).await?;
-    let nodes = node_pool::list_ephemera_capable_nodes(client)
+    let nodes = node_pool::list_fluxvm_capable_nodes(client)
         .await
         .map_err(|e| AppError::Internal(e.to_string()))?;
     Ok(ok_json(nodes))

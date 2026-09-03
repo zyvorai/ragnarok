@@ -4,7 +4,7 @@ The console is light-first and editorial: sticky top nav, product localnav, a ce
 
 ## Dashboard (`/`)
 
-Cluster overview: family paths (Confidential / Ephemera / Intelligence), fleet stats, and a VM workbench.
+Cluster overview: family paths (Confidential / FluxVM / Intelligence), fleet stats, and a VM workbench.
 
 ## Virtual machines
 

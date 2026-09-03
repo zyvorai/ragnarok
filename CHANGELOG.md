@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Apple editorial console** — AirPods-style heroes, sticky product localnav, and workbench sections on every route. Finder sidebar, mega-menu, and breadcrumb context bar are gone. Zyra is an overlay drawer.
 - **Store login** — full-bleed white chapter (Designed to operate.) with credentials below Sign in.
 - **English only** — Spanish locale and language pickers removed. Appearance is light or dark.
+- **Renamed the Ephemera disposable-VM integration to FluxVM**, matching the upstream sibling project's rename. CRD group is now `fluxvm.zyvor.io` (was `ephemera.zyvor.io`), the node label is `ragnarok.io/fluxvm-capable` (was `ragnarok.io/ephemera-capable`), and REST routes moved from `/api/v1/ephemera/*` to `/api/v1/fluxvm/*`. `backend/src/ephemera/` moved to `backend/src/fluxvm/`; the frontend hub moved from `/ephemera` to `/fluxvm`. No field/schema changes — the CRD spec shape is unchanged. Deployments must relabel capable nodes and re-apply `k8s/base/rbac.yaml`.
 
 ## [0.5.1] - 2026-08-19
 

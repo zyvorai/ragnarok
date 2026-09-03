@@ -4,9 +4,9 @@ Ragnarok is **proprietary**. Evaluation uses a **signed trial token** (Ed25519 /
 EdDSA JWT) — the same design as Veyron. There is **no** `license_state` /
 `first_seen_at` database clock: expiry lives inside the token.
 
-> **Ephemera is free** (Apache-2.0). Do not apply Ragnarok tokens to Ephemera, and
-> do not copy `scripts/trial-tool.py` or `secrets/` into the public Ephemera
-> repository or customer Ephemera tarballs.
+> **FluxVM is free** (Apache-2.0). Do not apply Ragnarok tokens to FluxVM, and
+> do not copy `scripts/trial-tool.py` or `secrets/` into the public FluxVM
+> repository or customer FluxVM tarballs.
 
 ## How the trial works
 

@@ -152,7 +152,7 @@ WantedBy=multi-user.target";
 
 /// Builds `#cloud-config` user-data: optional root password (server, per-VM, or freshly
 /// generated) plus optional SSH keys, and -- unconditionally, on every VM -- installation of
-/// the Ephemera/GuestKit guest agent (`zyvor-guest-agent`), pointed at this backend's own
+/// the FluxVM/GuestKit guest agent (`zyvor-guest-agent`), pointed at this backend's own
 /// push endpoints (see routes/guestkit_agent.rs). `namespace`/`vm_name` let the agent
 /// self-identify on `/api/v1/guest-agents/register`.
 fn compose_cloud_init_user_data(
@@ -945,7 +945,7 @@ impl VmService {
         }
 
         // QEMU guest agent virtio-serial channel — attached to every VM by default so the
-        // Ephemera guest agent (installed via cloud-init below) and KubeVirt's own
+        // FluxVM guest agent (installed via cloud-init below) and KubeVirt's own
         // AgentConnected condition both have a transport, regardless of source_type/cloud-init use.
         volumes.push(virt::Volume {
             name: "guestagent".to_string(),

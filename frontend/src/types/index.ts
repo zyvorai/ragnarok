@@ -447,10 +447,10 @@ export interface FeatureStatus {
   message: string;
 }
 
-// Ephemera disposable VMs — a parallel workload type, not Pod/CRI-native
+// FluxVM disposable VMs — a parallel workload type, not Pod/CRI-native
 // like Kata above. A DisposableVm CR maps directly to a raw VM process on
-// the node named `node`, driven by a per-node ephemera-kube operator.
-export interface EphemeraVm {
+// the node named `node`, driven by a per-node fluxvm-kube operator.
+export interface FluxVmVm {
   name: string;
   namespace: string;
   node: string;
@@ -468,7 +468,7 @@ export interface EphemeraVm {
   createdAt?: string;
 }
 
-export interface EphemeraNodeInfo {
+export interface FluxVmNodeInfo {
   name: string;
   ready: boolean;
   labels: Record<string, string>;
@@ -1077,7 +1077,7 @@ export interface GuestInterface {
   mac?: string;
 }
 
-// GuestKit push-based guest agent (Ephemera guest agent) -- distinct from the
+// GuestKit push-based guest agent (FluxVM guest agent) -- distinct from the
 // pull-based QEMU guest agent above (GuestInfo/getVmGuestInfo).
 export interface GuestkitCriticalService {
   name: string;

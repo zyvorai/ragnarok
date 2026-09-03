@@ -34,7 +34,7 @@ intentionally gated, not broken:
 | **VM management, templates, snapshots, networking** | A KubeVirt-enabled cluster | Fully functional |
 | **AI copilot (Zyra), NL provisioning, cost/healer heuristics** | Nothing extra — built-in heuristics | Fully functional. Set `OPENAI_API_KEY` (or an OpenAI-compatible endpoint) for LLM-backed answers instead of heuristics |
 | **[Confidential computing](docs/CONFIDENTIAL.md)** (SEV-SNP/TDX VMs, attestation, trust scoring) | SEV-SNP or TDX capable nodes | The hub shows a "no confidential-capable nodes detected" banner instead of an empty/broken-looking page |
-| **[Ephemera VMs](backend/src/ephemera/mod.rs)** (disposable QEMU/Cloud Hypervisor/Firecracker VMs) | The sibling Ephemera repo's `ephemera-kube` operator + `DisposableVm` CRD, installed separately | The hub shows an "operator not detected" banner instead of a silently-stuck `Pending` VM |
+| **[FluxVM VMs](backend/src/fluxvm/mod.rs)** (disposable QEMU/Cloud Hypervisor/Firecracker VMs) | The sibling FluxVM repo's `fluxvm-kube` operator + `DisposableVm` CRD, installed separately | The hub shows an "operator not detected" banner instead of a silently-stuck `Pending` VM |
 
 ---
 

@@ -21,7 +21,7 @@ const Metrics = lazy(() => import("./pages/Metrics"));
 const Observability = lazy(() => import("./pages/Observability"));
 const Intelligence = lazy(() => import("./pages/Intelligence"));
 const ConfidentialHub = lazy(() => import("./pages/ConfidentialHub"));
-const EphemeraHub = lazy(() => import("./pages/EphemeraHub"));
+const FluxVmHub = lazy(() => import("./pages/FluxVmHub"));
 const Platform = lazy(() => import("./pages/Platform"));
 const Security = lazy(() => import("./pages/Security"));
 const Incidents = lazy(() => import("./pages/Incidents"));
@@ -181,11 +181,11 @@ function App() {
           }
         />
         <Route
-          path="ephemera"
+          path="fluxvm"
           element={
             <Suspense fallback={<PageLoader />}>
               <PermissionRoute permission="vm_read">
-                <EphemeraHub />
+                <FluxVmHub />
               </PermissionRoute>
             </Suspense>
           }

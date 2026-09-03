@@ -61,7 +61,7 @@
     "welcomeBack": "Welcome back",
     "panelSubtitle": "Sign in to continue",
     "productSubtitle": "Confidential computing hub for Kubernetes and VMs",
-    "heroSubheadline": "Ragnarok orchestrates Ephemera and AI operations. Axiom attests, identities, and releases secrets only to trusted workloads.",
+    "heroSubheadline": "Ragnarok orchestrates FluxVM and AI operations. Axiom attests, identities, and releases secrets only to trusted workloads.",
     "heroTitleLine1": "Hardware-attested",
     "heroTitleLine2": "confidential infrastructure",
     "heroStoreTitle": "Designed to operate.",
@@ -102,7 +102,7 @@
     },
     "themeCycle": "Cycle theme (dark → steel → aurora)",
     "pills": {
-      "kubevirt": "Ephemera",
+      "kubevirt": "FluxVM",
       "confidential": "SEV-SNP / TDX",
       "axiom": "Axiom trust",
       "attestation": "Attestation",
@@ -119,7 +119,7 @@
       "vm": {
         "title": "Virtual machines",
         "tag": "Live console",
-        "description": "Start, stop, and console into Ephemera VMs with bulk ops and Linux or Windows profiles."
+        "description": "Start, stop, and console into FluxVM VMs with bulk ops and Linux or Windows profiles."
       },
       "storage": {
         "title": "Volumes & snapshots",

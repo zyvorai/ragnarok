@@ -174,9 +174,9 @@ export default function Dashboard() {
             to="/confidential"
           />
           <FeatureSlab
-            title="Ephemera"
+            title="FluxVM"
             description="Disposable VMs for CI, sandboxes, and short-lived burst."
-            to="/ephemera"
+            to="/fluxvm"
           />
           <FeatureSlab
             title="Intelligence"

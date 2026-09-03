@@ -147,7 +147,7 @@ cp "\${BUILD_DIR}/backend/target/release/ragnarok" "\${STAGE}/ragnarok"
 chmod +x "\${STAGE}/ragnarok"
 cp -a "\${BUILD_DIR}/frontend/dist/." "\${STAGE}/frontend/dist/"
 cp "\${BUILD_DIR}/backend/.env.example" "\${STAGE}/ragnarok.env.example" 2>/dev/null || true
-# Trial / licensing guides (Ragnarok is proprietary; Ephemera is free)
+# Trial / licensing guides (Ragnarok is proprietary; FluxVM is free)
 cp "\${BUILD_DIR}/docs/AFTER-TRIAL.md" "\${STAGE}/AFTER-TRIAL.md" 2>/dev/null || true
 cp "\${BUILD_DIR}/docs/LICENSING.md" "\${STAGE}/LICENSING.md" 2>/dev/null || true
 cp "\${BUILD_DIR}/docs/OIDC.md" "\${STAGE}/OIDC.md" 2>/dev/null || true
@@ -233,8 +233,8 @@ Ragnarok ${VERSION} — Linux amd64 client bundle (proprietary)
 START: cat START_HERE.txt  |  full help: cat HELP.txt
 TRIAL:  cat LICENSING.md   |  after 30 days: cat AFTER-TRIAL.md → sales@zyvor.dev
 
-Ephemera (disposable VMs) is a separate Apache-2.0 / free product — this archive is
-Ragnarok only. Download mirrors: GitHub Releases on zyvorai/ephemera tagged ragnarok-v*.
+FluxVM (disposable VMs) is a separate Apache-2.0 / free product — this archive is
+Ragnarok only. Download mirrors: GitHub Releases on zyvorai/fluxvm tagged ragnarok-v*.
 
 WHAT IS IN THIS ARCHIVE
   ragnarok              API server (port 5010)
