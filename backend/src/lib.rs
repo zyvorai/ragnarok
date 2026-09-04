@@ -27,8 +27,8 @@ use crate::db::DbPool;
 use crate::middleware::rate_limit::GlobalRateLimiter;
 use crate::services::{
     cluster_manager::ClusterManager, AuditService, AuthService, ConsoleService, EventService,
-    MetricsService, MigrationService, NetworkService, PluginService, StorageService,
-    TemplateService, TopologyService, VmService,
+    ExposureService, MetricsService, MigrationService, NetworkService, PluginService,
+    SecurityGroupService, StorageService, TemplateService, TopologyService, VmService,
 };
 use serde::Serialize;
 use tokio::sync::broadcast;
@@ -74,6 +74,8 @@ pub struct AppState {
     pub ai_state: routes::ai::AiState,
     pub audit_service: Arc<AuditService>,
     pub template_service: Arc<TemplateService>,
+    pub security_group_service: Arc<SecurityGroupService>,
+    pub exposure_service: Arc<ExposureService>,
     pub cluster_manager: Arc<ClusterManager>,
     pub config: Arc<Config>,
     pub login_rate_limiter: routes::auth::LoginRateLimiter,

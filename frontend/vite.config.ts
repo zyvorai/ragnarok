@@ -13,6 +13,19 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  optimizeDeps: {
+    // @novnc/novnc's browser.js uses a top-level `await`; other files in the package
+    // `require()` it (CJS-style, via a babel interop helper), which esbuild's CJS<->ESM
+    // conversion during dependency pre-bundling always rejects -- a synchronous `require()`
+    // fundamentally cannot resolve an async module's exports, regardless of target. That
+    // crashes the *entire* dev server on the first request, not just the VNC page. Exclude it
+    // from pre-bundling so Vite serves it on-demand as native ESM instead, which browsers
+    // handle top-level await in natively.
+    exclude: ['@novnc/novnc'],
+    esbuildOptions: {
+      target: 'esnext',
+    },
+  },
   build: {
     target: 'esnext',
     rollupOptions: {

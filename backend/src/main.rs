@@ -20,8 +20,8 @@ use config::Config;
 use error::Result;
 use services::{
     cluster_manager::ClusterManager, AuditService, AuthService, ConsoleService, EventService,
-    MetricsService, MigrationService, NetworkService, PluginService, StorageService,
-    TemplateService, TopologyService, VmService,
+    ExposureService, MetricsService, MigrationService, NetworkService, PluginService,
+    SecurityGroupService, StorageService, TemplateService, TopologyService, VmService,
 };
 use std::sync::Arc;
 
@@ -95,6 +95,8 @@ async fn main() -> Result<()> {
     let (event_tx, _) = tokio::sync::broadcast::channel::<ragnarok::SseEvent>(256);
     let audit_service = AuditService::new(db.clone()).with_event_tx(event_tx.clone());
     let template_service = TemplateService::new(db.clone());
+    let security_group_service = SecurityGroupService::new(db.clone());
+    let exposure_service = ExposureService::new(db.clone(), cluster_manager.clone());
     let ai_state = routes::ai::AiState::new(&config);
     tracing::info!("All services initialized");
     let config = Arc::new(config);
@@ -111,6 +113,8 @@ async fn main() -> Result<()> {
         plugin_service: Arc::new(plugin_service),
         audit_service: Arc::new(audit_service),
         template_service: Arc::new(template_service),
+        security_group_service: Arc::new(security_group_service),
+        exposure_service: Arc::new(exposure_service),
         cluster_manager: cluster_manager.clone(),
         ai_state,
         config: config.clone(),
@@ -543,6 +547,36 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
             put(routes::network_policies::replace_cilium_network_policy)
                 .delete(routes::network_policies::delete_cilium_network_policy),
         )
+        .route(
+            "/security-groups",
+            post(routes::security_groups::create_security_group),
+        )
+        .route(
+            "/security-groups/{id}",
+            put(routes::security_groups::replace_security_group)
+                .delete(routes::security_groups::delete_security_group),
+        )
+        .route(
+            "/security-groups/{id}/rules",
+            post(routes::security_groups::add_rule),
+        )
+        .route(
+            "/security-groups/{id}/rules/{rule_id}",
+            delete(routes::security_groups::delete_rule),
+        )
+        .route(
+            "/vms/{id}/security-groups",
+            post(routes::security_groups::attach_security_group),
+        )
+        .route(
+            "/vms/{id}/security-groups/{sg_id}",
+            delete(routes::security_groups::detach_security_group),
+        )
+        .route(
+            "/vms/{id}/exposure",
+            put(routes::security_groups::put_vm_exposure)
+                .delete(routes::security_groups::delete_vm_exposure),
+        )
         .nest("/ai", ai_write_routes)
         .route(
             "/confidential/attestation/verify",
@@ -746,6 +780,26 @@ fn api_v1_routes(app_state: AppState) -> Router<AppState> {
         .route(
             "/cilium-network-policies/{name}",
             get(routes::network_policies::get_cilium_network_policy),
+        )
+        .route(
+            "/security-groups/capabilities",
+            get(routes::security_groups::get_capabilities),
+        )
+        .route(
+            "/security-groups",
+            get(routes::security_groups::list_security_groups),
+        )
+        .route(
+            "/security-groups/{id}",
+            get(routes::security_groups::get_security_group),
+        )
+        .route(
+            "/vms/{id}/security-groups",
+            get(routes::security_groups::list_vm_security_groups),
+        )
+        .route(
+            "/vms/{id}/exposure",
+            get(routes::security_groups::get_vm_exposure),
         )
         .route(
             "/observability/overview",

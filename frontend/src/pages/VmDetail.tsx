@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useState, useEffect, useCallback } from "react";
 import PageHeader from "@/components/PageHeader";
 import EditorialPage from "@/components/editorial/EditorialPage";
@@ -14,6 +14,7 @@ import VmActions from "@/components/vm/VmActions";
 import VmOverviewTab from "@/components/vm/VmOverviewTab";
 import VmMetricsTab from "@/components/vm/VmMetricsTab";
 import VmNetworkTab from "@/components/vm/VmNetworkTab";
+import VmExposureTab from "@/components/vm/VmExposureTab";
 import VmStorageTab from "@/components/vm/VmStorageTab";
 import StateReasonBadge from "@/components/vm/StateReasonBadge";
 import RootCausePanel from "@/components/vm/RootCausePanel";
@@ -93,13 +94,18 @@ export default function VmDetail() {
   const navigate = useNavigate();
   const addToast = useToastStore((s) => s.addToast);
   const { canWriteVm, canDeleteVm, canMigrateVm } = usePermissions();
+  const [searchParams] = useSearchParams();
+  // Deep-link support (e.g. from the create-VM "Connect" step): ?tab=console&type=ssh
+  // pre-selects the Console tab/group and the console sub-tab it should open on.
+  const deepLinkTab = searchParams.get("tab");
+  const deepLinkConsoleType = searchParams.get("type");
 
   const [vm, setVm] = useState<VirtualMachine | null>(null);
   const [loading, setLoading] = useState(true);
   const [vmError, setVmError] = useState<string | null>(null);
   const [metricsError, setMetricsError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState("overview");
-  const [activeGroup, setActiveGroup] = useState("overview");
+  const [activeTab, setActiveTab] = useState(deepLinkTab || "overview");
+  const [activeGroup, setActiveGroup] = useState(groupForTab(deepLinkTab || "overview"));
   const [actionLoading, setActionLoading] = useState(false);
   const [activeMigration, setActiveMigration] = useState<string | null>(null);
 
@@ -481,7 +487,17 @@ export default function VmDetail() {
             {id && <div className="mt-6"><GuestkitAgentCard vmId={id} /></div>}
           </>
         )}
-        {activeTab === "console" && id && <VmConsole vmId={id} vmName={vm?.name} />}
+        {activeTab === "console" && id && (
+          <VmConsole
+            vmId={id}
+            vmName={vm?.name}
+            initialConsoleType={
+              deepLinkConsoleType === "vnc" || deepLinkConsoleType === "ssh"
+                ? deepLinkConsoleType
+                : undefined
+            }
+          />
+        )}
         {activeTab === "hardware" && id && <HardwareEditor vmId={id} />}
         {activeTab === "metrics" && (
           <>
@@ -493,6 +509,11 @@ export default function VmDetail() {
           tabLoading ? <LoadingSpinner /> : (
             <>
               <VmNetworkTab networks={networks} />
+              {id && vm && (
+                <div className="mt-6">
+                  <VmExposureTab vmId={id} vmNamespace={vm.namespace} />
+                </div>
+              )}
               {id && <div className="mt-6"><NetworkDebugPanel vmId={id} /></div>}
             </>
           )

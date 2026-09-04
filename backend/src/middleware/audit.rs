@@ -45,6 +45,7 @@ pub async fn audit_log(State(state): State<AppState>, req: Request, next: Next) 
             path,
             status_code: response.status().as_u16(),
             request_id,
+            duration_ms: None,
         };
         state.audit_service.log(entry).await;
     }

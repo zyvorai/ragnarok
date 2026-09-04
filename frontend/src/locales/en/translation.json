@@ -17,6 +17,7 @@
     "backups": "Backups",
     "dr": "DR Wizard",
     "netpol": "Net policies",
+    "secgroups": "Security groups",
     "gitops": "GitOps",
     "activity": "Activity",
     "settings": "Settings",

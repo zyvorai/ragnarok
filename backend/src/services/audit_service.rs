@@ -23,6 +23,10 @@ pub struct AuditEntry {
     pub path: String,
     pub status_code: u16,
     pub request_id: Option<String>,
+    /// Set for session-shaped events (console connect/disconnect); `None` for
+    /// ordinary request/mutation-derived entries.
+    #[serde(default)]
+    pub duration_ms: Option<i64>,
 }
 
 #[derive(Clone)]
@@ -59,8 +63,8 @@ impl AuditService {
         let status_code = entry.status_code as i32;
 
         if let Err(e) = sqlx::query(
-            "INSERT INTO audit_log (id, timestamp, username, role, action, resource_type, resource_id, method, path, status_code, request_id)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            "INSERT INTO audit_log (id, timestamp, username, role, action, resource_type, resource_id, method, path, status_code, request_id, duration_ms)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         )
         .bind(&entry.id)
         .bind(&timestamp)
@@ -73,6 +77,7 @@ impl AuditService {
         .bind(&entry.path)
         .bind(status_code)
         .bind(&entry.request_id)
+        .bind(entry.duration_ms)
         .execute(&self.db)
         .await
         {
@@ -119,7 +124,7 @@ impl AuditService {
 
         // Fetch page
         let rows = sqlx::query_as::<_, AuditRow>(
-            "SELECT id, timestamp, username, role, action, resource_type, resource_id, method, path, status_code, request_id
+            "SELECT id, timestamp, username, role, action, resource_type, resource_id, method, path, status_code, request_id, duration_ms
              FROM audit_log ORDER BY timestamp DESC LIMIT ? OFFSET ?"
         )
         .bind(limit_i64)
@@ -146,6 +151,7 @@ struct AuditRow {
     path: String,
     status_code: i32,
     request_id: Option<String>,
+    duration_ms: Option<i64>,
 }
 
 impl From<AuditRow> for AuditEntry {
@@ -164,6 +170,7 @@ impl From<AuditRow> for AuditEntry {
             path: r.path,
             status_code: r.status_code as u16,
             request_id: r.request_id,
+            duration_ms: r.duration_ms,
         }
     }
 }

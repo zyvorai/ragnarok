@@ -10,6 +10,7 @@ export const routeLabels: Record<string, string> = {
   "/ipam": "IPAM",
   "/networks": "Networks",
   "/network-policies": "Network Policies",
+  "/security-groups": "Security Groups",
   "/disaster-recovery": "Disaster Recovery",
   "/storage": "Storage",
   "/metrics": "Metrics",

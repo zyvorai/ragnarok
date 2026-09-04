@@ -37,6 +37,9 @@ export interface VirtualMachine {
   /** Only present in the create-VM response when no password was supplied and none was
    * generated for this VM at request time — shown once, never returned on later reads. */
   generated_root_password?: string;
+  /** Only present in the create-VM response when the VM itself succeeded but a non-fatal
+   * follow-up step (security group attach, exposure provisioning) failed. */
+  warnings?: string[];
 }
 
 export interface AttestationStatus {
@@ -655,6 +658,9 @@ export interface CreateVmRequest {
   datavolume_name?: string;
   source_url?: string;
   ssh_keys?: string[];
+  /** IDs of the caller's saved keyring entries (see `SshKey`); resolved server-side and
+   * merged with `ssh_keys`. */
+  ssh_key_ids?: string[];
   /** Per-VM root password (overrides server env default when set). */
   initial_root_password?: string;
   /** When true (default), userdata is stored in a Secret (`userdata` key). */
@@ -668,6 +674,31 @@ export interface CreateVmRequest {
   /** Tenant-facing profile (sovereign-high, standard-confidential, sandbox). */
   security_profile?: string;
   runtime_pool_ref?: string;
+  /** Advanced/opt-in: raw #cloud-config YAML merged into the server-composed document. */
+  custom_user_data?: string;
+  /** Security group IDs to attach at creation time. */
+  security_groups?: string[];
+  /** Opt-in external exposure (NodePort or floating IP via MetalLB LoadBalancer). */
+  exposure?: VmExposureSpec;
+  /** Advanced/decoupled: an additive secondary static address for cloud-init network-config.
+   * Not surfaced in the create wizard -- no floating-IP allocator exists yet to drive it. */
+  static_network?: StaticNetworkConfig;
+}
+
+export interface StaticNetworkConfig {
+  address: string;
+  prefix_len?: number;
+  gateway?: string;
+  nameservers?: string[];
+  interface?: string;
+}
+
+export interface SshKey {
+  id: string;
+  user_id: string;
+  name: string;
+  public_key: string;
+  created_at: string;
 }
 
 export type ConfidentialTee = "sev" | "sev-es" | "sev-snp" | "tdx";
@@ -1376,6 +1407,84 @@ export interface NetworkPolicySummary {
   namespace: string;
   pod_selector: Record<string, unknown>;
   policy_types: string[];
+}
+
+// ── Security groups & VM exposure ───────────────────────────────────────────
+
+export type SecurityGroupDirection = "ingress" | "egress";
+export type SecurityGroupProtocol = "tcp" | "udp" | "icmp" | "all";
+
+export interface SecurityGroupRule {
+  id: string;
+  direction: SecurityGroupDirection;
+  protocol: SecurityGroupProtocol;
+  port_min?: number;
+  port_max?: number;
+  cidr: string;
+  description: string;
+}
+
+export interface SecurityGroup {
+  id: string;
+  name: string;
+  namespace: string;
+  description: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  rules: SecurityGroupRule[];
+}
+
+export interface CreateRuleRequest {
+  direction: SecurityGroupDirection;
+  protocol: SecurityGroupProtocol;
+  port_min?: number;
+  port_max?: number;
+  cidr?: string;
+  description?: string;
+}
+
+export interface CreateSecurityGroupRequest {
+  name: string;
+  namespace: string;
+  description?: string;
+  rules: CreateRuleRequest[];
+}
+
+export interface SecurityGroupCapabilities {
+  network_policy_enforced: boolean;
+  cilium_enforced: boolean;
+}
+
+export type ExposureMode = "nodeport" | "loadbalancer";
+
+export interface ExposedPort {
+  name: string;
+  port: number;
+  target_port?: number;
+  protocol: string;
+  node_port?: number;
+}
+
+export interface VmExposureSpec {
+  mode: ExposureMode;
+  ports: ExposedPort[];
+  metallb_pool?: string;
+}
+
+export interface NamedNodePort {
+  name: string;
+  node_port: number;
+}
+
+export interface VmExposureStatus {
+  mode: ExposureMode;
+  ports: ExposedPort[];
+  service_name: string;
+  node_ports?: NamedNodePort[];
+  node_addresses?: string[];
+  load_balancer_ip?: string;
+  ready: boolean;
 }
 
 export interface MeshNamespaceHit {

@@ -161,6 +161,7 @@ impl NlpProvisioner {
             datavolume_name: None,
             source_url: None,
             ssh_keys: None,
+            ssh_key_ids: None,
             initial_root_password: None,
             cloud_init_use_secret: None,
             template_id: None,
@@ -168,6 +169,10 @@ impl NlpProvisioner {
             confidential: None,
             security_profile: None,
             runtime_pool_ref: None,
+            custom_user_data: None,
+            security_groups: None,
+            exposure: None,
+            static_network: None,
         })
     }
 
@@ -448,6 +453,7 @@ impl NlpProvisioner {
             datavolume_name: None,
             source_url: None,
             ssh_keys: nlp_request.ssh_keys.clone(),
+            ssh_key_ids: None,
             initial_root_password: nlp_request.initial_root_password.clone(),
             cloud_init_use_secret: nlp_request.cloud_init_use_secret,
             template_id: None,
@@ -455,6 +461,10 @@ impl NlpProvisioner {
             confidential: None,
             security_profile: None,
             runtime_pool_ref: None,
+            custom_user_data: None,
+            security_groups: None,
+            exposure: None,
+            static_network: None,
         };
 
         if let Some(keys) = nlp_request.ssh_keys.clone().filter(|k| !k.is_empty()) {

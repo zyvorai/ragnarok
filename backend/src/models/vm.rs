@@ -80,6 +80,11 @@ pub struct VirtualMachine {
     /// VM's `root` account and is shown here once. Never populated on subsequent reads.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub generated_root_password: Option<String>,
+    /// Set only in the create-VM response when the VM itself was created successfully but a
+    /// non-fatal follow-up step (attaching a security group, provisioning exposure) failed --
+    /// the VM is not rolled back for this; retry the specific step via its own endpoint.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub warnings: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -102,6 +107,13 @@ pub struct CreateVmRequest {
     pub source_url: Option<String>,
     /// SSH public keys to inject via cloud-init
     pub ssh_keys: Option<Vec<String>>,
+    /// IDs of the caller's saved keyring entries (`ssh_keys` DB table, see
+    /// `services::ssh_key_service`) to inject; resolved server-side to public-key strings
+    /// and merged with `ssh_keys` (see `routes::vms::apply_ssh_key_ids_if_requested`) so the
+    /// keyring works for any API caller, not just the create-VM wizard. IDs that don't
+    /// resolve (stale, or belonging to another user) are silently skipped.
+    #[serde(default)]
+    pub ssh_key_ids: Option<Vec<String>>,
     /// Per-VM root password (overrides `RAGNAROK_VM_INITIAL_PASSWORD` when non-empty after trim).
     #[serde(default)]
     pub initial_root_password: Option<String>,
@@ -125,6 +137,90 @@ pub struct CreateVmRequest {
     /// Platform runtime pool (resolved from profile when omitted).
     #[serde(default)]
     pub runtime_pool_ref: Option<String>,
+    /// Advanced/opt-in: raw `#cloud-config` YAML merged into the server-composed cloud-init
+    /// document (guest-agent install, and optionally `chpasswd`/`ssh_authorized_keys`) rather
+    /// than replacing it -- see `services::vm_service::merge_cloud_init_custom_data`. Linux
+    /// only; ignored for Windows images (sysprep path). Must not redefine
+    /// `chpasswd`/`ssh_authorized_keys`/`disable_root`/`ssh_pwauth` -- use `ssh_keys` /
+    /// `initial_root_password` for those instead.
+    #[serde(default)]
+    pub custom_user_data: Option<String>,
+    /// Security group IDs to attach at creation time (see
+    /// `services::security_group_service`). Both empty and `None` mean "no groups attached,
+    /// no enforcement" -- the default, zero-impact behavior for every VM that doesn't opt in.
+    #[serde(default)]
+    pub security_groups: Option<Vec<String>>,
+    /// Opt-in external exposure (NodePort or floating IP via MetalLB LoadBalancer). `None`
+    /// (the default) means the VM keeps today's behavior: a private, NAT'd pod-network IP
+    /// only, no Service ever created for it.
+    #[serde(default)]
+    pub exposure: Option<VmExposureSpec>,
+    /// Advanced/decoupled: an additive secondary static address rendered into cloud-init's
+    /// NoCloud `network-config` -- NOT needed for `exposure` above (Service-based exposure
+    /// NATs at the pod, the guest never needs to know its own external address). Only useful
+    /// for a future direct-NIC floating-IP model. Boot-time-only (see
+    /// `services::vm_service::compose_cloud_init_network_config`); does not cover attaching an
+    /// address to an already-running VM.
+    #[serde(default)]
+    pub static_network: Option<StaticNetworkConfig>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StaticNetworkConfig {
+    pub address: String,
+    /// Defaults to 32 (single host route) -- the common floating-IP shape.
+    #[serde(default)]
+    pub prefix_len: Option<u8>,
+    /// Accepted and validated but not currently rendered -- reserved for a future explicit
+    /// "replace DHCP" mode; this additive mode never touches the DHCP-provided default route.
+    #[serde(default)]
+    pub gateway: Option<String>,
+    /// Accepted and validated but not currently rendered, same reservation as `gateway`.
+    #[serde(default)]
+    pub nameservers: Option<Vec<String>>,
+    /// Defaults to "eth0".
+    #[serde(default)]
+    pub interface: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum ExposureMode {
+    NodePort,
+    LoadBalancer,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ExposedPort {
+    /// Becomes the Service port's `.name` (e.g. "ssh") -- must be unique within the VM's
+    /// exposure spec.
+    pub name: String,
+    /// Service-facing port. For `mode: NodePort` with `node_port` unset, Kubernetes
+    /// auto-assigns the actual external port (see `VmExposureStatus::node_ports`).
+    pub port: u16,
+    /// VM-side port; defaults to `port` when omitted.
+    #[serde(default)]
+    pub target_port: Option<u16>,
+    #[serde(default = "default_exposed_port_protocol")]
+    pub protocol: String,
+    /// Explicit NodePort request (30000-32767 by default cluster config); `None` lets
+    /// Kubernetes auto-assign. Ignored for `mode: LoadBalancer`.
+    #[serde(default)]
+    pub node_port: Option<u16>,
+}
+
+fn default_exposed_port_protocol() -> String {
+    "TCP".to_string()
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VmExposureSpec {
+    pub mode: ExposureMode,
+    pub ports: Vec<ExposedPort>,
+    /// MetalLB address-pool name (`metallb.io/address-pool` annotation); only meaningful
+    /// for `mode: LoadBalancer`. `None` lets MetalLB pick its default pool.
+    #[serde(default)]
+    pub metallb_pool: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -171,6 +267,7 @@ impl VirtualMachine {
             confidential: None,
             attestation_state: None,
             generated_root_password: None,
+            warnings: None,
         }
     }
 }

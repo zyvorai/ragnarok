@@ -12,7 +12,7 @@ import AboutDialog from "@/components/AboutDialog";
 import KeyboardShortcuts from "@/components/KeyboardShortcuts";
 import SubnavTabs from "@/components/SubnavTabs";
 import { ShellUiProvider } from "@/contexts/ShellUiContext";
-import { navGroups, isNavItemActive } from "@/utils/navGroups";
+import { allNavItems, isNavItemActive } from "@/utils/navGroups";
 import { performLogout } from "@/auth/session";
 import { useAuthStore } from "@/stores/auth";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -165,8 +165,8 @@ function LayoutShell() {
     <div className="min-h-screen flex flex-col bg-[var(--ed-bg)] text-[var(--ed-ink)]">
       <header id="app-topnav" className="ed-nav">
         <div className="ed-nav-inner">
-          <Link to="/" className="ed-nav-brand">
-            Ragnarok
+          <Link to="/" className="ed-nav-brand" aria-label="Ragnarok home">
+            <img src="/zyvor-logo.png" alt="" className="ed-nav-logo" />
           </Link>
 
           <nav className="ed-nav-links" aria-label="Primary">
@@ -233,33 +233,30 @@ function LayoutShell() {
                 </Link>
               ) : null}
             </div>
-            {navGroups.map((group) => (
-              <div key={group.label} className="px-4 py-3">
-                <h3 className="text-xs font-medium text-[var(--ed-ink-tertiary)] mb-2">{group.label}</h3>
-                <div className="space-y-1">
-                  {group.items
-                    .filter((item) => navItemAllowed(item.href, can))
-                    .map((item) => {
-                      const label =
-                        "i18nKey" in item && item.i18nKey ? t(item.i18nKey) : item.name;
-                      return (
-                        <Link
-                          key={item.href}
-                          to={item.href}
-                          onClick={() => setMobileMenuOpen(false)}
-                          className={`block px-3 py-2.5 rounded-lg text-sm ${
-                            isActive(item.href)
-                              ? "text-[var(--ed-accent)] bg-[color-mix(in_srgb,var(--ed-accent)_10%,transparent)]"
-                              : "text-[var(--ed-ink)]"
-                          }`}
-                        >
-                          {label}
-                        </Link>
-                      );
-                    })}
-                </div>
+            <div className="px-4 py-3">
+              <div className="space-y-1">
+                {allNavItems()
+                  .filter((item) => navItemAllowed(item.href, can))
+                  .map((item) => {
+                    const label = item.i18nKey ? t(item.i18nKey) : item.name;
+                    return (
+                      <Link
+                        key={item.href}
+                        to={item.href}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm ${
+                          isActive(item.href)
+                            ? "text-[var(--ed-accent)] bg-[color-mix(in_srgb,var(--ed-accent)_10%,transparent)]"
+                            : "text-[var(--ed-ink)]"
+                        }`}
+                      >
+                        <item.icon className="h-4 w-4 shrink-0" />
+                        {label}
+                      </Link>
+                    );
+                  })}
               </div>
-            ))}
+            </div>
             <div className="px-4 py-3 border-t border-[var(--ed-hairline)] flex items-center gap-2">
               <ThemePicker />
               <button

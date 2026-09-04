@@ -120,6 +120,20 @@ pub struct DiskTarget {
     pub bus: String,
 }
 
+/// A single forwarded port on a masquerade-bound interface. KubeVirt's masquerade binding
+/// only NATs *outbound* guest traffic by default -- *inbound* traffic (e.g. from a NodePort
+/// or LoadBalancer Service targeting the VM's pod) is only forwarded into the guest for
+/// ports explicitly listed here. No ranges: each port is a discrete entry (see
+/// `services::exposure_service` for why VM port exposure is a curated list, not a range).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InterfacePort {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    pub port: u16,
+    pub protocol: String,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Interface {
     pub name: String,
@@ -127,6 +141,8 @@ pub struct Interface {
     pub masquerade: Option<serde_json::Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bridge: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ports: Option<Vec<InterfacePort>>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

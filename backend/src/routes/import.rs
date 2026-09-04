@@ -132,6 +132,7 @@ pub async fn import_vm(
                 datavolume_name: Some(dv_name.clone()),
                 source_url: None,
                 ssh_keys: None,
+                ssh_key_ids: None,
                 initial_root_password: None,
                 cloud_init_use_secret: None,
                 template_id: None,
@@ -139,6 +140,10 @@ pub async fn import_vm(
                 confidential: None,
                 security_profile: None,
                 runtime_pool_ref: None,
+                custom_user_data: None,
+                security_groups: None,
+                exposure: None,
+                static_network: None,
             };
 
             let vm = state.vm_service.create_vm(None, vm_req, namespace).await?;

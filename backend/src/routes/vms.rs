@@ -47,6 +47,36 @@ async fn apply_vm_template_if_requested(
     Ok(crate::services::template_service::merge_create_vm_with_template(req, &t))
 }
 
+/// Resolves `ssh_key_ids` (saved keyring entries) to public-key strings and merges them into
+/// `ssh_keys`, so `vm_service::create_vm`/`compose_cloud_init_user_data` need no changes --
+/// everything converges into the one field they already read. IDs that don't resolve (deleted,
+/// or belonging to another user) are silently skipped rather than erroring, matching the
+/// template-merge path's best-effort posture above.
+async fn apply_ssh_key_ids_if_requested(
+    state: &AppState,
+    claims: &Claims,
+    mut req: CreateVmRequest,
+) -> Result<CreateVmRequest, AppError> {
+    let Some(ids) = req.ssh_key_ids.take().filter(|v| !v.is_empty()) else {
+        return Ok(req);
+    };
+
+    let svc = crate::services::ssh_key_service::SshKeyService::new(state.db.clone());
+    let all = svc.list_for_user(&claims.sub).await?;
+    let mut resolved: Vec<String> = all
+        .into_iter()
+        .filter(|k| ids.contains(&k.id))
+        .map(|k| k.public_key)
+        .collect();
+    if let Some(existing) = req.ssh_keys.take() {
+        resolved.extend(existing);
+    }
+    resolved.sort();
+    resolved.dedup();
+    req.ssh_keys = if resolved.is_empty() { None } else { Some(resolved) };
+    Ok(req)
+}
+
 /// List all VMs with pagination
 pub async fn list_vms(
     State(state): State<AppState>,
@@ -108,6 +138,7 @@ pub async fn create_vm(
     Json(payload): Json<CreateVmRequest>,
 ) -> Result<(StatusCode, Json<VirtualMachine>), AppError> {
     let mut payload = apply_vm_template_if_requested(&state, payload).await?;
+    payload = apply_ssh_key_ids_if_requested(&state, &claims, payload).await?;
     validate_k8s_name(&payload.name, "VM name")?;
     let target_ns = payload
         .namespace
@@ -147,9 +178,28 @@ pub async fn create_vm(
         &payload,
     )
     .await?;
+
+    // Validate security-group/exposure inputs *before* creating the VM, so bad input fails
+    // fast without leaving a VM behind -- everything past this point is best-effort (logged
+    // as a response `warnings` entry, not a request failure) since the VM already exists.
+    for sg_id in payload.security_groups.iter().flatten() {
+        let group = state.security_group_service.get(sg_id).await?;
+        if group.namespace != target_ns {
+            return Err(AppError::ValidationError(format!(
+                "Security group '{sg_id}' belongs to namespace '{}', not '{target_ns}'",
+                group.namespace
+            )));
+        }
+    }
+    if let Some(exposure) = &payload.exposure {
+        crate::services::exposure_service::ExposureService::validate_spec(exposure)?;
+    }
+    let security_groups = payload.security_groups.clone().unwrap_or_default();
+    let exposure = payload.exposure.clone();
+
     tracing::info!("Creating VM: {} in namespace {}", payload.name, target_ns);
 
-    let vm = state
+    let mut vm = state
         .vm_service
         .create_vm(cluster_opt(&cluster), payload, &target_ns)
         .await?;
@@ -163,6 +213,37 @@ pub async fn create_vm(
         &format!("namespace={target_ns}"),
     )
     .await;
+
+    let mut warnings = Vec::new();
+    if !security_groups.is_empty() {
+        for sg_id in &security_groups {
+            if let Err(e) = state
+                .security_group_service
+                .attach_to_vm(&target_ns, &vm.name, sg_id)
+                .await
+            {
+                warnings.push(format!("security group '{sg_id}' attach failed: {e}"));
+            }
+        }
+        if let Ok(client) = state.cluster_manager.get_client(cluster_opt(&cluster)).await {
+            crate::routes::security_groups::reconcile_after_vm_create(
+                client, &state, &target_ns, &vm.name,
+            )
+            .await;
+        }
+    }
+    if let Some(exposure) = exposure {
+        if let Err(e) = state
+            .exposure_service
+            .put_exposure(cluster_opt(&cluster), &target_ns, &vm.name, exposure, &claims.username)
+            .await
+        {
+            warnings.push(format!("exposure provisioning failed: {e}"));
+        }
+    }
+    if !warnings.is_empty() {
+        vm.warnings = Some(warnings);
+    }
 
     Ok((StatusCode::CREATED, Json(vm)))
 }
@@ -181,6 +262,21 @@ pub async fn delete_vm(
         .vm_service
         .delete_vm(cluster_opt(&cluster), &namespace, &name)
         .await?;
+
+    // The generated NetworkPolicy/CiliumNetworkPolicy and exposure Service are Kubernetes
+    // owner-referenced to the VM and get garbage-collected automatically; these DB rows
+    // (security-group attachment, exposure intent) have no such GC and must be cleaned up
+    // explicitly. Best-effort: the VM is already gone either way.
+    if let Err(e) = state
+        .security_group_service
+        .delete_vm_associations(&namespace, &name)
+        .await
+    {
+        tracing::warn!("Failed to clean up security group associations for {namespace}/{name}: {e}");
+    }
+    if let Err(e) = state.exposure_service.delete_vm_association(&namespace, &name).await {
+        tracing::warn!("Failed to clean up exposure record for {namespace}/{name}: {e}");
+    }
 
     Ok(StatusCode::NO_CONTENT)
 }

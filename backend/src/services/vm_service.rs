@@ -218,13 +218,162 @@ fn compose_cloud_init_user_data(
     lines.push("  - systemctl daemon-reload".to_string());
     lines.push("  - systemctl enable --now zyvor-guest-agent".to_string());
     lines.push("  - systemctl enable --now qemu-guest-agent || true".to_string());
+    // Defensive: the browser SSH console (routes/console.rs::handle_ssh) pushes an
+    // ephemeral key into ~/.ssh/authorized_keys via the guest agent at connect time,
+    // which needs this directory to already exist -- a VM created with neither
+    // `ssh_keys` nor a password (so neither cloud-init path above creates it) would
+    // otherwise fail that push on its first SSH console connection.
+    lines.push("  - mkdir -p /root/.ssh && chmod 700 /root/.ssh".to_string());
 
     Ok(Some(lines.join("\n")))
 }
 
+/// Top-level `#cloud-config` keys this service itself manages via `compose_cloud_init_user_data`
+/// -- `custom_user_data` may not redefine these (see `merge_cloud_init_custom_data`).
+const RAGNAROK_MANAGED_CLOUD_INIT_KEYS: &[&str] =
+    &["chpasswd", "ssh_authorized_keys", "disable_root", "ssh_pwauth"];
+/// List-valued keys unioned (rather than overridden) when merging custom cloud-init data --
+/// the required entries are appended last so the guest-agent install always runs even if a
+/// custom `runcmd` step fails (cloud-init logs and continues past a failing step by default).
+const UNION_CLOUD_INIT_LIST_KEYS: &[&str] = &["packages", "write_files", "runcmd"];
+
+/// Merges `custom` (user-supplied `#cloud-config` YAML, `CreateVmRequest::custom_user_data`)
+/// with `required` (this service's own composed stanza from `compose_cloud_init_user_data`)
+/// into one final document. Any top-level key in `custom` that isn't one of
+/// [`UNION_CLOUD_INIT_LIST_KEYS`] overrides/adds to `required`'s; the union keys are combined
+/// (custom entries first, required last). Fails closed -- rejects rather than silently picking
+/// a winner -- if `custom` redefines a key in [`RAGNAROK_MANAGED_CLOUD_INIT_KEYS`]; callers
+/// should use the structured `initial_root_password`/`ssh_keys` request fields for those
+/// instead. This is also the one place that ever sees the actual composed cloud-init text for a
+/// Secret-backed VM: `security_service::check_cloud_init_credentials` only sees
+/// `{"secretRef": {...}}` post-hoc, so a lightweight credential heuristic runs here too.
+fn merge_cloud_init_custom_data(required: &str, custom: &str) -> Result<String> {
+    let required_doc: serde_yaml::Value = serde_yaml::from_str(required).map_err(|e| {
+        AppError::Internal(format!("internal cloud-init document is not valid YAML: {e}"))
+    })?;
+    let custom_doc: serde_yaml::Value = serde_yaml::from_str(custom).map_err(|e| {
+        AppError::ValidationError(format!("custom_user_data is not valid YAML: {e}"))
+    })?;
+
+    let Some(custom_map) = custom_doc.as_mapping() else {
+        return Err(AppError::ValidationError(
+            "custom_user_data must be a #cloud-config YAML mapping (key: value pairs) at the top level"
+                .to_string(),
+        ));
+    };
+    let required_map = required_doc.as_mapping().cloned().unwrap_or_default();
+
+    for key in RAGNAROK_MANAGED_CLOUD_INIT_KEYS {
+        if custom_map.contains_key(serde_yaml::Value::String((*key).to_string())) {
+            return Err(AppError::ValidationError(format!(
+                "custom_user_data must not redefine '{key}' -- use the initial_root_password/ssh_keys request fields instead"
+            )));
+        }
+    }
+
+    if custom_map.contains_key(serde_yaml::Value::String("password".to_string())) {
+        tracing::warn!(
+            "custom_user_data for a VM contains a top-level 'password' key -- possible plaintext credential in cloud-init"
+        );
+    }
+
+    let mut merged = required_map.clone();
+    for (k, v) in custom_map.iter() {
+        let key_str = k.as_str().unwrap_or_default();
+        if UNION_CLOUD_INIT_LIST_KEYS.contains(&key_str) {
+            let mut combined = v.as_sequence().cloned().unwrap_or_default();
+            if let Some(req_seq) = required_map.get(k).and_then(|rv| rv.as_sequence()) {
+                combined.extend(req_seq.iter().cloned());
+            }
+            merged.insert(k.clone(), serde_yaml::Value::Sequence(combined));
+        } else {
+            merged.insert(k.clone(), v.clone());
+        }
+    }
+
+    let body = serde_yaml::to_string(&serde_yaml::Value::Mapping(merged)).map_err(|e| {
+        AppError::Internal(format!("failed to serialize merged cloud-init document: {e}"))
+    })?;
+    Ok(format!(
+        "#cloud-config\n{}",
+        body.strip_prefix("---\n").unwrap_or(&body)
+    ))
+}
+
+/// Builds NoCloud network-config v2 YAML for an *additive secondary address* on top of the
+/// interface's existing DHCP configuration -- deliberately does NOT disable DHCP, so the
+/// default route/DNS the guest already gets from it is untouched (zero risk of losing
+/// connectivity). Returns `None` when `cfg` is `None` (the default for every VM today) --
+/// callers must skip attaching any `networkData` key in that case, leaving KubeVirt's default
+/// masquerade+DHCP path completely unchanged.
+///
+/// Boot-time-only: NoCloud network-config is read once, at first boot on a fresh instance-id
+/// -- this does not cover attaching an address to an already-running VM (that would need
+/// either a forced reboot with a rewritten Secret, or live in-guest reconfiguration via the
+/// already-installed `zyvor-guest-agent`).
+fn compose_cloud_init_network_config(
+    cfg: Option<&crate::models::StaticNetworkConfig>,
+) -> Result<Option<String>> {
+    let Some(cfg) = cfg else {
+        return Ok(None);
+    };
+
+    let address: std::net::IpAddr = cfg.address.parse().map_err(|_| {
+        AppError::ValidationError(format!(
+            "static_network.address '{}' is not a valid IP",
+            cfg.address
+        ))
+    })?;
+    let max_bits = if address.is_ipv4() { 32 } else { 128 };
+    let prefix_len = cfg.prefix_len.unwrap_or(32);
+    if prefix_len == 0 || prefix_len > max_bits {
+        return Err(AppError::ValidationError(format!(
+            "static_network.prefix_len must be 1-{max_bits}"
+        )));
+    }
+    // Accepted and validated so a caller gets a clear error now rather than silent
+    // acceptance, but -- per this function's doc comment -- neither is rendered below: this
+    // additive mode never touches DHCP's own default route/DNS.
+    if let Some(gw) = &cfg.gateway {
+        gw.parse::<std::net::IpAddr>().map_err(|_| {
+            AppError::ValidationError(format!("static_network.gateway '{gw}' is not a valid IP"))
+        })?;
+    }
+    if let Some(nameservers) = &cfg.nameservers {
+        for ns in nameservers {
+            ns.parse::<std::net::IpAddr>().map_err(|_| {
+                AppError::ValidationError(format!(
+                    "static_network.nameservers entry '{ns}' is not a valid IP"
+                ))
+            })?;
+        }
+    }
+
+    let iface = cfg.interface.as_deref().unwrap_or("eth0");
+    let lines = [
+        "version: 2".to_string(),
+        "ethernets:".to_string(),
+        format!("  {iface}:"),
+        "    dhcp4: true".to_string(),
+        "    addresses:".to_string(),
+        format!("      - {}/{}", cfg.address, prefix_len),
+    ];
+    Ok(Some(lines.join("\n")))
+}
+
 enum CloudInitAttachment {
-    Inline(String),
-    Secret(String),
+    Inline {
+        user_data: String,
+        network_data: Option<String>,
+    },
+    Secret {
+        secret_name: String,
+        /// The Secret already carries a `networkdata` key (set via `put_cloud_init_secret`) --
+        /// this only tells the consumer whether to *also* emit `networkDataSecretRef` (a field
+        /// independent of `secretRef` in KubeVirt's schema, even though both point at the same
+        /// object here) so KubeVirt actually mounts and reads that key.
+        has_network_data: bool,
+    },
 }
 
 /// Heuristic Windows-guest detection from the requested container-disk/PVC/DataVolume image
@@ -449,13 +598,20 @@ impl VmService {
                 .await?;
             (None, Some(secret_name))
         } else {
-            let userdata = compose_cloud_init_user_data(
+            let mut userdata = compose_cloud_init_user_data(
                 &req,
                 effective_password.as_deref(),
                 &namespace,
                 &self.guestkit_agent_base_url,
                 self.guestkit_bootstrap_token.as_deref(),
             )?;
+            if let Some(custom) = req.custom_user_data.as_deref().filter(|c| !c.trim().is_empty())
+            {
+                userdata = userdata
+                    .map(|ud| merge_cloud_init_custom_data(&ud, custom))
+                    .transpose()?;
+            }
+            let network_data = compose_cloud_init_network_config(req.static_network.as_ref())?;
             let confidential_vm = req
                 .confidential
                 .as_ref()
@@ -467,21 +623,38 @@ impl VmService {
                 None => None,
                 Some(ud) if use_secret => {
                     let secret_name = cloud_init_secret_name(&req.name);
+                    let has_network_data = network_data.is_some();
                     match self
-                        .put_cloud_init_secret(&client, &namespace, &secret_name, &req.name, &ud)
+                        .put_cloud_init_secret(
+                            &client,
+                            &namespace,
+                            &secret_name,
+                            &req.name,
+                            &ud,
+                            network_data.as_deref(),
+                        )
                         .await
                     {
-                        Ok(()) => Some(CloudInitAttachment::Secret(secret_name)),
+                        Ok(()) => Some(CloudInitAttachment::Secret {
+                            secret_name,
+                            has_network_data,
+                        }),
                         Err(crate::error::AppError::Forbidden(_)) => {
                             tracing::warn!(
                                 "cloud-init Secret denied in namespace {namespace}; embedding userData inline"
                             );
-                            Some(CloudInitAttachment::Inline(ud))
+                            Some(CloudInitAttachment::Inline {
+                                user_data: ud,
+                                network_data,
+                            })
                         }
                         Err(e) => return Err(e),
                     }
                 }
-                Some(ud) => Some(CloudInitAttachment::Inline(ud)),
+                Some(ud) => Some(CloudInitAttachment::Inline {
+                    user_data: ud,
+                    network_data,
+                }),
             };
             (cloud_init, None)
         };
@@ -729,7 +902,17 @@ impl VmService {
         secret_name: &str,
         vm_name: &str,
         userdata: &str,
+        network_data: Option<&str>,
     ) -> Result<()> {
+        let mut string_data = BTreeMap::from([("userdata".to_string(), userdata.to_string())]);
+        if let Some(nd) = network_data {
+            // Same Secret, a second key -- KubeVirt's `networkDataSecretRef` is independent of
+            // `secretRef` but can point at the same object (verified against vendored KubeVirt
+            // source: rendervolumes.go handles `UserDataSecretRef`/`NetworkDataSecretRef` via
+            // fully separate code paths, each mounting its named secret and reading
+            // `userdata`/`networkdata` respectively).
+            string_data.insert("networkdata".to_string(), nd.to_string());
+        }
         let secret = Secret {
             metadata: ObjectMeta {
                 name: Some(secret_name.to_string()),
@@ -740,10 +923,7 @@ impl VmService {
                 ])),
                 ..Default::default()
             },
-            string_data: Some(BTreeMap::from([(
-                "userdata".to_string(),
-                userdata.to_string(),
-            )])),
+            string_data: Some(string_data),
             type_: Some("Opaque".to_string()),
             ..Default::default()
         };
@@ -890,17 +1070,34 @@ impl VmService {
 
         if let Some(ci) = cloud_init {
             let cloud_init_no_cloud = match ci {
-                CloudInitAttachment::Inline(user_data) => {
-                    serde_json::json!({ "userData": user_data })
+                CloudInitAttachment::Inline {
+                    user_data,
+                    network_data,
+                } => {
+                    let mut m = serde_json::json!({ "userData": user_data });
+                    if let Some(nd) = network_data {
+                        m["networkData"] = serde_json::json!(nd);
+                    }
+                    m
                 }
-                CloudInitAttachment::Secret(secret_name) => {
+                CloudInitAttachment::Secret {
+                    secret_name,
+                    has_network_data,
+                } => {
                     // KubeVirt's CloudInitNoCloudSource field for a Secret-backed userdata
                     // reference is `secretRef`, not `userDataSecretRef` (verified against the
                     // live cluster's VirtualMachine CRD schema) -- the wrong key name was
                     // silently dropped by the API server, producing an empty cloudInitNoCloud
                     // block and a KubeVirt admission rejection on every VM create that took
                     // this (default) code path.
-                    serde_json::json!({ "secretRef": { "name": secret_name } })
+                    let mut m = serde_json::json!({ "secretRef": { "name": secret_name } });
+                    if has_network_data {
+                        // Independent field from `secretRef`, even though it points at the
+                        // same Secret object here (which already carries both `userdata` and
+                        // `networkdata` keys, set together in `put_cloud_init_secret`).
+                        m["networkDataSecretRef"] = serde_json::json!({ "name": secret_name });
+                    }
+                    m
                 }
             };
             let ci_volume = virt::Volume {
@@ -992,6 +1189,19 @@ impl VmService {
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .unwrap_or("default");
+        // Only the default masquerade interface can forward exposed ports (see
+        // `virt::InterfacePort`'s doc comment) -- a bridge/Multus interface already has
+        // full L2 access, so `exposure` is a no-op there.
+        let exposure_ports: Option<Vec<virt::InterfacePort>> = req.exposure.as_ref().map(|exp| {
+            exp.ports
+                .iter()
+                .map(|p| virt::InterfacePort {
+                    name: Some(p.name.clone()),
+                    port: p.target_port.unwrap_or(p.port),
+                    protocol: p.protocol.clone(),
+                })
+                .collect()
+        });
         let (networks, interfaces) = if net_name != "default" && net_name != "pod" {
             (
                 vec![virt::NetworkSpec {
@@ -1005,6 +1215,7 @@ impl VmService {
                     name: "default".to_string(),
                     masquerade: None,
                     bridge: Some(serde_json::json!({})),
+                    ports: None,
                 }],
             )
         } else {
@@ -1018,6 +1229,7 @@ impl VmService {
                     name: "default".to_string(),
                     masquerade: Some(serde_json::json!({})),
                     bridge: None,
+                    ports: exposure_ports,
                 }],
             )
         };
@@ -1255,6 +1467,7 @@ impl VmService {
             confidential,
             attestation_state,
             generated_root_password: None,
+            warnings: None,
         }
     }
 
@@ -1355,6 +1568,7 @@ mod tests {
             datavolume_name: None,
             source_url: None,
             ssh_keys: None,
+            ssh_key_ids: None,
             initial_root_password: None,
             cloud_init_use_secret: None,
             template_id: None,
@@ -1362,6 +1576,10 @@ mod tests {
             confidential: None,
             security_profile: None,
             runtime_pool_ref: None,
+            custom_user_data: None,
+            security_groups: None,
+            exposure: None,
+            static_network: None,
         }
     }
 
@@ -1524,6 +1742,155 @@ mod tests {
         assert!(userdata.contains("namespace = \"default\""));
         assert!(!userdata.contains("chpasswd:"));
         assert!(!userdata.contains("ssh_authorized_keys"));
+    }
+
+    // ── compose_cloud_init_network_config ────────────────────────────────
+
+    #[test]
+    fn network_config_none_when_no_static_network() {
+        assert!(compose_cloud_init_network_config(None).unwrap().is_none());
+    }
+
+    #[test]
+    fn network_config_renders_additive_address_keeping_dhcp() {
+        let cfg = crate::models::StaticNetworkConfig {
+            address: "203.0.113.5".to_string(),
+            prefix_len: None,
+            gateway: None,
+            nameservers: None,
+            interface: None,
+        };
+        let yaml = compose_cloud_init_network_config(Some(&cfg)).unwrap().unwrap();
+        assert!(yaml.contains("dhcp4: true"));
+        assert!(yaml.contains("203.0.113.5/32"));
+        assert!(yaml.contains("eth0"));
+        // Gateway/nameservers are reserved, not rendered, in this additive mode.
+        assert!(!yaml.contains("routes:"));
+        assert!(!yaml.contains("nameservers:"));
+    }
+
+    #[test]
+    fn network_config_uses_custom_interface_and_prefix() {
+        let cfg = crate::models::StaticNetworkConfig {
+            address: "10.0.5.10".to_string(),
+            prefix_len: Some(24),
+            gateway: None,
+            nameservers: None,
+            interface: Some("eth1".to_string()),
+        };
+        let yaml = compose_cloud_init_network_config(Some(&cfg)).unwrap().unwrap();
+        assert!(yaml.contains("eth1"));
+        assert!(yaml.contains("10.0.5.10/24"));
+    }
+
+    #[test]
+    fn network_config_rejects_invalid_address() {
+        let cfg = crate::models::StaticNetworkConfig {
+            address: "not-an-ip".to_string(),
+            prefix_len: None,
+            gateway: None,
+            nameservers: None,
+            interface: None,
+        };
+        assert!(compose_cloud_init_network_config(Some(&cfg)).is_err());
+    }
+
+    #[test]
+    fn network_config_rejects_out_of_range_prefix() {
+        let cfg = crate::models::StaticNetworkConfig {
+            address: "10.0.0.5".to_string(),
+            prefix_len: Some(64),
+            gateway: None,
+            nameservers: None,
+            interface: None,
+        };
+        assert!(compose_cloud_init_network_config(Some(&cfg)).is_err());
+    }
+
+    #[test]
+    fn network_config_rejects_invalid_gateway_and_nameserver() {
+        let bad_gw = crate::models::StaticNetworkConfig {
+            address: "10.0.0.5".to_string(),
+            prefix_len: None,
+            gateway: Some("not-an-ip".to_string()),
+            nameservers: None,
+            interface: None,
+        };
+        assert!(compose_cloud_init_network_config(Some(&bad_gw)).is_err());
+
+        let bad_ns = crate::models::StaticNetworkConfig {
+            address: "10.0.0.5".to_string(),
+            prefix_len: None,
+            gateway: None,
+            nameservers: Some(vec!["not-an-ip".to_string()]),
+            interface: None,
+        };
+        assert!(compose_cloud_init_network_config(Some(&bad_ns)).is_err());
+    }
+
+    // ── merge_cloud_init_custom_data ─────────────────────────────────────
+
+    #[test]
+    fn merge_cloud_init_unions_list_keys_with_required_last() {
+        let required = compose_cloud_init_user_data(&base_req(), None, "default", TEST_GUESTKIT_URL, None)
+            .unwrap()
+            .unwrap();
+        let custom = "#cloud-config\npackages:\n  - htop\nruncmd:\n  - echo custom-first\n";
+        let merged = merge_cloud_init_custom_data(&required, custom).unwrap();
+
+        assert!(merged.starts_with("#cloud-config"));
+        assert!(merged.contains("htop"));
+        assert!(merged.contains("qemu-guest-agent"));
+        let runcmd_idx = merged.find("runcmd:").unwrap();
+        let custom_idx = merged[runcmd_idx..].find("echo custom-first").unwrap();
+        let agent_idx = merged[runcmd_idx..].find("zyvor-guest-agent").unwrap();
+        assert!(
+            custom_idx < agent_idx,
+            "custom runcmd entries should precede the required agent-install ones"
+        );
+    }
+
+    #[test]
+    fn merge_cloud_init_passes_through_unrelated_keys() {
+        let required = compose_cloud_init_user_data(&base_req(), None, "default", TEST_GUESTKIT_URL, None)
+            .unwrap()
+            .unwrap();
+        let custom = "#cloud-config\ntimezone: UTC\n";
+        let merged = merge_cloud_init_custom_data(&required, custom).unwrap();
+        assert!(merged.contains("timezone: UTC"));
+    }
+
+    #[test]
+    fn merge_cloud_init_rejects_managed_key_redefinition() {
+        let required = compose_cloud_init_user_data(&base_req(), None, "default", TEST_GUESTKIT_URL, None)
+            .unwrap()
+            .unwrap();
+        for custom in [
+            "#cloud-config\nssh_authorized_keys:\n  - ssh-ed25519 AAA\n",
+            "#cloud-config\ndisable_root: true\n",
+            "#cloud-config\nssh_pwauth: false\n",
+        ] {
+            let err = merge_cloud_init_custom_data(&required, custom).unwrap_err();
+            assert!(matches!(err, AppError::ValidationError(_)));
+        }
+    }
+
+    #[test]
+    fn merge_cloud_init_rejects_invalid_yaml() {
+        let required = compose_cloud_init_user_data(&base_req(), None, "default", TEST_GUESTKIT_URL, None)
+            .unwrap()
+            .unwrap();
+        let err = merge_cloud_init_custom_data(&required, "not: [valid: yaml").unwrap_err();
+        assert!(matches!(err, AppError::ValidationError(_)));
+    }
+
+    #[test]
+    fn merge_cloud_init_rejects_non_mapping_top_level() {
+        let required = compose_cloud_init_user_data(&base_req(), None, "default", TEST_GUESTKIT_URL, None)
+            .unwrap()
+            .unwrap();
+        let err = merge_cloud_init_custom_data(&required, "- just\n- a\n- list\n").unwrap_err();
+        assert!(matches!(err, AppError::ValidationError(_)));
     }
 
     #[test]

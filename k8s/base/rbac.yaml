@@ -109,9 +109,21 @@ rules:
 - apiGroups: ["velero.io"]
   resources: ["backups", "schedules"]
   verbs: ["get", "list", "watch"]
-# NetworkPolicies (network policy editor)
+# NetworkPolicies (network policy editor + generated per-VM security-group policies)
 - apiGroups: ["networking.k8s.io"]
   resources: ["networkpolicies"]
+  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+# CiliumNetworkPolicies (network policy editor's Cilium tab + the best-effort CNP half of
+# generated per-VM security-group policies -- absent this rule, that path silently no-ops
+# even when Cilium is installed, since the list/create calls come back 403, not 404).
+- apiGroups: ["cilium.io"]
+  resources: ["ciliumnetworkpolicies"]
+  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+# Services (per-VM external exposure -- NodePort/LoadBalancer Services created in the VM's
+# own namespace, see services::exposure_service). Namespace-scoped `services: get/list/watch`
+# above only covers the `ragnarok` app namespace itself, not VM namespaces.
+- apiGroups: [""]
+  resources: ["services"]
   verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
 # FluxVM disposable VMs (parallel workload type, owned/reconciled by the
 # sibling FluxVM repo's fluxvm-kube operator — this backend only

@@ -35,6 +35,7 @@ const Roles = lazy(() => import("./pages/Roles"));
 const Ipam = lazy(() => import("./pages/Ipam"));
 const DisasterRecovery = lazy(() => import("./pages/DisasterRecovery"));
 const NetworkPolicies = lazy(() => import("./pages/NetworkPolicies"));
+const SecurityGroups = lazy(() => import("./pages/SecurityGroups"));
 function PageLoader() {
   return <LoadingSpinner className="text-slate-400 justify-center py-12" />;
 }
@@ -115,6 +116,14 @@ function App() {
           element={
             <Suspense fallback={<PageLoader />}>
               <NetworkPolicies />
+            </Suspense>
+          }
+        />
+        <Route
+          path="security-groups"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <SecurityGroups />
             </Suspense>
           }
         />

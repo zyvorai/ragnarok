@@ -7,6 +7,7 @@ import type {
   VirtualMachine,
   VmListResponse,
   CreateVmRequest,
+  SshKey,
   AttestationStatus,
   ExplainReport,
   NetworkTrustScore,
@@ -61,6 +62,13 @@ import type {
   VmTemplate,
   ClusterInfo,
   NetworkPolicySummary,
+  SecurityGroup,
+  SecurityGroupRule,
+  SecurityGroupCapabilities,
+  CreateSecurityGroupRequest,
+  CreateRuleRequest,
+  VmExposureSpec,
+  VmExposureStatus,
   NetworkObservabilityAggregates,
   ObservabilityOverview,
   BackupPolicy,
@@ -379,6 +387,23 @@ export const createVm = async (
 ): Promise<VirtualMachine> => {
   const response = await api.post("/vms", data);
   return response.data;
+};
+
+export const getSshKeys = async (): Promise<SshKey[]> => {
+  const response = await api.get("/ssh-keys");
+  return response.data;
+};
+
+export const createSshKey = async (data: {
+  name: string;
+  public_key: string;
+}): Promise<SshKey> => {
+  const response = await api.post("/ssh-keys", data);
+  return response.data;
+};
+
+export const deleteSshKey = async (id: string): Promise<void> => {
+  await api.delete(`/ssh-keys/${encodeURIComponent(id)}`);
 };
 
 export const startVm = async (id: string): Promise<void> => {
@@ -1031,6 +1056,92 @@ export const deleteCluster = async (id: string): Promise<void> => {
 export const getNetworkPolicies = async (namespace?: string): Promise<NetworkPolicySummary[]> => {
   const response = await api.get("/network-policies", { params: { namespace } });
   return response.data;
+};
+
+// Security groups & VM exposure
+
+export const getSecurityGroups = async (namespace?: string): Promise<SecurityGroup[]> => {
+  const response = await api.get("/security-groups", { params: { namespace } });
+  return response.data;
+};
+
+export const getSecurityGroup = async (id: string): Promise<SecurityGroup> => {
+  const response = await api.get(`/security-groups/${encodeURIComponent(id)}`);
+  return response.data;
+};
+
+export const createSecurityGroup = async (
+  data: CreateSecurityGroupRequest,
+): Promise<SecurityGroup> => {
+  const response = await api.post("/security-groups", data);
+  return response.data;
+};
+
+export const updateSecurityGroup = async (
+  id: string,
+  data: CreateSecurityGroupRequest,
+): Promise<SecurityGroup> => {
+  const response = await api.put(`/security-groups/${encodeURIComponent(id)}`, data);
+  return response.data;
+};
+
+export const deleteSecurityGroup = async (id: string, force = false): Promise<void> => {
+  await api.delete(`/security-groups/${encodeURIComponent(id)}`, { params: { force } });
+};
+
+export const addSecurityGroupRule = async (
+  groupId: string,
+  data: CreateRuleRequest,
+): Promise<SecurityGroupRule> => {
+  const response = await api.post(`/security-groups/${encodeURIComponent(groupId)}/rules`, data);
+  return response.data;
+};
+
+export const deleteSecurityGroupRule = async (groupId: string, ruleId: string): Promise<void> => {
+  await api.delete(
+    `/security-groups/${encodeURIComponent(groupId)}/rules/${encodeURIComponent(ruleId)}`,
+  );
+};
+
+export const getSecurityGroupCapabilities = async (
+  namespace?: string,
+): Promise<SecurityGroupCapabilities> => {
+  const response = await api.get("/security-groups/capabilities", { params: { namespace } });
+  return response.data;
+};
+
+export const getVmSecurityGroups = async (vmId: string): Promise<SecurityGroup[]> => {
+  const response = await api.get(`/vms/${encodeURIComponent(vmId)}/security-groups`);
+  return response.data;
+};
+
+export const attachSecurityGroupToVm = async (vmId: string, securityGroupId: string): Promise<void> => {
+  await api.post(`/vms/${encodeURIComponent(vmId)}/security-groups`, {
+    security_group_id: securityGroupId,
+  });
+};
+
+export const detachSecurityGroupFromVm = async (vmId: string, sgId: string): Promise<void> => {
+  await api.delete(
+    `/vms/${encodeURIComponent(vmId)}/security-groups/${encodeURIComponent(sgId)}`,
+  );
+};
+
+export const getVmExposure = async (vmId: string): Promise<VmExposureStatus | null> => {
+  const response = await api.get(`/vms/${encodeURIComponent(vmId)}/exposure`);
+  return response.data;
+};
+
+export const putVmExposure = async (
+  vmId: string,
+  spec: VmExposureSpec,
+): Promise<VmExposureStatus> => {
+  const response = await api.put(`/vms/${encodeURIComponent(vmId)}/exposure`, spec);
+  return response.data;
+};
+
+export const deleteVmExposure = async (vmId: string): Promise<void> => {
+  await api.delete(`/vms/${encodeURIComponent(vmId)}/exposure`);
 };
 
 export const getObservabilityOverview = async (): Promise<ObservabilityOverview> => {

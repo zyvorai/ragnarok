@@ -85,7 +85,7 @@ async fn namespaces_in_scope(
     }
 }
 
-fn cilium_api(client: Client, ns: &str) -> Api<DynamicObject> {
+pub(crate) fn cilium_api(client: Client, ns: &str) -> Api<DynamicObject> {
     let gvk = GroupVersionKind::gvk("cilium.io", "v2", "CiliumNetworkPolicy");
     let ar = ApiResource::from_gvk_with_plural(&gvk, "ciliumnetworkpolicies");
     Api::namespaced_with(client, ns, &ar)

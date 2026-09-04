@@ -430,13 +430,22 @@ html.editorial-dark ::-webkit-scrollbar-thumb {
 }
 
 .ed-nav-brand {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.05rem;
-  letter-spacing: -0.02em;
-  color: var(--ed-ink);
+  display: flex;
+  align-items: center;
   text-decoration: none;
   flex-shrink: 0;
+}
+
+.ed-nav-logo {
+  /* The source PNG has a baked-in white background (no alpha) -- a small white chip keeps
+     it legible against the nav bar in both light and dark themes rather than showing a
+     stray white rectangle in dark mode. */
+  height: 24px;
+  width: auto;
+  display: block;
+  border-radius: 6px;
+  background: #fff;
+  padding: 3px 8px;
 }
 
 .ed-nav-links {
@@ -528,6 +537,28 @@ html.editorial-dark .surface-panel {
 html.editorial-light .dash-card-flush,
 html.editorial-dark .dash-card-flush {
   border-radius: var(--ed-radius-lg) !important;
+}
+
+/* secure-design.css's `.dash-card:hover` lifts the card (translateY) and adds a heavy drop
+   shadow; the block above already zeroes box-shadow (!important) for the editorial look, so
+   without this the hover was left half-applied -- a card that shifts position but casts no
+   shadow to justify the shift. Apple's own product cards favor a restrained border/tint
+   change over a physical lift; replace it with that instead of leaving the orphaned motion. */
+html.editorial-light .dash-card,
+html.editorial-light .card-surface,
+html.editorial-light .overview-section-shell,
+html.editorial-light .surface-panel,
+html.editorial-dark .dash-card,
+html.editorial-dark .card-surface,
+html.editorial-dark .overview-section-shell,
+html.editorial-dark .surface-panel {
+  transition: border-color 0.2s ease, background-color 0.2s ease !important;
+}
+html.editorial-light .dash-card:hover,
+html.editorial-dark .dash-card:hover {
+  border-color: var(--ed-border-strong) !important;
+  transform: none !important;
+  box-shadow: none !important;
 }
 
 html.editorial-light .glass-metric-card,
@@ -843,4 +874,86 @@ html.editorial-dark .tab-chip[aria-current="page"] {
   border-radius: 0;
   background: transparent;
   padding: 0;
+}
+
+/* ── Legacy dark-dashboard "slate" surfaces → editorial tokens ──
+   The app defaults to the light editorial theme (see stores/theme.ts), but most page-level
+   components (and every wizard/table/panel built before -- or, in new work, copied from --
+   the editorial pass) still use raw Tailwind `bg-slate-*`/`border-slate-*` utilities from the
+   app's earlier dark-dashboard look. `text-slate-*` is already bridged above; `bg-primary-*`/
+   `border-primary-*`/`text-primary-*` are already CSS-variable-driven (tailwind.config.js) and
+   need no bridge. This is the remaining gap: without it, every `bg-slate-800/900/950` panel
+   renders as a stray dark box floating on the light page. Exact class-token matches (not
+   substring) so this can't accidentally catch an unrelated utility. */
+html.editorial-light [class~="bg-slate-400"],
+html.editorial-light [class~="bg-slate-500"],
+html.editorial-light [class~="bg-slate-500/10"],
+html.editorial-light [class~="bg-slate-500/20"],
+html.editorial-dark [class~="bg-slate-400"],
+html.editorial-dark [class~="bg-slate-500"],
+html.editorial-dark [class~="bg-slate-500/10"],
+html.editorial-dark [class~="bg-slate-500/20"] {
+  background-color: var(--ed-hairline) !important;
+}
+
+html.editorial-light [class~="bg-slate-700"],
+html.editorial-light [class~="bg-slate-700/30"],
+html.editorial-light [class~="bg-slate-700/50"],
+html.editorial-dark [class~="bg-slate-700"],
+html.editorial-dark [class~="bg-slate-700/30"],
+html.editorial-dark [class~="bg-slate-700/50"] {
+  background-color: var(--ed-bg-alt) !important;
+}
+
+html.editorial-light [class~="bg-slate-800"],
+html.editorial-light [class~="bg-slate-800/40"],
+html.editorial-light [class~="bg-slate-800/50"],
+html.editorial-light [class~="bg-slate-800/60"],
+html.editorial-light [class~="bg-slate-800/80"],
+html.editorial-light [class~="bg-slate-900"],
+html.editorial-light [class~="bg-slate-900/30"],
+html.editorial-light [class~="bg-slate-900/40"],
+html.editorial-light [class~="bg-slate-900/50"],
+html.editorial-light [class~="bg-slate-900/60"],
+html.editorial-light [class~="bg-slate-900/80"],
+html.editorial-light [class~="bg-slate-950"],
+html.editorial-light [class~="bg-slate-950/50"],
+html.editorial-light [class~="bg-slate-950/80"],
+html.editorial-dark [class~="bg-slate-800"],
+html.editorial-dark [class~="bg-slate-800/40"],
+html.editorial-dark [class~="bg-slate-800/50"],
+html.editorial-dark [class~="bg-slate-800/60"],
+html.editorial-dark [class~="bg-slate-800/80"],
+html.editorial-dark [class~="bg-slate-900"],
+html.editorial-dark [class~="bg-slate-900/30"],
+html.editorial-dark [class~="bg-slate-900/40"],
+html.editorial-dark [class~="bg-slate-900/50"],
+html.editorial-dark [class~="bg-slate-900/60"],
+html.editorial-dark [class~="bg-slate-900/80"],
+html.editorial-dark [class~="bg-slate-950"],
+html.editorial-dark [class~="bg-slate-950/50"],
+html.editorial-dark [class~="bg-slate-950/80"] {
+  background-color: var(--ed-bg-elevated) !important;
+  border-color: var(--ed-border) !important;
+}
+
+html.editorial-light [class~="border-slate-500"],
+html.editorial-light [class~="border-slate-500/30"],
+html.editorial-light [class~="border-slate-600"],
+html.editorial-light [class~="border-slate-600/40"],
+html.editorial-light [class~="border-slate-700"],
+html.editorial-light [class~="border-slate-700/30"],
+html.editorial-light [class~="border-slate-700/40"],
+html.editorial-light [class~="border-slate-700/50"],
+html.editorial-light [class~="border-slate-800"],
+html.editorial-dark [class~="border-slate-500"],
+html.editorial-dark [class~="border-slate-500/30"],
+html.editorial-dark [class~="border-slate-600"],
+html.editorial-dark [class~="border-slate-600/40"],
+html.editorial-dark [class~="border-slate-700"],
+html.editorial-dark [class~="border-slate-700/30"],
+html.editorial-dark [class~="border-slate-700/40"],
+html.editorial-dark [class~="border-slate-700/50"],
+html.editorial-dark [class~="border-slate-800"] {
+  border-color: var(--ed-border) !important;
 }

@@ -170,6 +170,7 @@ impl NetworkService {
             name: iface_name.to_string(),
             masquerade: None,
             bridge: None,
+            ports: None,
         });
 
         let api: Api<virt::VirtualMachine> = Api::namespaced(client, namespace);

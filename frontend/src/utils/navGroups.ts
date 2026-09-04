@@ -67,6 +67,7 @@ export const navGroups: readonly NavGroup[] = [
       { name: "GitOps", href: "/platform/gitops", icon: GitBranch, i18nKey: "nav.gitops" },
       { name: "Networks", href: "/networks", icon: Network, i18nKey: "nav.networks" },
       { name: "Net policies", href: "/network-policies", icon: ShieldCheck, i18nKey: "nav.netpol" },
+      { name: "Security groups", href: "/security-groups", icon: Lock, i18nKey: "nav.secgroups" },
       { name: "IPAM", href: "/ipam", icon: Network, i18nKey: "nav.ipam" },
       { name: "Storage", href: "/storage", icon: HardDrive, i18nKey: "nav.storage" },
     ],

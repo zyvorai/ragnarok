@@ -90,6 +90,8 @@ prometheus = { version = "0.13", features = ["process"] }
 
 # MFA (TOTP)
 totp-rs = { version = "5", default-features = false, features = ["gen_secret", "otpauth"] }
+russh = "0.63.2"
+getrandom = { version = "0.4.3", features = ["sys_rng"] }
 
 [build-dependencies]
 tonic-build = "0.12"

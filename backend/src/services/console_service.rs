@@ -16,6 +16,20 @@ pub struct ConsoleService {
 pub enum ConsoleType {
     Vnc,
     Serial,
+    /// Backend-brokered SSH: not proxied through `virtctl`/KubeVirt at all (see
+    /// `routes::console::handle_ssh`), so `get_subresource_url` has no meaningful
+    /// answer for this variant.
+    Ssh,
+}
+
+impl ConsoleType {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            ConsoleType::Vnc => "vnc",
+            ConsoleType::Serial => "serial",
+            ConsoleType::Ssh => "ssh",
+        }
+    }
 }
 
 impl ConsoleService {
@@ -58,6 +72,12 @@ impl ConsoleService {
         let subresource = match console_type {
             ConsoleType::Serial => "console",
             ConsoleType::Vnc => "vnc",
+            ConsoleType::Ssh => {
+                return Err(crate::error::AppError::ValidationError(
+                    "SSH console has no KubeVirt subresource -- it connects directly to the guest"
+                        .to_string(),
+                ))
+            }
         };
         Ok(format!(
             "/apis/subresources.kubevirt.io/v1/namespaces/{namespace}/virtualmachineinstances/{vm_name}/{subresource}"

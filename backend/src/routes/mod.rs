@@ -38,6 +38,7 @@ pub mod namespaces;
 pub mod network_observability;
 pub mod network_policies;
 pub mod networks;
+pub mod security_groups;
 pub mod notifications;
 pub mod observability;
 pub mod oidc;
