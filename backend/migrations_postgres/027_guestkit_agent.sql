@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS guestkit_agents (
     vm_name TEXT NOT NULL,
     hostname TEXT NOT NULL,
     agent_version TEXT NOT NULL,
-    registered_at TEXT NOT NULL DEFAULT (datetime('now')),
+    registered_at TEXT NOT NULL DEFAULT (to_char(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS')),
     last_seen_at TEXT
 );
 
@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS guestkit_agent_state (
     agent_id TEXT PRIMARY KEY,
     heartbeat_json TEXT,
     report_json TEXT,
-    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (to_char(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS')),
     FOREIGN KEY (agent_id) REFERENCES guestkit_agents(id) ON DELETE CASCADE
 );
 
@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS guestkit_action_requests (
     params_json TEXT NOT NULL DEFAULT '{}',
     status TEXT NOT NULL DEFAULT 'pending',
     requested_by TEXT NOT NULL,
-    requested_at TEXT NOT NULL DEFAULT (datetime('now')),
+    requested_at TEXT NOT NULL DEFAULT (to_char(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS')),
     decided_by TEXT,
     decided_at TEXT,
     result_json TEXT,
