@@ -97,10 +97,8 @@ AI-driven optimization + waste detection = **massive savings**
 | **Bulk Operations** | ⚠️ | ✅ | ⚠️ | **✅** |
 | **Plugin System** | ⚠️ | ❌ | ❌ | **✅** |
 | **Modern UI** | ⚠️ | ⚠️ | ⚠️ | **✅** |
-| **Open Source** | ❌ | ✅ | ✅ | **✅** |
 | **GitOps Ready** | ❌ | ⚠️ | ⚠️ | **✅** |
 | **Multi-Cluster** | ✅ | ❌ | ⚠️ | **✅** |
-| **License Cost** | $$$$ | Free | Free | **Free** |
 
 ---
 

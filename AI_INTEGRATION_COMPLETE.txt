@@ -608,7 +608,7 @@
 
                    🎉 AI INTEGRATION COMPLETE! 🎉
 
-   Ragnarok is now an open-source VM platform
+   Ragnarok is now a VM platform
    with complete AI integration from backend to frontend!
 
    ✅ 6 AI modules implemented
