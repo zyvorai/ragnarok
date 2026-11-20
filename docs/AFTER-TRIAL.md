@@ -14,6 +14,12 @@ Include:
 
 We respond within one business day.
 
+## Prices
+
+Ragnarok is priced per managed cluster core per year: USD 15 (Professional) or USD 25 (Enterprise) excl. tax; in India INR 1,487 / 2,478 incl. 18% GST. Annual minimum USD 3,000 (INR 297,360), applied after discounts.
+
+Prices: INR incl. 18% GST in India; US dollars excl. tax elsewhere (VAT, GST or sales tax added where applicable). Standard orders: pay online with Razorpay (UPI, card, netbanking). Bigger orders, team and volume orders, and customers outside India: we send a US-dollar invoice and you pay through Skydo (international bank transfer, or card/ACH through a secure Skydo link). Custom pricing: contact [sales@zyvor.dev](mailto:sales@zyvor.dev). Buy / get a quote: [zyvor.dev/buy](https://zyvor.dev/buy).
+
 ## Apply Your Signed Token
 
 ```bash
