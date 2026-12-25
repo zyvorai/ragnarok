@@ -55,8 +55,8 @@ describe("useAuthMethods", () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
 
-    await waitFor(() => expect(result.current.error).toBe(false));
-    expect(result.current.ldapEnabled).toBe(true);
+    await waitFor(() => expect(result.current.ldapEnabled).toBe(true));
+    expect(result.current.error).toBe(false);
     expect(mockGetAuthConfig).toHaveBeenCalledTimes(2);
   });
 });
