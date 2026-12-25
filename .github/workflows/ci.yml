@@ -25,11 +25,11 @@ jobs:
       with:
         workspaces: backend
 
+    # Run the tool directly: the audit action needs write access to checks on
+    # pushes, and still targets a deprecated Node.js.
     - name: cargo audit
-      uses: rustsec/audit-check@v2
-      with:
-        token: ${{ secrets.GITHUB_TOKEN }}
-        working-directory: backend
+      working-directory: ./backend
+      run: cargo install cargo-audit --locked && cargo audit
 
     - name: Setup Node.js
       uses: actions/setup-node@v7
