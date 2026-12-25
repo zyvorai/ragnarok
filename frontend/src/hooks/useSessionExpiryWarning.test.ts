@@ -43,8 +43,9 @@ describe("useSessionExpiryWarning", () => {
   });
 
   it("is visible when the token expires within five minutes", async () => {
+    const token = jwtExpiringIn(120);
     mockUseAuthStore.mockImplementation((selector) =>
-      selector({ token: jwtExpiringIn(120), isAuthenticated: true }),
+      selector({ token, isAuthenticated: true }),
     );
     const { result } = renderHook(() => useSessionExpiryWarning());
 
@@ -53,8 +54,9 @@ describe("useSessionExpiryWarning", () => {
   });
 
   it("is hidden when the token expires later than five minutes", async () => {
+    const token = jwtExpiringIn(600);
     mockUseAuthStore.mockImplementation((selector) =>
-      selector({ token: jwtExpiringIn(600), isAuthenticated: true }),
+      selector({ token, isAuthenticated: true }),
     );
     const { result } = renderHook(() => useSessionExpiryWarning());
 
@@ -62,8 +64,9 @@ describe("useSessionExpiryWarning", () => {
   });
 
   it("hides after dismiss until the token expiry changes", async () => {
+    const token = jwtExpiringIn(120);
     mockUseAuthStore.mockImplementation((selector) =>
-      selector({ token: jwtExpiringIn(120), isAuthenticated: true }),
+      selector({ token, isAuthenticated: true }),
     );
     const { result } = renderHook(() => useSessionExpiryWarning());
 
@@ -74,8 +77,9 @@ describe("useSessionExpiryWarning", () => {
 
   it("extendSession delegates to refreshAuthSession", async () => {
     mockRefresh.mockResolvedValue(true);
+    const token = jwtExpiringIn(120);
     mockUseAuthStore.mockImplementation((selector) =>
-      selector({ token: jwtExpiringIn(120), isAuthenticated: true }),
+      selector({ token, isAuthenticated: true }),
     );
     const { result } = renderHook(() => useSessionExpiryWarning());
 
