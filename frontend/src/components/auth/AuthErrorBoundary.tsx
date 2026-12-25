@@ -15,8 +15,6 @@ interface State {
   hasError: boolean;
   message: string;
 }
-
-// eslint-disable-next-line react-refresh/only-export-components -- class-based ErrorBoundary is inherent to React (no hook equivalent); react-refresh always flags it.
 function AuthErrorFallback({
   message,
   onRetry,

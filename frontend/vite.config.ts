@@ -10,15 +10,15 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
   build: {
     target: 'esnext',
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+        codeSplitting: {
+          groups: [{ name: 'vendor-react', test: /node_modules.(react|react-dom|react-router|react-router-dom)./ }],
         },
       },
     },

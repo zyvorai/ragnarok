@@ -70,11 +70,11 @@ export default function ToastContainer() {
             }`}
             role="alert"
           >
-            <Icon className="h-5 w-5 flex-shrink-0 mt-0.5" />
+            <Icon className="h-5 w-5 shrink-0 mt-0.5" />
             <p className="text-sm flex-1">{toast.message}</p>
             <button
               onClick={() => removeToastFromStore(toast.id)}
-              className="flex-shrink-0 opacity-60 hover:opacity-100"
+              className="shrink-0 opacity-60 hover:opacity-100"
               aria-label="Dismiss"
             >
               <X className="h-4 w-4" />

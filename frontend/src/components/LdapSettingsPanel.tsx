@@ -126,7 +126,7 @@ export default function LdapSettingsPanel() {
           type="button"
           disabled={saving}
           onClick={() => void save()}
-          className="px-3 py-1.5 text-sm bg-primary-500 text-white rounded hover:bg-primary-600 disabled:opacity-50"
+          className="px-3 py-1.5 text-sm bg-primary-500 text-white rounded-sm hover:bg-primary-600 disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save LDAP settings"}
         </button>

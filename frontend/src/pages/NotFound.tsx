@@ -11,7 +11,7 @@ export default function NotFound() {
     <div className="py-24 text-center" data-testid="not-found">
       <h1 className="text-3xl font-semibold">{t("notFound.title", "Page not found")}</h1>
       <p className="mt-4">
-        <Link to="/" className="text-[var(--ed-accent)]">
+        <Link to="/" className="text-(--ed-accent)">
           {t("nav.dashboard")}
         </Link>
       </p>

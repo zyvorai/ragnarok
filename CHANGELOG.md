@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgraded
+- Rust edition 2024 (1.100 or newer), kube 5.3, k8s-openapi 0.29 (Kubernetes 1.33 API), sqlx 0.9, axum-server 0.9, jsonwebtoken 12, reqwest 0.13, totp-rs 6; TLS uses aws-lc-rs.
+- Node.js 26, React 19, React Router 7, Vite 8, Vitest 5, Tailwind CSS 4, ESLint 10, TypeScript 6.
+- Debian trixie, nginx 1.30, PostgreSQL 18 in CI, current GitHub Actions.
+- Removed the duplicate release workflow (the GHCR workflow publishes on tags).
+
 ### Changed (breaking)
 - **Ragnarok is now Kata Containers only.** Removed: virtual machine lifecycle, migration, snapshots, console, networking and IPAM, disaster recovery, storage, AI assistant actions, the FluxVM hub, multi-cluster, GitOps, backups, plugins, security profiles, trust scoring, secrets release, governance, the gRPC API, the operator, Terraform provider, SDK, VS Code extension, Ansible, Grafana, Kustomize manifests and their documentation.
 - API moved to `/api/v1/kata/*`. Permissions are now `kata_read`, `kata_write`, `pool_manage`, `user_manage`, `settings_admin` and `audit_read`; custom grants of the old `vm_*` permissions no longer apply.

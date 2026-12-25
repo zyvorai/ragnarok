@@ -46,7 +46,7 @@ export default function Roles() {
   if (!canManageUsers) {
     return (
       <EditorialPage>
-        <div className="p-8 text-[var(--ed-ink-secondary)]">
+        <div className="p-8 text-(--ed-ink-secondary)">
           You need the user_manage permission to view the permission matrix.
         </div>
       </EditorialPage>
@@ -130,7 +130,7 @@ export default function Roles() {
                 {validExtras.map((id) => (
                   <span
                     key={id}
-                    className="font-mono text-xs px-2 py-0.5 rounded bg-primary-700/20 text-primary-200"
+                    className="font-mono text-xs px-2 py-0.5 rounded-sm bg-primary-700/20 text-primary-200"
                   >
                     {id}
                   </span>

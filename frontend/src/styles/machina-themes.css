@@ -45,13 +45,13 @@
 
 /* App chrome (theme-aware via CSS variables in themes.css) */
 .shell-canvas {
-  background-color: var(--color-surface-300);
+  background-color: var(--brand-surface-300);
 }
 .shell-header {
-  background-color: var(--color-surface-100);
+  background-color: var(--brand-surface-100);
 }
 .shell-panel {
-  background-color: var(--color-surface-200);
+  background-color: var(--brand-surface-200);
 }
 
 /* Centered content shell */

@@ -105,7 +105,7 @@ export default function MfaPanel() {
         <button
           type="button"
           onClick={() => void onSetup()}
-          className="px-3 py-1.5 bg-primary-600 text-white rounded text-xs"
+          className="px-3 py-1.5 bg-primary-600 text-white rounded-sm text-xs"
         >
           Set up MFA
         </button>
@@ -128,7 +128,7 @@ export default function MfaPanel() {
           <button
             type="button"
             onClick={() => void onConfirm()}
-            className="px-3 py-1.5 bg-primary-600 text-white rounded text-xs"
+            className="px-3 py-1.5 bg-primary-600 text-white rounded-sm text-xs"
           >
             Confirm & enable
           </button>
@@ -153,13 +153,13 @@ export default function MfaPanel() {
             <button
               type="button"
               onClick={() => void onDisable()}
-              className="px-3 py-1.5 bg-red-600/80 text-white rounded text-xs"
+              className="px-3 py-1.5 bg-red-600/80 text-white rounded-sm text-xs"
             >
               Disable MFA
             </button>
           </div>
           {newBackupCodes && (
-            <div className="p-3 border border-warning/30 rounded bg-warning/5">
+            <div className="p-3 border border-warning/30 rounded-sm bg-warning/5">
               <p className="text-xs text-warning mb-2 font-medium">
                 Copy these codes now — they will not be shown again:
               </p>

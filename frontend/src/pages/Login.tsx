@@ -182,7 +182,7 @@ export default function Login() {
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="login-input !pr-11"
+              className="login-input pr-11!"
               placeholder={t("auth.passwordPlaceholder")}
               autoComplete="current-password"
               required

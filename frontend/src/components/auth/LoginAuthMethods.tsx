@@ -32,7 +32,7 @@ export function LoginAuthMethods({
           <button
             type="button"
             onClick={onRetry}
-            className="login-auth-control !h-8 text-[10px] mx-auto lg:mx-0 shrink-0"
+            className="login-auth-control h-8! text-[10px] mx-auto lg:mx-0 shrink-0"
           >
             <RefreshCw className="h-3 w-3" aria-hidden />
             {t("login.authMethods.retry")}

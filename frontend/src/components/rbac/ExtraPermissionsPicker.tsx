@@ -54,7 +54,7 @@ export default function ExtraPermissionsPicker({ value, onChange, disabled }: Pr
   }
 
   return (
-    <div className="grid sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2 border border-primary-700/20 rounded bg-slate-800/40">
+    <div className="grid sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2 border border-primary-700/20 rounded-sm bg-slate-800/40">
       {options.map((id) => (
         <label
           key={id}
@@ -65,7 +65,7 @@ export default function ExtraPermissionsPicker({ value, onChange, disabled }: Pr
             checked={selected.has(id)}
             disabled={disabled}
             onChange={() => toggle(id)}
-            className="rounded border-primary-700/30"
+            className="rounded-sm border-primary-700/30"
           />
           <span className="font-mono text-primary-200">{id}</span>
         </label>

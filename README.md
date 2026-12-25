@@ -26,7 +26,7 @@ It works with the RuntimeClasses your cluster already has.
 
 ## Run from source
 
-Needs Rust, Node.js and a kubeconfig. Without a cluster you can sign in, but the
+Needs Rust 1.100 or newer, Node.js 26 and a kubeconfig. Without a cluster you can sign in, but the
 cluster pages report an error.
 
 ```bash

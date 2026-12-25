@@ -360,7 +360,7 @@ export const login = async (
 export async function refreshAuthSession(): Promise<boolean> {
   const stored = sessionStorage.getItem(AUTH_STORAGE_KEY);
   if (!stored) return false;
-  let refreshToken: string | null = null;
+  let refreshToken: string | null;
   try {
     refreshToken = JSON.parse(stored).state?.refreshToken ?? null;
   } catch {
