@@ -7,7 +7,7 @@ Ragnarok runs exclusively on Kubernetes with KubeVirt. No systemd or standalone 
 ```bash
 # One command deploy to a remote server with k3s
 ./scripts/deploy-prod.sh <host> <user>
-./scripts/deploy-prod.sh 185.165.240.5 sus
+./scripts/deploy-prod.sh <host> <ssh-user>
 ```
 
 **Credentials**: `admin` / a randomly generated password, printed once at the end of the deploy and saved to `~/.ragnarok/deploy-<host>.env` (never a fixed default — see [`scripts/deploy-prod.sh`](../scripts/deploy-prod.sh))
@@ -126,7 +126,7 @@ The `ragnarok` service account requires:
 
 ```bash
 # Rebuild and redeploy
-./scripts/deploy-prod.sh 185.165.240.5 sus
+./scripts/deploy-prod.sh <host> <ssh-user>
 
 # Or manually
 kubectl -n ragnarok set image deployment/ragnarok-backend backend=ragnarok-backend:0.3.0

@@ -31,7 +31,7 @@ for arg in "$@"; do
 done
 
 HOST="${POSITIONAL[0]:-${DEPLOY_HOST:-}}"
-USER="${POSITIONAL[1]:-${DEPLOY_USER:-sus}}"
+USER="${POSITIONAL[1]:-${DEPLOY_USER:?set DEPLOY_USER or pass the SSH user as the second argument}}"
 SSH_TIMEOUT="${DEPLOY_SSH_TIMEOUT:-20}"
 
 [[ -n "${HOST}" ]] || { echo "Usage: $0 <host> [user] [--fetch]" >&2; exit 1; }

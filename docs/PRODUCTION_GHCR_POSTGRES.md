@@ -62,7 +62,7 @@ kubectl apply -k k8s/overlays/prod
 
 Checklist:
 
-1. Replace the password in `k8s/overlays/prod/postgresql.yaml` (or Helm `--set postgresql.auth.password`).
+1. Create the `ragnarok-postgresql` Secret first (commands at the top of `k8s/overlays/prod/postgresql.yaml`), or use Helm `--set postgresql.auth.password`.
 2. Set `database-url` in secrets to `postgres://ragnarok:<password>@ragnarok-postgresql:5432/ragnarok`.
 3. Backend runs migrations from `backend/migrations_postgres/` on startup.
 4. Backup: `pg_dump` (see [DEPLOYMENT.md](./DEPLOYMENT.md)).

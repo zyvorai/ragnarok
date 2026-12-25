@@ -29,8 +29,8 @@ jobs:
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           ENABLE_GRPC: "1"
         run: |
-          ./scripts/deploy-remote.sh "$DEPLOY_HOST" "${DEPLOY_USER:-sus}" --quick
-          ./scripts/verify-features-remote.sh "$DEPLOY_HOST" "${DEPLOY_USER:-sus}"
+          ./scripts/deploy-remote.sh "$DEPLOY_HOST" "${DEPLOY_USER:?add the DEPLOY_USER repository secret}" --quick
+          ./scripts/verify-features-remote.sh "$DEPLOY_HOST" "${DEPLOY_USER:?add the DEPLOY_USER repository secret}"
 
       - name: Skip (no DEPLOY_HOST secret)
         if: ${{ secrets.DEPLOY_HOST == '' }}

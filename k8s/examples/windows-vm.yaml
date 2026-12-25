@@ -52,4 +52,4 @@ spec:
             hostname: windows-vm
             users:
             - name: Administrator
-              passwd: ChangeMe123!
+              passwd: REPLACE_WITH_YOUR_PASSWORD

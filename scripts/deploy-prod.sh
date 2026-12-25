@@ -9,7 +9,7 @@
 #
 # Usage:
 #   ./scripts/deploy-prod.sh <host> [user]
-#   ./scripts/deploy-prod.sh 185.165.240.5 sus
+#   ./scripts/deploy-prod.sh <host> <ssh-user>
 # ============================================================================
 
 set -euo pipefail
@@ -18,8 +18,8 @@ info()  { echo "  ✅ $*"; }
 error() { echo "  ❌ $*"; exit 1; }
 step()  { echo ""; echo "  🔧 $*"; }
 
-HOST="${1:-}"
-USER="${2:-sus}"
+HOST="${1:-${DEPLOY_HOST:?set DEPLOY_HOST or pass the host as the first argument}}"
+USER="${2:-${DEPLOY_USER:?set DEPLOY_USER or pass the SSH user as the second argument}}"
 PASS="${3:-}"
 
 [ -z "$HOST" ] && error "Usage: $0 <host> [user] [ssh_password]"

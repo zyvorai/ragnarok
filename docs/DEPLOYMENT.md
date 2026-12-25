@@ -124,7 +124,7 @@ USE_GHCR_IMAGES=1 GHCR_TAG=0.2.0 ./scripts/deploy-remote.sh <ephemeral-ip> opera
 # Enterprise SSO (Keycloak) — provision IdP, then deploy with OIDC + in-cluster IdP proxy
 ./scripts/provision-keycloak-ragnarok-oidc.sh
 set -a && source contrib/zyvorai-oidc-keycloak.env.example && set +a
-RAGNAROK_ADMIN_PASSWORD='admin@321' \
+RAGNAROK_ADMIN_PASSWORD='<choose-a-password>' \
 OIDC_CLIENT_SECRET='<from provision>' \
   ./scripts/deploy-remote.sh <host> <user> --with-oidc
 # See docs/OIDC.md for architecture (browser → public IdP; backend → ragnarok-oidc-idp-proxy)

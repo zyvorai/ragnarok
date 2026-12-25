@@ -37,7 +37,7 @@ Browser  ──authorize──►  Public IdP  (OIDC_AUTHORIZATION_ENDPOINT / is
 ./scripts/provision-keycloak-ragnarok-oidc.sh
 ```
 
-Creates realm `ragnarok`, confidential client `ragnarok`, groups `ragnarok-admins` / `ragnarok-developers`, Group Membership mapper (`groups` claim), demo user `admin` / `admin@321` in `ragnarok-admins`, and `sslRequired=NONE` for HTTP-only labs.
+Creates realm `ragnarok`, confidential client `ragnarok`, groups `ragnarok-admins` / `ragnarok-developers`, Group Membership mapper (`groups` claim), demo user `admin` / `<choose-a-password>` in `ragnarok-admins`, and `sslRequired=NONE` for HTTP-only labs.
 
 Prints `OIDC_CLIENT_SECRET` — pass it at deploy time; never commit it.
 
@@ -57,7 +57,7 @@ Env template: [`contrib/zyvorai-oidc-keycloak.env.example`](../contrib/zyvorai-o
 ```bash
 set -a && source contrib/zyvorai-oidc-keycloak.env.example && set +a
 
-RAGNAROK_ADMIN_PASSWORD='admin@321' \
+RAGNAROK_ADMIN_PASSWORD='<choose-a-password>' \
 OIDC_CLIENT_SECRET='<from provision script>' \
   ./scripts/deploy-remote.sh <host> <user> --with-oidc
 ```

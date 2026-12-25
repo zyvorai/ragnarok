@@ -7,7 +7,7 @@
 # Usage:
 #   ./scripts/link-axiom-composite.sh
 #   AXIOM_URL=http://axiom.axiom-system.svc.cluster.local:5090 ./scripts/link-axiom-composite.sh
-#   AXIOM_NODE_HOST=212.8.252.194 AXIOM_NODE_PORT=30090 ./scripts/link-axiom-composite.sh
+#   AXIOM_NODE_HOST=<host> AXIOM_NODE_PORT=30090 ./scripts/link-axiom-composite.sh
 #
 # Environment:
 #   RAGNAROK_NAMESPACE   default ragnarok

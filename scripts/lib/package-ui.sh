@@ -625,7 +625,7 @@ pkg_primary_ipv4() {
     fi
 }
 
-# Human label, e.g. 212.8.252.194 (eno2)
+# Human label, e.g. <host> (eno2)
 pkg_primary_host_label() {
     local ip iface
     ip=$(pkg_primary_ipv4)

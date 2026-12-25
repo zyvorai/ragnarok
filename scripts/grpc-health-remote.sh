@@ -11,8 +11,8 @@ REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 # shellcheck source=scripts/lib/remote-ssh.sh
 source "${SCRIPT_DIR}/lib/remote-ssh.sh"
 
-HOST="${1:-${DEPLOY_HOST:-212.8.252.194}}"
-USER="${2:-${DEPLOY_USER:-sus}}"
+HOST="${1:-${DEPLOY_HOST:?set DEPLOY_HOST or pass the host as the first argument}}"
+USER="${2:-${DEPLOY_USER:?set DEPLOY_USER or pass the SSH user as the second argument}}"
 API_PORT="${API_PORT:-30062}"
 ADMIN_USER="${ADMIN_USER:-admin}"
 : "${ADMIN_PASS:?ADMIN_PASS not set. Export it, or ensure ~/.ragnarok/deploy-${HOST}.env exists from a prior deploy-prod.sh/deploy-all-remote.sh run.}"

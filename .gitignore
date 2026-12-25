@@ -61,3 +61,6 @@ presentations/
 # Trial signing private keys (never ship)
 secrets/
 trial.token
+
+# Local agent memory and settings (never commit)
+.claude/

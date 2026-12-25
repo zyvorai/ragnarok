@@ -3,7 +3,7 @@
 # confidential-fabric-e2e.sh — Smoke composite + SPIRE + trust APIs on a live lab
 #
 # Usage:
-#   API_BASE=http://212.8.252.194:30062 ./scripts/confidential-fabric-e2e.sh
+#   API_BASE=http://<host>:30062 ./scripts/confidential-fabric-e2e.sh
 #   SPIRE_EXPECT_AGENT=1 ./scripts/confidential-fabric-e2e.sh
 # ============================================================================
 

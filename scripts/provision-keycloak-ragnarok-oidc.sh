@@ -2,43 +2,41 @@
 # ============================================================================
 # provision-keycloak-ragnarok-oidc.sh — Create/update Keycloak realm for Ragnarok SSO
 # ============================================================================
-# Uses the shared ZyvorAI Keycloak on 175.110.122.71:30180 (same IdP as zeus-os).
-# SSH to the IdP host (key-based): sus@175.110.122.71 — not required for Admin API
-# when NodePort 30180 is reachable from this machine.
+# Uses a Keycloak you run; nothing about it is assumed.
 #
 # Creates:
 #   realm: ragnarok (sslRequired=NONE for HTTP IdP)
 #   client: ragnarok (confidential, standard flow)
 #   groups: ragnarok-admins, ragnarok-developers + Group Membership mapper → "groups"
-#   user: admin / admin@321 in ragnarok-admins
+#   user: admin / <choose-a-password> in ragnarok-admins
 #
 # Usage:
 #   ./scripts/provision-keycloak-ragnarok-oidc.sh
-#   KEYCLOAK_URL=http://175.110.122.71:30180 \
-#   KEYCLOAK_ADMIN_PASS=Admin@321 \
-#   RAGNAROK_OIDC_REDIRECT_URI=http://212.8.248.187:30061/auth/callback \
+#   KEYCLOAK_URL=https://keycloak.example.com \
+#   KEYCLOAK_ADMIN_PASS=<choose-a-password> \
+#   RAGNAROK_OIDC_REDIRECT_URI=http://<host>:30061/auth/callback \
 #     ./scripts/provision-keycloak-ragnarok-oidc.sh
 #
 # Env:
-#   KEYCLOAK_URL              default http://175.110.122.71:30180
+#   KEYCLOAK_URL              required
 #   KEYCLOAK_ADMIN_USER       default admin
-#   KEYCLOAK_ADMIN_PASS       default Admin@321 (master realm)
+#   KEYCLOAK_ADMIN_PASS       required
 #   KEYCLOAK_REALM            default ragnarok
 #   KEYCLOAK_CLIENT_ID        default ragnarok
-#   RAGNAROK_OIDC_REDIRECT_URI  default http://212.8.248.187:30061/auth/callback
+#   RAGNAROK_OIDC_REDIRECT_URI  required
 #   REALM_ADMIN_USER          default admin
-#   REALM_ADMIN_PASS          default admin@321
+#   REALM_ADMIN_PASS          required
 # ============================================================================
 set -euo pipefail
 
-KEYCLOAK_URL="${KEYCLOAK_URL:-http://175.110.122.71:30180}"
+KEYCLOAK_URL="${KEYCLOAK_URL:?set KEYCLOAK_URL to your Keycloak base URL}"
 KEYCLOAK_ADMIN_USER="${KEYCLOAK_ADMIN_USER:-admin}"
-KEYCLOAK_ADMIN_PASS="${KEYCLOAK_ADMIN_PASS:-Admin@321}"
+KEYCLOAK_ADMIN_PASS="${KEYCLOAK_ADMIN_PASS:?set KEYCLOAK_ADMIN_PASS (master realm admin password)}"
 REALM="${KEYCLOAK_REALM:-ragnarok}"
 CLIENT_ID="${KEYCLOAK_CLIENT_ID:-ragnarok}"
-REDIRECT_URI="${RAGNAROK_OIDC_REDIRECT_URI:-${OIDC_REDIRECT_URI:-http://212.8.248.187:30061/auth/callback}}"
+REDIRECT_URI="${RAGNAROK_OIDC_REDIRECT_URI:-${OIDC_REDIRECT_URI:?set RAGNAROK_OIDC_REDIRECT_URI (https://<your-host>/auth/callback)}}"
 REALM_ADMIN_USER="${REALM_ADMIN_USER:-admin}"
-REALM_ADMIN_PASS="${REALM_ADMIN_PASS:-admin@321}"
+REALM_ADMIN_PASS="${REALM_ADMIN_PASS:?set REALM_ADMIN_PASS (password for the realm admin user to create)}"
 ADMIN_GROUP="ragnarok-admins"
 DEV_GROUP="ragnarok-developers"
 
@@ -265,13 +263,13 @@ Issuer:       ${KEYCLOAK_URL}/realms/${REALM}
 Client ID:    ${CLIENT_ID}
 Client secret:${CLIENT_SECRET}
 Redirect URI: ${REDIRECT_URI}
-SSO user:     ${REALM_ADMIN_USER} / ${REALM_ADMIN_PASS}  (group ${ADMIN_GROUP})
+SSO user:     ${REALM_ADMIN_USER} / (the REALM_ADMIN_PASS you set)  (group ${ADMIN_GROUP})
 Discovery:    ${WELLKNOWN}
 
 Deploy:
   set -a && source contrib/zyvorai-oidc-keycloak.env.example && set +a
-  RAGNAROK_ADMIN_PASSWORD='admin@321' \\
+  RAGNAROK_ADMIN_PASSWORD='<local-admin-password>' \\
   OIDC_CLIENT_SECRET='${CLIENT_SECRET}' \\
-    ./scripts/deploy-remote.sh 212.8.248.187 sus --with-oidc
+    ./scripts/deploy-remote.sh <host> <ssh-user> --with-oidc
 ==============================================================================
 EOF

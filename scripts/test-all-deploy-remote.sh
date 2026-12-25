@@ -4,7 +4,7 @@
 #
 # Usage:
 #   ./scripts/test-all-deploy-remote.sh [host] [user] [password] [flags]
-#   DEPLOY_HOST=212.8.252.194 ./scripts/test-all-deploy-remote.sh --quick
+#   DEPLOY_HOST=<host> ./scripts/test-all-deploy-remote.sh --quick
 #
 # Flags:
 #   --quick         Pass to deploy-all-remote (skip compile/images)
@@ -44,8 +44,8 @@ for arg in "$@"; do
     esac
 done
 
-HOST="${POSITIONAL[0]:-${DEPLOY_HOST:-185.165.240.5}}"
-USER="${POSITIONAL[1]:-${DEPLOY_USER:-sus}}"
+HOST="${POSITIONAL[0]:-${DEPLOY_HOST:?set DEPLOY_HOST or pass the host as the first argument}}"
+USER="${POSITIONAL[1]:-${DEPLOY_USER:?set DEPLOY_USER or pass the SSH user as the second argument}}"
 PASS="${POSITIONAL[2]:-${DEPLOY_PASS:-}}"
 
 timestamp() { date +"%H:%M:%S"; }
