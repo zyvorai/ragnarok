@@ -12,7 +12,7 @@ test.describe("Login flow (mocked API)", () => {
 
   test("successful login redirects to dashboard", async ({ page }) => {
     await loginViaUi(page);
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   });
 
   test("submit stays disabled until username and password are filled", async ({ page }) => {

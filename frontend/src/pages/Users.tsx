@@ -75,7 +75,7 @@ export default function Users() {
   if (!canManageUsers) {
     return (
       <EditorialPage>
-        <div className="p-8 text-[var(--ed-ink-secondary)]">
+        <div className="p-8 text-(--ed-ink-secondary)">
           You need the user_manage permission to manage users.
         </div>
       </EditorialPage>
@@ -208,7 +208,7 @@ export default function Users() {
           <button
             type="button"
             onClick={() => void onCreate()}
-            className="md:col-span-2 flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-500 text-white rounded px-4 py-2 text-sm"
+            className="md:col-span-2 flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-500 text-white rounded-sm px-4 py-2 text-sm"
           >
             <Plus className="h-4 w-4" /> Create user
           </button>
@@ -222,9 +222,9 @@ export default function Users() {
       >
         <div className="divide-y divide-slate-700/40 overflow-hidden rounded-xl border border-primary-700/20">
           {loading ? (
-            <p className="p-6 text-[var(--ed-ink-secondary)] text-sm">Loading…</p>
+            <p className="p-6 text-(--ed-ink-secondary) text-sm">Loading…</p>
           ) : users.length === 0 ? (
-            <p className="p-6 text-[var(--ed-ink-secondary)] text-sm">No users.</p>
+            <p className="p-6 text-(--ed-ink-secondary) text-sm">No users.</p>
           ) : (
             users.map((u) => (
               <div key={u.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">

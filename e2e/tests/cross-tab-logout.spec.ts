@@ -29,10 +29,10 @@ test.describe("Cross-tab logout", () => {
       .toBe(true);
 
     await pageB.goto("/");
-    await expect(pageA.getByRole("heading", { name: "Dashboard" })).toBeVisible();
-    await expect(pageB.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(pageA.getByRole("heading", { name: "Overview" })).toBeVisible();
+    await expect(pageB.getByRole("heading", { name: "Overview" })).toBeVisible();
 
-    await pageB.getByRole("button", { name: /logout/i }).click();
+    await pageB.getByRole("button", { name: /sign out/i }).click();
     await expect(pageB).toHaveURL(/\/login/);
 
     await expect(pageA).toHaveURL(/\/login/, { timeout: 10_000 });

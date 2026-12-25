@@ -16,6 +16,6 @@ test.describe("Session expiry banner", () => {
 
     await banner.getByRole("button", { name: /dismiss/i }).click();
     await expect(banner).not.toBeVisible();
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   });
 });

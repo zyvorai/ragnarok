@@ -13,9 +13,9 @@ use std::sync::Arc;
 use std::time::Instant;
 use tokio::sync::Mutex;
 
+use crate::AppState;
 use crate::error::AppError;
 use crate::middleware::client_ip::trusted_client_ip;
-use crate::AppState;
 
 const MAX_TRACKED_IPS: usize = 50_000;
 

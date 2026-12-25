@@ -42,11 +42,11 @@ export default function ConfirmDialog({
     >
       <div className="flex items-start gap-3 mb-4">
         <AlertTriangle
-          className={`h-6 w-6 flex-shrink-0 mt-0.5 ${destructive ? "text-red-400" : "text-amber-400"}`}
+          className={`h-6 w-6 shrink-0 mt-0.5 ${destructive ? "text-red-400" : "text-amber-400"}`}
           aria-hidden="true"
         />
         <div>
-          <h3 id={titleId} className="section-title !mt-0 !text-lg">
+          <h3 id={titleId} className="section-title mt-0! text-lg!">
             {title}
           </h3>
           <p id={messageId} className="text-slate-400 text-sm mt-1">

@@ -10,30 +10,15 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
-    },
-  },
-  optimizeDeps: {
-    // @novnc/novnc's browser.js uses a top-level `await`; other files in the package
-    // `require()` it (CJS-style, via a babel interop helper), which esbuild's CJS<->ESM
-    // conversion during dependency pre-bundling always rejects -- a synchronous `require()`
-    // fundamentally cannot resolve an async module's exports, regardless of target. That
-    // crashes the *entire* dev server on the first request, not just the VNC page. Exclude it
-    // from pre-bundling so Vite serves it on-demand as native ESM instead, which browsers
-    // handle top-level await in natively.
-    exclude: ['@novnc/novnc'],
-    esbuildOptions: {
-      target: 'esnext',
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
   build: {
     target: 'esnext',
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-charts': ['recharts'],
-          'vendor-terminal': ['xterm', 'xterm-addon-fit', 'xterm-addon-web-links'],
+        codeSplitting: {
+          groups: [{ name: 'vendor-react', test: /node_modules.(react|react-dom|react-router|react-router-dom)./ }],
         },
       },
     },
@@ -42,13 +27,14 @@ export default defineConfig({
     port: 3000,
     proxy: {
       // Proxy to backend HTTP port (ensure TLS_ENABLED=false for local dev)
-      '/api': {
+      // The sign-in page checks /ready before it enables the form.
+      '^/(health|ready)$': {
         target: process.env.VITE_API_URL || 'http://localhost:5010',
         changeOrigin: true,
       },
-      '/ws': {
-        target: process.env.VITE_WS_URL || 'ws://localhost:5010',
-        ws: true,
+      '/api': {
+        target: process.env.VITE_API_URL || 'http://localhost:5010',
+        changeOrigin: true,
       },
     },
   },

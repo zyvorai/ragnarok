@@ -47,9 +47,9 @@ export default function ThemePicker() {
       {open && (
         <div
           style={{ position: "fixed", top: coords.top, right: coords.right }}
-          className="w-52 nav-dropdown-surface rounded-xl p-2 z-[60]"
+          className="w-52 nav-dropdown-surface rounded-xl p-2 z-60"
         >
-          <p className="px-2 py-1 text-xs text-[var(--ed-ink-tertiary)]">Appearance</p>
+          <p className="px-2 py-1 text-xs text-(--ed-ink-tertiary)">Appearance</p>
           {THEME_OPTIONS.map((opt) => (
             <button
               key={opt.id}
@@ -60,16 +60,16 @@ export default function ThemePicker() {
               }}
               className={`flex w-full items-start gap-2 px-2 py-2 rounded-lg text-left text-sm transition-colors ${
                 theme === opt.id
-                  ? "bg-[color-mix(in_srgb,var(--ed-accent)_12%,transparent)] text-[var(--ed-accent)]"
-                  : "text-[var(--ed-ink-secondary)] hover:bg-[var(--ed-hairline)]"
+                  ? "bg-[color-mix(in_srgb,var(--ed-accent)_12%,transparent)] text-(--ed-accent)"
+                  : "text-(--ed-ink-secondary) hover:bg-(--ed-hairline)"
               }`}
             >
               <span className="flex-1 min-w-0">
-                <span className="flex items-center gap-1 font-medium text-[var(--ed-ink)]">
+                <span className="flex items-center gap-1 font-medium text-(--ed-ink)">
                   {opt.label}
                   {theme === opt.id && <Check className="h-3.5 w-3.5" />}
                 </span>
-                <span className="block text-xs text-[var(--ed-ink-tertiary)]">{opt.description}</span>
+                <span className="block text-xs text-(--ed-ink-tertiary)">{opt.description}</span>
               </span>
             </button>
           ))}

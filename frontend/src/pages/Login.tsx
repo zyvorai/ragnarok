@@ -2,7 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -39,8 +39,6 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const addToast = useToastStore((s) => s.addToast);
-  const [showSignInChapter, setShowSignInChapter] = useState(false);
-  const scrolledToForm = useRef(false);
   const { status: backendStatus, retry: retryBackend } = useLoginReachability();
   const {
     loading: authMethodsLoading,
@@ -87,21 +85,6 @@ export default function Login() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [loginError, clearError]);
 
-  useEffect(() => {
-    if (!showSignInChapter) {
-      scrolledToForm.current = false;
-      return;
-    }
-    if (scrolledToForm.current) return;
-    const el = document.getElementById("login-sign-in");
-    if (!el) return;
-    scrolledToForm.current = true;
-    requestAnimationFrame(() => {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-  }, [showSignInChapter]);
-
-
   const loginDest = useMemo(() => {
     if (typeof window === "undefined") return { host: "", origin: "", port: "", protocol: "" };
     const { hostname, origin, port, protocol } = window.location;
@@ -113,74 +96,10 @@ export default function Login() {
     };
   }, []);
 
-  useEffect(() => {
-    document.querySelector<HTMLElement>(".login-store-scroll")?.scrollTo({ top: 0 });
-  }, []);
-
-  const scrollToChapter = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
-  const loginMiddleChapters = (
-    <>
-      <section id="login-product" className="login-chapter login-chapter-product" aria-label="Product">
-        <div className="login-chapter-inner">
-          <p className="login-chapter-kicker">Product</p>
-          <h2 className="login-hero-title">Ragnarok.</h2>
-          <p className="login-tagline">
-            Confidential computing control plane — attest, operate, and trust this host.
-          </p>
-          <div className="login-cta">
-            <button type="button" className="login-cta-primary" onClick={() => scrollToChapter("login-machine")}>
-              See this machine
-            </button>
-          </div>
-        </div>
-      </section>
-      <section id="login-machine" className="login-chapter login-chapter-destination" aria-label="This machine">
-        <div className="login-chapter-inner">
-          <p className="login-chapter-kicker">This machine</p>
-          <h2 className="login-dest-title">{loginDest.host || "localhost"}.</h2>
-          <p className="login-tagline">
-            You are signing in to <strong style={{ color: "#fff", fontWeight: 600 }}>Ragnarok</strong> on
-            this host — not a public cloud console.
-          </p>
-          <ul className="login-dest-facts">
-            <li className="login-dest-fact">
-              <span className="login-dest-fact-label">Product</span>
-              <span className="login-dest-fact-value is-display">Ragnarok</span>
-            </li>
-            <li className="login-dest-fact">
-              <span className="login-dest-fact-label">Host</span>
-              <span className="login-dest-fact-value">{loginDest.host || "—"}</span>
-            </li>
-            <li className="login-dest-fact">
-              <span className="login-dest-fact-label">Origin</span>
-              <span className="login-dest-fact-value">{loginDest.origin || "—"}</span>
-            </li>
-            <li className="login-dest-fact">
-              <span className="login-dest-fact-label">Protocol</span>
-              <span className="login-dest-fact-value">
-                {loginDest.protocol || "—"}
-                {loginDest.port ? ` · ${loginDest.port}` : ""}
-              </span>
-            </li>
-          </ul>
-          <div className="login-cta">
-            <button type="button" className="login-cta-primary" onClick={() => scrollToChapter("login-sign-in")}>
-              Continue to sign in
-            </button>
-          </div>
-        </div>
-      </section>
-    </>
-  );
-
   return (
     <RagnarokAuthShell
-      middleChapters={loginMiddleChapters}
-      showSignInChapter={showSignInChapter}
-      onOpenSignIn={() => setShowSignInChapter(true)}
+      showSignInChapter
+      heroCta={<></>}
       panelHint={oidcAuthorizeUrl ? <>{t("login.panelHintOidc")}</> : undefined}
     >
       <p className="login-sign-in-context">
@@ -263,7 +182,7 @@ export default function Login() {
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="login-input !pr-11"
+              className="login-input pr-11!"
               placeholder={t("auth.passwordPlaceholder")}
               autoComplete="current-password"
               required

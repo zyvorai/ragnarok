@@ -1,24 +1,8 @@
 {
   "nav": {
-    "dashboard": "Dashboard",
-    "vms": "Virtual Machines",
-    "ai": "AI Intelligence",
-    "networks": "Networks",
-    "ipam": "IPAM",
-    "storage": "Storage",
-    "metrics": "Metrics",
-    "observability": "Observability",
-    "security": "Security",
-    "confidential": "Confidential",
-    "incidents": "Incidents",
-    "plugins": "Extensions",
-    "templates": "Templates",
-    "clusters": "Clusters",
-    "backups": "Backups",
-    "dr": "DR Wizard",
-    "netpol": "Net policies",
-    "secgroups": "Security groups",
-    "gitops": "GitOps",
+    "dashboard": "Overview",
+    "workloads": "Workloads",
+    "pools": "Runtime pools",
     "activity": "Activity",
     "settings": "Settings",
     "users": "Users",
@@ -61,13 +45,13 @@
   "login": {
     "welcomeBack": "Welcome back",
     "panelSubtitle": "Sign in to continue",
-    "productSubtitle": "Confidential computing hub for Kubernetes and VMs",
-    "heroSubheadline": "Ragnarok orchestrates FluxVM and AI operations. Axiom attests, identities, and releases secrets only to trusted workloads.",
-    "heroTitleLine1": "Hardware-attested",
-    "heroTitleLine2": "confidential infrastructure",
-    "heroStoreTitle": "Designed to operate.",
-    "heroStoreLede": "Phase 0 primitives on a full-bleed desktop canvas. Scroll the chapters.",
-    "chapterNote": "Confidential computing · sign in to continue",
+    "productSubtitle": "Kata Containers workloads on Kubernetes",
+    "heroSubheadline": "See which RuntimeClasses your cluster has, then start and remove Kata pods.",
+    "heroTitleLine1": "Kata Containers",
+    "heroTitleLine2": "on Kubernetes",
+    "heroStoreTitle": "Sign in to Ragnarok.",
+    "heroStoreLede": "A console for Kata Containers pods.",
+    "chapterNote": "Sign in to continue",
     "learnMore": "Learn more",
     "panelHintOidc": "Use your local account or organization SSO, depending on server configuration.",
     "alreadySignedIn": "You are already signed in.",
@@ -101,41 +85,26 @@
       "offlineHint": "The Ragnarok API does not appear reachable. Sign-in may fail until the backend is available.",
       "degradedHint": "The API is up but some dependencies are unhealthy. Sign-in may still work."
     },
-    "themeCycle": "Cycle theme (dark → steel → aurora)",
     "pills": {
-      "kubevirt": "FluxVM",
-      "confidential": "SEV-SNP / TDX",
-      "axiom": "Axiom trust",
-      "attestation": "Attestation",
-      "multiCluster": "Multi-cluster",
-      "rbac": "RBAC",
-      "observability": "Observability"
+      "runtimeClass": "RuntimeClass",
+      "pods": "Kata pods",
+      "rbac": "Roles"
     },
     "features": {
-      "confidential": {
-        "title": "Confidential computing",
-        "tag": "Attested VMs",
-        "description": "SEV-SNP and TDX workloads with measured images, vTPM, and attest-gated secrets via Axiom."
+      "inventory": {
+        "title": "Inventory",
+        "tag": "Read only",
+        "description": "RuntimeClasses, matching nodes and Kata pods."
       },
-      "vm": {
-        "title": "Virtual machines",
-        "tag": "Live console",
-        "description": "Start, stop, and console into FluxVM VMs with bulk ops and Linux or Windows profiles."
+      "workloads": {
+        "title": "Workloads",
+        "tag": "Pods",
+        "description": "Create and delete pods from a runtime pool."
       },
-      "storage": {
-        "title": "Volumes & snapshots",
-        "tag": "PVC health",
-        "description": "Manage disks, snapshots, CDI uploads, and storage class coverage across namespaces."
-      },
-      "ai": {
-        "title": "Cost & capacity",
-        "tag": "AI dashboard",
-        "description": "Metrics-driven cost reports, capacity insights, and cluster health from the AI pane."
-      },
-      "cluster": {
-        "title": "Federated control",
-        "tag": "Multi-cluster",
-        "description": "Switch cluster targets and run VM operations across connected Kubernetes environments."
+      "pools": {
+        "title": "Runtime pools",
+        "tag": "Admin",
+        "description": "A RuntimeClass plus a node selector."
       }
     },
     "banner": {
@@ -182,20 +151,6 @@
     "backHome": "Back to dashboard",
     "signIn": "Sign in"
   },
-  "vm": {
-    "create": "Create VM",
-    "start": "Start",
-    "stop": "Stop",
-    "forceStop": "Force Stop",
-    "pause": "Pause",
-    "resume": "Resume",
-    "restart": "Restart",
-    "delete": "Delete",
-    "snapshot": "Snapshot",
-    "clone": "Clone",
-    "migrate": "Migrate",
-    "import": "Import VM"
-  },
   "common": {
     "loading": "Loading...",
     "error": "Error",
@@ -207,12 +162,5 @@
     "noResults": "No results found",
     "actions": "Actions",
     "or": "or"
-  },
-  "dashboard": {
-    "title": "Dashboard",
-    "totalVms": "Total VMs",
-    "runningVms": "Running VMs",
-    "cpuUsage": "CPU Usage",
-    "memoryUsage": "Memory Usage"
   }
 }

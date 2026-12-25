@@ -3,9 +3,9 @@
 // https://zyvor.dev · info@zyvor.dev
 
 use axum::{
+    Json,
     http::StatusCode,
     response::{IntoResponse, Response},
-    Json,
 };
 use serde_json::json;
 use std::fmt;
@@ -15,8 +15,8 @@ use std::fmt;
 pub enum AppError {
     /// Kubernetes API errors
     KubeError(kube::Error),
-    /// KubeVirt specific errors
-    VirtError(String),
+    /// No cluster is reachable
+    Unavailable(String),
     /// Database errors
     DatabaseError(sqlx::Error),
     /// Not found errors
@@ -43,7 +43,7 @@ impl fmt::Display for AppError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             AppError::KubeError(e) => write!(f, "Kubernetes error: {}", e),
-            AppError::VirtError(msg) => write!(f, "KubeVirt error: {}", msg),
+            AppError::Unavailable(msg) => write!(f, "Unavailable: {}", msg),
             AppError::DatabaseError(e) => write!(f, "Database error: {}", e),
             AppError::NotFound(msg) => write!(f, "Not found: {}", msg),
             AppError::ValidationError(msg) => write!(f, "Validation error: {}", msg),
@@ -69,16 +69,23 @@ impl IntoResponse for AppError {
             AppError::KubeError(kube::Error::Api(ae)) if ae.code == 404 => {
                 (StatusCode::NOT_FOUND, ae.message.clone(), "NOT_FOUND")
             }
+            // Admission and validation messages are what the user needs to act on.
+            AppError::KubeError(kube::Error::Api(ae)) if matches!(ae.code, 409) => {
+                (StatusCode::CONFLICT, ae.message.clone(), "KUBE_REJECTED")
+            }
+            // 403 covers both missing RBAC and admission (for example an absent
+            // RuntimeClass); the message says which.
+            AppError::KubeError(kube::Error::Api(ae)) if matches!(ae.code, 400 | 403 | 422) => {
+                (StatusCode::BAD_REQUEST, ae.message.clone(), "KUBE_REJECTED")
+            }
             AppError::KubeError(_) => (
                 StatusCode::BAD_GATEWAY,
                 "Kubernetes operation failed".to_string(),
                 "KUBE_ERROR",
             ),
-            AppError::VirtError(_) => (
-                StatusCode::BAD_REQUEST,
-                "KubeVirt operation failed".to_string(),
-                "VIRT_ERROR",
-            ),
+            AppError::Unavailable(msg) => {
+                (StatusCode::SERVICE_UNAVAILABLE, msg.clone(), "UNAVAILABLE")
+            }
             AppError::DatabaseError(_) => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "Database operation failed".to_string(),

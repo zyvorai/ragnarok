@@ -136,7 +136,7 @@ impl SettingsService {
             .map_err(|e| AppError::Internal(format!("LDAP settings serialize: {}", e)))?;
 
         sqlx::query(
-            "INSERT INTO system_settings (key, value, updated_at) VALUES (?, ?, ?)
+            "INSERT INTO system_settings (key, value, updated_at) VALUES ($1, $2, $3)
              ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
         )
         .bind(LDAP_SETTINGS_KEY)
@@ -170,7 +170,7 @@ impl SettingsService {
 
     async fn load_ldap_from_db(db: &DbPool) -> Result<Option<LdapSettings>> {
         let row =
-            sqlx::query_as::<_, SettingRow>("SELECT value FROM system_settings WHERE key = ?")
+            sqlx::query_as::<_, SettingRow>("SELECT value FROM system_settings WHERE key = $1")
                 .bind(LDAP_SETTINGS_KEY)
                 .fetch_optional(db)
                 .await
@@ -218,7 +218,7 @@ impl SettingsService {
         let json = serde_json::to_string(&current)
             .map_err(|e| AppError::Internal(format!("Security settings serialize: {}", e)))?;
         sqlx::query(
-            "INSERT INTO system_settings (key, value, updated_at) VALUES (?, ?, ?)
+            "INSERT INTO system_settings (key, value, updated_at) VALUES ($1, $2, $3)
              ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
         )
         .bind(SECURITY_SETTINGS_KEY)
@@ -236,7 +236,7 @@ impl SettingsService {
 
     async fn load_security_from_db(db: &DbPool) -> Result<SecuritySettings> {
         let row =
-            sqlx::query_as::<_, SettingRow>("SELECT value FROM system_settings WHERE key = ?")
+            sqlx::query_as::<_, SettingRow>("SELECT value FROM system_settings WHERE key = $1")
                 .bind(SECURITY_SETTINGS_KEY)
                 .fetch_optional(db)
                 .await

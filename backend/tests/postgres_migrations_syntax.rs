@@ -24,5 +24,8 @@ fn postgres_migrations_have_no_sqlite_isms() {
             }
         }
     }
-    assert!(offenders.is_empty(), "SQLite-only syntax in Postgres migrations: {offenders:?}");
+    assert!(
+        offenders.is_empty(),
+        "SQLite-only syntax in Postgres migrations: {offenders:?}"
+    );
 }

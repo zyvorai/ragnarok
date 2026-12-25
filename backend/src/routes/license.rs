@@ -4,9 +4,9 @@
 
 use axum::{extract::State, response::Json};
 
+use crate::AppState;
 use crate::error::Result;
 use crate::licensing::LicenseStatus;
-use crate::AppState;
 
 /// Public (unauthenticated) so the login screen can show a trial/expired banner.
 pub async fn get_license_status(State(state): State<AppState>) -> Result<Json<LicenseStatus>> {

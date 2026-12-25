@@ -62,7 +62,7 @@ export default function NamespaceMultiSelect({ value, onChange, disabled }: Prop
       {scoped && (
         <p className="text-xs text-slate-500">Your account is limited to these namespaces.</p>
       )}
-      <div className="grid sm:grid-cols-2 gap-1 max-h-32 overflow-y-auto p-2 border border-primary-700/20 rounded">
+      <div className="grid sm:grid-cols-2 gap-1 max-h-32 overflow-y-auto p-2 border border-primary-700/20 rounded-sm">
         {options.map((ns) => (
           <label key={ns} className="flex items-center gap-2 text-xs text-slate-300">
             <input

@@ -2,14 +2,14 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-use axum::{extract::State, Extension, Json};
+use axum::{Extension, Json, extract::State};
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
+use crate::AppState;
 use crate::error::AppError;
 use crate::services::auth_service::Claims;
 use crate::services::mfa_service::{generate_totp_secret, verify_totp};
-use crate::AppState;
 
 #[derive(Debug, Deserialize)]
 pub struct MfaConfirmRequest {

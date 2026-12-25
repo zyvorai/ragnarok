@@ -59,7 +59,7 @@ export default function SecuritySettingsPanel() {
           type="checkbox"
           checked={requireMfa}
           onChange={(e) => setRequireMfa(e.target.checked)}
-          className="rounded border-primary-700/30"
+          className="rounded-sm border-primary-700/30"
         />
         Require MFA for local accounts
       </label>
@@ -67,7 +67,7 @@ export default function SecuritySettingsPanel() {
         type="button"
         disabled={saving}
         onClick={() => void onSave()}
-        className="px-3 py-1.5 bg-primary-600 text-white rounded text-xs disabled:opacity-50"
+        className="px-3 py-1.5 bg-primary-600 text-white rounded-sm text-xs disabled:opacity-50"
       >
         {saving ? "Saving…" : "Save policy"}
       </button>

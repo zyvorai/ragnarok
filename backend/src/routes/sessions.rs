@@ -3,18 +3,18 @@
 // https://zyvor.dev · info@zyvor.dev
 
 use axum::{
-    extract::{Path, Query, State},
     Extension, Json,
+    extract::{Path, Query, State},
 };
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
+use crate::AppState;
 use crate::error::AppError;
-use crate::middleware::permissions::check_permission;
 use crate::middleware::permissions::Permission;
+use crate::middleware::permissions::check_permission;
 use crate::services::auth_service::Claims;
 use crate::services::auth_service::SessionRow;
-use crate::AppState;
 
 fn session_row_to_info(r: SessionRow) -> SessionInfo {
     SessionInfo {

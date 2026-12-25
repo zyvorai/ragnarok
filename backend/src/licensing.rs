@@ -73,10 +73,10 @@ fn decoding_key() -> Option<DecodingKey> {
 
 fn candidate_token_paths() -> Vec<PathBuf> {
     let mut paths = Vec::new();
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            paths.push(dir.join("trial.token"));
-        }
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(dir) = exe.parent()
+    {
+        paths.push(dir.join("trial.token"));
     }
     if let Ok(file) = std::env::var("RAGNAROK_TRIAL_TOKEN_FILE") {
         let t = file.trim();
@@ -116,8 +116,7 @@ fn locate_token(explicit: Option<&str>) -> Option<String> {
 }
 
 fn verify(token: &str) -> std::result::Result<TrialClaims, String> {
-    let key = decoding_key()
-        .ok_or_else(|| "trial public key is missing or corrupt".to_string())?;
+    let key = decoding_key().ok_or_else(|| "trial public key is missing or corrupt".to_string())?;
     let mut validation = Validation::new(Algorithm::EdDSA);
     validation.validate_exp = true;
     validation.validate_aud = false;
@@ -138,11 +137,7 @@ pub fn parse_license_key(raw: Option<&str>) -> (bool, Option<String>, Option<Str
         Ok(claims) => {
             let exp_iso = DateTime::from_timestamp(claims.exp, 0)
                 .map(|dt| dt.date_naive().format("%Y-%m-%d").to_string());
-            (
-                true,
-                Some(claims.sub).filter(|s| !s.is_empty()),
-                exp_iso,
-            )
+            (true, Some(claims.sub).filter(|s| !s.is_empty()), exp_iso)
         }
         Err(_) => (false, None, None),
     }
@@ -210,8 +205,7 @@ mod tests {
         let rng = SystemRandom::new();
         let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng).expect("keygen");
         let pair = Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).expect("parse");
-        let pub_b64 =
-            base64::engine::general_purpose::STANDARD.encode(pair.public_key().as_ref());
+        let pub_b64 = base64::engine::general_purpose::STANDARD.encode(pair.public_key().as_ref());
         let now = Utc::now().timestamp();
         let (iat, exp) = if expired {
             (now - 60 * 86_400, now - 30 * 86_400)
@@ -233,9 +227,11 @@ mod tests {
     fn mint_and_parse_roundtrip() {
         let _guard = ENV_LOCK.lock().expect("env lock");
         let (token, pub_b64) = issue_with_ephemeral("Acme Corp", 30, false);
-        std::env::set_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64", &pub_b64);
+        // SAFETY: every test that touches the variable holds ENV_LOCK.
+        unsafe { std::env::set_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64", &pub_b64) };
         let (ok, who, exp) = parse_license_key(Some(&token));
-        std::env::remove_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64");
+        // SAFETY: every test that touches the variable holds ENV_LOCK.
+        unsafe { std::env::remove_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64") };
         assert!(ok, "token={token}");
         assert_eq!(who.as_deref(), Some("Acme Corp"));
         assert!(exp.is_some());
@@ -252,9 +248,11 @@ mod tests {
     fn expired_token_rejected() {
         let _guard = ENV_LOCK.lock().expect("env lock");
         let (token, pub_b64) = issue_with_ephemeral("Old", 30, true);
-        std::env::set_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64", &pub_b64);
+        // SAFETY: every test that touches the variable holds ENV_LOCK.
+        unsafe { std::env::set_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64", &pub_b64) };
         let ok = parse_license_key(Some(&token)).0;
-        std::env::remove_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64");
+        // SAFETY: every test that touches the variable holds ENV_LOCK.
+        unsafe { std::env::remove_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64") };
         assert!(!ok);
     }
 
@@ -264,8 +262,7 @@ mod tests {
         let rng = SystemRandom::new();
         let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng).unwrap();
         let pair = Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).unwrap();
-        let pub_b64 =
-            base64::engine::general_purpose::STANDARD.encode(pair.public_key().as_ref());
+        let pub_b64 = base64::engine::general_purpose::STANDARD.encode(pair.public_key().as_ref());
         let now = Utc::now().timestamp();
         let claims = TrialClaims {
             sub: "x".into(),
@@ -275,9 +272,11 @@ mod tests {
         };
         let key = EncodingKey::from_ed_der(pkcs8.as_ref());
         let token = encode(&Header::new(Algorithm::EdDSA), &claims, &key).unwrap();
-        std::env::set_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64", &pub_b64);
+        // SAFETY: every test that touches the variable holds ENV_LOCK.
+        unsafe { std::env::set_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64", &pub_b64) };
         let ok = parse_license_key(Some(&token)).0;
-        std::env::remove_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64");
+        // SAFETY: every test that touches the variable holds ENV_LOCK.
+        unsafe { std::env::remove_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64") };
         assert!(!ok);
     }
 }

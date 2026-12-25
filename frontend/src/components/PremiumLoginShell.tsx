@@ -233,7 +233,7 @@ export function LoginRemember({
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="w-4 h-4 rounded border-[hsl(240_5%_84%)] accent-[hsl(211_100%_45%)]"
+        className="w-4 h-4 rounded-sm border-[hsl(240_5%_84%)] accent-[hsl(211_100%_45%)]"
       />
       <span className="text-sm text-[hsl(240_3%_46%)]">{label}</span>
     </label>
@@ -243,7 +243,7 @@ export function LoginRemember({
 export function LoginDivider({ label = "or" }: { label?: string }) {
   return (
     <div className="relative py-3 mt-2 text-center text-xs uppercase tracking-[0.18em] text-[hsl(240_3%_46%)]">
-      <span className="relative z-[1] px-3 bg-white">{label}</span>
+      <span className="relative z-1 px-3 bg-white">{label}</span>
       <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t border-[hsl(240_5%_84%)]" />
     </div>
   );

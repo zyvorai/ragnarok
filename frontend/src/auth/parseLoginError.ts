@@ -2,6 +2,7 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
+import type { TFunction } from "i18next";
 import axios from "axios";
 
 type ApiErrorBody = {
@@ -26,7 +27,7 @@ function readApiErrorMessage(data: unknown): string | null {
 
 export function parseLoginErrorDetails(
   error: unknown,
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: TFunction,
 ): LoginErrorDetails {
   if (axios.isAxiosError(error)) {
     if (!error.response) {
@@ -82,7 +83,7 @@ export function parseLoginErrorDetails(
 
 export function parseLoginError(
   error: unknown,
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: TFunction,
 ): string {
   return parseLoginErrorDetails(error, t).message;
 }

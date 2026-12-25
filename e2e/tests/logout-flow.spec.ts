@@ -12,9 +12,9 @@ test.describe("Logout flow (mocked API)", () => {
 
   test("logout returns to login with signed-out banner", async ({ page }) => {
     await loginViaUi(page);
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
 
-    await page.getByRole("button", { name: /logout/i }).click();
+    await page.getByRole("button", { name: /sign out/i }).click();
 
     await expect(page).toHaveURL(/\/login/);
     await expect(page.getByText(/signed out/i)).toBeVisible();

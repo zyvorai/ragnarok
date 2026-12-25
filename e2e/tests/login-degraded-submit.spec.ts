@@ -22,7 +22,7 @@ test.describe("Login degraded submit", () => {
     await expect(submit).toBeEnabled();
     await submit.click();
 
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible({
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible({
       timeout: 15_000,
     });
   });
@@ -31,6 +31,6 @@ test.describe("Login degraded submit", () => {
     await installAuthApiMocks(page);
     await installReadyDegraded(page);
     await loginViaUi(page);
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   });
 });

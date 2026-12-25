@@ -8,9 +8,9 @@ use axum::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::AppState;
 use crate::error::AppError;
 use crate::services::audit_service::AuditEntry;
-use crate::AppState;
 
 #[derive(Debug, Deserialize)]
 pub struct AuditQuery {

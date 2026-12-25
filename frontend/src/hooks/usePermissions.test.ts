@@ -11,20 +11,20 @@ describe("usePermissions", () => {
   beforeEach(() => {
     useAuthStore.setState({
       user: { id: "1", username: "dev", email: "d@x.com", role: "developer" },
-      permissions: ["vm_read", "vm_write"],
+      permissions: ["kata_read", "kata_write"],
       isAuthenticated: true,
     });
   });
 
-  it("denies vm_delete for developer role", () => {
+  it("lets a developer write pods but not manage pools", () => {
     const { result } = renderHook(() => usePermissions());
-    expect(result.current.canDeleteVm).toBe(false);
-    expect(result.current.canWriteVm).toBe(true);
+    expect(result.current.canWriteKata).toBe(true);
+    expect(result.current.canManagePools).toBe(false);
   });
 
-  it("grants vm_delete when permission is in API list", () => {
-    useAuthStore.setState({ permissions: ["vm_delete", "vm_read"] });
+  it("grants pool management when the API lists it", () => {
+    useAuthStore.setState({ permissions: ["pool_manage"] });
     const { result } = renderHook(() => usePermissions());
-    expect(result.current.canDeleteVm).toBe(true);
+    expect(result.current.canManagePools).toBe(true);
   });
 });

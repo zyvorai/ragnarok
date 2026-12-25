@@ -7,7 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
+### Upgraded
+- Rust edition 2024 (1.100 or newer), kube 5.3, k8s-openapi 0.29 (Kubernetes 1.33 API), sqlx 0.9, axum-server 0.9, jsonwebtoken 12, reqwest 0.13, totp-rs 6; TLS uses aws-lc-rs.
+- Node.js 26, React 19, React Router 7, Vite 8, Vitest 5, Tailwind CSS 4, ESLint 10, TypeScript 6.
+- Debian trixie, nginx 1.30, PostgreSQL 18 in CI, current GitHub Actions.
+- Removed the duplicate release workflow (the GHCR workflow publishes on tags).
+
+### Changed (breaking)
+- **Ragnarok is now Kata Containers only.** Removed: virtual machine lifecycle, migration, snapshots, console, networking and IPAM, disaster recovery, storage, AI assistant actions, the FluxVM hub, multi-cluster, GitOps, backups, plugins, security profiles, trust scoring, secrets release, governance, the gRPC API, the operator, Terraform provider, SDK, VS Code extension, Ansible, Grafana, Kustomize manifests and their documentation.
+- API moved to `/api/v1/kata/*`. Permissions are now `kata_read`, `kata_write`, `pool_manage`, `user_manage`, `settings_admin` and `audit_read`; custom grants of the old `vm_*` permissions no longer apply.
+- Built-in runtime pools are `kata`, `kata-snp`, `kata-tdx` and `kata-gpu-snp`.
+- The attestation check is now a launch digest comparison and says so.
+- Removed the init-data wizard (it wrote an annotation Kata does not read), memory hotplug (it only wrote a database row) and the preflight check (it looked at the API pod, not the nodes).
+- Helm chart 0.6.0: no bundled PostgreSQL, adds the RBAC it needs, requires an admin password hash. No images are published for this version.
+
+### Fixed
+- The Vite development server did not proxy `/ready`, so the sign-in form stayed disabled.
+- Viewers could create and delete Kata pods and runtime pools.
+- Delete removed any pod; it now removes only pods Ragnarok created, in namespaces the user may use.
+- Several statements failed on PostgreSQL, including sign-in.
+
+### Changed earlier in this cycle
 - **Apple editorial console** — AirPods-style heroes, sticky product localnav, and workbench sections on every route. Finder sidebar, mega-menu, and breadcrumb context bar are gone. Zyra is an overlay drawer.
 - **Store login** — full-bleed white chapter (Designed to operate.) with credentials below Sign in.
 - **English only** — Spanish locale and language pickers removed. Appearance is light or dark.

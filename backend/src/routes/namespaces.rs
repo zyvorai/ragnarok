@@ -2,17 +2,17 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-use axum::{extract::State, Extension, Json};
+use axum::{Extension, Json, extract::State};
 use k8s_openapi::api::core::v1::Namespace;
-use kube::api::ListParams;
 use kube::Api;
+use kube::api::ListParams;
 use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
-use crate::error::AppError;
-use crate::routes::namespaces_for_claims;
-use crate::services::auth_service::Claims;
 use crate::AppState;
+use crate::error::AppError;
+use crate::routes::allowed_namespaces;
+use crate::services::auth_service::Claims;
 
 #[derive(Debug, Serialize)]
 pub struct NamespaceInfo {
@@ -26,22 +26,19 @@ pub async fn list_namespaces(
     Extension(claims): Extension<Claims>,
 ) -> Result<Json<Value>, AppError> {
     let default_ns = state.config.default_namespace.clone();
-    let allowed = namespaces_for_claims(&claims, &default_ns);
-    let is_admin = claims.role.eq_ignore_ascii_case("admin");
+    let allowed = allowed_namespaces(&claims, &default_ns);
+    let is_admin = allowed.is_none();
 
-    let client = state.cluster_manager.get_client(None).await?;
+    let client = state.kube.client().await?;
     let api: Api<Namespace> = Api::all(client);
-    let list = api
-        .list(&ListParams::default())
-        .await
-        .map_err(|e| AppError::Internal(format!("Failed to list namespaces: {}", e)))?;
+    let list = api.list(&ListParams::default()).await?;
 
     let mut items: Vec<NamespaceInfo> = list
         .items
         .into_iter()
         .filter_map(|ns| {
             let name = ns.metadata.name?;
-            if !is_admin && !allowed.is_empty() && !allowed.iter().any(|a| a == &name) {
+            if allowed.as_ref().is_some_and(|a| !a.contains(&name)) {
                 return None;
             }
             let status = ns

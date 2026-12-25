@@ -9,12 +9,12 @@ const t = (key: string) => key;
 
 describe("friendlyPathFrom", () => {
   it("maps known paths", () => {
-    expect(friendlyPathFrom("/vms", t)).toBe("nav.vms");
+    expect(friendlyPathFrom("/workloads", t)).toBe("nav.workloads");
     expect(friendlyPathFrom("/", t)).toBe("nav.dashboard");
   });
 
   it("strips query before lookup", () => {
-    expect(friendlyPathFrom("/vms?x=1", t)).toBe("nav.vms");
+    expect(friendlyPathFrom("/workloads?x=1", t)).toBe("nav.workloads");
   });
 
   it("returns pathname for unknown routes", () => {

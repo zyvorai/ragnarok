@@ -8,11 +8,7 @@
 import ThemePicker from "@/components/ThemePicker";
 
 const PRODUCT_LINKS = [
-  { label: "Overview", href: "https://zyvor.dev/ragnarok#overview" },
-  { label: "Confidential", href: "https://zyvor.dev/ragnarok#confidential" },
-  { label: "FluxVM", href: "https://zyvor.dev/ragnarok#ephemera" },
-  { label: "Intelligence", href: "https://zyvor.dev/ragnarok#intelligence" },
-  { label: "Docs", href: "https://zyvor.dev/docs/ragnarok" },
+  { label: "Source and docs", href: "https://github.com/zyvorai/ragnarok" },
 ] as const;
 
 type LoginStoreNavProps = {

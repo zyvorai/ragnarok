@@ -1,15 +1,12 @@
 apiVersion: v2
 name: zyvor-confidential-kata
-description: Zyvor RuntimeClasses for Ragnarok + Axiom confidential fabric (install after CoCo Helm chart)
+description: Kata Containers RuntimeClasses used by Ragnarok's built-in runtime pools
 type: application
-version: 0.1.0
-appVersion: "1.0.0"
+version: 0.2.0
+appVersion: "0.6.0"
 keywords:
-  - confidential
-  - kata
-  - tee
-  - ragnarok
-  - axiom
+  - kata-containers
+  - runtimeclass
 home: https://github.com/zyvorai/ragnarok
 maintainers:
   - name: Zyvor

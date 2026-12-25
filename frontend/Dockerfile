@@ -1,5 +1,5 @@
 # Build stage
-FROM docker.io/library/node:20-alpine AS builder
+FROM docker.io/library/node:26-alpine AS builder
 
 WORKDIR /app
 
@@ -16,7 +16,7 @@ COPY . .
 RUN npm run build
 
 # Production stage
-FROM docker.io/library/nginx:1.27-alpine
+FROM docker.io/library/nginx:1.30-alpine
 
 # Create non-root user and set up directories
 RUN addgroup -g 1001 -S appuser && \

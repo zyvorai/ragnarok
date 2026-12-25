@@ -12,7 +12,7 @@ test.describe("Authenticated guest route", () => {
 
     await page.goto("/login");
     await expect(page).toHaveURL("/", { timeout: 10_000 });
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
     await expect(page.getByText(/already signed in/i)).toBeVisible();
   });
 });

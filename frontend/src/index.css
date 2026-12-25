@@ -1,14 +1,89 @@
-@import "./styles/fonts.css";
-@import "./zyvor-premium-login.css";
-@import "./styles/themes.css";
-@import "./styles/machina-themes.css";
-@import "./styles/secure-design.css";
-@import "./styles/apple-editorial.css";
-@import "./styles/login-store.css";
+@import './styles/fonts.css' layer(base);
+@import './zyvor-premium-login.css' layer(base);
+@import './styles/themes.css' layer(base);
+@import './styles/machina-themes.css' layer(base);
+@import './styles/secure-design.css' layer(base);
+@import './styles/apple-editorial.css' layer(base);
+@import './styles/login-store.css' layer(base);
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@theme {
+  --color-primary-50: #f0f1f3;
+  --color-primary-100: #d8dbe1;
+  --color-primary-200: #b8bec9;
+  --color-primary-300: #939bab;
+  --color-primary-400: var(--brand-primary-400);
+  --color-primary-500: var(--brand-primary-500);
+  --color-primary-600: var(--brand-primary-600);
+  --color-primary-700: var(--brand-primary-700);
+  --color-primary-800: #2e3443;
+  --color-primary-900: #1f2533;
+
+  --color-success: #4ade80;
+  --color-success-light: #6ee7a0;
+  --color-success-dark: #22c55e;
+
+  --color-warning: #facc15;
+  --color-warning-light: #fde047;
+  --color-warning-dark: #eab308;
+
+  --color-danger: #ef4444;
+  --color-danger-light: #f87171;
+  --color-danger-dark: #dc2626;
+
+  --color-info: #60a5fa;
+  --color-info-light: #93c5fd;
+  --color-info-dark: #3b82f6;
+
+  --color-cpu: #4ade80;
+  --color-memory: #60a5fa;
+  --color-disk: #a78bfa;
+  --color-network: #22d3ee;
+
+  --color-axiom: #3b82f6;
+  --color-axiom-ai: #a855f7;
+
+  --color-secure-bg: var(--ed-bg, #f5f5f7);
+  --color-secure-surface: var(--ed-bg-alt, #ffffff);
+  --color-secure-elevated: var(--ed-bg-elevated, #ffffff);
+  --color-secure-border: var(--ed-border, #d2d2d7);
+  --color-secure-border-strong: var(--ed-border-strong, #c6c6c8);
+
+  --color-editorial-bg: var(--ed-bg);
+  --color-editorial-alt: var(--ed-bg-alt);
+  --color-editorial-ink: var(--ed-ink);
+  --color-editorial-muted: var(--ed-ink-secondary);
+  --color-editorial-accent: var(--ed-accent);
+
+  --color-surface-50: var(--brand-surface-50);
+  --color-surface-100: var(--brand-surface-100);
+  --color-surface-200: var(--brand-surface-200);
+  --color-surface-300: var(--brand-surface-300);
+  --color-surface-400: var(--brand-surface-400);
+
+  --font-sans: IBM Plex Sans, system-ui, sans-serif;
+  --font-display: Sora, IBM Plex Sans, sans-serif;
+  --font-mono: IBM Plex Mono, ui-monospace, Menlo, monospace;
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
 
 :root {
   --layout-max-width: 70rem;

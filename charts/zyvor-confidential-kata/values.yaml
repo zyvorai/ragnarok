@@ -1,46 +1,27 @@
-# Zyvor confidential RuntimeClass names used by Ragnarok hub and Axiom workloads.
-# Handlers must match shims installed by the Confidential Containers (coco) Helm release.
-# Defaults alias kata-clh-* names to kata-qemu-* handlers from the official CoCo chart.
+# RuntimeClasses for Kata handlers that are already installed on the nodes.
+# kata-deploy and the Confidential Containers releases normally create these
+# themselves, so everything is off: enable only the ones your cluster lacks.
+# A RuntimeClass does not install Kata.
 
 runtimeClasses:
-  clhSnp:
-    enabled: true
-    name: kata-clh-snp
-    handler: kata-qemu-snp
-    nodeSelector:
-      node.kubernetes.io/sev-snp: "true"
-  clhTdx:
-    enabled: true
-    name: kata-clh-tdx
-    handler: kata-qemu-tdx
-    nodeSelector:
-      feature.node.kubernetes.io/tdx: "true"
-  clhGpuSnp:
+  kata:
     enabled: false
-    name: kata-clh-gpu-snp
-    handler: kata-qemu-nvidia-gpu-snp
-    nodeSelector:
-      node.kubernetes.io/sev-snp: "true"
-  # Official CoCo handler names (direct use without clh alias)
-  qemuSnp:
+    name: kata-qemu
+    handler: kata-qemu
+    nodeSelector: {}
+  snp:
     enabled: false
     name: kata-qemu-snp
     handler: kata-qemu-snp
     nodeSelector:
       node.kubernetes.io/sev-snp: "true"
-  qemuTdx:
+  tdx:
     enabled: false
     name: kata-qemu-tdx
     handler: kata-qemu-tdx
     nodeSelector:
       feature.node.kubernetes.io/tdx: "true"
-  qemuSev:
-    enabled: false
-    name: kata-qemu-sev
-    handler: kata-qemu-sev
-    nodeSelector:
-      feature.node.kubernetes.io/sev: "true"
-  qemuGpuSnp:
+  gpuSnp:
     enabled: false
     name: kata-qemu-nvidia-gpu-snp
     handler: kata-qemu-nvidia-gpu-snp

@@ -2,9 +2,9 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
+use crate::AppState;
 use crate::error::AppError;
 use crate::services::auth_service::Claims;
-use crate::AppState;
 use axum::{
     extract::{Request, State},
     http::header::AUTHORIZATION,
@@ -21,10 +21,9 @@ fn extract_token(req: &Request) -> Option<String> {
         .headers()
         .get(AUTHORIZATION)
         .and_then(|h| h.to_str().ok())
+        && let Some(token) = header.strip_prefix("Bearer ")
     {
-        if let Some(token) = header.strip_prefix("Bearer ") {
-            return Some(token.to_string());
-        }
+        return Some(token.to_string());
     }
     // Fallback: query parameter (for WebSocket upgrade requests).
     // Parse properly to handle URL-encoded token values.
@@ -49,12 +48,12 @@ fn percent_decode(input: &str) -> String {
     let mut i = 0;
     while i < bytes.len() {
         if bytes[i] == b'%' {
-            if i + 2 < bytes.len() {
-                if let Ok(byte) = u8::from_str_radix(&input[i + 1..i + 3], 16) {
-                    result.push(byte);
-                    i += 3;
-                    continue;
-                }
+            if i + 2 < bytes.len()
+                && let Ok(byte) = u8::from_str_radix(&input[i + 1..i + 3], 16)
+            {
+                result.push(byte);
+                i += 3;
+                continue;
             }
             // Invalid/truncated sequence — preserve the '%' literally
             result.push(b'%');

@@ -8,11 +8,11 @@ use axum::{
     response::Json,
 };
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
+use crate::AppState;
 use crate::error::AppError;
 use crate::middleware::permissions::sanitize_extra_permissions_csv;
-use crate::AppState;
 
 #[derive(Debug, Serialize)]
 pub struct CustomRoleInfo {
@@ -96,7 +96,7 @@ pub async fn get_custom_role(
     Path(id): Path<String>,
 ) -> Result<Json<CustomRoleInfo>, AppError> {
     let row = sqlx::query_as::<_, CustomRoleRow>(
-        "SELECT id, name, description, permissions, created_at, updated_at FROM custom_roles WHERE id = ?",
+        "SELECT id, name, description, permissions, created_at, updated_at FROM custom_roles WHERE id = $1",
     )
     .bind(&id)
     .fetch_optional(&state.db)
@@ -125,7 +125,7 @@ pub async fn create_custom_role(
 
     sqlx::query(
         "INSERT INTO custom_roles (id, name, description, permissions, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?)",
+         VALUES ($1, $2, $3, $4, $5, $6)",
     )
     .bind(&id)
     .bind(&name)
@@ -167,7 +167,7 @@ pub async fn update_custom_role(
     }
 
     let existing = sqlx::query_as::<_, CustomRoleRow>(
-        "SELECT id, name, description, permissions, created_at, updated_at FROM custom_roles WHERE id = ?",
+        "SELECT id, name, description, permissions, created_at, updated_at FROM custom_roles WHERE id = $1",
     )
     .bind(&id)
     .fetch_optional(&state.db)
@@ -185,7 +185,7 @@ pub async fn update_custom_role(
 
     if let Some(ref name) = payload.name {
         validate_name(name)?;
-        sqlx::query("UPDATE custom_roles SET name = ?, updated_at = ? WHERE id = ?")
+        sqlx::query("UPDATE custom_roles SET name = $1, updated_at = $2 WHERE id = $3")
             .bind(name.trim())
             .bind(&now)
             .bind(&id)
@@ -195,7 +195,7 @@ pub async fn update_custom_role(
     }
 
     if let Some(ref description) = payload.description {
-        sqlx::query("UPDATE custom_roles SET description = ?, updated_at = ? WHERE id = ?")
+        sqlx::query("UPDATE custom_roles SET description = $1, updated_at = $2 WHERE id = $3")
             .bind(description)
             .bind(&now)
             .bind(&id)
@@ -206,7 +206,7 @@ pub async fn update_custom_role(
 
     if let Some(ref permissions) = payload.permissions {
         let perms = sanitize_extra_permissions_csv(permissions);
-        sqlx::query("UPDATE custom_roles SET permissions = ?, updated_at = ? WHERE id = ?")
+        sqlx::query("UPDATE custom_roles SET permissions = $1, updated_at = $2 WHERE id = $3")
             .bind(&perms)
             .bind(&now)
             .bind(&id)
@@ -223,7 +223,7 @@ pub async fn delete_custom_role(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Json<Value>, AppError> {
-    let result = sqlx::query("DELETE FROM custom_roles WHERE id = ?")
+    let result = sqlx::query("DELETE FROM custom_roles WHERE id = $1")
         .bind(&id)
         .execute(&state.db)
         .await

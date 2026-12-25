@@ -26,7 +26,9 @@ describe("authBroadcast", () => {
   beforeEach(() => {
     listeners.length = 0;
     storage.clear();
-    vi.stubGlobal("BroadcastChannel", vi.fn(() => mockChannel));
+    vi.stubGlobal("BroadcastChannel", vi.fn(function () {
+      return mockChannel;
+    }));
     vi.stubGlobal("localStorage", {
       setItem: (k: string, v: string) => storage.set(k, v),
       removeItem: (k: string) => storage.delete(k),

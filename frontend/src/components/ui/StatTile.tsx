@@ -13,11 +13,11 @@ type Props = {
 };
 
 const toneClasses = {
-  default: "text-[var(--ed-ink)]",
-  success: "text-[var(--ed-success)]",
-  warning: "text-[var(--ed-warning)]",
-  danger: "text-[var(--ed-danger)]",
-  info: "text-[var(--ed-info)]",
+  default: "text-(--ed-ink)",
+  success: "text-(--ed-success)",
+  warning: "text-(--ed-warning)",
+  danger: "text-(--ed-danger)",
+  info: "text-(--ed-info)",
 };
 
 /** Large editorial number + quiet label. */
@@ -35,7 +35,7 @@ export default function StatTile({
         {Icon && <Icon className={`h-5 w-5 shrink-0 ${toneClasses[tone]} opacity-70`} />}
       </div>
       <p className="ed-stat-label">{label}</p>
-      {hint && <p className="mt-1 text-xs text-[var(--ed-ink-tertiary)]">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-(--ed-ink-tertiary)">{hint}</p>}
     </div>
   );
 }

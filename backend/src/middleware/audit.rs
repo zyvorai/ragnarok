@@ -9,10 +9,10 @@ use axum::{
     response::Response,
 };
 
+use crate::AppState;
 use crate::middleware::request_id::RequestId;
 use crate::services::audit_service::AuditEntry;
 use crate::services::auth_service::Claims;
-use crate::AppState;
 
 /// Audit middleware that logs all mutation requests (POST, PUT, DELETE, PATCH).
 /// Must be applied after `require_auth` so Claims are available in extensions.
@@ -62,34 +62,23 @@ fn parse_action_from_path(method: &Method, path: &str) -> (String, String, Strin
         .collect();
 
     match (method, segments.as_slice()) {
-        // VMs
-        (&Method::POST, ["vms"]) => ("create_vm".into(), "vm".into(), String::new()),
-        (&Method::DELETE, ["vms", id]) => ("delete_vm".into(), "vm".into(), id.to_string()),
-        (&Method::POST, ["vms", "bulk"]) => ("bulk_action".into(), "vm".into(), "bulk".into()),
-        (&Method::POST, ["vms", id, action]) => {
-            (format!("{}_vm", action), "vm".into(), id.to_string())
+        (&Method::POST, ["kata", "workloads"]) => {
+            ("create_workload".into(), "pod".into(), String::new())
         }
-        // Storage
-        (&Method::POST, ["storage", "volumes"]) => {
-            ("create_volume".into(), "volume".into(), String::new())
+        (&Method::DELETE, ["kata", "workloads", ns, name]) => (
+            "delete_workload".into(),
+            "pod".into(),
+            format!("{ns}/{name}"),
+        ),
+        (&Method::POST, ["kata", "pools"]) => {
+            ("create_pool".into(), "runtime_pool".into(), String::new())
         }
-        // Plugins
-        (&Method::POST, ["plugins"]) => ("register_plugin".into(), "plugin".into(), String::new()),
-        (&Method::DELETE, ["plugins", id]) => {
-            ("unregister_plugin".into(), "plugin".into(), id.to_string())
-        }
-        (&Method::POST, ["plugins", id, "toggle"]) => {
-            ("toggle_plugin".into(), "plugin".into(), id.to_string())
-        }
-        // Migrations
-        (&Method::DELETE, ["migrations", name]) => (
-            "cancel_migration".into(),
-            "migration".into(),
+        (&Method::DELETE, ["kata", "pools", name]) => (
+            "delete_pool".into(),
+            "runtime_pool".into(),
             name.to_string(),
         ),
-        // Auth
         (&Method::POST, ["auth", action]) => (action.to_string(), "auth".into(), String::new()),
-        // Fallback
         _ => {
             let action = format!("{}_{}", method.as_str().to_lowercase(), segments.join("_"));
             let rtype = segments.first().unwrap_or(&"unknown").to_string();

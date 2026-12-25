@@ -2,112 +2,38 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { LogOut, X, Menu } from "lucide-react";
-import CommandPalette from "@/components/CommandPalette";
-import HelpMenu from "@/components/HelpMenu";
-import AboutDialog from "@/components/AboutDialog";
-import KeyboardShortcuts from "@/components/KeyboardShortcuts";
-import SubnavTabs from "@/components/SubnavTabs";
-import { ShellUiProvider } from "@/contexts/ShellUiContext";
-import { allNavItems, isNavItemActive } from "@/utils/navGroups";
+import { Outlet, NavLink, useNavigate } from "react-router-dom";
+import { LogOut, Moon, Sun } from "lucide-react";
 import { performLogout } from "@/auth/session";
-import { useAuthStore } from "@/stores/auth";
-import { usePermissions } from "@/hooks/usePermissions";
-import { navItemAllowed } from "@/utils/navPermissions";
-import NamespaceScopeBanner from "@/components/NamespaceScopeBanner";
-import { useClusterStore } from "@/stores/cluster";
-import { getClusters, getMyPermissions } from "@/services/api";
-import { useVmStore } from "@/stores/vm";
-import ThemePicker from "@/components/ThemePicker";
-import { useToastStore } from "@/stores/toast";
-import { useSSE } from "@/hooks/useSSE";
-import IncidentBanner from "@/components/IncidentBanner";
 import SessionExpiryBanner from "@/components/auth/SessionExpiryBanner";
 import SessionFocusRefresh from "@/components/auth/SessionFocusRefresh";
-import type { VmStatus, SseEvent } from "@/types";
+import { getMyPermissions } from "@/services/api";
+import { useAuthStore } from "@/stores/auth";
+import { useThemeStore } from "@/stores/theme";
+import { usePermissions } from "@/hooks/usePermissions";
+import { routePermission } from "@/utils/navPermissions";
 
-/** Primary Apple-style nav links (flat, not mega-groups). */
-const PRIMARY_NAV = [
-  { name: "Overview", href: "/" },
-  { name: "VMs", href: "/vms" },
-  { name: "Confidential", href: "/confidential" },
-  { name: "Intelligence", href: "/intelligence" },
-  { name: "Platform", href: "/platform/templates" },
-  { name: "Settings", href: "/settings" },
-] as const;
+const NAV = [
+  { key: "nav.dashboard", href: "/" },
+  { key: "nav.workloads", href: "/workloads" },
+  { key: "nav.pools", href: "/pools" },
+  { key: "nav.activity", href: "/activity" },
+  { key: "nav.users", href: "/users" },
+  { key: "nav.roles", href: "/roles" },
+  { key: "nav.settings", href: "/settings" },
+];
 
-function LayoutShell() {
+export default function Layout() {
   const { t } = useTranslation();
-  const location = useLocation();
   const navigate = useNavigate();
-  const user = useAuthStore((s) => s.user);
+  const { can } = usePermissions();
+  const theme = useThemeStore((s) => s.theme);
+  const cycleTheme = useThemeStore((s) => s.cycleTheme);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const { can, canWriteVm } = usePermissions();
   const setPermissions = useAuthStore((s) => s.setPermissions);
   const setAllowedNamespaces = useAuthStore((s) => s.setAllowedNamespaces);
-  const addToast = useToastStore((s) => s.addToast);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [aboutOpen, setAboutOpen] = useState(false);
-  const setClusterStore = useClusterStore((s) => s.setClusters);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "?" || e.metaKey || e.ctrlKey || e.altKey) return;
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      e.preventDefault();
-      setShortcutsOpen(true);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  const pendingGRef = useRef(false);
-  const pendingGTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if ((e.target as HTMLElement)?.isContentEditable) return;
-
-      if (e.key === "g" && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        pendingGRef.current = true;
-        if (pendingGTimerRef.current) clearTimeout(pendingGTimerRef.current);
-        pendingGTimerRef.current = setTimeout(() => {
-          pendingGRef.current = false;
-        }, 800);
-        return;
-      }
-      if (pendingGRef.current) {
-        pendingGRef.current = false;
-        const map: Record<string, string> = {
-          d: "/",
-          v: "/vms",
-          a: "/intelligence",
-          s: "/settings",
-          c: "/confidential",
-        };
-        const dest = map[e.key];
-        if (dest) {
-          e.preventDefault();
-          navigate(dest);
-        }
-      }
-      if (e.key === "c" && !e.metaKey && !e.ctrlKey && !e.altKey && canWriteVm) {
-        e.preventDefault();
-        navigate("/vms/create");
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      if (pendingGTimerRef.current) clearTimeout(pendingGTimerRef.current);
-    };
-  }, [navigate, canWriteVm]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -119,184 +45,61 @@ function LayoutShell() {
       .catch(() => undefined);
   }, [isAuthenticated, setPermissions, setAllowedNamespaces]);
 
-  useEffect(() => {
-    getClusters()
-      .then((list) => {
-        setClusterStore(list);
-      })
-      .catch(() => undefined);
-  }, [setClusterStore]);
-
-  const handleSse = useCallback(
-    (event: SseEvent) => {
-      switch (event.type) {
-        case "VmStateChanged":
-          useVmStore.getState().mergeVmUpdate(event.vm_name, event.new_status as VmStatus);
-          break;
-        case "IncidentDetected":
-          addToast(`Incident: ${event.title}`, "error");
-          break;
-        default:
-          break;
-      }
-    },
-    [addToast],
-  );
-  useSSE(handleSse);
-
-  const handleLogout = useCallback(async () => {
-    await performLogout();
-    addToast(t("auth.signedOut", { defaultValue: "Signed out" }), "info");
-    navigate("/login");
-  }, [addToast, navigate, t]);
-
-  const isActive = useCallback(
-    (href: string) => isNavItemActive(href, location.pathname),
-    [location.pathname],
-  );
-
-  const primaryAllowed = PRIMARY_NAV.filter((item) => {
-    if (item.href === "/intelligence") return can("ai_run");
-    if (item.href === "/confidential") return can("vm_read");
-    return true;
+  const links = NAV.filter((item) => {
+    const needed = routePermission(item.href);
+    return needed === null || can(needed);
   });
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--ed-bg)] text-[var(--ed-ink)]">
-      <header id="app-topnav" className="ed-nav">
-        <div className="ed-nav-inner">
-          <Link to="/" className="ed-nav-brand" aria-label="Ragnarok home">
-            <img src="/zyvor-logo.png" alt="" className="ed-nav-logo" />
-          </Link>
-
-          <nav className="ed-nav-links" aria-label="Primary">
-            {primaryAllowed.map((item) => (
-              <Link
+    <div className="min-h-screen flex flex-col bg-(--ed-bg) text-(--ed-ink)">
+      <header className="sticky top-0 z-30 border-b border-(--ed-hairline) bg-(--ed-bg-elevated)">
+        <div className="mx-auto flex max-w-280 flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2">
+          <NavLink to="/" aria-label="Ragnarok home">
+            <img src="/zyvor-logo.png" alt="" className="h-6 w-auto" />
+          </NavLink>
+          <nav className="flex flex-1 flex-wrap gap-x-4 gap-y-1" aria-label="Primary">
+            {links.map((item) => (
+              <NavLink
                 key={item.href}
                 to={item.href}
-                className="ed-nav-link"
-                aria-current={isActive(item.href) ? "page" : undefined}
+                end={item.href === "/"}
+                className={({ isActive }) =>
+                  `text-sm ${isActive ? "text-(--ed-accent)" : "text-(--ed-ink)"}`
+                }
               >
-                {item.name}
-              </Link>
+                {t(item.key)}
+              </NavLink>
             ))}
           </nav>
-
-          <div className="ed-nav-utils hidden md:flex">
-            {canWriteVm ? (
-              <Link to="/vms/create" className="ed-nav-cta">
-                Create VM
-              </Link>
-            ) : null}
-            <CommandPalette />
-            <ThemePicker />
-            <HelpMenu
-              onOpenShortcuts={() => setShortcutsOpen(true)}
-              onOpenAbout={() => setAboutOpen(true)}
-            />
-            {user && (
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="ed-nav-icon"
-                title="Sign out"
-                aria-label="Sign out"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-
           <button
             type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="ed-nav-icon md:hidden ml-auto"
-            aria-label="Menu"
+            onClick={cycleTheme}
+            aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}
           >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+          <button
+            type="button"
+            aria-label="Sign out"
+            title="Sign out"
+            onClick={() => {
+              performLogout();
+              // ProtectedRoute redirects as soon as the session is cleared; navigate after
+              // that so the sign-in page says "signed out".
+              setTimeout(() => navigate("/login", { replace: true, state: { reason: "signed_out" } }));
+            }}
+          >
+            <LogOut className="h-4 w-4" />
           </button>
         </div>
       </header>
 
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setMobileMenuOpen(false)} />
-          <div className="absolute top-[var(--ed-nav-h)] left-0 right-0 max-h-[80vh] overflow-y-auto bg-[var(--ed-bg-elevated)] border-b border-[var(--ed-border)] shadow-lg z-50">
-            <div className="px-4 py-3 flex gap-2 border-b border-[var(--ed-hairline)]">
-              {canWriteVm ? (
-                <Link
-                  to="/vms/create"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex-1 px-3 py-2 rounded-full text-sm text-center text-white bg-[var(--ed-accent)]"
-                >
-                  Create VM
-                </Link>
-              ) : null}
-            </div>
-            <div className="px-4 py-3">
-              <div className="space-y-1">
-                {allNavItems()
-                  .filter((item) => navItemAllowed(item.href, can))
-                  .map((item) => {
-                    const label = item.i18nKey ? t(item.i18nKey) : item.name;
-                    return (
-                      <Link
-                        key={item.href}
-                        to={item.href}
-                        onClick={() => setMobileMenuOpen(false)}
-                        className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm ${
-                          isActive(item.href)
-                            ? "text-[var(--ed-accent)] bg-[color-mix(in_srgb,var(--ed-accent)_10%,transparent)]"
-                            : "text-[var(--ed-ink)]"
-                        }`}
-                      >
-                        <item.icon className="h-4 w-4 shrink-0" />
-                        {label}
-                      </Link>
-                    );
-                  })}
-              </div>
-            </div>
-            <div className="px-4 py-3 border-t border-[var(--ed-hairline)] flex items-center gap-2">
-              <ThemePicker />
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="ml-auto text-sm text-[var(--ed-danger)]"
-              >
-                Sign out
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       <SessionFocusRefresh />
       <SessionExpiryBanner />
-      <IncidentBanner />
 
-      <div className="flex flex-1 min-h-0">
-        <div className="flex-1 flex flex-col min-w-0">
-          <SubnavTabs />
-          <main className="flex-1 overflow-auto ed-page">
-            <div className="ed-wrap px-4 sm:px-6">
-              <NamespaceScopeBanner />
-            </div>
-            <Outlet />
-          </main>
-        </div>
-      </div>
-
-      <KeyboardShortcuts open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
-      <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
+      <main className="flex-1 ed-page">
+        <Outlet />
+      </main>
     </div>
-  );
-}
-
-export default function Layout() {
-  return (
-    <ShellUiProvider>
-      <LayoutShell />
-    </ShellUiProvider>
   );
 }

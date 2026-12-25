@@ -120,7 +120,7 @@ export default function CustomRolesPanel() {
           <button
             type="button"
             onClick={() => void onSave()}
-            className="px-4 py-2 bg-primary-600 hover:bg-primary-500 text-white text-sm rounded"
+            className="px-4 py-2 bg-primary-600 hover:bg-primary-500 text-white text-sm rounded-sm"
           >
             {editingId ? "Update" : "Create"}
           </button>
