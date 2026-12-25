@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-label="Ragnarok: a console for Kata Containers pods on Kubernetes">
+  <style>
+    .bg{fill:#f5f5f7}.ink{fill:#1d1d1f}.dim{fill:#6e6e73}.box{fill:#fff;stroke:#d2d2d7}
+    .t{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+    .pod{animation:rise 6s ease-in-out infinite}.p2{animation-delay:.5s}.p3{animation-delay:1s}
+    .dot{animation:pulse 2s ease-in-out infinite}
+    @keyframes rise{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+    @media (prefers-color-scheme:dark){.bg{fill:#000}.ink{fill:#f5f5f7}.dim{fill:#a1a1a6}.box{fill:#1c1c1e;stroke:#3a3a3c}}
+    @media (prefers-reduced-motion:reduce){.pod,.dot{animation:none}}
+  </style>
+  <rect class="bg" width="1200" height="320" rx="24"/>
+  <g class="t">
+    <text class="ink" x="70" y="145" font-size="76" font-weight="700" letter-spacing="-2">Ragnarok</text>
+    <text class="dim" x="72" y="195" font-size="26">Kata Containers pods on Kubernetes,</text>
+    <text class="dim" x="72" y="229" font-size="26">from one console.</text>
+  </g>
+  <g transform="translate(700 90)">
+    <g><g class="pod"><rect class="box" width="130" height="140" rx="18"/><rect x="24" y="38" width="82" height="64" rx="10" fill="#0071e3"/><circle class="dot" cx="24" cy="20" r="5" fill="#34c759"/></g></g>
+    <g transform="translate(150 0)"><g class="pod p2"><rect class="box" width="130" height="140" rx="18"/><rect x="24" y="38" width="82" height="64" rx="10" fill="#0071e3" opacity=".8"/><circle class="dot" cx="24" cy="20" r="5" fill="#34c759"/></g></g>
+    <g transform="translate(300 0)"><g class="pod p3"><rect class="box" width="130" height="140" rx="18"/><rect x="24" y="38" width="82" height="64" rx="10" fill="#0071e3" opacity=".6"/><circle class="dot" cx="24" cy="20" r="5" fill="#34c759"/></g></g>
+  </g>
+</svg>

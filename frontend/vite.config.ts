@@ -27,6 +27,11 @@ export default defineConfig({
     port: 3000,
     proxy: {
       // Proxy to backend HTTP port (ensure TLS_ENABLED=false for local dev)
+      // The sign-in page checks /ready before it enables the form.
+      '^/(health|ready)$': {
+        target: process.env.VITE_API_URL || 'http://localhost:5010',
+        changeOrigin: true,
+      },
       '/api': {
         target: process.env.VITE_API_URL || 'http://localhost:5010',
         changeOrigin: true,

@@ -1,4 +1,10 @@
+<p align="center">
+  <img src="docs/images/banner.svg" alt="Ragnarok: a console for Kata Containers pods on Kubernetes" width="100%">
+</p>
+
 # Ragnarok
+
+[Website](https://zyvorai.github.io/ragnarok/) · [Licence](LICENSE) · [Changelog](CHANGELOG.md)
 
 A web console and API for running [Kata Containers](https://katacontainers.io/) pods on Kubernetes.
 
@@ -24,20 +30,29 @@ It works with the RuntimeClasses your cluster already has.
   about the hardware underneath.
 - No container images are published for this version; build them yourself.
 
-## Run from source
+## How it fits together
 
-Needs Rust 1.100 or newer, Node.js 26 and a kubeconfig. Without a cluster you can sign in, but the
-cluster pages report an error.
+![Browser, web server, Ragnarok API, database and Kubernetes API; the kubelet, not Ragnarok, starts the pods](docs/images/architecture.svg)
+
+## Quickstart from source
+
+Needs Rust 1.100 or newer, Node.js 26, `openssl` and `htpasswd`.
 
 ```bash
+git clone https://github.com/zyvorai/ragnarok && cd ragnarok
+
+# terminal 1: the API on http://localhost:5010
 export JWT_SECRET=$(openssl rand -base64 32)
 export RAGNAROK_ADMIN_PASSWORD_HASH=$(htpasswd -nbBC 12 '' 'choose-a-password' | cut -d: -f2)
 export DATABASE_URL="sqlite://$PWD/ragnarok.db?mode=rwc"
-(cd backend && cargo run)          # API on :5010
-(cd frontend && npm ci && npm run dev)   # console on :3000, in a second shell
+cd backend && cargo run
+
+# terminal 2: the console on http://localhost:3000
+cd frontend && npm ci && npm run dev
 ```
 
-Sign in as `admin`.
+Sign in as `admin`. The API uses your current kubeconfig (`KUBECONFIG`); without a
+cluster you can still sign in, and the cluster pages say that none is configured.
 
 ## Install with Helm
 

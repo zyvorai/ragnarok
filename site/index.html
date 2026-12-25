@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ragnarok — Kata Containers pods on Kubernetes</title>
+<meta name="description" content="A web console and API for running Kata Containers pods on Kubernetes.">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--alt:#f5f5f7;--ink:#1d1d1f;--dim:#6e6e73;--line:#d2d2d7;--blue:#0066cc}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--alt:#161617;--ink:#f5f5f7;--dim:#a1a1a6;--line:#3a3a3c;--blue:#2997ff}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+nav{position:sticky;top:0;z-index:2;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+nav div{max-width:980px;margin:auto;padding:12px 22px;display:flex;gap:22px;align-items:center;font-size:14px;overflow-x:auto;white-space:nowrap}
+nav strong{margin-right:auto;font-size:19px}nav a{color:var(--ink)}
+section{padding:88px 22px;text-align:center;scroll-margin-top:52px}section.alt{background:var(--alt)}
+.wrap{max-width:980px;margin:auto}
+h1{font-size:clamp(48px,9vw,88px);letter-spacing:-.03em;line-height:1.05}
+h2{font-size:clamp(32px,5vw,48px);letter-spacing:-.02em;margin-bottom:16px}
+h3{font-size:21px;margin-bottom:6px}
+.lede{font-size:clamp(19px,2.6vw,26px);color:var(--dim);max-width:720px;margin:14px auto 0}
+.links{margin-top:26px;display:flex;gap:26px;justify-content:center;font-size:19px}
+img{max-width:100%;height:auto;display:block;margin:44px auto 0;border:1px solid var(--line);border-radius:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:44px;text-align:left}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:28px}
+.card p{color:var(--dim)}
+pre{text-align:left;background:var(--alt);border:1px solid var(--line);border-radius:14px;padding:22px;overflow-x:auto;margin-top:36px;font:14px/1.6 ui-monospace,Menlo,monospace}
+.note{font-size:13px;color:var(--dim);margin-top:14px}
+footer{padding:34px 22px;text-align:center;font-size:13px;color:var(--dim);border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<nav aria-label="Primary"><div>
+  <strong>Ragnarok</strong>
+  <a href="#overview">Overview</a><a href="#features">Features</a><a href="#architecture">Architecture</a>
+  <a href="#limits">Limits</a><a href="#start">Get started</a><a href="https://github.com/zyvorai/ragnarok">GitHub</a>
+</div></nav>
+
+<section id="overview"><div class="wrap">
+  <h1>Ragnarok.</h1>
+  <p class="lede">A web console and API for running Kata Containers pods on Kubernetes.</p>
+  <p class="links"><a href="#start">Get started ›</a><a href="https://github.com/zyvorai/ragnarok">Source ›</a></p>
+  <picture><source srcset="assets/overview-dark.jpg" media="(prefers-color-scheme:dark)"><img src="assets/overview-light.jpg" width="1200" height="760" alt="Overview page listing Kata RuntimeClasses and matching nodes"></picture>
+  <p class="note">Screenshots are of the real console against a test API server with sample nodes. No Kata pod was booted.</p>
+</div></section>
+
+<section id="features" class="alt"><div class="wrap">
+  <h2>A small job, done plainly.</h2>
+  <div class="grid">
+    <div class="card"><h3>Inventory</h3><p>Kata RuntimeClasses and how many ready nodes match each one.</p></div>
+    <div class="card"><h3>Runtime pools</h3><p>A RuntimeClass plus a node selector. Four built in; administrators add more.</p></div>
+    <div class="card"><h3>Pods</h3><p>Create, list and delete pods from a pool. Only pods Ragnarok created are touched.</p></div>
+    <div class="card"><h3>Templates</h3><p>A few starting points for new pods.</p></div>
+    <div class="card"><h3>Digest comparison</h3><p>Checks a launch digest you paste against an allow list.</p></div>
+    <div class="card"><h3>Access</h3><p>Local, OIDC and LDAP sign-in, MFA, roles, namespace limits and an audit log.</p></div>
+  </div>
+  <picture><source srcset="assets/pools-dark.jpg" media="(prefers-color-scheme:dark)"><img src="assets/pools-light.jpg" width="1200" height="760" loading="lazy" alt="Runtime pools page showing which pools are ready"></picture>
+  <picture><source srcset="assets/workloads-dark.jpg" media="(prefers-color-scheme:dark)"><img src="assets/workloads-light.jpg" width="1200" height="760" loading="lazy" alt="Workloads page with one pending pod"></picture>
+</div></section>
+
+<section id="architecture"><div class="wrap">
+  <h2>How it fits together.</h2>
+  <p class="lede">Ragnarok talks to the Kubernetes API. The kubelet and Kata Containers start the pods.</p>
+  <img src="assets/architecture.svg" width="1000" height="470" alt="Browser, web server, Ragnarok API, database and Kubernetes API; the kubelet starts the pods">
+</div></section>
+
+<section id="limits" class="alt"><div class="wrap">
+  <h2>What it does not do.</h2>
+  <div class="grid">
+    <div class="card"><h3>No install of Kata</h3><p>Kata Containers must already be on your nodes.</p></div>
+    <div class="card"><h3>No node inspection</h3><p>It cannot tell whether KVM or SEV-SNP/TDX hardware is there, or whether a pod will start.</p></div>
+    <div class="card"><h3>No attestation</h3><p>The digest comparison is a string match. No hardware quote is verified.</p></div>
+    <div class="card"><h3>No published images</h3><p>Build the two images yourself for the Helm chart.</p></div>
+  </div>
+</div></section>
+
+<section id="start"><div class="wrap">
+  <h2>Run it from source.</h2>
+  <p class="lede">Rust 1.100 or newer and Node.js 26.</p>
+<pre>git clone https://github.com/zyvorai/ragnarok &amp;&amp; cd ragnarok
+
+# terminal 1
+export JWT_SECRET=$(openssl rand -base64 32)
+export RAGNAROK_ADMIN_PASSWORD_HASH=$(htpasswd -nbBC 12 '' 'choose-a-password' | cut -d: -f2)
+export DATABASE_URL="sqlite://$PWD/ragnarok.db?mode=rwc"
+cd backend &amp;&amp; cargo run
+
+# terminal 2
+cd frontend &amp;&amp; npm ci &amp;&amp; npm run dev</pre>
+  <p class="links"><a href="https://github.com/zyvorai/ragnarok#install-with-helm">Install with Helm ›</a></p>
+  <p class="note">Free on up to 3 nodes for your own use. The <a href="https://github.com/zyvorai/ragnarok/blob/main/LICENSE">licence</a> and <a href="https://github.com/zyvorai/ragnarok/blob/main/FREE-USE-ADDENDUM.md">addendum</a> are the terms. The Helm chart runs in production mode and needs a licence token.</p>
+</div></section>
+
+<footer>© 2026 ZyvorAI Labs Private Limited · Source-available, not open source</footer>
+</body>
+</html>

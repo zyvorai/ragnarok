@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Helm chart 0.6.0: no bundled PostgreSQL, adds the RBAC it needs, requires an admin password hash. No images are published for this version.
 
 ### Fixed
+- The Vite development server did not proxy `/ready`, so the sign-in form stayed disabled.
 - Viewers could create and delete Kata pods and runtime pools.
 - Delete removed any pod; it now removes only pods Ragnarok created, in namespaces the user may use.
 - Several statements failed on PostgreSQL, including sign-in.
