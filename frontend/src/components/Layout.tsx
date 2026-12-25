@@ -51,9 +51,9 @@ export default function Layout() {
   });
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--ed-bg)] text-[var(--ed-ink)]">
-      <header className="sticky top-0 z-30 border-b border-[var(--ed-hairline)] bg-[var(--ed-bg-elevated)]">
-        <div className="mx-auto flex max-w-[70rem] flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2">
+    <div className="min-h-screen flex flex-col bg-(--ed-bg) text-(--ed-ink)">
+      <header className="sticky top-0 z-30 border-b border-(--ed-hairline) bg-(--ed-bg-elevated)">
+        <div className="mx-auto flex max-w-280 flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2">
           <NavLink to="/" aria-label="Ragnarok home">
             <img src="/zyvor-logo.png" alt="" className="h-6 w-auto" />
           </NavLink>
@@ -64,7 +64,7 @@ export default function Layout() {
                 to={item.href}
                 end={item.href === "/"}
                 className={({ isActive }) =>
-                  `text-sm ${isActive ? "text-[var(--ed-accent)]" : "text-[var(--ed-ink)]"}`
+                  `text-sm ${isActive ? "text-(--ed-accent)" : "text-(--ed-ink)"}`
                 }
               >
                 {t(item.key)}
@@ -84,7 +84,9 @@ export default function Layout() {
             title="Sign out"
             onClick={() => {
               performLogout();
-              navigate("/login", { replace: true, state: { reason: "signed_out" } });
+              // ProtectedRoute redirects as soon as the session is cleared; navigate after
+              // that so the sign-in page says "signed out".
+              setTimeout(() => navigate("/login", { replace: true, state: { reason: "signed_out" } }));
             }}
           >
             <LogOut className="h-4 w-4" />
