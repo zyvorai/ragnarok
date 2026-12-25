@@ -9,10 +9,10 @@ use axum::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::AppState;
 use crate::error::AppError;
 use crate::middleware::permissions::sanitize_extra_permissions_csv;
 use crate::models::Role;
-use crate::AppState;
 
 #[derive(Debug, Serialize)]
 pub struct UserInfo {

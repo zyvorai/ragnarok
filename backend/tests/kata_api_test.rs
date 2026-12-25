@@ -11,7 +11,7 @@ use axum::http::{Request, StatusCode};
 use ragnarok::config::Config;
 use ragnarok::db::connect_and_migrate;
 use ragnarok::models::{Role, User};
-use ragnarok::{app, AppState};
+use ragnarok::{AppState, app};
 use tower::ServiceExt;
 
 async fn state() -> AppState {

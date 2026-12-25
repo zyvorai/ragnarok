@@ -2,16 +2,16 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-use axum::{extract::State, response::Json, Extension};
+use axum::{Extension, extract::State, response::Json};
 
+use crate::AppState;
 use crate::error::AppError;
-use crate::middleware::permissions::{check_permission, Permission};
+use crate::middleware::permissions::{Permission, check_permission};
 use crate::services::auth_service::Claims;
 use crate::services::settings_service::{
     LdapSettingsResponse, SecuritySettingsResponse, SettingsService, UpdateLdapSettingsRequest,
     UpdateSecuritySettingsRequest,
 };
-use crate::AppState;
 
 /// GET /settings/ldap — LDAP configuration (admin; passwords never returned).
 pub async fn get_ldap_settings(

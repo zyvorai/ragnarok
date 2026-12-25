@@ -4,9 +4,9 @@
 
 use axum::Json;
 use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
-use crate::middleware::permissions::{has_permission, permission_meta, Permission};
+use crate::middleware::permissions::{Permission, has_permission, permission_meta};
 
 #[derive(Serialize)]
 struct MatrixRow {

@@ -8,9 +8,9 @@ use axum::{
     response::Response,
 };
 
+use crate::AppState;
 use crate::error::AppError;
 use crate::licensing;
-use crate::AppState;
 
 /// Blocks authenticated API access once the signed trial token is missing,
 /// invalid, or expired. Runs after `require_auth`, so an unauthenticated caller

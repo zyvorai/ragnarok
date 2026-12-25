@@ -7,7 +7,7 @@ use axum::{
     http::HeaderMap,
     response::Json,
 };
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -16,12 +16,12 @@ use tokio::sync::Mutex;
 
 use axum::Extension;
 
+use crate::AppState;
 use crate::error::AppError;
 use crate::middleware::client_ip::trusted_client_ip;
 use crate::middleware::permissions::{permission_id, permissions_for_user};
 use crate::models::{LoginRequest, LoginResponse, RefreshTokenRequest};
 use crate::services::auth_service::Claims;
-use crate::AppState;
 
 /// Maximum number of distinct IPs tracked to prevent memory exhaustion.
 const MAX_TRACKED_IPS: usize = 10_000;

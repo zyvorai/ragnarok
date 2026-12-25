@@ -3,9 +3,9 @@
 // https://zyvor.dev · info@zyvor.dev
 
 use axum::{
+    Json,
     http::StatusCode,
     response::{IntoResponse, Response},
-    Json,
 };
 use serde_json::json;
 use std::fmt;

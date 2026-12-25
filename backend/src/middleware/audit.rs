@@ -9,10 +9,10 @@ use axum::{
     response::Response,
 };
 
+use crate::AppState;
 use crate::middleware::request_id::RequestId;
 use crate::services::audit_service::AuditEntry;
 use crate::services::auth_service::Claims;
-use crate::AppState;
 
 /// Audit middleware that logs all mutation requests (POST, PUT, DELETE, PATCH).
 /// Must be applied after `require_auth` so Claims are available in extensions.

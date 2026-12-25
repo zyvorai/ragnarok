@@ -19,10 +19,13 @@ async fn postgres_auth_settings_and_audit_roundtrip() {
         .await
         .expect("postgres connect and migrate");
 
-    std::env::set_var(
-        "RAGNAROK_ADMIN_PASSWORD_HASH",
-        bcrypt::hash("correct horse", 4).unwrap(),
-    );
+    // SAFETY: set before the test starts any other thread that reads the environment.
+    unsafe {
+        std::env::set_var(
+            "RAGNAROK_ADMIN_PASSWORD_HASH",
+            bcrypt::hash("correct horse", 4).unwrap(),
+        )
+    };
     let auth = AuthService::new("secret".into(), 3600, db.clone());
     auth.load_users_from_env().await.expect("seed admin");
     let login = auth

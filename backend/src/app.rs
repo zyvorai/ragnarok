@@ -5,17 +5,17 @@
 //! HTTP router.
 
 use axum::{
+    Router,
     extract::DefaultBodyLimit,
-    http::{header, HeaderValue, Method, StatusCode},
+    http::{HeaderValue, Method, StatusCode, header},
     middleware as axum_mw,
     response::Json,
     routing::{delete, get, post, put},
-    Router,
 };
 use tower_http::{compression::CompressionLayer, cors::CorsLayer, trace::TraceLayer};
 
 use crate::config::Config;
-use crate::{middleware, routes, AppState};
+use crate::{AppState, middleware, routes};
 
 fn cors_layer(config: &Config) -> CorsLayer {
     let cors = CorsLayer::new()

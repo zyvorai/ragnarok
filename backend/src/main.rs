@@ -6,7 +6,7 @@ use axum::routing::get;
 use std::net::SocketAddr;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-use ragnarok::{app, config, db, error, AppState};
+use ragnarok::{AppState, app, config, db, error};
 
 use config::Config;
 use error::Result;
@@ -14,7 +14,7 @@ use error::Result;
 #[tokio::main]
 async fn main() -> Result<()> {
     // Install Rustls crypto provider before anything uses TLS (kube, sqlx, axum-server)
-    rustls::crypto::ring::default_provider()
+    rustls::crypto::aws_lc_rs::default_provider()
         .install_default()
         .expect("Failed to install rustls crypto provider");
 
@@ -213,7 +213,7 @@ async fn build_tls_config(
         })?;
 
         let cert_pem = cert.cert.pem();
-        let key_pem = cert.key_pair.serialize_pem();
+        let key_pem = cert.signing_key.serialize_pem();
 
         let tls = RustlsConfig::from_pem(cert_pem.into_bytes(), key_pem.into_bytes())
             .await
