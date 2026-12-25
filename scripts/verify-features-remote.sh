@@ -4,7 +4,7 @@
 #
 # Usage:
 #   ./scripts/verify-features-remote.sh [host] [user] [password]
-#   DEPLOY_HOST=212.8.252.194 ./scripts/verify-features-remote.sh
+#   DEPLOY_HOST=<host> ./scripts/verify-features-remote.sh
 #
 # Runs curl on the remote node against NodePorts 30061 (UI) and 30062 (API).
 # ============================================================================
@@ -30,8 +30,8 @@ for arg in "$@"; do
     esac
 done
 
-HOST="${POSITIONAL[0]:-${DEPLOY_HOST:-185.165.240.5}}"
-USER="${POSITIONAL[1]:-${DEPLOY_USER:-sus}}"
+HOST="${POSITIONAL[0]:-${DEPLOY_HOST:?set DEPLOY_HOST or pass the host as the first argument}}"
+USER="${POSITIONAL[1]:-${DEPLOY_USER:?set DEPLOY_USER or pass the SSH user as the second argument}}"
 PASS="${POSITIONAL[2]:-${DEPLOY_PASS:-}}"
 API_PORT="${API_PORT:-30062}"
 UI_PORT="${UI_PORT:-30061}"

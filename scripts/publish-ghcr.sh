@@ -5,12 +5,12 @@
 #   ZYVORAI_GHCR_TOKEN=<pat> ./scripts/publish-ghcr.sh [host] [user] [version]
 #
 # Example:
-#   ZYVORAI_GHCR_TOKEN=ghp_xxx ./scripts/publish-ghcr.sh 212.8.248.187 sus 0.4.0
+#   ZYVORAI_GHCR_TOKEN=ghp_xxx ./scripts/publish-ghcr.sh <host> <ssh-user> 0.4.0
 
 set -euo pipefail
 
-HOST="${1:-212.8.248.187}"
-RUSER="${2:-sus}"
+HOST="${1:-${DEPLOY_HOST:?set DEPLOY_HOST or pass the host as the first argument}}"
+RUSER="${2:-${DEPLOY_USER:?set DEPLOY_USER or pass the SSH user as the second argument}}"
 VERSION="${3:-0.4.0}"
 REMOTE="${RUSER}@${HOST}"
 ORG="zyvorai"

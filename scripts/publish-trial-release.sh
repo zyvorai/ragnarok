@@ -7,7 +7,7 @@
 #   scripts/publish-trial-release.sh 0.5.1
 #   scripts/publish-trial-release.sh 0.5.1 zyvorai/fluxvm
 #
-# Prereq: ./scripts/package-binary-remote.sh <linux-host> sus --fetch
+# Prereq: ./scripts/package-binary-remote.sh <linux-host> <ssh-user> --fetch
 # Package must include signed trial.token (issued by package-binary-remote.sh).
 set -euo pipefail
 
@@ -21,7 +21,7 @@ TAG="ragnarok-v${VERSION}"
 
 if [ ! -f "${PKG}" ] || [ ! -f "${CHECKSUM_FILE}" ]; then
   echo "error: ${PKG} (or .sha256) not found — run:" >&2
-  echo "  ./scripts/package-binary-remote.sh <linux-host> sus --fetch" >&2
+  echo "  ./scripts/package-binary-remote.sh <linux-host> <ssh-user> --fetch" >&2
   exit 1
 fi
 

@@ -8,9 +8,9 @@
 # 4. Optional: enable SPIRE on ragnarok-backend (ENABLE_CONFIDENTIAL_PRODUCTION=1)
 #
 # Usage:
-#   ./scripts/deploy-composite-fabric-remote.sh 212.8.252.194 sus
-#   ./scripts/deploy-composite-fabric-remote.sh 212.8.252.194 sus --skip-kata
-#   ./scripts/deploy-composite-fabric-remote.sh 212.8.252.194 sus --skip-axiom
+#   ./scripts/deploy-composite-fabric-remote.sh <host> <ssh-user>
+#   ./scripts/deploy-composite-fabric-remote.sh <host> <ssh-user> --skip-kata
+#   ./scripts/deploy-composite-fabric-remote.sh <host> <ssh-user> --skip-axiom
 #
 # Environment:
 #   AXIOM_REPO           Path to Axiom clone (default ../axiom or ../Axiom)
@@ -54,7 +54,7 @@ for arg in "$@"; do
 done
 
 HOST="${POSITIONAL[0]:-}"
-USER="${POSITIONAL[1]:-sus}"
+USER="${POSITIONAL[1]:-${DEPLOY_USER:?set DEPLOY_USER or pass the SSH user as the second argument}}"
 
 if [ -z "${HOST}" ]; then
   usage >&2

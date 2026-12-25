@@ -7,7 +7,7 @@
 # Usage:
 #   ./scripts/install-confidential-platform-complete.sh
 #   ./scripts/install-confidential-platform-complete.sh --gpu
-#   ./scripts/install-confidential-platform-complete.sh --deploy 212.8.252.194 sus
+#   ./scripts/install-confidential-platform-complete.sh --deploy <host> <ssh-user>
 #   ./scripts/install-confidential-platform-complete.sh --skip-cluster --verify-only
 #
 # Options:

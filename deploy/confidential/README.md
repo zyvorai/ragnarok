@@ -35,7 +35,7 @@ Or install everything:
 ```bash
 ./scripts/install-confidential-platform-complete.sh --gpu
 # with remote deploy:
-./scripts/install-confidential-platform-complete.sh --deploy 212.8.252.194 sus
+./scripts/install-confidential-platform-complete.sh --deploy <host> <ssh-user>
 ```
 
 See [spire/README.md](./spire/README.md).

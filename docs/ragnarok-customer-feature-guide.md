@@ -39,7 +39,7 @@ This is the customer-facing onboarding guide — how to access the product, your
 
 - **Install Ragnarok and sign in**
   1. Ensure a Kubernetes 1.28+ cluster has KubeVirt installed (`kubectl get kubevirt -A`).
-  1. Create the JWT + admin secret: `kubectl create secret generic ragnarok-secrets --from-literal=jwt-secret="$(openssl rand -base64 32)" --from-literal=admin-password-hash="$(htpasswd -nbBC 12 '' 'changeme' | cut -d: -f2)" -n ragnarok`.
+  1. Create the JWT + admin secret: `kubectl create secret generic ragnarok-secrets --from-literal=jwt-secret="$(openssl rand -base64 32)" --from-literal=admin-password-hash="$(htpasswd -nbBC 12 '' "${ADMIN_PASSWORD:?set ADMIN_PASSWORD}" | cut -d: -f2)" -n ragnarok`.
   1. `helm dependency update ./charts/ragnarok` then `helm install ragnarok ./charts/ragnarok --namespace ragnarok --create-namespace --set security.jwtSecret="$(openssl rand -base64 32)"`.
   1. `kubectl port-forward -n ragnarok svc/ragnarok-frontend 3000:80` and open http://localhost:3000, then sign in with your admin credentials.
 - **Create your first VM**

@@ -3,7 +3,7 @@
 # deploy-all-remote.sh — Full Ragnarok K8s deployment to remote host
 # ============================================================================
 # Mirrors VMRogue/scripts/deploy-all-remote.sh structure:
-#   - Defaults: DEPLOY_HOST=185.165.240.5, DEPLOY_USER=sus
+#   - No default host or user: pass them as arguments or set DEPLOY_HOST and DEPLOY_USER
 #   - SUDO="" for root, "sudo" otherwise (same as VMRogue)
 #   - Phased logs with durations, remote diagnostics, rsync prefixing
 #   - Builder: podman / docker / nerdctl; runtime import: k3s, rke2, microk8s, …
@@ -40,7 +40,7 @@
 #   ENABLE_GRPC=0     — leave RAGNAROK_GRPC_ENABLED=0 (default manifest); verify-features gRPC check will fail
 #   ENABLE_GRPC=1     — default; set RAGNAROK_GRPC_ENABLED=1 on backend after apply (grpc Service manifest)
 #   GHCR_TAG, GHCR_REGISTRY — image tag/registry when USE_GHCR_IMAGES=1 (see docs/PRODUCTION_GHCR_POSTGRES.md)
-#   RAGNAROK_ADMIN_PASSWORD — local break-glass password (default: random). For OIDC demos use admin@321.
+#   RAGNAROK_ADMIN_PASSWORD — local break-glass password (default: random). Never commit it.
 #   RAGNAROK_DEPLOY_WITH_OIDC=1 — same as --with-oidc
 #   OIDC_* / RAGNAROK_OIDC_* — issuer, client id/secret, redirect URI, admin/developer groups
 # ============================================================================
@@ -197,7 +197,7 @@ if $DEPLOY_WITH_OIDC; then
         error "--with-oidc requires RAGNAROK_OIDC_ISSUER/OIDC_ISSUER and RAGNAROK_OIDC_CLIENT_ID/OIDC_CLIENT_ID"
     fi
     if [ -z "${OIDC_REDIRECT_URI_EFF}" ]; then
-        OIDC_REDIRECT_URI_EFF="http://${POSITIONAL[0]:-${DEPLOY_HOST:-212.8.248.187}}:30061/auth/callback"
+        OIDC_REDIRECT_URI_EFF="http://${POSITIONAL[0]:-${DEPLOY_HOST:-}}:30061/auth/callback"
         warn "OIDC redirect URI unset — defaulting to ${OIDC_REDIRECT_URI_EFF}"
     fi
     if [ -z "${OIDC_CLIENT_SECRET_EFF}" ]; then
@@ -238,7 +238,7 @@ EOF
 fi
 
 HOST="${POSITIONAL[0]:-${DEPLOY_HOST:-}}"
-USER="${POSITIONAL[1]:-${DEPLOY_USER:-sus}}"
+USER="${POSITIONAL[1]:-${DEPLOY_USER:?set DEPLOY_USER or pass the SSH user as the second argument}}"
 PASS="${POSITIONAL[2]:-${DEPLOY_PASS:-}}"
 # DEPLOY_DIR env is relative to remote $HOME (same convention as VMRogue .deployment/vmrogue)
 REMOTE_RELDIR="${DEPLOY_DIR:-.deployment/ragnarok}"

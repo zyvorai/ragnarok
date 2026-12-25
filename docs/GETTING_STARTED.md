@@ -54,7 +54,7 @@ This guide will help you get Ragnarok up and running in your environment.
    kubectl create namespace ragnarok
    kubectl create secret generic ragnarok-secrets \
      --from-literal=jwt-secret="$(openssl rand -base64 32)" \
-     --from-literal=admin-password-hash="$(htpasswd -nbBC 12 '' 'changeme' | cut -d: -f2)" \
+     --from-literal=admin-password-hash="$(htpasswd -nbBC 12 '' "${ADMIN_PASSWORD:?set ADMIN_PASSWORD}" | cut -d: -f2)" \
      -n ragnarok
    ```
 
