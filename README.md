@@ -2,19 +2,15 @@
 
 **The AI-powered VM management platform for Kubernetes.**
 
-## 📖 Feature Guide
+Manage KubeVirt VMs from one dashboard and API: create them from templates or natural-language requests, run their lifecycle, snapshots and networking, and track cost. It is for teams that run VMs on Kubernetes and do not want to hand-write KubeVirt YAML.
 
-**[Ragnarok — Customer Feature Guide](docs/ragnarok-customer-feature-guide.md)** — a complete, customer-facing reference covering all **78 features** across **13 areas**, grounded in the product's actual capabilities. Also available as a print-ready **[PDF](docs/ragnarok-customer-feature-guide.pdf)**.
-
-**[Customer manual (page-by-page)](docs/customer/README.md)** — getting started, admin basics, and a guide for every product surface (PDFs under `docs/customer/pdf/`).
-
-Manage KubeVirt VMs with the simplicity of **VMware vCenter** and the intelligence of **embedded AI ops** — natural language provisioning, autonomous healing, cost optimization, and a unified beautiful interface.
+**Status: beta.** You need a Kubernetes cluster with KubeVirt. To try it, see [Quick start](#quick-start); what each part needs, and what is only partly there, is listed below.
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
 │  Frontend     React dashboard · AI copilot · VM wizards      │
 ├──────────────────────────────────────────────────────────────┤
-│  Backend      Rust API · Postgres · KubeVirt operator        │
+│  Backend      Rust API · Postgres or SQLite · KubeVirt       │
 ├──────────────────────────────────────────────────────────────┤
 │  AI           NL provisioning · Healer · Cost optimizer      │
 └──────────────────────────────────────────────────────────────┘
@@ -35,54 +31,26 @@ intentionally gated, not broken:
 | **[Confidential computing](docs/CONFIDENTIAL.md)** (SEV-SNP/TDX VMs, attestation, trust scoring) | SEV-SNP or TDX capable nodes | The hub shows a "no confidential-capable nodes detected" banner instead of an empty/broken-looking page |
 | **[FluxVM VMs](backend/src/fluxvm/mod.rs)** (disposable QEMU/Cloud Hypervisor/Firecracker VMs) | The sibling FluxVM repo's `fluxvm-kube` operator + `DisposableVm` CRD, installed separately | The hub shows an "operator not detected" banner instead of a silently-stuck `Pending` VM |
 
----
 
-## Why Ragnarok
-
-| Problem | Ragnarok answer |
-|---------|-----------------|
-| KubeVirt YAML is error-prone | Template wizards + NL provisioning |
-| No vCenter for K8s VMs | Unified dashboard with lifecycle + metrics |
-| Cost overruns on GPU/VM fleets | AI cost tracking and optimization |
-| Reactive incident response | AI healer detects and remediates |
-| Tool sprawl | VM + monitoring + automation in one UI |
-
----
-
-## Platform at a Glance
-
-| Layer | What's in the repo |
-|-------|-------------------|
-| **Frontend** | React dashboard — `frontend/` |
-| **Backend** | Rust API server — `backend/` |
-| **Operator** | KubeVirt controller — `operator/` |
-| **Deploy** | Helm, Terraform, Ansible — `charts/`, `terraform/` |
-| **AI** | NL ops, healer, cost — `docs/AI_*.md` |
-| **E2E** | Playwright tests — `e2e/` |
+The AI healer checks and repairs one VM when you call its API; it does not watch the fleet on its own. Many of the numbered "phase" endpoints in [`backend/src/ecosystem/`](backend/src/ecosystem/) return fixed sample data, so do not read them as working features.
 
 ---
 
 ## Quick Start
 
+Needs Kubernetes 1.28+ with KubeVirt, `kubectl` and Helm 3.
+
 ```bash
 git clone https://github.com/zyvorai/ragnarok.git && cd ragnarok
+helm dependency update ./charts/ragnarok
+helm upgrade --install ragnarok ./charts/ragnarok \
+  --namespace ragnarok-system --create-namespace \
+  --set postgresql.auth.password="$(openssl rand -hex 16)"
 
-# Helm install (requires KubeVirt cluster)
-helm upgrade --install ragnarok ./charts/ragnarok   --namespace ragnarok-system --create-namespace
-
-# Or local dev
-make dev
+kubectl port-forward -n ragnarok-system svc/ragnarok-frontend 3000:80   # http://localhost:3000
 ```
 
-| Scenario | Path |
-|----------|------|
-| Quickstart | [docs/QUICKSTART.md](docs/QUICKSTART.md) |
-| Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| AI features | [docs/AI_NL.md](docs/AI_NL.md) |
-| Production | [docs/PRODUCTION.md](docs/PRODUCTION.md) |
-| **OIDC / SSO** | [docs/OIDC.md](docs/OIDC.md) |
-| Helm | [docs/HELM.md](docs/HELM.md) |
-| Licensing & trial | [docs/LICENSING.md](docs/LICENSING.md) |
+More options are in [docs/QUICKSTART.md](docs/QUICKSTART.md). To run the backend and frontend from source instead, follow [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 Evaluation uses a signed `trial.token` (Ed25519 JWT) — see
 [docs/LICENSING.md](docs/LICENSING.md). Place the token beside the binary or set:
@@ -106,37 +74,17 @@ helm upgrade --install ragnarok ./charts/ragnarok \
 | Goal | Document |
 |------|----------|
 | Docs index | [docs/README.md](docs/README.md) |
-| OIDC / SSO | [docs/OIDC.md](docs/OIDC.md) |
-| Customer manual | [docs/customer/README.md](docs/customer/README.md) |
-| User stories | [docs/USER_STORIES.md](docs/USER_STORIES.md) |
-| User guide | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) |
+| Feature guide | [Markdown](docs/ragnarok-customer-feature-guide.md) · [PDF](docs/ragnarok-customer-feature-guide.pdf) |
+| Customer manual, page by page | [docs/customer/README.md](docs/customer/README.md) |
+| User guide and user stories | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) · [docs/USER_STORIES.md](docs/USER_STORIES.md) |
 | API reference | [docs/API_REFERENCE.md](docs/API_REFERENCE.md) |
+| Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| AI features | [docs/AI_NL.md](docs/AI_NL.md) |
+| Helm and production | [docs/HELM.md](docs/HELM.md) · [docs/PRODUCTION.md](docs/PRODUCTION.md) |
+| OIDC / SSO | [docs/OIDC.md](docs/OIDC.md) |
 | Licensing & trial | [docs/LICENSING.md](docs/LICENSING.md) |
 
-## Zyvor Platform Stack
-
-| Product | Role |
-|---------|------|
-| **hypercluster** | Bare-metal Kubernetes bootstrap |
-| **machina** | Physical hypervisor OS (libvirt/KVM) |
-| **zeus-os** | Cloud / KubeVirt control plane |
-| **hermes** | Application layer for Kubernetes |
-| **forge** | AI infrastructure on Kubernetes |
-| **transiva / h2kvm** | Multi-cloud VM migration |
-| **guestkit** | Offline VM migration assurance |
-| **packetwolf** | Kernel-native network intelligence |
-| **Axiom** | Universal runtime portability |
-| **Veyron** | KubeVirt VM command center |
-| **IronWolf** | Metal3 bare-metal automation |
-| **zyvor-fabric** | systemd-native private cloud |
-
-→ [zyvor.dev](https://zyvor.dev)
-
----
-
-## Development
-
-See project docs for CI, testing, and contribution guidelines. Historical build summaries in the repo root are snapshots — **`docs/` and this README are authoritative.**
+The historical build summaries in the repository root are snapshots; `docs/` and this README are authoritative. Other Zyvor products are listed at [zyvor.dev](https://zyvor.dev).
 
 ---
 
