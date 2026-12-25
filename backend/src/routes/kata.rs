@@ -3,19 +3,19 @@
 // https://zyvor.dev · info@zyvor.dev
 
 use axum::{
+    Extension, Json,
     extract::{Path, State},
     http::StatusCode,
-    Extension, Json,
 };
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
+use crate::AppState;
 use crate::error::{AppError, Result};
 use crate::kata::{catalog, digest, inventory, pools, workload};
-use crate::middleware::permissions::{check_permission, Permission};
+use crate::middleware::permissions::{Permission, check_permission};
 use crate::routes::{allowed_namespaces, enforce_namespace_access};
 use crate::services::auth_service::Claims;
-use crate::AppState;
 
 pub async fn get_inventory(
     State(state): State<AppState>,

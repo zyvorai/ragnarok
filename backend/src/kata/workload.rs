@@ -14,7 +14,7 @@ use kube::api::{Api, DeleteParams, ListParams, PostParams};
 use kube::{Client, ResourceExt};
 use serde::{Deserialize, Serialize};
 
-use super::pools::{find_pool, RuntimePool};
+use super::pools::{RuntimePool, find_pool};
 use super::{KATA_POD_LABEL, KATA_POOL_LABEL};
 use crate::error::{AppError, Result};
 

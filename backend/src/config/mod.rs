@@ -5,7 +5,7 @@
 use anyhow::Result;
 use std::env;
 
-use crate::middleware::client_ip::{parse_trusted_proxies, TrustedProxyCidr};
+use crate::middleware::client_ip::{TrustedProxyCidr, parse_trusted_proxies};
 
 #[derive(Clone)]
 pub struct Config {

@@ -19,7 +19,7 @@ use std::path::PathBuf;
 
 use base64::Engine;
 use chrono::{DateTime, Utc};
-use jsonwebtoken::{decode, Algorithm, DecodingKey, Validation};
+use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode};
 use serde::{Deserialize, Serialize};
 
 use crate::db::DbPool;
@@ -73,10 +73,10 @@ fn decoding_key() -> Option<DecodingKey> {
 
 fn candidate_token_paths() -> Vec<PathBuf> {
     let mut paths = Vec::new();
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            paths.push(dir.join("trial.token"));
-        }
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(dir) = exe.parent()
+    {
+        paths.push(dir.join("trial.token"));
     }
     if let Ok(file) = std::env::var("RAGNAROK_TRIAL_TOKEN_FILE") {
         let t = file.trim();
@@ -193,7 +193,7 @@ pub async fn status(_db: &DbPool, license_key: &Option<String>) -> Result<Licens
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jsonwebtoken::{encode, EncodingKey, Header};
+    use jsonwebtoken::{EncodingKey, Header, encode};
     use ring::rand::SystemRandom;
     use ring::signature::{Ed25519KeyPair, KeyPair};
     use std::sync::Mutex;
@@ -227,9 +227,11 @@ mod tests {
     fn mint_and_parse_roundtrip() {
         let _guard = ENV_LOCK.lock().expect("env lock");
         let (token, pub_b64) = issue_with_ephemeral("Acme Corp", 30, false);
-        std::env::set_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64", &pub_b64);
+        // SAFETY: every test that touches the variable holds ENV_LOCK.
+        unsafe { std::env::set_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64", &pub_b64) };
         let (ok, who, exp) = parse_license_key(Some(&token));
-        std::env::remove_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64");
+        // SAFETY: every test that touches the variable holds ENV_LOCK.
+        unsafe { std::env::remove_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64") };
         assert!(ok, "token={token}");
         assert_eq!(who.as_deref(), Some("Acme Corp"));
         assert!(exp.is_some());
@@ -246,9 +248,11 @@ mod tests {
     fn expired_token_rejected() {
         let _guard = ENV_LOCK.lock().expect("env lock");
         let (token, pub_b64) = issue_with_ephemeral("Old", 30, true);
-        std::env::set_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64", &pub_b64);
+        // SAFETY: every test that touches the variable holds ENV_LOCK.
+        unsafe { std::env::set_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64", &pub_b64) };
         let ok = parse_license_key(Some(&token)).0;
-        std::env::remove_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64");
+        // SAFETY: every test that touches the variable holds ENV_LOCK.
+        unsafe { std::env::remove_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64") };
         assert!(!ok);
     }
 
@@ -268,9 +272,11 @@ mod tests {
         };
         let key = EncodingKey::from_ed_der(pkcs8.as_ref());
         let token = encode(&Header::new(Algorithm::EdDSA), &claims, &key).unwrap();
-        std::env::set_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64", &pub_b64);
+        // SAFETY: every test that touches the variable holds ENV_LOCK.
+        unsafe { std::env::set_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64", &pub_b64) };
         let ok = parse_license_key(Some(&token)).0;
-        std::env::remove_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64");
+        // SAFETY: every test that touches the variable holds ENV_LOCK.
+        unsafe { std::env::remove_var("RAGNAROK_TRIAL_PUBLIC_KEY_B64") };
         assert!(!ok);
     }
 }

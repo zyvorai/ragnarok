@@ -8,11 +8,11 @@ use axum::{
     response::Json,
 };
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
+use crate::AppState;
 use crate::error::AppError;
 use crate::middleware::permissions::sanitize_extra_permissions_csv;
-use crate::AppState;
 
 #[derive(Debug, Serialize)]
 pub struct CustomRoleInfo {

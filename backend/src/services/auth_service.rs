@@ -7,7 +7,7 @@ use crate::error::{AppError, Result};
 use crate::middleware::permissions::{merge_permission_ids, parse_extra_permissions};
 use crate::models::{LoginResponse, Role, User};
 use chrono::{Duration, Utc};
-use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
+use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation, decode, encode};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -73,8 +73,8 @@ impl AuthService {
                     let parts: Vec<&str> = entry.trim().splitn(4, ':').collect();
                     if parts.len() != 4 {
                         tracing::warn!(
-                        "Skipping malformed RAGNAROK_USERS entry (expected user:hash:email:role)"
-                    );
+                            "Skipping malformed RAGNAROK_USERS entry (expected user:hash:email:role)"
+                        );
                         continue;
                     }
                     let role = match parts[3] {
@@ -125,9 +125,9 @@ impl AuthService {
                 tracing::info!("Loaded admin user from RAGNAROK_ADMIN_PASSWORD_HASH");
             } else {
                 tracing::warn!(
-                "No user credentials configured. Set RAGNAROK_USERS or RAGNAROK_ADMIN_PASSWORD_HASH. \
+                    "No user credentials configured. Set RAGNAROK_USERS or RAGNAROK_ADMIN_PASSWORD_HASH. \
                  Authentication will reject all logins."
-            );
+                );
             }
         }
 
@@ -319,7 +319,8 @@ impl AuthService {
         let token = encode(
             &Header::default(),
             &claims,
-            &EncodingKey::from_secret(self.jwt_secret.as_bytes()),
+            &EncodingKey::from_secret(self.jwt_secret.as_bytes())
+                .map_err(|e| AppError::AuthError(format!("Signing key: {e}")))?,
         )
         .map_err(|e| AppError::AuthError(format!("Failed to generate token: {}", e)))?;
         Ok(token)
@@ -346,7 +347,8 @@ impl AuthService {
     fn decode_token(&self, token: &str) -> Result<Claims> {
         let result = decode::<Claims>(
             token,
-            &DecodingKey::from_secret(self.jwt_secret.as_bytes()),
+            &DecodingKey::from_secret(self.jwt_secret.as_bytes())
+                .map_err(|e| AppError::AuthError(format!("Signing key: {e}")))?,
             &Validation::default(),
         )
         .map(|data| data.claims)
@@ -377,7 +379,8 @@ impl AuthService {
         encode(
             &Header::default(),
             &claims,
-            &EncodingKey::from_secret(self.jwt_secret.as_bytes()),
+            &EncodingKey::from_secret(self.jwt_secret.as_bytes())
+                .map_err(|e| AppError::AuthError(format!("Signing key: {e}")))?,
         )
         .map_err(|e| AppError::AuthError(format!("Failed to generate refresh token: {}", e)))
     }

@@ -2,17 +2,17 @@
 // Proprietary software — see LICENSE in the repository root.
 // https://zyvor.dev · info@zyvor.dev
 
-use axum::{extract::State, Extension, Json};
+use axum::{Extension, Json, extract::State};
 use k8s_openapi::api::core::v1::Namespace;
-use kube::api::ListParams;
 use kube::Api;
+use kube::api::ListParams;
 use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
+use crate::AppState;
 use crate::error::AppError;
 use crate::routes::allowed_namespaces;
 use crate::services::auth_service::Claims;
-use crate::AppState;
 
 #[derive(Debug, Serialize)]
 pub struct NamespaceInfo {

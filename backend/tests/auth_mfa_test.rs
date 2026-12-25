@@ -3,7 +3,7 @@
 // https://zyvor.dev · info@zyvor.dev
 
 /// MFA policy, backup codes, and security settings (in-memory SQLite).
-use ragnarok::db::{connect_and_migrate, DbPool};
+use ragnarok::db::{DbPool, connect_and_migrate};
 use ragnarok::services::auth_service::AuthService;
 use ragnarok::services::settings_service::{SettingsService, UpdateSecuritySettingsRequest};
 
