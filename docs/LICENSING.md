@@ -1,5 +1,7 @@
 # Licensing & the 30-Day Trial
 
+> **Free, with no order** (Free Use Addendum): evaluate on any number of nodes for 60 days (no production use), or run up to 3 nodes for your own internal operations, production included. Where this page says a paid order or licence is needed, it means use beyond these grants.
+
 Ragnarok is **proprietary**. Evaluation uses a **signed trial token** (Ed25519 /
 EdDSA JWT) — the same design as Veyron. There is **no** `license_state` /
 `first_seen_at` database clock: expiry lives inside the token.
