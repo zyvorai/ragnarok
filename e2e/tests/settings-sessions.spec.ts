@@ -7,7 +7,7 @@ import { installAuthApiMocks, mockUser, fakeJwt } from "../fixtures/mockApi";
 
 const viewerPermissions = {
   role: "viewer",
-  permissions: ["vm_read"],
+  permissions: ["kata_read"],
   allowed_namespaces: [],
   extra_permissions: [],
 };
@@ -41,7 +41,7 @@ test.describe("Settings sessions (viewer)", () => {
               token,
               refreshToken: refresh,
               user,
-              permissions: ["vm_read"],
+              permissions: ["kata_read"],
               allowedNamespaces: [],
               isAuthenticated: true,
             },

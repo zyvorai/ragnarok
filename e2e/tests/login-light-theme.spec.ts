@@ -6,7 +6,7 @@ import { test, expect } from "@playwright/test";
 import { installAuthApiMocks } from "../fixtures/mockApi";
 
 test.describe("Login light theme", () => {
-  test("legacy light preference renders secure dark login shell", async ({ page }) => {
+  test("a stored light preference still renders the sign-in page", async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem(
         "ragnarok-theme",
@@ -15,7 +15,6 @@ test.describe("Login light theme", () => {
     });
     await installAuthApiMocks(page);
     await page.goto("/login");
-    await expect(page.locator(".login-page.login-accent-steel")).toBeVisible();
-    await expect(page.locator(".login-security-footer")).toContainText(/RBAC-aware/i);
+    await expect(page.locator(".login-store-page")).toBeVisible();
   });
 });

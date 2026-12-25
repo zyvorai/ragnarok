@@ -11,19 +11,12 @@ export function friendlyPathFrom(raw: string, t: (key: string) => string): strin
   const pathname = safe.split("?")[0]?.split("#")[0] ?? safe;
   const map: Record<string, string> = {
     "/": t("nav.dashboard"),
-    "/vms": t("nav.vms"),
-    "/vms/create": t("vm.create"),
-    "/ai": t("nav.ai"),
-    "/intelligence": t("nav.ai"),
-    "/metrics": t("nav.metrics"),
-    "/observability": t("nav.observability"),
+    "/workloads": t("nav.workloads"),
+    "/pools": t("nav.pools"),
+    "/activity": t("nav.activity"),
     "/settings": t("nav.settings"),
-    "/storage": t("nav.storage"),
-    "/networks": t("nav.networks"),
-    "/security": t("nav.security"),
-    "/incidents": t("nav.incidents"),
-    "/platform/clusters": t("nav.clusters"),
     "/users": t("nav.users"),
+    "/roles": t("nav.roles"),
   };
   return map[pathname] ?? pathname;
 }

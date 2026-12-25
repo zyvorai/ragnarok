@@ -17,112 +17,10 @@ Be respectful, inclusive, and professional in all interactions.
 5. Test thoroughly
 6. Submit a pull request
 
-## Development Setup
+## Development setup
 
-```bash
-# Clone the repo
-git clone https://github.com/zyvorai/ragnarok.git
-cd ragnarok
-
-# Run setup
-make setup
-
-# Start development environment
-make dev
-```
-
-## Project Structure
-
-```
-ragnarok/
-├── backend/                        # Rust backend (Axum)
-│   └── src/
-│       ├── main.rs                 # Application entrypoint
-│       ├── config/                 # Configuration module
-│       ├── middleware/             # Request pipeline (auth, rate limit, audit, metrics, request ID)
-│       ├── models/                 # Data models and CRD types
-│       ├── routes/                 # API route handlers
-│       │   ├── ai.rs               # AI endpoints (NLP, recommendations, anomalies, cost, healing, scaling)
-│       │   ├── auth.rs             # Authentication endpoints
-│       │   ├── console.rs          # WebSocket console proxy
-│       │   ├── metrics.rs          # Prometheus metrics + capacity planning
-│       │   ├── vms.rs              # VM lifecycle endpoints
-│       │   ├── networks.rs         # Network management
-│       │   ├── storage.rs          # Storage management
-│       │   ├── state.rs            # State intelligence endpoints
-│       │   ├── root_cause.rs       # Root cause analysis endpoints
-│       │   ├── changes.rs          # Change tracking / drift detection endpoints
-│       │   ├── topology.rs         # VM topology graph endpoints
-│       │   ├── migration.rs        # Live migration endpoints
-│       │   ├── security.rs         # Security scanning endpoints
-│       │   ├── developer.rs        # Developer mode (YAML, pod details) endpoints
-│       │   ├── guest.rs            # Guest agent endpoints
-│       │   ├── network_debug.rs    # Network deep debugging endpoints
-│       │   ├── storage_intel.rs    # Storage intelligence endpoints
-│       │   ├── incidents.rs        # Incident management endpoints
-│       │   ├── bulk.rs             # Bulk operations endpoint
-│       │   └── plugins.rs          # Plugin registry endpoints
-│       └── services/               # Business logic services
-│           ├── vm_service.rs
-│           ├── auth_service.rs
-│           ├── metrics_service.rs
-│           ├── event_service.rs            # Kubernetes event aggregation
-│           ├── state_intelligence.rs       # VM state explanation
-│           ├── root_cause_service.rs       # Root cause analysis
-│           ├── topology_service.rs         # Topology graph building
-│           ├── migration_service.rs        # Live migration management
-│           ├── change_tracker.rs           # Change history & drift detection
-│           ├── security_service.rs         # Security scanning & scoring
-│           ├── guest_agent_service.rs      # QEMU Guest Agent integration
-│           ├── network_debug_service.rs    # Network diagnostics
-│           ├── storage_intelligence.rs     # Volume analysis & health scoring
-│           ├── incident_service.rs         # Incident correlation
-│           └── plugin_service.rs           # Plugin lifecycle management
-├── frontend/                       # React + TypeScript frontend
-│   └── src/
-│       ├── components/
-│       │   ├── ai/                 # AI feature components
-│       │   ├── ui/                 # Reusable UI components
-│       │   ├── vm/                 # VM-specific components
-│       │   │   ├── VmOverviewTab.tsx
-│       │   │   ├── VmMetricsTab.tsx
-│       │   │   ├── VmNetworkTab.tsx
-│       │   │   ├── VmStorageTab.tsx
-│       │   │   ├── VmDiagnosisTab.tsx      # Root cause & state intelligence
-│       │   │   ├── VmTopologyTab.tsx        # Interactive topology graph
-│       │   │   ├── VmChangesTab.tsx         # Change history & drift
-│       │   │   ├── VmDeveloperTab.tsx       # Raw YAML & pod details
-│       │   │   └── VmActions.tsx
-│       │   ├── VmConsole.tsx
-│       │   ├── VmCreateWizard.tsx
-│       │   ├── IncidentBanner.tsx           # Cluster-wide incident alert
-│       │   └── Layout.tsx
-│       ├── pages/
-│       │   ├── Dashboard.tsx
-│       │   ├── VmList.tsx                   # With bulk operations
-│       │   ├── VmDetail.tsx                 # 9 tabs
-│       │   ├── Networks.tsx
-│       │   ├── Storage.tsx
-│       │   ├── Metrics.tsx
-│       │   ├── AiDashboard.tsx
-│       │   ├── Login.tsx
-│       │   ├── Security.tsx                 # Security & Compliance
-│       │   ├── Incidents.tsx                # Incident War Room
-│       │   ├── Plugins.tsx                  # Plugin Management
-│       │   └── NotFound.tsx
-│       ├── services/
-│       │   └── api.ts                       # API client (60+ endpoints)
-│       └── utils/
-│           └── vm.ts
-├── charts/                         # Helm charts
-│   └── ragnarok/
-├── k8s/                            # Kubernetes manifests
-│   ├── base/
-│   └── overlays/
-├── docs/                           # Documentation
-├── scripts/                        # Build and deploy scripts
-└── .github/                        # GitHub Actions workflows
-```
+See "Run from source" in [README.md](README.md). `backend/` is the Rust API,
+`frontend/` the React console, `charts/` the Helm charts and `e2e/` the browser tests.
 
 ## Coding Standards
 
@@ -134,26 +32,6 @@ ragnarok/
 - Use meaningful variable names
 - Add documentation comments for public APIs
 
-Example:
-```rust
-/// Creates a new VirtualMachine in Kubernetes
-///
-/// # Arguments
-/// * `client` - Kubernetes client
-/// * `namespace` - Target namespace
-/// * `vm` - VirtualMachine spec
-///
-/// # Returns
-/// Created VirtualMachine or error
-pub async fn create_vm(
-    client: Client,
-    namespace: &str,
-    vm: VirtualMachine,
-) -> Result<VirtualMachine> {
-    // Implementation
-}
-```
-
 ### Frontend (React/TypeScript)
 
 - Use TypeScript for type safety
@@ -161,19 +39,6 @@ pub async fn create_vm(
 - Format code: `npm run format`
 - Use functional components with hooks
 - Write meaningful prop types
-
-Example:
-```typescript
-interface VmCardProps {
-  vm: VirtualMachine
-  onStart: (id: string) => void
-  onStop: (id: string) => void
-}
-
-export function VmCard({ vm, onStart, onStop }: VmCardProps) {
-  // Component implementation
-}
-```
 
 ## Testing
 
@@ -191,15 +56,9 @@ cd frontend
 npm test
 ```
 
-### Integration Tests
+### Browser tests
 
-```bash
-# Deploy to test cluster
-make deploy-dev
-
-# Run integration tests
-./scripts/integration-tests.sh
-```
+Build the frontend, serve `frontend/dist` on port 3000, then `make test-e2e`.
 
 ## Pull Request Process
 
@@ -249,18 +108,15 @@ Types:
 
 Examples:
 ```
-feat(backend): add VM snapshot support
+feat(backend): add a pod template
 
-Implemented snapshot creation and restoration for VirtualMachines
-using KubeVirt snapshot API.
+Adds a template for a Kata pod with a GPU limit.
 
 Closes #123
 ```
 
 ```
-fix(frontend): correct memory usage calculation
-
-Memory was displayed in MB instead of GB. Fixed conversion factor.
+fix(frontend): show the node of a pending pod
 ```
 
 ## Feature Requests
@@ -277,7 +133,7 @@ Memory was displayed in MB instead of GB. Fixed conversion factor.
 Include:
 - Ragnarok version
 - Kubernetes version
-- KubeVirt version
+- Kata Containers version
 - Steps to reproduce
 - Expected behavior
 - Actual behavior
@@ -285,10 +141,9 @@ Include:
 
 ## Documentation
 
-- Update docs/ for architectural changes
 - Update README.md for user-facing changes
 - Add inline comments for complex logic
-- Update API documentation
+- State what is not checked
 
 ## Release Process
 

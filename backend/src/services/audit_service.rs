@@ -5,7 +5,6 @@
 use crate::db::DbPool;
 use chrono::{DateTime, Utc};
 use serde::Serialize;
-use tokio::sync::broadcast;
 
 /// Maximum number of audit entries to keep in the database.
 const MAX_AUDIT_ENTRIES: i64 = 100_000;
@@ -23,8 +22,7 @@ pub struct AuditEntry {
     pub path: String,
     pub status_code: u16,
     pub request_id: Option<String>,
-    /// Set for session-shaped events (console connect/disconnect); `None` for
-    /// ordinary request/mutation-derived entries.
+    /// Unused for request-derived entries; kept for the existing column.
     #[serde(default)]
     pub duration_ms: Option<i64>,
 }
@@ -32,17 +30,11 @@ pub struct AuditEntry {
 #[derive(Clone)]
 pub struct AuditService {
     db: DbPool,
-    event_tx: Option<broadcast::Sender<crate::SseEvent>>,
 }
 
 impl AuditService {
     pub fn new(db: DbPool) -> Self {
-        Self { db, event_tx: None }
-    }
-
-    pub fn with_event_tx(mut self, tx: broadcast::Sender<crate::SseEvent>) -> Self {
-        self.event_tx = Some(tx);
-        self
+        Self { db }
     }
 
     pub async fn log(&self, entry: AuditEntry) {
@@ -64,7 +56,7 @@ impl AuditService {
 
         if let Err(e) = sqlx::query(
             "INSERT INTO audit_log (id, timestamp, username, role, action, resource_type, resource_id, method, path, status_code, request_id, duration_ms)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)"
         )
         .bind(&entry.id)
         .bind(&timestamp)
@@ -92,7 +84,7 @@ impl AuditService {
         if count > MAX_AUDIT_ENTRIES {
             let delete_count = count - MAX_AUDIT_ENTRIES;
             if let Err(e) = sqlx::query(
-                "DELETE FROM audit_log WHERE id IN (SELECT id FROM audit_log ORDER BY timestamp ASC LIMIT ?)"
+                "DELETE FROM audit_log WHERE id IN (SELECT id FROM audit_log ORDER BY timestamp ASC LIMIT $1)"
             )
             .bind(delete_count)
             .execute(&self.db)
@@ -100,15 +92,6 @@ impl AuditService {
             {
                 tracing::warn!("Failed to trim audit log: {}", e);
             }
-        }
-
-        // Push real-time event
-        if let Some(ref tx) = self.event_tx {
-            let _ = tx.send(crate::SseEvent::AuditAction {
-                action: entry.action.clone(),
-                resource: format!("{}/{}", entry.resource_type, entry.resource_id),
-                username: entry.username.clone(),
-            });
         }
     }
 
@@ -125,7 +108,7 @@ impl AuditService {
         // Fetch page
         let rows = sqlx::query_as::<_, AuditRow>(
             "SELECT id, timestamp, username, role, action, resource_type, resource_id, method, path, status_code, request_id, duration_ms
-             FROM audit_log ORDER BY timestamp DESC LIMIT ? OFFSET ?"
+             FROM audit_log ORDER BY timestamp DESC LIMIT $1 OFFSET $2"
         )
         .bind(limit_i64)
         .bind(offset_i64)

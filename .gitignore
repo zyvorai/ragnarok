@@ -1,5 +1,3 @@
-# Client packages (package-binary-remote.sh --fetch)
-/dist/
 
 # Rust
 backend/target/
@@ -22,8 +20,6 @@ backend/.env
 frontend/.env
 
 # Secrets
-k8s/base/secrets.yaml
-k8s/base/oidc-env.generated.env
 **/secrets.yaml
 
 # IDEs

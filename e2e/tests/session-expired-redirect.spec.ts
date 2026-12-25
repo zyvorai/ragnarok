@@ -37,7 +37,7 @@ test.describe("Session expired redirect", () => {
 
     await Promise.all([
       page.waitForURL(/\/login\?reason=session_expired/, { timeout: 15_000 }),
-      page.goto("/vms"),
+      page.goto("/workloads"),
     ]);
     await expect(
       page.getByRole("status").filter({ hasText: /session expired/i }),

@@ -16,7 +16,7 @@ test.describe("Session focus refresh failure", () => {
     await seedAuthenticatedSession(page, 480);
 
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
 
     const tokenBefore = await page.evaluate(() => {
       const raw = sessionStorage.getItem("ragnarok-auth");
@@ -28,7 +28,7 @@ test.describe("Session focus refresh failure", () => {
     });
 
     await expect(page).toHaveURL("/");
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
 
     const tokenAfter = await page.evaluate(() => {
       const raw = sessionStorage.getItem("ragnarok-auth");

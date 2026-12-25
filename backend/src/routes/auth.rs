@@ -239,9 +239,6 @@ pub async fn auth_config(State(state): State<AppState>) -> Json<Value> {
         "oidc_enabled": oidc_enabled,
         "oidc_authorize_url": oidc_authorize_url,
         "ldap_enabled": state.config.ldap_enabled,
-        "openai_configured": state.config.openai_api_key.is_some(),
-        "prometheus_url": state.config.prometheus_url,
-        "grafana_url": state.config.grafana_url,
         "local_enabled": true,
         "local_fallback": oidc_enabled,
     }))

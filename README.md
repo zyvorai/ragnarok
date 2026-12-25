@@ -1,92 +1,59 @@
 # Ragnarok
 
-**The AI-powered VM management platform for Kubernetes.**
+A web console and API for running [Kata Containers](https://katacontainers.io/) pods on Kubernetes.
 
-Manage KubeVirt VMs from one dashboard and API: create them from templates or natural-language requests, run their lifecycle, snapshots and networking, and track cost. It is for teams that run VMs on Kubernetes and do not want to hand-write KubeVirt YAML.
+Ragnarok does not install Kata Containers and does not run virtual machines itself.
+It works with the RuntimeClasses your cluster already has.
 
-**Status: beta.** You need a Kubernetes cluster with KubeVirt. To try it, see [Quick start](#quick-start); what each part needs, and what is only partly there, is listed below.
+## What it does
 
-```text
-┌──────────────────────────────────────────────────────────────┐
-│  Frontend     React dashboard · AI copilot · VM wizards      │
-├──────────────────────────────────────────────────────────────┤
-│  Backend      Rust API · Postgres or SQLite · KubeVirt       │
-├──────────────────────────────────────────────────────────────┤
-│  AI           NL provisioning · Healer · Cost optimizer      │
-└──────────────────────────────────────────────────────────────┘
-```
+- Lists the Kata RuntimeClasses and how many ready nodes match each one.
+- Keeps runtime pools: a RuntimeClass plus a node selector. Four are built in
+  (`kata`, `kata-snp`, `kata-tdx`, `kata-gpu-snp`); administrators can add more.
+- Creates, lists and deletes pods that use a pool. It only lists and deletes pods it created.
+- Offers a few pod templates.
+- Compares a launch digest you paste with an allow list.
+- Signs users in (local, OIDC, LDAP), with MFA, roles, namespace limits and an audit log.
 
----
+## Limits
 
-## What works in this beta
+- It reads the Kubernetes API only. It cannot tell whether a node has KVM or
+  SEV-SNP/TDX hardware, or whether a pod will start.
+- The digest comparison is a string match, not remote attestation.
+- A pool named for SEV-SNP or TDX only selects a RuntimeClass. It proves nothing
+  about the hardware underneath.
+- No container images are published for this version; build them yourself.
 
-Most of Ragnarok works out of the box against any KubeVirt cluster. A few surfaces need
-infrastructure this repo doesn't (and can't) bundle — called out here so they read as
-intentionally gated, not broken:
+## Run from source
 
-| Feature | Needs | Without it |
-|---------|-------|------------|
-| **VM management, templates, snapshots, networking** | A KubeVirt-enabled cluster | Fully functional |
-| **AI copilot (Zyra), NL provisioning, cost/healer heuristics** | Nothing extra — built-in heuristics | Fully functional. Set `OPENAI_API_KEY` (or an OpenAI-compatible endpoint) for LLM-backed answers instead of heuristics |
-| **[Confidential computing](docs/CONFIDENTIAL.md)** (SEV-SNP/TDX VMs, attestation, trust scoring) | SEV-SNP or TDX capable nodes | The hub shows a "no confidential-capable nodes detected" banner instead of an empty/broken-looking page |
-| **[FluxVM VMs](backend/src/fluxvm/mod.rs)** (disposable QEMU/Cloud Hypervisor/Firecracker VMs) | The sibling FluxVM repo's `fluxvm-kube` operator + `DisposableVm` CRD, installed separately | The hub shows an "operator not detected" banner instead of a silently-stuck `Pending` VM |
-
-
-The AI healer checks and repairs one VM when you call its API; it does not watch the fleet on its own. Many of the numbered "phase" endpoints in [`backend/src/ecosystem/`](backend/src/ecosystem/) return fixed sample data, so do not read them as working features.
-
----
-
-## Quick Start
-
-Needs Kubernetes 1.28+ with KubeVirt, `kubectl` and Helm 3.
+Needs Rust, Node.js and a kubeconfig. Without a cluster you can sign in, but the
+cluster pages report an error.
 
 ```bash
-git clone https://github.com/zyvorai/ragnarok.git && cd ragnarok
-helm dependency update ./charts/ragnarok
-helm upgrade --install ragnarok ./charts/ragnarok \
-  --namespace ragnarok-system --create-namespace \
-  --set postgresql.auth.password="$(openssl rand -hex 16)"
-
-kubectl port-forward -n ragnarok-system svc/ragnarok-frontend 3000:80   # http://localhost:3000
+export JWT_SECRET=$(openssl rand -base64 32)
+export RAGNAROK_ADMIN_PASSWORD_HASH=$(htpasswd -nbBC 12 '' 'choose-a-password' | cut -d: -f2)
+export DATABASE_URL="sqlite://$PWD/ragnarok.db?mode=rwc"
+(cd backend && cargo run)          # API on :5010
+(cd frontend && npm ci && npm run dev)   # console on :3000, in a second shell
 ```
 
-More options are in [docs/QUICKSTART.md](docs/QUICKSTART.md). To run the backend and frontend from source instead, follow [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+Sign in as `admin`.
 
-Evaluation uses a signed `trial.token` (Ed25519 JWT) — see
-[docs/LICENSING.md](docs/LICENSING.md). Place the token beside the binary or set:
+## Install with Helm
+
+Build the two images from `backend/` and `frontend/`, push them to your registry, then:
 
 ```bash
-# bare binary / Docker
-export RAGNAROK_TRIAL_TOKEN="<jwt from sales@zyvor.dev>"
-# or legacy alias:
-export RAGNAROK_LICENSE_KEY="<jwt>"
-
-# Helm
-helm upgrade --install ragnarok ./charts/ragnarok \
-  --namespace ragnarok-system --create-namespace \
-  --set license.key="<jwt from sales@zyvor.dev>"
+helm install ragnarok ./charts/ragnarok \
+  --set backend.image.repository=REGISTRY/ragnarok-backend \
+  --set frontend.image.repository=REGISTRY/ragnarok-frontend \
+  --set security.adminPasswordHash="$RAGNAROK_ADMIN_PASSWORD_HASH" \
+  --set license.key="$RAGNAROK_LICENSE_KEY"
 ```
 
----
-
-## Documentation
-
-| Goal | Document |
-|------|----------|
-| Docs index | [docs/README.md](docs/README.md) |
-| Feature guide | [Markdown](docs/ragnarok-customer-feature-guide.md) · [PDF](docs/ragnarok-customer-feature-guide.pdf) |
-| Customer manual, page by page | [docs/customer/README.md](docs/customer/README.md) |
-| User guide and user stories | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) · [docs/USER_STORIES.md](docs/USER_STORIES.md) |
-| API reference | [docs/API_REFERENCE.md](docs/API_REFERENCE.md) |
-| Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| AI features | [docs/AI_NL.md](docs/AI_NL.md) |
-| Helm and production | [docs/HELM.md](docs/HELM.md) · [docs/PRODUCTION.md](docs/PRODUCTION.md) |
-| OIDC / SSO | [docs/OIDC.md](docs/OIDC.md) |
-| Licensing & trial | [docs/LICENSING.md](docs/LICENSING.md) |
-
-The historical build summaries in the repository root are snapshots; `docs/` and this README are authoritative. Other Zyvor products are listed at [zyvor.dev](https://zyvor.dev).
-
----
+The chart runs in `production` mode, which needs a signed licence token
+([docs/LICENSING.md](docs/LICENSING.md)). `charts/zyvor-confidential-kata` only
+adds RuntimeClass objects; Kata itself must be installed on the nodes.
 
 ## Licence
 

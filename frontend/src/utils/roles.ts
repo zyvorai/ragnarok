@@ -30,14 +30,10 @@ export function hasPermission(
   const r = normalizeRole(role);
   if (r === "admin") return true;
   if (r === "developer") {
-    return permission !== "vm_delete" && permission !== "cluster_manage" && permission !== "user_manage" && permission !== "settings_admin";
+    return ["kata_read", "kata_write", "audit_read"].includes(permission);
   }
   if (r === "viewer") {
-    return ["vm_read", "gitops_read", "backup_read", "audit_read"].includes(permission);
+    return ["kata_read", "audit_read"].includes(permission);
   }
   return false;
-}
-
-export function canDeleteVm(role: string | undefined, granted?: string[] | null): boolean {
-  return hasPermission(role, "vm_delete", granted);
 }

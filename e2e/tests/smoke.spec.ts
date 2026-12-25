@@ -8,7 +8,7 @@ test.describe("Ragnarok smoke", () => {
   test("login page loads", async ({ page }) => {
     await page.goto("/login");
     await expect(page.getByRole("textbox", { name: "Username" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /welcome back/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /sign in to ragnarok/i })).toBeVisible();
     await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeDisabled();
   });
 
@@ -17,8 +17,8 @@ test.describe("Ragnarok smoke", () => {
     await expect(page).toHaveURL(/login/);
   });
 
-  test("platform route redirects unauthenticated users", async ({ page }) => {
-    await page.goto("/platform/templates");
+  test("pools route redirects unauthenticated users", async ({ page }) => {
+    await page.goto("/pools");
     await expect(page).toHaveURL(/login/);
   });
 });

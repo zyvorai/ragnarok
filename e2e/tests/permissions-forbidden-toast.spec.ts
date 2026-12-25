@@ -17,7 +17,7 @@ test.describe("403 forbidden toast", () => {
               token,
               refreshToken: refresh,
               user,
-              permissions: ["vm_read"],
+              permissions: ["kata_read"],
               allowedNamespaces: [],
               isAuthenticated: true,
             },
@@ -35,18 +35,18 @@ test.describe("403 forbidden toast", () => {
   });
 
   test("shows toast when API returns 403", async ({ page }) => {
-    await page.route("**/api/v1/vms**", (route) => {
+    await page.route("**/api/v1/kata/workloads**", (route) => {
       if (route.request().method() === "GET") {
         return route.fulfill({
           status: 403,
           contentType: "application/json",
-          body: JSON.stringify({ message: "Forbidden: vm_write required" }),
+          body: JSON.stringify({ message: "Forbidden: kata_write required" }),
         });
       }
       return route.continue();
     });
-    await page.goto("/vms");
-    await expect(page.getByText(/Forbidden|vm_write required/i)).toBeVisible({
+    await page.goto("/workloads");
+    await expect(page.getByText(/Forbidden|kata_write required/i).first()).toBeVisible({
       timeout: 10_000,
     });
   });

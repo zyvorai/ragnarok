@@ -167,7 +167,7 @@ impl AuthService {
     }
 
     async fn custom_role_permissions_csv(&self, role_id: &str) -> Option<String> {
-        sqlx::query_scalar::<_, String>("SELECT permissions FROM custom_roles WHERE id = ?")
+        sqlx::query_scalar::<_, String>("SELECT permissions FROM custom_roles WHERE id = $1")
             .bind(role_id)
             .fetch_optional(&self.db)
             .await
@@ -198,7 +198,7 @@ impl AuthService {
     /// Reload every user assigned to a custom role (after template edit/delete).
     pub async fn reload_users_with_custom_role(&self, custom_role_id: &str) {
         let Ok(rows) =
-            sqlx::query_scalar::<_, String>("SELECT username FROM users WHERE custom_role_id = ?")
+            sqlx::query_scalar::<_, String>("SELECT username FROM users WHERE custom_role_id = $1")
                 .bind(custom_role_id)
                 .fetch_all(&self.db)
                 .await
@@ -241,7 +241,7 @@ impl AuthService {
 
     pub async fn reload_user_from_db(&self, username: &str) {
         let Ok(row) = sqlx::query_as::<_, DbUserRow>(
-            "SELECT id, username, email, password_hash, role, allowed_namespaces, extra_permissions, custom_role_id FROM users WHERE username = ?",
+            "SELECT id, username, email, password_hash, role, allowed_namespaces, extra_permissions, custom_role_id FROM users WHERE username = $1",
         )
         .bind(username)
         .fetch_optional(&self.db)
@@ -282,8 +282,8 @@ impl AuthService {
     ) {
         let now = Utc::now().to_rfc3339();
         if let Err(e) = sqlx::query(
-            "INSERT OR IGNORE INTO users (id, username, email, password_hash, role, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?)"
+            "INSERT INTO users (id, username, email, password_hash, role, created_at, updated_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING",
         )
         .bind(id)
         .bind(username)
@@ -681,7 +681,7 @@ impl AuthService {
         let expires = now + Duration::days(7);
         sqlx::query(
             "INSERT INTO auth_sessions (id, user_id, username, created_at, expires_at, client_ip, user_agent)
-             VALUES (?, ?, ?, ?, ?, ?, ?)",
+             VALUES ($1, $2, $3, $4, $5, $6, $7)",
         )
         .bind(&id)
         .bind(user_id)
@@ -698,7 +698,7 @@ impl AuthService {
 
     pub async fn assert_session_active(&self, session_id: &str) -> Result<()> {
         let row: Option<(Option<String>,)> =
-            sqlx::query_as("SELECT revoked_at FROM auth_sessions WHERE id = ?")
+            sqlx::query_as("SELECT revoked_at FROM auth_sessions WHERE id = $1")
                 .bind(session_id)
                 .fetch_optional(&self.db)
                 .await
@@ -712,7 +712,7 @@ impl AuthService {
 
     pub async fn touch_session(&self, session_id: &str) -> Result<()> {
         let now = Utc::now().to_rfc3339();
-        sqlx::query("UPDATE auth_sessions SET last_used_at = ? WHERE id = ?")
+        sqlx::query("UPDATE auth_sessions SET last_used_at = $1 WHERE id = $2")
             .bind(&now)
             .bind(session_id)
             .execute(&self.db)
@@ -728,7 +728,7 @@ impl AuthService {
     ) -> Result<Vec<SessionRow>> {
         sqlx::query_as::<_, SessionRow>(
             "SELECT id, user_id, username, created_at, expires_at, revoked_at, last_used_at, client_ip
-             FROM auth_sessions WHERE user_id = ? ORDER BY created_at DESC LIMIT 50",
+             FROM auth_sessions WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50",
         )
         .bind(user_id)
         .fetch_all(&self.db)
@@ -744,7 +744,7 @@ impl AuthService {
         role: &str,
     ) -> Result<()> {
         let row: Option<(String, String)> = sqlx::query_as(
-            "SELECT user_id, username FROM auth_sessions WHERE id = ? AND revoked_at IS NULL",
+            "SELECT user_id, username FROM auth_sessions WHERE id = $1 AND revoked_at IS NULL",
         )
         .bind(session_id)
         .fetch_optional(&self.db)
@@ -762,7 +762,7 @@ impl AuthService {
         }
 
         let now = Utc::now().to_rfc3339();
-        sqlx::query("UPDATE auth_sessions SET revoked_at = ? WHERE id = ?")
+        sqlx::query("UPDATE auth_sessions SET revoked_at = $1 WHERE id = $2")
             .bind(&now)
             .bind(session_id)
             .execute(&self.db)
@@ -776,7 +776,7 @@ impl AuthService {
     pub async fn revoke_all_sessions(&self, username: &str) -> Result<u64> {
         let now = Utc::now().to_rfc3339();
         let result = sqlx::query(
-            "UPDATE auth_sessions SET revoked_at = ? WHERE username = ? AND revoked_at IS NULL",
+            "UPDATE auth_sessions SET revoked_at = $1 WHERE username = $2 AND revoked_at IS NULL",
         )
         .bind(&now)
         .bind(username)
@@ -787,7 +787,7 @@ impl AuthService {
     }
 
     pub async fn user_id_for_username(&self, username: &str) -> Result<String> {
-        let id: Option<String> = sqlx::query_scalar("SELECT id FROM users WHERE username = ?")
+        let id: Option<String> = sqlx::query_scalar("SELECT id FROM users WHERE username = $1")
             .bind(username)
             .fetch_optional(&self.db)
             .await
@@ -796,17 +796,18 @@ impl AuthService {
     }
 
     pub async fn mfa_enabled_for_user(&self, username: &str) -> Result<bool> {
-        let v: Option<i64> = sqlx::query_scalar("SELECT mfa_enabled FROM users WHERE username = ?")
-            .bind(username)
-            .fetch_optional(&self.db)
-            .await
-            .map_err(|e| AppError::Internal(format!("MFA lookup failed: {}", e)))?;
+        let v: Option<i64> =
+            sqlx::query_scalar("SELECT mfa_enabled FROM users WHERE username = $1")
+                .bind(username)
+                .fetch_optional(&self.db)
+                .await
+                .map_err(|e| AppError::Internal(format!("MFA lookup failed: {}", e)))?;
         Ok(v.unwrap_or(0) != 0)
     }
 
     pub async fn mfa_secret_for_user(&self, username: &str) -> Result<String> {
         let v: Option<String> =
-            sqlx::query_scalar("SELECT mfa_secret FROM users WHERE username = ?")
+            sqlx::query_scalar("SELECT mfa_secret FROM users WHERE username = $1")
                 .bind(username)
                 .fetch_optional(&self.db)
                 .await
@@ -817,7 +818,7 @@ impl AuthService {
     pub async fn set_mfa_secret(&self, username: &str, secret: &str, enabled: bool) -> Result<()> {
         let en = if enabled { 1 } else { 0 };
         sqlx::query(
-            "UPDATE users SET mfa_secret = ?, mfa_enabled = ?, updated_at = ? WHERE username = ?",
+            "UPDATE users SET mfa_secret = $1, mfa_enabled = $2, updated_at = $3 WHERE username = $4",
         )
         .bind(secret)
         .bind(en)
@@ -831,7 +832,7 @@ impl AuthService {
 
     pub async fn set_mfa_enabled(&self, username: &str, enabled: bool) -> Result<()> {
         let en = if enabled { 1 } else { 0 };
-        sqlx::query("UPDATE users SET mfa_enabled = ?, updated_at = ? WHERE username = ?")
+        sqlx::query("UPDATE users SET mfa_enabled = $1, updated_at = $2 WHERE username = $3")
             .bind(en)
             .bind(Utc::now().to_rfc3339())
             .bind(username)
@@ -843,7 +844,7 @@ impl AuthService {
 
     pub async fn disable_mfa(&self, username: &str) -> Result<()> {
         sqlx::query(
-            "UPDATE users SET mfa_enabled = 0, mfa_secret = '', updated_at = ? WHERE username = ?",
+            "UPDATE users SET mfa_enabled = 0, mfa_secret = '', updated_at = $1 WHERE username = $2",
         )
         .bind(Utc::now().to_rfc3339())
         .bind(username)
@@ -870,7 +871,7 @@ impl AuthService {
     pub async fn backup_codes_remaining(&self, username: &str) -> Result<u32> {
         let user_id = self.user_id_for_username(username).await?;
         let count: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM mfa_backup_codes WHERE user_id = ? AND used_at IS NULL",
+            "SELECT COUNT(*) FROM mfa_backup_codes WHERE user_id = $1 AND used_at IS NULL",
         )
         .bind(&user_id)
         .fetch_one(&self.db)
@@ -898,7 +899,7 @@ impl AuthService {
                 .map_err(|e| AppError::Internal(format!("Backup code hash failed: {}", e)))?;
             let id = uuid::Uuid::new_v4().to_string();
             sqlx::query(
-                "INSERT INTO mfa_backup_codes (id, user_id, code_hash, created_at) VALUES (?, ?, ?, ?)",
+                "INSERT INTO mfa_backup_codes (id, user_id, code_hash, created_at) VALUES ($1, $2, $3, $4)",
             )
             .bind(&id)
             .bind(&user_id)
@@ -915,7 +916,7 @@ impl AuthService {
     async fn consume_backup_code(&self, username: &str, code: &str) -> Result<bool> {
         let user_id = self.user_id_for_username(username).await?;
         let rows: Vec<(String, String)> = sqlx::query_as(
-            "SELECT id, code_hash FROM mfa_backup_codes WHERE user_id = ? AND used_at IS NULL",
+            "SELECT id, code_hash FROM mfa_backup_codes WHERE user_id = $1 AND used_at IS NULL",
         )
         .bind(&user_id)
         .fetch_all(&self.db)
@@ -925,7 +926,7 @@ impl AuthService {
         let normalized = code.trim().to_uppercase();
         for (id, hash) in rows {
             if bcrypt::verify(&normalized, &hash).unwrap_or(false) {
-                sqlx::query("UPDATE mfa_backup_codes SET used_at = ? WHERE id = ?")
+                sqlx::query("UPDATE mfa_backup_codes SET used_at = $1 WHERE id = $2")
                     .bind(Utc::now().to_rfc3339())
                     .bind(&id)
                     .execute(&self.db)
@@ -941,7 +942,7 @@ impl AuthService {
 
     async fn clear_backup_codes_for_username(&self, username: &str) -> Result<()> {
         let user_id = self.user_id_for_username(username).await?;
-        sqlx::query("DELETE FROM mfa_backup_codes WHERE user_id = ?")
+        sqlx::query("DELETE FROM mfa_backup_codes WHERE user_id = $1")
             .bind(&user_id)
             .execute(&self.db)
             .await

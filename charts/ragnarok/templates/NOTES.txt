@@ -1,47 +1,11 @@
-****************************************************************************
-***   Ragnarok has been successfully installed!                    ***
-****************************************************************************
+Open the console:
 
-Your release is named: {{ .Release.Name }}
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "ragnarok.fullname" . }}-frontend 3000:80
+  # http://localhost:3000, user "admin"
 
-To access Ragnarok:
+Ragnarok does not install Kata Containers. It needs a cluster where Kata and its
+RuntimeClasses are already set up.
+{{- if and (eq .Values.backend.environment "production") (not (or .Values.license.key .Values.license.existingSecret)) }}
 
-{{- if .Values.ingress.enabled }}
-1. Access via Ingress:
-{{- range .Values.ingress.hosts }}
-   http{{- if $.Values.ingress.tls }}s{{- end }}://{{ .host }}
+No licence token is set: the API will answer 402 until you set license.key.
 {{- end }}
-{{- else }}
-1. Get the application URL by running:
-   export POD_NAME=$(kubectl get pods --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/name={{ include "ragnarok.name" . }},app.kubernetes.io/instance={{ .Release.Name }},app.kubernetes.io/component=frontend" -o jsonpath="{.items[0].metadata.name}")
-   echo "Visit http://127.0.0.1:3000 to use your application"
-   kubectl --namespace {{ .Release.Namespace }} port-forward $POD_NAME 3000:80
-{{- end }}
-
-2. Default admin credentials:
-   Username: admin
-   Password: See your secrets configuration
-
-3. Get backend API URL:
-   kubectl --namespace {{ .Release.Namespace }} get service {{ include "ragnarok.fullname" . }}-backend
-
-4. View logs:
-   Backend:  kubectl --namespace {{ .Release.Namespace }} logs -l app.kubernetes.io/component=backend -f
-   Frontend: kubectl --namespace {{ .Release.Namespace }} logs -l app.kubernetes.io/component=frontend -f
-
-IMPORTANT SECURITY NOTES:
-- Change the default JWT secret in production
-- Update admin credentials immediately
-- Configure TLS for production deployments
-- Review RBAC permissions
-
-KubeVirt + Cilium (VM networking):
-- Create namespace `ragnarok-vms` (privileged PSS) from the repo: `kubectl apply -f k8s/base/namespace.yaml`
-- Backend `DEFAULT_NAMESPACE` is set to `ragnarok-vms` in chart values; override if your VM namespace differs
-- From a git checkout, `./scripts/deploy.sh` applies `k8s/extras/kubevirt-vms-alltraffic-networkpolicy.yaml` by default and a Cilium CNP only if the Cilium CRD exists (`APPLY_KUBEVIRT_EXTRAS=false` to skip)
-
-For more information:
-- Documentation: https://github.com/zyvorai/ragnarok
-- Issues: https://github.com/zyvorai/ragnarok/issues
-
-Happy VM managing! 🚀

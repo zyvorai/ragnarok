@@ -104,26 +104,24 @@ async fn fetch_discovery(issuer: &str) -> DiscoveredEndpoints {
         Err(_) => return keycloak_fallback(issuer),
     };
     match http.get(&url).send().await {
-        Ok(res) if res.status().is_success() => {
-            match res.json::<Value>().await {
-                Ok(doc) => DiscoveredEndpoints {
-                    authorization_endpoint: doc
-                        .get("authorization_endpoint")
-                        .and_then(|v| v.as_str())
-                        .map(str::to_string),
-                    token_endpoint: doc
-                        .get("token_endpoint")
-                        .and_then(|v| v.as_str())
-                        .map(str::to_string),
-                    userinfo_endpoint: doc
-                        .get("userinfo_endpoint")
-                        .and_then(|v| v.as_str())
-                        .map(str::to_string),
-                    source: "discovery",
-                },
-                Err(_) => keycloak_fallback(issuer),
-            }
-        }
+        Ok(res) if res.status().is_success() => match res.json::<Value>().await {
+            Ok(doc) => DiscoveredEndpoints {
+                authorization_endpoint: doc
+                    .get("authorization_endpoint")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_string),
+                token_endpoint: doc
+                    .get("token_endpoint")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_string),
+                userinfo_endpoint: doc
+                    .get("userinfo_endpoint")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_string),
+                source: "discovery",
+            },
+            Err(_) => keycloak_fallback(issuer),
+        },
         _ => keycloak_fallback(issuer),
     }
 }
@@ -153,7 +151,8 @@ fn endpoints_for_exchange(state: &AppState, issuer: &str) -> DiscoveredEndpoints
 }
 
 pub fn authorization_endpoint_for_config(state: &AppState) -> Option<String> {
-    endpoints_for_exchange(state, state.config.oidc_issuer.as_deref().unwrap_or("")).authorization_endpoint
+    endpoints_for_exchange(state, state.config.oidc_issuer.as_deref().unwrap_or(""))
+        .authorization_endpoint
 }
 
 /// Public helper for authorize URL construction (auth_config) — non-blocking.

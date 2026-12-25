@@ -4,17 +4,7 @@
 
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Server,
-  HardDrive,
-  LayoutDashboard,
-  Cloud,
-  Boxes,
-  Shield,
-  Radar,
-  Lock,
-  Fingerprint,
-} from "lucide-react";
+import { Server, Boxes, Shield } from "lucide-react";
 import type { PremiumLoginFeature, PremiumLoginPill } from "@/components/PremiumLoginShell";
 
 export function useRagnarokLoginContent() {
@@ -36,45 +26,28 @@ export function useRagnarokLoginContent() {
   const features: PremiumLoginFeature[] = useMemo(
     () => [
       {
-        icon: <Lock className="w-5 h-5 text-amber-100" />,
-        gradient: "from-amber-500/95 to-orange-800/95",
-        glow: "shadow-amber-500/25",
-        title: t("login.features.confidential.title"),
-        tag: t("login.features.confidential.tag"),
-        description: t("login.features.confidential.description"),
-        highlight: true,
-      },
-      {
-        icon: <Server className="w-5 h-5 text-violet-100" />,
-        gradient: "from-violet-500/95 to-purple-800/95",
-        glow: "shadow-violet-500/25",
-        title: t("login.features.vm.title"),
-        tag: t("login.features.vm.tag"),
-        description: t("login.features.vm.description"),
-      },
-      {
-        icon: <HardDrive className="w-5 h-5 text-blue-100" />,
+        icon: <Server className="w-5 h-5 text-white" />,
         gradient: "from-blue-500/95 to-indigo-800/95",
         glow: "shadow-blue-500/25",
-        title: t("login.features.storage.title"),
-        tag: t("login.features.storage.tag"),
-        description: t("login.features.storage.description"),
+        title: t("login.features.inventory.title"),
+        tag: t("login.features.inventory.tag"),
+        description: t("login.features.inventory.description"),
       },
       {
-        icon: <LayoutDashboard className="w-5 h-5 text-fuchsia-100" />,
-        gradient: "from-fuchsia-500/95 to-pink-800/95",
-        glow: "shadow-fuchsia-500/25",
-        title: t("login.features.ai.title"),
-        tag: t("login.features.ai.tag"),
-        description: t("login.features.ai.description"),
-      },
-      {
-        icon: <Cloud className="w-5 h-5 text-cyan-100" />,
+        icon: <Boxes className="w-5 h-5 text-white" />,
         gradient: "from-cyan-500/95 to-teal-800/95",
-        glow: "shadow-cyan-500/25",
-        title: t("login.features.cluster.title"),
-        tag: t("login.features.cluster.tag"),
-        description: t("login.features.cluster.description"),
+        glow: "shadow-blue-500/25",
+        title: t("login.features.workloads.title"),
+        tag: t("login.features.workloads.tag"),
+        description: t("login.features.workloads.description"),
+      },
+      {
+        icon: <Shield className="w-5 h-5 text-white" />,
+        gradient: "from-violet-500/95 to-purple-800/95",
+        glow: "shadow-blue-500/25",
+        title: t("login.features.pools.title"),
+        tag: t("login.features.pools.tag"),
+        description: t("login.features.pools.description"),
       },
     ],
     [t],
@@ -82,12 +55,9 @@ export function useRagnarokLoginContent() {
 
   const pills: PremiumLoginPill[] = useMemo(
     () => [
-      { icon: <Boxes className="w-3 h-3" />, label: t("login.pills.kubevirt"), glow: true },
-      { icon: <Shield className="w-3 h-3" />, label: t("login.pills.confidential") },
-      { icon: <Fingerprint className="w-3 h-3" />, label: t("login.pills.axiom") },
-      { icon: <Lock className="w-3 h-3" />, label: t("login.pills.attestation") },
-      { label: t("login.pills.multiCluster") },
-      { icon: <Radar className="w-3 h-3" />, label: t("login.pills.observability") },
+      { icon: <Boxes className="w-3 h-3" />, label: t("login.pills.pods"), glow: true },
+      { icon: <Server className="w-3 h-3" />, label: t("login.pills.runtimeClass") },
+      { icon: <Shield className="w-3 h-3" />, label: t("login.pills.rbac") },
     ],
     [t],
   );

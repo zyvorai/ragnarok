@@ -8,7 +8,6 @@ metadata:
   labels:
     app.kubernetes.io/name: zyvor-confidential-kata
     app.kubernetes.io/managed-by: {{ $.Release.Service }}
-    ragnarok.zyvor.dev/fabric: confidential
 handler: {{ $rc.handler }}
 {{- if $rc.nodeSelector }}
 scheduling:

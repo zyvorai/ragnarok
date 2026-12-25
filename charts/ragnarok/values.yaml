@@ -1,157 +1,49 @@
-## Global settings
-global:
-  # Leave empty — image.repository already contains the full registry path.
-  imageRegistry: ""
-  imagePullSecrets: []
-
-## Backend configuration
+# No images are published for this version yet: build them from backend/ and
+# frontend/ (see the README) and point these at your registry.
 backend:
-  enabled: true
-  replicaCount: 2
-
   image:
     repository: ghcr.io/zyvorai/ragnarok-backend
+    tag: ""          # defaults to the chart appVersion
     pullPolicy: IfNotPresent
-    tag: "0.5.1"
-
-  service:
-    type: ClusterIP
-    port: 5010
-
   resources:
-    requests:
-      cpu: 100m
-      memory: 128Mi
-    limits:
-      cpu: 500m
-      memory: 512Mi
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+  # "production" requires a signed licence token and a fixed JWT secret.
+  environment: production
+  defaultNamespace: default
+  # Comma separated allow list for the launch digest comparison.
+  allowedLaunchDigests: ""
 
-  autoscaling:
-    enabled: false
-    minReplicas: 2
-    maxReplicas: 10
-    targetCPUUtilizationPercentage: 80
-
-  env:
-    RUST_LOG: "info,ragnarok_backend=debug"
-    ENVIRONMENT: "production"
-    PORT: "5010"
-    JWT_EXPIRY: "3600"
-    # TLS is terminated at the Ingress controller; disable backend TLS
-    TLS_ENABLED: "false"
-    # VM namespace (create with k8s/base/namespace.yaml — privileged PSS for KubeVirt)
-    DEFAULT_NAMESPACE: "ragnarok-vms"
-
-  ## Database configuration
-  ## IMPORTANT: Override in your deployment values, never commit real credentials.
-  ## Example: helm install --set backend.database.url="postgres://user:pass@host/db"
-  database:
-    url: ""  # Required: set via --set or external secret
-
-## Frontend configuration
 frontend:
-  enabled: false
-  replicaCount: 2
-
   image:
     repository: ghcr.io/zyvorai/ragnarok-frontend
+    tag: ""
     pullPolicy: IfNotPresent
-    tag: "0.5.1"
-
-  service:
-    type: ClusterIP
-    port: 80
-
   resources:
-    requests:
-      cpu: 50m
-      memory: 64Mi
-    limits:
-      cpu: 200m
-      memory: 256Mi
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 200m, memory: 256Mi}
 
-  autoscaling:
-    enabled: false
-    minReplicas: 2
-    maxReplicas: 10
-    targetCPUUtilizationPercentage: 80
+imagePullSecrets: []
 
-## PostgreSQL configuration
-## Default: disabled — uses embedded SQLite at /app/data/ragnarok.db
-## To enable PostgreSQL: --set postgresql.enabled=true --set postgresql.auth.password=<pw>
-postgresql:
-  enabled: false
-  auth:
-    username: postgres
-    existingSecret: ""
-    password: ""
-    database: ragnarok
-  primary:
-    persistence:
-      enabled: true
-      size: 10Gi
-
-## Ingress configuration
-ingress:
-  enabled: true
-  className: "nginx"
-  annotations:
-    cert-manager.io/cluster-issuer: "letsencrypt-prod"
-    nginx.ingress.kubernetes.io/proxy-body-size: "0"
-    nginx.ingress.kubernetes.io/websocket-services: "ragnarok-backend"
-  ## IMPORTANT: Replace ragnarok.example.com with your actual domain before deploying to production
-  hosts:
-    - host: ragnarok.example.com
-      paths:
-        - path: /api
-          pathType: Prefix
-          backend: backend
-        - path: /
-          pathType: Prefix
-          backend: frontend
-  tls:
-    - secretName: ragnarok-tls
-      hosts:
-        - ragnarok.example.com
-
-## RBAC configuration
-rbac:
-  create: true
-  serviceAccount:
-    create: true
-    name: ragnarok
-    annotations: {}
-
-## Security settings
 security:
-  ## IMPORTANT: Override in your deployment. Never commit real secrets.
-  ## Example: helm install --set security.jwtSecret="$(openssl rand -base64 32)"
-  jwtSecret: ""  # Required: set via --set or external secret
-  podSecurityContext:
-    runAsNonRoot: true
-    runAsUser: 1000
-    fsGroup: 1000
-  containerSecurityContext:
-    allowPrivilegeEscalation: false
-    capabilities:
-      drop:
-        - ALL
-    readOnlyRootFilesystem: true
+  # bcrypt hash of the "admin" password (required unless existingSecret is set):
+  #   htpasswd -nbBC 12 '' 'your-password' | cut -d: -f2
+  adminPasswordHash: ""
+  # Generated on first install and kept on upgrade when empty.
+  jwtSecret: ""
+  # Secret with keys jwt-secret, database-url and admin-password-hash.
+  existingSecret: ""
 
-## Monitoring
-monitoring:
+database:
+  # postgres://... to use PostgreSQL. Empty uses SQLite on the volume below.
+  url: ""
+
+persistence:
+  # Keeps the SQLite database across restarts.
   enabled: true
-  serviceMonitor:
-    enabled: false
-  prometheusRule:
-    enabled: false
+  size: 1Gi
+  storageClass: ""
 
-## Licence key (30-day keyless trial runs automatically; set this after trial expires)
 license:
-  key: ""           # licence key received from sales@zyvor.dev
-  existingSecret: "" # alternative: name of a pre-created Secret with a "license.key" data key
-
-## Additional configuration
-nodeSelector: {}
-tolerations: []
-affinity: {}
+  key: ""             # signed token from sales@zyvor.dev
+  existingSecret: ""  # or a Secret with a "license.key" data key

@@ -11,7 +11,7 @@ test.describe("Session focus refresh", () => {
     await seedAuthenticatedSession(page, 480);
 
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
     await expect(page.locator("[data-session-expiry-banner]")).not.toBeVisible();
 
     const tokenBefore = await page.evaluate(() => {

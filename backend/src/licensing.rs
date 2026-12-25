@@ -19,7 +19,7 @@ use std::path::PathBuf;
 
 use base64::Engine;
 use chrono::{DateTime, Utc};
-use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode};
+use jsonwebtoken::{decode, Algorithm, DecodingKey, Validation};
 use serde::{Deserialize, Serialize};
 
 use crate::db::DbPool;
@@ -116,8 +116,7 @@ fn locate_token(explicit: Option<&str>) -> Option<String> {
 }
 
 fn verify(token: &str) -> std::result::Result<TrialClaims, String> {
-    let key = decoding_key()
-        .ok_or_else(|| "trial public key is missing or corrupt".to_string())?;
+    let key = decoding_key().ok_or_else(|| "trial public key is missing or corrupt".to_string())?;
     let mut validation = Validation::new(Algorithm::EdDSA);
     validation.validate_exp = true;
     validation.validate_aud = false;
@@ -138,11 +137,7 @@ pub fn parse_license_key(raw: Option<&str>) -> (bool, Option<String>, Option<Str
         Ok(claims) => {
             let exp_iso = DateTime::from_timestamp(claims.exp, 0)
                 .map(|dt| dt.date_naive().format("%Y-%m-%d").to_string());
-            (
-                true,
-                Some(claims.sub).filter(|s| !s.is_empty()),
-                exp_iso,
-            )
+            (true, Some(claims.sub).filter(|s| !s.is_empty()), exp_iso)
         }
         Err(_) => (false, None, None),
     }
@@ -198,7 +193,7 @@ pub async fn status(_db: &DbPool, license_key: &Option<String>) -> Result<Licens
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jsonwebtoken::{EncodingKey, Header, encode};
+    use jsonwebtoken::{encode, EncodingKey, Header};
     use ring::rand::SystemRandom;
     use ring::signature::{Ed25519KeyPair, KeyPair};
     use std::sync::Mutex;
@@ -210,8 +205,7 @@ mod tests {
         let rng = SystemRandom::new();
         let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng).expect("keygen");
         let pair = Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).expect("parse");
-        let pub_b64 =
-            base64::engine::general_purpose::STANDARD.encode(pair.public_key().as_ref());
+        let pub_b64 = base64::engine::general_purpose::STANDARD.encode(pair.public_key().as_ref());
         let now = Utc::now().timestamp();
         let (iat, exp) = if expired {
             (now - 60 * 86_400, now - 30 * 86_400)
@@ -264,8 +258,7 @@ mod tests {
         let rng = SystemRandom::new();
         let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng).unwrap();
         let pair = Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).unwrap();
-        let pub_b64 =
-            base64::engine::general_purpose::STANDARD.encode(pair.public_key().as_ref());
+        let pub_b64 = base64::engine::general_purpose::STANDARD.encode(pair.public_key().as_ref());
         let now = Utc::now().timestamp();
         let claims = TrialClaims {
             sub: "x".into(),

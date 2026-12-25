@@ -78,7 +78,7 @@ pub async fn get_user(
     Path(id): Path<String>,
 ) -> Result<Json<UserInfo>, AppError> {
     let row = sqlx::query_as::<_, UserRow>(
-        "SELECT id, username, email, role, allowed_namespaces, extra_permissions, custom_role_id, created_at FROM users WHERE id = ?",
+        "SELECT id, username, email, role, allowed_namespaces, extra_permissions, custom_role_id, created_at FROM users WHERE id = $1",
     )
     .bind(&id)
     .fetch_optional(&state.db)
@@ -131,11 +131,12 @@ pub async fn create_user(
         .map(str::to_string);
 
     if let Some(ref cid) = custom_role_id {
-        let exists = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM custom_roles WHERE id = ?")
-            .bind(cid)
-            .fetch_one(&state.db)
-            .await
-            .map_err(|e| AppError::Internal(format!("Database error: {}", e)))?;
+        let exists =
+            sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM custom_roles WHERE id = $1")
+                .bind(cid)
+                .fetch_one(&state.db)
+                .await
+                .map_err(|e| AppError::Internal(format!("Database error: {}", e)))?;
         if exists == 0 {
             return Err(AppError::ValidationError(
                 "custom_role_id does not exist".to_string(),
@@ -145,7 +146,7 @@ pub async fn create_user(
 
     sqlx::query(
         "INSERT INTO users (id, username, email, password_hash, role, allowed_namespaces, extra_permissions, custom_role_id, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
     )
     .bind(&id)
     .bind(&payload.username)
@@ -227,7 +228,7 @@ pub async fn update_user(
     }
 
     let row = sqlx::query_as::<_, UserRow>(
-        "SELECT id, username, email, role, allowed_namespaces, extra_permissions, custom_role_id, created_at FROM users WHERE id = ?",
+        "SELECT id, username, email, role, allowed_namespaces, extra_permissions, custom_role_id, created_at FROM users WHERE id = $1",
     )
     .bind(&id)
     .fetch_optional(&state.db)
@@ -241,7 +242,7 @@ pub async fn update_user(
     let now = chrono::Utc::now().to_rfc3339();
 
     if let Some(ref email) = payload.email {
-        sqlx::query("UPDATE users SET email = ?, updated_at = ? WHERE id = ?")
+        sqlx::query("UPDATE users SET email = $1, updated_at = $2 WHERE id = $3")
             .bind(email)
             .bind(&now)
             .bind(&id)
@@ -257,7 +258,7 @@ pub async fn update_user(
                 "Role must be admin, developer, or viewer".to_string(),
             ));
         }
-        sqlx::query("UPDATE users SET role = ?, updated_at = ? WHERE id = ?")
+        sqlx::query("UPDATE users SET role = $1, updated_at = $2 WHERE id = $3")
             .bind(&role)
             .bind(&now)
             .bind(&id)
@@ -267,7 +268,7 @@ pub async fn update_user(
     }
 
     if let Some(ref ns) = payload.allowed_namespaces {
-        sqlx::query("UPDATE users SET allowed_namespaces = ?, updated_at = ? WHERE id = ?")
+        sqlx::query("UPDATE users SET allowed_namespaces = $1, updated_at = $2 WHERE id = $3")
             .bind(ns)
             .bind(&now)
             .bind(&id)
@@ -278,7 +279,7 @@ pub async fn update_user(
 
     if let Some(ref extra) = payload.extra_permissions {
         let sanitized = sanitize_extra_permissions_csv(extra);
-        sqlx::query("UPDATE users SET extra_permissions = ?, updated_at = ? WHERE id = ?")
+        sqlx::query("UPDATE users SET extra_permissions = $1, updated_at = $2 WHERE id = $3")
             .bind(&sanitized)
             .bind(&now)
             .bind(&id)
@@ -292,7 +293,7 @@ pub async fn update_user(
     if let Some(ref custom_role_id) = payload.custom_role_id {
         let cid = custom_role_id.trim();
         if cid.is_empty() {
-            sqlx::query("UPDATE users SET custom_role_id = NULL, updated_at = ? WHERE id = ?")
+            sqlx::query("UPDATE users SET custom_role_id = NULL, updated_at = $1 WHERE id = $2")
                 .bind(&now)
                 .bind(&id)
                 .execute(&state.db)
@@ -300,7 +301,7 @@ pub async fn update_user(
                 .map_err(|e| AppError::Internal(format!("Failed to clear custom role: {}", e)))?;
         } else {
             let exists =
-                sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM custom_roles WHERE id = ?")
+                sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM custom_roles WHERE id = $1")
                     .bind(cid)
                     .fetch_one(&state.db)
                     .await
@@ -310,7 +311,7 @@ pub async fn update_user(
                     "custom_role_id does not exist".to_string(),
                 ));
             }
-            sqlx::query("UPDATE users SET custom_role_id = ?, updated_at = ? WHERE id = ?")
+            sqlx::query("UPDATE users SET custom_role_id = $1, updated_at = $2 WHERE id = $3")
                 .bind(cid)
                 .bind(&now)
                 .bind(&id)
@@ -335,7 +336,7 @@ pub async fn delete_user(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<StatusCode, AppError> {
-    let row = sqlx::query_as::<_, (String,)>("SELECT username FROM users WHERE id = ?")
+    let row = sqlx::query_as::<_, (String,)>("SELECT username FROM users WHERE id = $1")
         .bind(&id)
         .fetch_optional(&state.db)
         .await
@@ -345,7 +346,7 @@ pub async fn delete_user(
         return Err(AppError::NotFound(format!("User '{}' not found", id)));
     };
 
-    let result = sqlx::query("DELETE FROM users WHERE id = ?")
+    let result = sqlx::query("DELETE FROM users WHERE id = $1")
         .bind(&id)
         .execute(&state.db)
         .await

@@ -161,7 +161,7 @@ export function RagnarokAuthShell({
         {t("auth.loginButton", { defaultValue: "Sign in" })}
       </a>
       <a
-        href="https://zyvor.dev/docs/ragnarok"
+        href="https://github.com/zyvorai/ragnarok"
         className="login-cta-secondary"
         target="_blank"
         rel="noopener noreferrer"
@@ -180,12 +180,12 @@ export function RagnarokAuthShell({
       heroSubheadline={t("login.heroStoreLede", {
         defaultValue:
           typeof window !== "undefined" && window.location.hostname
-            ? `Confidential computing on ${window.location.hostname}. Confirm the machine below, then sign in.`
-            : "Confidential computing control plane. Confirm the destination, then sign in.",
+            ? `A console for Kata Containers pods on ${window.location.hostname}.`
+            : "A console for Kata Containers pods.",
       })}
       heroCta={heroCta ?? defaultCta}
       chapterNote={t("login.chapterNote", {
-        defaultValue: "Confidential computing · sign in to continue",
+        defaultValue: "Sign in to continue",
       })}
       panelTitle={resolvedPanelTitle}
       themeSwitcher={<LoginStoreNav onSignIn={onOpenSignIn ? openSignIn : undefined} />}
