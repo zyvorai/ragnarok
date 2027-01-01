@@ -31,7 +31,8 @@ kubectl create secret generic ragnarok-license \
   --from-literal=license.key="<jwt from sales>" \
   -n ragnarok-system
 
-helm upgrade ragnarok oci://ghcr.io/zyvorai/charts/ragnarok \
+# No chart is published: run this from your clone of the repository
+helm upgrade ragnarok ./charts/ragnarok \
   --reuse-values \
   --set license.existingSecret="ragnarok-license" \
   -n ragnarok-system
